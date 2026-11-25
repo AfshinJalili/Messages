@@ -85,6 +85,7 @@ private fun SpamPatternGroup.title() = when (this) {
     SpamPatternGroup.TRANSACTIONAL -> R.string.spam_patterns_transactional
     SpamPatternGroup.LINKS -> R.string.spam_patterns_links
     SpamPatternGroup.MARKETING -> R.string.spam_patterns_marketing
+    SpamPatternGroup.PROMO_STRONG -> R.string.spam_patterns_promo_strong
     SpamPatternGroup.PROMO_EMOJI -> R.string.spam_patterns_promo_emoji
     SpamPatternGroup.PROMO_EMOJI_WEAK -> R.string.spam_patterns_promo_emoji_weak
 }
@@ -96,6 +97,7 @@ private fun SpamPatternGroup.description() = when (this) {
     SpamPatternGroup.TRANSACTIONAL -> R.string.spam_patterns_transactional_text
     SpamPatternGroup.LINKS -> R.string.spam_patterns_links_text
     SpamPatternGroup.MARKETING -> R.string.spam_patterns_marketing_text
+    SpamPatternGroup.PROMO_STRONG -> R.string.spam_patterns_promo_strong_text
     SpamPatternGroup.PROMO_EMOJI -> R.string.spam_patterns_promo_emoji_text
     SpamPatternGroup.PROMO_EMOJI_WEAK -> R.string.spam_patterns_promo_emoji_weak_text
 }

@@ -145,13 +145,14 @@ class SpamFilterAccuracyTest {
 
     companion object {
         /**
-         * Measured 2026-11-18 after Persian promo-blast signals (`RuleBasedFilter` weights +
-         * `SpamPatterns.DEFAULT`): PSSC v0.3 n=4324 → P=98.6% R=54.4% F1=70.1% FPR=0.7%
-         * (tp=1159 fp=16 tn=2177 fn=972). Prior baseline was P=98.8% R=49.3% FPR=0.6%.
-         * UCI v.1 n=5574 → P=100.0% R=0.0% FPR=0.0% (tp=0 fp=0 tn=4827 fn=747; English
-         * recall is not a gate — the filter is Persian-keyword-first).
-         * Floors = measured − 2pp (precision/recall); FPR ceiling = measured + 2pp.
-         * UCI soft precision floor = measured − 5pp.
+         * Measured 2026-11-26 after discount words and shopping events (`PROMO_STRONG`) started
+         * blocking on their own and English promo words joined `MARKETING`: PSSC v0.3 n=4324 →
+         * P=98.1% R=54.4% F1=70.0% FPR=1.0% (tp=1159 fp=23 tn=2170 fn=972). The 7 new false
+         * positives are almost all discount ads the corpus labels ham, plus «تخفیف مجازات» in a
+         * police notice. UCI v.1 n=5574 → P=98.4% R=8.0% FPR=0.0% (tp=60 fp=1 tn=4826 fn=687).
+         * Before: PSSC P=98.6% R=54.4% FPR=0.7%; UCI R=0.0%.
+         * Floors were set on 2026-11-18 at measured − 2pp (precision/recall) and FPR + 2pp; the
+         * UCI soft precision floor at measured − 5pp. English recall is not a gate.
          */
         const val PSSC_PRECISION_FLOOR = 0.966
         const val PSSC_RECALL_FLOOR = 0.524

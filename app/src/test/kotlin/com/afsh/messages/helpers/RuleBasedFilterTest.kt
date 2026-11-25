@@ -94,9 +94,31 @@ class RuleBasedFilterTest {
 
     @Test
     fun `lone marketing word from numeric sender stays in inbox`() {
-        val body = "تخفیف روی سفارش شما اعمال شد"
+        val body = "جشنواره امسال چطور بود؟"
         val result = explain("09125556666", body)
         assertEquals(FilterVerdict.NO_VERDICT, result.verdict)
+    }
+
+    @Test
+    fun `a discount word or shopping event blocks on its own`() {
+        listOf("تخفیف روی سفارش شما", "بلک‌فرایدی شروع شد", "Black Friday is here", "Get 50% off today").forEach { body ->
+            val result = explain("09125556666", body)
+            assertEquals(body, FilterVerdict.BLOCK, result.verdict)
+            assertEquals(body, FilterRule.MARKETING, result.rule)
+        }
+    }
+
+    @Test
+    fun `an English promo word needs a companion`() {
+        assertEquals(FilterVerdict.NO_VERDICT, explain("09125556666", "Garage sale on Saturday").verdict)
+        assertEquals(FilterVerdict.BLOCK, explain("09125556666", "Big sale at shop.com/deals").verdict)
+        assertEquals(FilterVerdict.NO_VERDICT, explain("09125556666", "I'm off today").verdict)
+    }
+
+    @Test
+    fun `a discount word in a bank message stays allowed`() {
+        val body = "واریز تخفیف به حساب شما\nموجودی: 1,200,000"
+        assertEquals(FilterRule.TRANSACTIONAL, explain("BANK", body).rule)
     }
 
     @Test
@@ -174,7 +196,7 @@ class RuleBasedFilterTest {
 
     @Test
     fun `weak smileys never block even with a marketing word from numeric sender`() {
-        val body = "تخفیف 😊❤"
+        val body = "جشنواره 😊❤"
         val result = explain("09125556666", body)
         assertEquals(FilterVerdict.NO_VERDICT, result.verdict)
     }
@@ -227,8 +249,13 @@ class RuleBasedFilterTest {
     @Test
     fun `plain filter labels are ordinary Persian words and promo emojis`() {
         val words = plainFilterLabels(SpamPatterns.DEFAULT[SpamPatternGroup.MARKETING])
-        assertTrue(words.contains("تخفیف"))
         assertTrue(words.contains("جشنواره"))
+        assertTrue(words.contains("قرعه\u200cکشی"))
+        assertTrue(words.contains("sale"))
+        val strong = plainFilterLabels(SpamPatterns.DEFAULT[SpamPatternGroup.PROMO_STRONG])
+        assertTrue(strong.contains("تخفیف"))
+        assertTrue(strong.contains("حراجی"))
+        assertTrue(strong.contains("black friday"))
         assertTrue(words.contains("کنسرت"))
         assertTrue(words.none { it.contains("\\") || it.contains("(?:") })
         val emojis = plainFilterLabels(SpamPatterns.DEFAULT[SpamPatternGroup.PROMO_EMOJI])

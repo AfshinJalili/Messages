@@ -32,6 +32,8 @@ object RuleBasedFilter {
     const val EMOJI_WEIGHT = 2
     /** Block without a companion when total weight reaches this (e.g. one word + one emoji). */
     const val BLOCK_WEIGHT = 3
+    /** A discount word or shopping event ([SpamPatternGroup.PROMO_STRONG]) blocks on its own. */
+    const val STRONG_WEIGHT = BLOCK_WEIGHT
     /** With a link or named sender, this weight is enough (one marketing word or one strong emoji). */
     const val BLOCK_WEIGHT_WITH_COMPANION = 2
 
@@ -66,11 +68,12 @@ object RuleBasedFilter {
             return FilterResult(FilterVerdict.ALLOW, FilterRule.TRANSACTIONAL, transactional)
         }
 
+        val strongWords = signals(SpamPatternGroup.PROMO_STRONG)
         val marketing = signals(SpamPatternGroup.MARKETING)
         val strongEmoji = signals(SpamPatternGroup.PROMO_EMOJI)
-        if (marketing.isEmpty() && strongEmoji.isEmpty()) return FilterResult.NONE
+        if (strongWords.isEmpty() && marketing.isEmpty() && strongEmoji.isEmpty()) return FilterResult.NONE
 
-        val weight = marketing.size * WORD_WEIGHT + strongEmoji.size * EMOJI_WEIGHT
+        val weight = strongWords.size * STRONG_WEIGHT + marketing.size * WORD_WEIGHT + strongEmoji.size * EMOJI_WEIGHT
         val links = find(SpamPatternGroup.LINKS)
         val namedSender = isAlphaSender(sender)
         val companion = links.isNotEmpty() || namedSender
@@ -79,7 +82,7 @@ object RuleBasedFilter {
             return FilterResult(
                 FilterVerdict.BLOCK,
                 FilterRule.MARKETING,
-                marketing + strongEmoji + links,
+                strongWords + marketing + strongEmoji + links,
             )
         }
         return FilterResult.NONE
