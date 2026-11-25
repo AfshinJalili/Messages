@@ -337,7 +337,7 @@
     <string name="no_blocked_phrases_text">عبارتی اضافه کنید تا پیام‌های مطابق به هرزنامه بروند.</string>
     <string name="phrase">عبارت</string>
     <string name="phone_number_label">شماره یا نام فرستنده</string>
-    <string name="phrase_guidance">بزرگی و کوچکی حروف مهم نیست. پیام‌های فیلترشده را در هرزنامه ببینید.</string>
+    <string name="phrase_guidance">فاصله و نیم‌فاصله مهم نیست: «بلک فرایدی»، «بلک‌فرایدی» و «بلکفرایدی» را هم می‌گیرد. پیام‌های فیلترشده را در هرزنامه ببینید.</string>
     <string name="number_guidance">پیام‌هایش همچنان نگه داشته می‌شوند. آن‌ها را در هرزنامه ببینید.</string>
     <string name="example_match">نمونهٔ مطابق</string>
     <string name="quoted">«%s»</string>

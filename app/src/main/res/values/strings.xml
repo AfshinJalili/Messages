@@ -364,7 +364,7 @@
     <string name="no_blocked_phrases_text">Add a phrase so matching messages move to Spam.</string>
     <string name="phrase">Phrase</string>
     <string name="phone_number_label">Phone number or sender name</string>
-    <string name="phrase_guidance">Matching is case-insensitive. Review filtered messages in Spam.</string>
+    <string name="phrase_guidance">Case and spacing don’t matter: “Black Friday” also catches “BlackFriday”. Review filtered messages in Spam.</string>
     <string name="number_guidance">Their messages are still kept. Review them in Spam.</string>
     <string name="example_match">Example match</string>
     <string name="quoted">“%s”</string>
