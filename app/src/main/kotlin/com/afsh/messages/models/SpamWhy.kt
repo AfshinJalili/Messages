@@ -12,7 +12,7 @@ import com.afsh.messages.helpers.FilterRule
 import com.afsh.messages.helpers.FilterVerdict
 import com.afsh.messages.helpers.RuleBasedFilter
 import com.afsh.messages.helpers.containsNumber
-import com.afsh.messages.helpers.keywordMatches
+import com.afsh.messages.helpers.blockedPhraseMatches
 import com.afsh.commons.extensions.isNumberBlocked
 
 /**
@@ -31,7 +31,7 @@ data class SpamWhy(
 /** Explains with today's phrases and patterns, so it can differ from what matched on arrival. */
 fun Context.spamWhy(reason: Int, address: String, body: String): SpamWhy = when (reason) {
     BLOCK_REASON_KEYWORD -> {
-        val ranges = keywordMatches(config.blockedKeywords, body)
+        val ranges = blockedPhraseMatches(config.blockedKeywords, body)
         SpamWhy(R.string.spam_why_phrase, merge(ranges), stale = ranges.isEmpty())
     }
 
