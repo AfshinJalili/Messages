@@ -82,6 +82,7 @@ class BlockRulesController(
             BlockRulesEvent.MoveRules -> activity.startActivity(Intent(activity, MoveBlockRulesActivity::class.java))
             BlockRulesEvent.OpenPatterns -> activity.startActivity(Intent(activity, SpamPatternsActivity::class.java))
             is BlockRulesEvent.AddPhrase -> addPhrase(event.phrase)
+            is BlockRulesEvent.AddPhrases -> event.phrases.forEach(::addPhrase)
             is BlockRulesEvent.EditPhrase -> editingPhrase = event.phrase
             is BlockRulesEvent.SetFilter -> {
                 activity.config.ruleFilterEnabled = event.enabled

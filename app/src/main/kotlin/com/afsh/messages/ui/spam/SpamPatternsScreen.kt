@@ -30,12 +30,14 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.afsh.messages.R
 import com.afsh.messages.helpers.FilterResult
@@ -44,12 +46,15 @@ import com.afsh.messages.helpers.FilterVerdict
 import com.afsh.messages.helpers.RuleBasedFilter
 import com.afsh.messages.helpers.SpamPatternGroup
 import com.afsh.messages.helpers.SpamPatterns
+import com.afsh.messages.helpers.plainFilterLabels
 import com.afsh.messages.ui.Afsh
 import com.afsh.messages.ui.components.AfshButton
 import com.afsh.messages.ui.components.AfshIcon
 import com.afsh.messages.ui.components.AttentionNotice
 import com.afsh.messages.ui.components.ButtonKind
 import com.afsh.messages.ui.components.ConfirmationDialog
+import com.afsh.messages.ui.components.InfoPanel
+import com.afsh.messages.ui.components.NavigationSetting
 import com.afsh.messages.ui.components.ContentDirection
 import com.afsh.messages.ui.components.ContentText
 import com.afsh.messages.ui.components.PageContentPadding
@@ -57,6 +62,7 @@ import com.afsh.messages.ui.components.PageNavigation
 import com.afsh.messages.ui.components.PageScaffold
 import com.afsh.messages.ui.components.PatternText
 import com.afsh.messages.ui.components.SectionHeading
+import com.afsh.messages.ui.components.SettingsCard
 import com.afsh.messages.ui.components.TextFieldSlab
 import com.afsh.messages.ui.components.TextInputDialog
 
@@ -69,14 +75,28 @@ data class SpamPatternsUiState(
     val rechecking: Boolean = false,
 )
 
-/** Everything the Spam patterns page can ask its activity to do. */
+/** Everything the Detection rules pages can ask their activity to do. */
 sealed interface SpamPatternsEvent {
     data object Back : SpamPatternsEvent
+    data class OpenGroup(val group: SpamPatternGroup) : SpamPatternsEvent
     data class Save(val group: SpamPatternGroup, val index: Int?, val pattern: String) : SpamPatternsEvent
     data class Remove(val group: SpamPatternGroup, val index: Int) : SpamPatternsEvent
+    data class ResetGroup(val group: SpamPatternGroup) : SpamPatternsEvent
     data object Reset : SpamPatternsEvent
     data object Recheck : SpamPatternsEvent
 }
+
+/**
+ * The overview's cards, by what a match does: block on its own, block with company, or keep the message in the
+ * inbox. [SpamPatternGroup.PROMO_EMOJI_WEAK] is not listed: the filter never reads it.
+ */
+private val OverviewCards = listOf(
+    R.string.detection_blocks_alone to listOf(SpamPatternGroup.PROMO_STRONG),
+    R.string.detection_blocks_together to listOf(SpamPatternGroup.MARKETING, SpamPatternGroup.PROMO_EMOJI, SpamPatternGroup.LINKS),
+    R.string.detection_keeps to listOf(SpamPatternGroup.CODE_WORDS, SpamPatternGroup.CODE, SpamPatternGroup.TRANSACTIONAL),
+)
+
+private const val OverviewExamples = 4
 
 @StringRes
 private fun SpamPatternGroup.title() = when (this) {
@@ -103,11 +123,11 @@ private fun SpamPatternGroup.description() = when (this) {
 }
 
 /** The pattern being edited: [index] is null for a new one. */
-private data class Editing(val group: SpamPatternGroup, val index: Int?, val current: String)
+private data class Editing(val index: Int?, val current: String)
 
 /**
- * Spam patterns: what the local rules look for, group by group, with a field that runs a message
- * through them and highlights what matched. For tuning the filter by hand.
+ * Detection rules: the message tester first, then one card per kind of group, each group a row with a few plain
+ * examples. No regex on this page; a group's patterns are one tap further, on [SpamPatternGroupScreen].
  */
 @Composable
 fun SpamPatternsScreen(
@@ -117,7 +137,6 @@ fun SpamPatternsScreen(
     onEvent: (SpamPatternsEvent) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    var editing by remember { mutableStateOf<Editing?>(null) }
     var confirmReset by remember { mutableStateOf(false) }
     var confirmRecheck by remember { mutableStateOf(false) }
     PageScaffold(
@@ -141,28 +160,15 @@ fun SpamPatternsScreen(
                 }
             }
             item(key = "try") { TryMessage(state.patterns) }
-            SpamPatternGroup.entries.forEach { group ->
-                item(key = "h:${group.key}") {
-                    Column(verticalArrangement = Arrangement.spacedBy(Afsh.spacing.xs)) {
-                        SectionHeading(stringResource(group.title()))
-                        Text(
-                            stringResource(group.description()),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
+            OverviewCards.forEach { (heading, groups) ->
+                item(key = "card:$heading") {
+                    SettingsCard(stringResource(heading)) {
+                        groups.forEach { group -> GroupRow(group, state.patterns[group]) { onEvent(SpamPatternsEvent.OpenGroup(group)) } }
                     }
                 }
-                itemsIndexed(state.patterns[group], key = { index, _ -> "p:${group.key}:$index" }) { index, pattern ->
-                    PatternRow(
-                        pattern,
-                        onEdit = { editing = Editing(group, index, pattern) },
-                        onRemove = { onEvent(SpamPatternsEvent.Remove(group, index)) },
-                    )
-                }
-                item(key = "a:${group.key}") { AddPattern { editing = Editing(group, null, "") } }
             }
             item(key = "actions") {
-                Column(Modifier.padding(top = Afsh.spacing.md), verticalArrangement = Arrangement.spacedBy(Afsh.spacing.sm)) {
+                Column(verticalArrangement = Arrangement.spacedBy(Afsh.spacing.sm)) {
                     AfshButton(
                         stringResource(if (state.rechecking) R.string.spam_patterns_rechecking else R.string.spam_patterns_recheck),
                         onClick = { confirmRecheck = true },
@@ -180,21 +186,6 @@ fun SpamPatternsScreen(
                 }
             }
         }
-    }
-    editing?.let { current ->
-        TextInputDialog(
-            title = stringResource(if (current.index == null) R.string.spam_patterns_add else R.string.spam_patterns_edit),
-            current = current.current,
-            explanation = stringResource(R.string.spam_patterns_regex_hint),
-            confirmLabel = stringResource(R.string.spam_patterns_save),
-            dismissLabel = stringResource(com.afsh.commons.R.string.cancel),
-            error = { SpamPatterns.error(it) },
-            onSave = {
-                editing = null
-                onEvent(SpamPatternsEvent.Save(current.group, current.index, it))
-            },
-            onDismiss = { editing = null },
-        )
     }
     if (confirmReset) {
         ConfirmationDialog(
@@ -221,6 +212,110 @@ fun SpamPatternsScreen(
                 onEvent(SpamPatternsEvent.Recheck)
             },
             onDismiss = { confirmRecheck = false },
+        )
+    }
+}
+
+/** One group on the overview: its name, and a few of its words or emojis, or how many patterns it has. */
+@Composable
+private fun GroupRow(group: SpamPatternGroup, patterns: List<String>, onClick: () -> Unit) {
+    val examples = remember(patterns) { plainFilterLabels(patterns).take(OverviewExamples) }
+    NavigationSetting(
+        stringResource(group.title()),
+        onClick = onClick,
+        value = if (examples.isEmpty()) pluralStringResource(R.plurals.spam_patterns_count, patterns.size, patterns.size) else null,
+        supporting = if (examples.isEmpty()) {
+            null
+        } else {
+            {
+                ContentText(
+                    examples.joinToString(" · "),
+                    style = MaterialTheme.typography.bodySmall,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    direction = ContentDirection.Inherit,
+                )
+            }
+        },
+    )
+}
+
+/**
+ * One pattern group: what a match does, in a sentence, then its patterns to edit, add or remove. Regex appears
+ * only here.
+ */
+@Composable
+fun SpamPatternGroupScreen(
+    group: SpamPatternGroup,
+    patterns: List<String>,
+    navigation: PageNavigation,
+    onBack: () -> Unit,
+    onEvent: (SpamPatternsEvent) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    var editing by remember { mutableStateOf<Editing?>(null) }
+    var confirmReset by remember { mutableStateOf(false) }
+    PageScaffold(
+        title = stringResource(group.title()),
+        modifier = modifier,
+        onBack = onBack,
+        navigation = navigation,
+    ) {
+        LazyColumn(
+            contentPadding = PageContentPadding,
+            verticalArrangement = Arrangement.spacedBy(Afsh.spacing.xs),
+        ) {
+            item(key = "about") {
+                InfoPanel(stringResource(group.description()), Modifier.padding(bottom = Afsh.spacing.sm))
+            }
+            itemsIndexed(patterns, key = { index, _ -> "p:$index" }) { index, pattern ->
+                PatternRow(
+                    pattern,
+                    onEdit = { editing = Editing(index, pattern) },
+                    onRemove = { onEvent(SpamPatternsEvent.Remove(group, index)) },
+                )
+            }
+            item(key = "add") { AddPattern { editing = Editing(null, "") } }
+            item(key = "reset") {
+                AfshButton(
+                    stringResource(R.string.spam_patterns_reset_group),
+                    onClick = { confirmReset = true },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(top = Afsh.spacing.md),
+                    kind = ButtonKind.QUIET,
+                    enabled = patterns != SpamPatterns.DEFAULT[group],
+                )
+            }
+        }
+    }
+    editing?.let { current ->
+        TextInputDialog(
+            title = stringResource(if (current.index == null) R.string.spam_patterns_add else R.string.spam_patterns_edit),
+            current = current.current,
+            explanation = stringResource(R.string.spam_patterns_regex_hint),
+            confirmLabel = stringResource(R.string.spam_patterns_save),
+            dismissLabel = stringResource(com.afsh.commons.R.string.cancel),
+            error = { SpamPatterns.error(it) },
+            onSave = {
+                editing = null
+                onEvent(SpamPatternsEvent.Save(group, current.index, it))
+            },
+            onDismiss = { editing = null },
+        )
+    }
+    if (confirmReset) {
+        ConfirmationDialog(
+            title = stringResource(R.string.spam_patterns_reset_group),
+            explanation = stringResource(R.string.spam_patterns_reset_group_text),
+            confirmLabel = stringResource(R.string.spam_patterns_reset_group),
+            dismissLabel = stringResource(com.afsh.commons.R.string.cancel),
+            onConfirm = {
+                confirmReset = false
+                onEvent(SpamPatternsEvent.ResetGroup(group))
+            },
+            onDismiss = { confirmReset = false },
+            destructive = true,
         )
     }
 }

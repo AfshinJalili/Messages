@@ -140,6 +140,7 @@ class SettingsController(
                     navigation = null,
                     onBack = { handleBack() },
                     onAdd = { rules.onEvent(BlockRulesEvent.AddPhrase(it)) },
+                    onAddAll = { rules.onEvent(BlockRulesEvent.AddPhrases(it)) },
                     onEdit = { rules.onEvent(BlockRulesEvent.EditPhrase(it)) },
                     onRemove = { rules.onEvent(BlockRulesEvent.RemovePhrase(it)) },
                     error = rules.phraseError,

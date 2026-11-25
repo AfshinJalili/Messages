@@ -25,6 +25,13 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTouchInput
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.performScrollTo
+import com.afsh.messages.helpers.PHRASE_SUGGESTIONS
+import com.afsh.messages.helpers.PhraseTopic
+import com.afsh.messages.helpers.SpamPatternGroup
+import com.afsh.messages.helpers.SpamPatterns
+import com.afsh.messages.helpers.featuredPhraseSuggestions
 import com.afsh.messages.models.SpamReviewMessage
 import com.afsh.messages.ui.AfshTheme
 import com.afsh.messages.ui.components.PageNavigation
@@ -43,6 +50,10 @@ import com.afsh.messages.ui.spam.MoveRulesScreen
 import com.afsh.messages.ui.spam.RuleKind
 import com.afsh.messages.ui.spam.SpamEvent
 import com.afsh.messages.ui.spam.SpamScreen
+import com.afsh.messages.ui.spam.SpamPatternGroupScreen
+import com.afsh.messages.ui.spam.SpamPatternsEvent
+import com.afsh.messages.ui.spam.SpamPatternsScreen
+import com.afsh.messages.ui.spam.SpamPatternsUiState
 import com.afsh.messages.ui.spam.SpamUiState
 import org.junit.Rule
 import org.junit.Test
@@ -129,16 +140,23 @@ class SpamPageChecks {
         compose.setContent {
             AfshTheme(dark = false) { BlockRulesScreen(state, settings, { events += it }) }
         }
+        compose.onNodeWithText(text(R.string.your_rules).uppercase()).assertIsDisplayed()
+        compose.onNodeWithText(text(R.string.automatic_filter).uppercase()).assertIsDisplayed()
+        compose.onNodeWithText(quantity(R.plurals.blocked_phrase_count, 2)).assertIsDisplayed()
         val filter = compose.onNodeWithText(text(R.string.filter_obvious_spam))
         filter.assertIsOn().performClick()
         check(events.last() == BlockRulesEvent.SetFilter(false)) { "Events $events" }
         state = state.copy(filterEnabled = false)
         filter.assertIsOff()
+        // Turning the filter off says, in place, that phrases and senders still apply.
+        compose.onNodeWithText(text(R.string.filter_obvious_spam_off_summary)).assertIsDisplayed()
         compose.onNodeWithText(text(R.string.spam_feature_summary)).assertIsDisplayed()
         compose.onNodeWithText(text(R.string.unknown_numbers_summary)).assertIsDisplayed()
 
         compose.onNodeWithText(text(R.string.blocked_phrases)).performClick()
         check(events.last() == BlockRulesEvent.OpenPhrases) { "Events $events" }
+        compose.onNodeWithText(text(R.string.spam_patterns)).performClick()
+        check(events.last() == BlockRulesEvent.OpenPatterns) { "Events $events" }
     }
 
     @Test
@@ -151,6 +169,7 @@ class SpamPageChecks {
                     settings,
                     onBack = {},
                     onAdd = { events += BlockRulesEvent.AddPhrase(it) },
+                    onAddAll = { events += BlockRulesEvent.AddPhrases(it) },
                     onEdit = { events += BlockRulesEvent.EditPhrase(it) },
                     onRemove = { events += BlockRulesEvent.RemovePhrase(it) },
                 )
@@ -174,6 +193,7 @@ class SpamPageChecks {
                     settings,
                     onBack = {},
                     onAdd = {},
+                    onAddAll = {},
                     onEdit = {},
                     onRemove = {},
                 )
@@ -182,6 +202,74 @@ class SpamPageChecks {
         compose.onNodeWithText(text(R.string.no_blocked_phrases)).assertIsDisplayed()
         compose.onNodeWithText(text(R.string.no_blocked_phrases_text)).assertIsDisplayed()
         compose.onNodeWithContentDescription(text(R.string.add_phrase)).assertExists()
+    }
+
+    @Test
+    fun suggestionsAddWithOneTapAndByTopic() {
+        val events = mutableListOf<BlockRulesEvent>()
+        compose.setContent {
+            AfshTheme(dark = false) {
+                BlockedPhrasesScreen(
+                    listOf("Free prize"),
+                    settings,
+                    onBack = {},
+                    onAdd = { events += BlockRulesEvent.AddPhrase(it) },
+                    onAddAll = { events += BlockRulesEvent.AddPhrases(it) },
+                    onEdit = {},
+                    onRemove = {},
+                )
+            }
+        }
+        val featured = featuredPhraseSuggestions(PHRASE_SUGGESTIONS)
+        compose.onNodeWithContentDescription(text(R.string.add_suggested_phrase, featured.first())).performClick()
+        check(events.last() == BlockRulesEvent.AddPhrase(featured.first())) { "Events $events" }
+
+        compose.onNodeWithText(text(R.string.more_phrase_suggestions)).performClick()
+        compose.onNodeWithText(text(R.string.phrase_topic_loans)).assertExists()
+        val sales = PHRASE_SUGGESTIONS.getValue(PhraseTopic.SALES)
+        compose.onNodeWithText(quantity(R.plurals.add_all_phrases, sales.size)).performScrollTo().performClick()
+        check(events.last() == BlockRulesEvent.AddPhrases(sales)) { "Events $events" }
+    }
+
+    @Test
+    fun aLongPhraseListCanBeSearched() {
+        val phrases = (1..11).map { "Offer $it" } + "Black Friday"
+        compose.setContent {
+            AfshTheme(dark = false) {
+                BlockedPhrasesScreen(phrases, settings, onBack = {}, onAdd = {}, onAddAll = {}, onEdit = {}, onRemove = {})
+            }
+        }
+        compose.onNodeWithText(text(R.string.search_phrases)).performTextInput("black-fri")
+        compose.onNodeWithText("Black Friday").assertExists()
+        compose.onNodeWithText("Offer 3").assertDoesNotExist()
+    }
+
+    @Test
+    fun detectionRulesOpenAGroupAndEditIt() {
+        val events = mutableListOf<SpamPatternsEvent>()
+        var group by mutableStateOf<SpamPatternGroup?>(null)
+        compose.setContent {
+            AfshTheme(dark = false) {
+                val open = group
+                if (open == null) {
+                    SpamPatternsScreen(SpamPatternsUiState(), settings, remember { SnackbarHostState() }, { events += it })
+                } else {
+                    SpamPatternGroupScreen(open, SpamPatterns.DEFAULT[open], settings, onBack = {}, onEvent = { events += it })
+                }
+            }
+        }
+        compose.onNodeWithText(text(R.string.detection_blocks_alone).uppercase()).assertIsDisplayed()
+        compose.onNodeWithText(text(R.string.spam_patterns_promo_strong)).performClick()
+        check(events.last() == SpamPatternsEvent.OpenGroup(SpamPatternGroup.PROMO_STRONG)) { "Events $events" }
+        // No regex on the overview: the code group shows a count instead of its pattern.
+        compose.onNodeWithText(SpamPatterns.DEFAULT[SpamPatternGroup.CODE].single()).assertDoesNotExist()
+
+        group = SpamPatternGroup.PROMO_STRONG
+        // Read without formatting: the text has a literal "50%".
+        compose.onNodeWithText(compose.activity.getString(R.string.spam_patterns_promo_strong_text)).assertIsDisplayed()
+        compose.onNodeWithText(text(R.string.spam_patterns_reset_group)).assertIsNotEnabled()
+        compose.onNodeWithContentDescription(text(R.string.spam_patterns_remove, "تخفیف")).performClick()
+        check(events.last() == SpamPatternsEvent.Remove(SpamPatternGroup.PROMO_STRONG, 0)) { "Events $events" }
     }
 
     @Test
@@ -290,10 +378,14 @@ class SpamPageChecks {
                     AddRuleUiState(RuleKind.PHRASE, value = "limited offer", example = "A limited offer just for you"),
                     settings, {}, {}, {},
                 )
-                else -> MoveRulesScreen(3, 2, 1, settings, remember { SnackbarHostState() }, {}, {}, {})
+                4 -> MoveRulesScreen(3, 2, 1, settings, remember { SnackbarHostState() }, {}, {}, {})
+                5 -> BlockedPhrasesScreen(listOf("Claim your reward", "حراج"), settings, {}, {}, {}, {}, {})
+                else -> SpamPatternsScreen(SpamPatternsUiState(), settings, remember { SnackbarHostState() }, {})
             }
         }
-        capture.captureEach(listOf("20-spam", "21-filter-rules", "38-blocked-numbers", "50-add-phrase", "51-move-rules"))
+        capture.captureEach(
+            listOf("20-spam", "21-filter-rules", "38-blocked-numbers", "50-add-phrase", "51-move-rules", "55-blocked-phrases", "56-detection-rules"),
+        )
         // A selected message: checks beside the bubbles and the selection bar.
         capture.page = 0
         compose.onNodeWithText("50% extra data", substring = true).performTouchInput { longClick() }

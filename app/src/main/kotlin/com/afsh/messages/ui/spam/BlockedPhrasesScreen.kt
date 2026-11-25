@@ -1,6 +1,10 @@
 package com.afsh.messages.ui.spam
 
+import androidx.annotation.StringRes
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -13,6 +17,8 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.AssistChip
+import androidx.compose.material3.AssistChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -20,7 +26,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -28,32 +33,53 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import com.afsh.messages.R
+import com.afsh.messages.helpers.PhraseTopic
+import com.afsh.messages.helpers.availablePhraseSuggestions
+import com.afsh.messages.helpers.containsBlockedPhrase
+import com.afsh.messages.helpers.featuredPhraseSuggestions
 import com.afsh.messages.ui.Afsh
+import com.afsh.messages.ui.components.AfshButton
 import com.afsh.messages.ui.components.AfshIcon
+import com.afsh.messages.ui.components.AfshSheet
+import com.afsh.messages.ui.components.ButtonKind
 import com.afsh.messages.ui.components.ContentDirection
 import com.afsh.messages.ui.components.ContentText
 import com.afsh.messages.ui.components.EmptyState
 import com.afsh.messages.ui.components.PageContentPadding
 import com.afsh.messages.ui.components.PageNavigation
 import com.afsh.messages.ui.components.PageScaffold
+import com.afsh.messages.ui.components.SearchField
+import com.afsh.messages.ui.components.SectionHeading
+import com.afsh.messages.ui.components.SettingsCard
 import com.afsh.messages.ui.components.SendButton
 import com.afsh.messages.ui.components.TextFieldSlab
 import com.afsh.messages.ui.components.fieldMinHeight
 
 private val PhraseRowHeight = 50.dp
 
-/** Blocked phrases, on their own page. Adding a number stays with the sender lists. */
+/** From this many phrases on, the page shows a search field above the list. */
+private const val PhraseSearchFrom = 10
+
+/**
+ * Blocked phrases, on their own page so the list can grow with nothing below it. A few suggestions sit above the
+ * list, one tap each; the rest are in a sheet by topic. Adding a number stays with the sender lists.
+ */
 @Composable
 fun BlockedPhrasesScreen(
     phrases: List<String>,
     navigation: PageNavigation?,
     onBack: () -> Unit,
     onAdd: (String) -> Unit,
+    onAddAll: (List<String>) -> Unit,
     onEdit: (String) -> Unit,
     onRemove: (String) -> Unit,
     modifier: Modifier = Modifier,
@@ -63,14 +89,27 @@ fun BlockedPhrasesScreen(
     embedded: Boolean = false,
 ) {
     var draft by rememberSaveable { mutableStateOf("") }
-    var seen by rememberSaveable { mutableIntStateOf(phrases.size) }
-    LaunchedEffect(phrases.size) {
-        if (phrases.size > seen) draft = ""
-        seen = phrases.size
+    // The typed phrase waiting to show up in the list; the field clears once it does, not on a suggestion tap.
+    var submitted by rememberSaveable { mutableStateOf<String?>(null) }
+    LaunchedEffect(phrases) {
+        if (submitted != null && phrases.contains(submitted)) {
+            draft = ""
+            submitted = null
+        }
+    }
+    var query by rememberSaveable { mutableStateOf("") }
+    var showAll by rememberSaveable { mutableStateOf(false) }
+    val suggestions = remember(phrases) { availablePhraseSuggestions(phrases) }
+    val featured = remember(suggestions) { featuredPhraseSuggestions(suggestions) }
+    val shown = remember(phrases, query) {
+        if (query.isBlank()) phrases else phrases.filter { containsBlockedPhrase(listOf(query), it) }
     }
     val submit = {
         val phrase = draft.trim()
-        if (phrase.isNotEmpty()) onAdd(phrase)
+        if (phrase.isNotEmpty()) {
+            submitted = phrase
+            onAdd(phrase)
+        }
     }
     PageScaffold(
         title = stringResource(R.string.blocked_phrases),
@@ -87,8 +126,14 @@ fun BlockedPhrasesScreen(
             item(key = "add") {
                 PhraseEntry(draft, error, onDraftChange = {
                     draft = it
+                    submitted = null
                     onDraftChange()
                 }, onSubmit = submit)
+            }
+            if (featured.isNotEmpty()) {
+                item(key = "suggested") {
+                    SuggestedPhrases(featured, onAdd = onAdd, onMore = { showAll = true })
+                }
             }
             if (phrases.isEmpty()) {
                 item(key = "empty") {
@@ -99,12 +144,123 @@ fun BlockedPhrasesScreen(
                     )
                 }
             } else {
-                items(phrases, key = { it }) { phrase ->
+                item(key = "heading") {
+                    SectionHeading(stringResource(R.string.your_phrases_count, phrases.size))
+                }
+                if (phrases.size >= PhraseSearchFrom) {
+                    item(key = "search") {
+                        SearchField(query, onQuery = { query = it }, hint = stringResource(R.string.search_phrases))
+                    }
+                }
+                items(shown, key = { it }) { phrase ->
                     PhraseRow(phrase, onEdit = { onEdit(phrase) }, onRemove = { onRemove(phrase) })
                 }
             }
         }
     }
+    if (showAll) {
+        PhraseSuggestionsSheet(
+            suggestions,
+            onAdd = onAdd,
+            onAddAll = onAddAll,
+            onDismiss = { showAll = false },
+        )
+    }
+}
+
+/** The short mix above the list: up to five chips and the way to the rest. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun SuggestedPhrases(featured: List<String>, onAdd: (String) -> Unit, onMore: () -> Unit) {
+    SettingsCard(stringResource(R.string.phrase_suggestions)) {
+        FlowRow(
+            Modifier
+                .fillMaxWidth()
+                .padding(horizontal = Afsh.spacing.xs),
+            horizontalArrangement = Arrangement.spacedBy(Afsh.spacing.sm),
+        ) {
+            featured.forEach { phrase -> SuggestionChip(phrase) { onAdd(phrase) } }
+        }
+        AfshButton(
+            stringResource(R.string.more_phrase_suggestions),
+            onClick = onMore,
+            kind = ButtonKind.QUIET,
+            modifier = Modifier.padding(bottom = Afsh.spacing.xs),
+        )
+    }
+}
+
+/** Every suggestion still worth offering, by topic, each topic with Add all. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun PhraseSuggestionsSheet(
+    suggestions: Map<PhraseTopic, List<String>>,
+    onAdd: (String) -> Unit,
+    onAddAll: (List<String>) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    AfshSheet(title = stringResource(R.string.phrase_suggestions_title), onDismiss = onDismiss) {
+        if (suggestions.isEmpty()) {
+            Text(
+                stringResource(R.string.phrase_suggestions_done),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(horizontal = Afsh.spacing.xxl, vertical = Afsh.spacing.sm),
+            )
+        }
+        suggestions.forEach { (topic, phrases) ->
+            Column(
+                Modifier.padding(horizontal = Afsh.spacing.lg, vertical = Afsh.spacing.sm),
+                verticalArrangement = Arrangement.spacedBy(Afsh.spacing.xs),
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        stringResource(topic.title()),
+                        style = MaterialTheme.typography.titleSmall,
+                        modifier = Modifier
+                            .weight(1f)
+                            .padding(start = Afsh.spacing.sm)
+                            .semantics { heading() },
+                    )
+                    AfshButton(
+                        pluralStringResource(R.plurals.add_all_phrases, phrases.size, phrases.size),
+                        onClick = { onAddAll(phrases) },
+                        kind = ButtonKind.QUIET,
+                    )
+                }
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(Afsh.spacing.sm)) {
+                    phrases.forEach { phrase -> SuggestionChip(phrase) { onAdd(phrase) } }
+                }
+            }
+        }
+    }
+}
+
+@StringRes
+private fun PhraseTopic.title() = when (this) {
+    PhraseTopic.SALES -> R.string.phrase_topic_sales
+    PhraseTopic.PRIZES -> R.string.phrase_topic_prizes
+    PhraseTopic.LOANS -> R.string.phrase_topic_loans
+    PhraseTopic.BETTING -> R.string.phrase_topic_betting
+    PhraseTopic.ADS -> R.string.phrase_topic_ads
+}
+
+/** One suggested phrase; a tap adds it, and it leaves the suggestions. */
+@Composable
+private fun SuggestionChip(phrase: String, onAdd: () -> Unit) {
+    val label = stringResource(R.string.add_suggested_phrase, phrase)
+    AssistChip(
+        onClick = onAdd,
+        label = { ContentText(phrase, direction = ContentDirection.Inherit) },
+        modifier = Modifier.semantics { contentDescription = label },
+        leadingIcon = {
+            Icon(AfshIcon.Add.painter(), contentDescription = null, modifier = Modifier.size(AssistChipDefaults.IconSize))
+        },
+        colors = AssistChipDefaults.assistChipColors(
+            containerColor = MaterialTheme.colorScheme.surface,
+            leadingIconContentColor = MaterialTheme.colorScheme.primary,
+        ),
+    )
 }
 
 @Composable
