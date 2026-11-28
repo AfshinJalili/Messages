@@ -340,13 +340,7 @@
     <string name="filter_on_text">Looks for Persian marketing and event words and strong promo emojis (including ✅ and 📍). Two signals, or one signal plus a link or named sender, go to Spam. One-time codes, bank and receipt texts, and people in your contacts are not filtered. Lines such as «لغو11» or unsubscribe are ignored.</string>
     <string name="unknown_numbers">Unknown numbers</string>
     <string name="unknown_numbers_summary">Messages from numbers not in your contacts go to Spam.</string>
-    <string name="your_rules">Your rules</string>
-    <string name="your_rules_note">Always on</string>
-    <string name="automatic_filter">Automatic filter</string>
-    <string name="filter_senders_summary">Blocked and allowed numbers</string>
-    <string name="blocked_phrases_summary_empty">Words that send a message to Spam</string>
-    <string name="filter_obvious_spam_summary">Ads and promotions from unknown senders</string>
-    <string name="filter_obvious_spam_off_summary">Off. Your rules above still apply.</string>
+    <string name="filter_obvious_spam_summary">Ads from unknown senders. Senders and phrases you block work without it.</string>
     <string name="your_phrases_count">Your phrases · %d</string>
     <string name="search_phrases">Search phrases</string>
     <string name="phrase_suggestions">Suggested</string>

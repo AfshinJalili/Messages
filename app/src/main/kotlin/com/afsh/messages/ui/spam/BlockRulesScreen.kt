@@ -9,7 +9,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import com.afsh.messages.R
 import com.afsh.messages.ui.Afsh
@@ -20,7 +19,6 @@ import com.afsh.messages.ui.components.PageAppBarAction
 import com.afsh.messages.ui.components.PageContentPadding
 import com.afsh.messages.ui.components.PageNavigation
 import com.afsh.messages.ui.components.PageScaffold
-import com.afsh.messages.ui.components.SettingsCard
 import com.afsh.messages.ui.components.SwitchSetting
 
 @Immutable
@@ -49,9 +47,9 @@ sealed interface BlockRulesEvent {
 }
 
 /**
- * Spam and blocking, in two cards by kind of rule. Your rules (senders, phrases, unknown numbers) are lists the
- * person builds and always apply. The automatic filter is one switch, with its detection rules behind it as an
- * advanced page. Counts stand in for the lists, so the page stays short however long they grow.
+ * Spam and blocking: a one-sentence purpose, two switches, then a row for each list. The filter's
+ * subtitle says your own senders and phrases work without it, because they run before the filter.
+ * Detection rules come last and are marked advanced.
  */
 @Composable
 fun BlockRulesScreen(
@@ -78,46 +76,37 @@ fun BlockRulesScreen(
             Modifier
                 .verticalScroll(rememberScrollState())
                 .padding(PageContentPadding),
-            verticalArrangement = Arrangement.spacedBy(Afsh.spacing.md),
+            verticalArrangement = Arrangement.spacedBy(Afsh.spacing.xs),
         ) {
-            InfoPanel(stringResource(R.string.spam_feature_summary))
-            SettingsCard(stringResource(R.string.your_rules), note = stringResource(R.string.your_rules_note)) {
-                NavigationSetting(
-                    stringResource(R.string.filter_senders),
-                    onClick = { onEvent(BlockRulesEvent.OpenNumbers) },
-                    value = stringResource(R.string.filter_senders_summary),
-                )
-                NavigationSetting(
-                    stringResource(R.string.blocked_phrases),
-                    onClick = { onEvent(BlockRulesEvent.OpenPhrases) },
-                    value = if (state.phrases.isEmpty()) {
-                        stringResource(R.string.blocked_phrases_summary_empty)
-                    } else {
-                        pluralStringResource(R.plurals.blocked_phrase_count, state.phrases.size, state.phrases.size)
-                    },
-                )
-                SwitchSetting(
-                    stringResource(R.string.unknown_numbers),
-                    checked = state.unknownNumbers,
-                    onCheckedChange = { onEvent(BlockRulesEvent.SetUnknownNumbers(it)) },
-                    value = stringResource(R.string.unknown_numbers_summary),
-                )
-            }
-            SettingsCard(stringResource(R.string.automatic_filter)) {
-                SwitchSetting(
-                    stringResource(R.string.filter_obvious_spam),
-                    checked = state.filterEnabled,
-                    onCheckedChange = { onEvent(BlockRulesEvent.SetFilter(it)) },
-                    value = stringResource(
-                        if (state.filterEnabled) R.string.filter_obvious_spam_summary else R.string.filter_obvious_spam_off_summary,
-                    ),
-                )
-                NavigationSetting(
-                    stringResource(R.string.spam_patterns),
-                    onClick = { onEvent(BlockRulesEvent.OpenPatterns) },
-                    value = stringResource(R.string.spam_patterns_card),
-                )
-            }
+            InfoPanel(
+                stringResource(R.string.spam_feature_summary),
+                Modifier.padding(bottom = Afsh.spacing.sm),
+            )
+            SwitchSetting(
+                stringResource(R.string.filter_obvious_spam),
+                checked = state.filterEnabled,
+                onCheckedChange = { onEvent(BlockRulesEvent.SetFilter(it)) },
+                value = stringResource(R.string.filter_obvious_spam_summary),
+            )
+            SwitchSetting(
+                stringResource(R.string.unknown_numbers),
+                checked = state.unknownNumbers,
+                onCheckedChange = { onEvent(BlockRulesEvent.SetUnknownNumbers(it)) },
+                value = stringResource(R.string.unknown_numbers_summary),
+            )
+            NavigationSetting(
+                stringResource(R.string.filter_senders),
+                onClick = { onEvent(BlockRulesEvent.OpenNumbers) },
+            )
+            NavigationSetting(
+                stringResource(R.string.blocked_phrases),
+                onClick = { onEvent(BlockRulesEvent.OpenPhrases) },
+            )
+            NavigationSetting(
+                stringResource(R.string.spam_patterns),
+                onClick = { onEvent(BlockRulesEvent.OpenPatterns) },
+                value = stringResource(R.string.spam_patterns_card),
+            )
         }
     }
 }

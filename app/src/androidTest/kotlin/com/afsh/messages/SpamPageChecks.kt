@@ -140,16 +140,13 @@ class SpamPageChecks {
         compose.setContent {
             AfshTheme(dark = false) { BlockRulesScreen(state, settings, { events += it }) }
         }
-        compose.onNodeWithText(text(R.string.your_rules).uppercase()).assertIsDisplayed()
-        compose.onNodeWithText(text(R.string.automatic_filter).uppercase()).assertIsDisplayed()
-        compose.onNodeWithText(quantity(R.plurals.blocked_phrase_count, 2)).assertIsDisplayed()
         val filter = compose.onNodeWithText(text(R.string.filter_obvious_spam))
         filter.assertIsOn().performClick()
         check(events.last() == BlockRulesEvent.SetFilter(false)) { "Events $events" }
         state = state.copy(filterEnabled = false)
         filter.assertIsOff()
-        // Turning the filter off says, in place, that phrases and senders still apply.
-        compose.onNodeWithText(text(R.string.filter_obvious_spam_off_summary)).assertIsDisplayed()
+        // The subtitle says your own senders and phrases work without the filter, on or off.
+        compose.onNodeWithText(text(R.string.filter_obvious_spam_summary)).assertIsDisplayed()
         compose.onNodeWithText(text(R.string.spam_feature_summary)).assertIsDisplayed()
         compose.onNodeWithText(text(R.string.unknown_numbers_summary)).assertIsDisplayed()
 

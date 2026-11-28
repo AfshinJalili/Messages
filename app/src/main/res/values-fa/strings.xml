@@ -313,13 +313,7 @@
     <string name="filter_on_text">به واژه‌های تبلیغاتی و رویداد فارسی و اموجی‌های قوی تبلیغاتی (از جمله ✅ و 📍) نگاه می‌کند. دو نشانه، یا یک نشانه به‌علاوهٔ پیوند یا فرستندهٔ نام‌دار، به هرزنامه می‌رود. رمز یک‌بارمصرف، پیام بانک و رسید، و افراد دفترچه مخاطبان فیلتر نمی‌شوند. خط‌هایی مثل «لغو11» یا unsubscribe نادیده گرفته می‌شوند.</string>
     <string name="unknown_numbers">شماره‌های ناشناس</string>
     <string name="unknown_numbers_summary">پیام شماره‌هایی که در مخاطبان نیستند به هرزنامه می‌رود.</string>
-    <string name="your_rules">قوانین شما</string>
-    <string name="your_rules_note">همیشه فعال</string>
-    <string name="automatic_filter">فیلتر خودکار</string>
-    <string name="filter_senders_summary">شماره‌های مسدود و مجاز</string>
-    <string name="blocked_phrases_summary_empty">واژه‌هایی که پیام را به هرزنامه می‌برند</string>
-    <string name="filter_obvious_spam_summary">تبلیغ‌ها و پیشنهادهای فرستنده‌های ناشناس</string>
-    <string name="filter_obvious_spam_off_summary">خاموش. قوانین شما در بالا همچنان اعمال می‌شوند.</string>
+    <string name="filter_obvious_spam_summary">تبلیغ‌های فرستنده‌های ناشناس. فرستنده‌ها و عبارت‌هایی که مسدود می‌کنید بدون آن هم کار می‌کنند.</string>
     <string name="your_phrases_count">عبارت‌های شما · %d</string>
     <string name="search_phrases">جستجوی عبارت‌ها</string>
     <string name="phrase_suggestions">پیشنهادها</string>
