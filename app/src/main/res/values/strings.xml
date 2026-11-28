@@ -337,6 +337,23 @@
     <string name="filter_on_text">Looks for Persian marketing and event words and strong promo emojis (including ✅ and 📍). Two signals, or one signal plus a link or named sender, go to Spam. One-time codes, bank and receipt texts, and people in your contacts are not filtered. Lines such as «لغو11» or unsubscribe are ignored.</string>
     <string name="unknown_numbers">Unknown numbers</string>
     <string name="unknown_numbers_summary">Messages from numbers not in your contacts go to Spam.</string>
+    <string name="filter_obvious_spam_summary">Ads from unknown senders. Senders and phrases you block work without it.</string>
+    <string name="your_phrases_count">Your phrases · %d</string>
+    <string name="search_phrases">Search phrases</string>
+    <string name="phrase_suggestions">Suggested</string>
+    <string name="more_phrase_suggestions">More suggestions</string>
+    <string name="phrase_suggestions_title">Suggested phrases</string>
+    <string name="phrase_suggestions_done">You have blocked every suggestion.</string>
+    <string name="add_suggested_phrase">Block %s</string>
+    <plurals name="add_all_phrases">
+        <item quantity="one">Add %d</item>
+        <item quantity="other">Add all %d</item>
+    </plurals>
+    <string name="phrase_topic_sales">Sales and discounts</string>
+    <string name="phrase_topic_prizes">Prizes and lotteries</string>
+    <string name="phrase_topic_loans">Loans and quick money</string>
+    <string name="phrase_topic_betting">Betting and casinos</string>
+    <string name="phrase_topic_ads">Ads for services</string>
     <string name="always_spam_list">Always-spam senders</string>
     <string name="never_spam_list">Never-spam senders</string>
     <string name="android_blocked">Blocked on Android</string>
@@ -361,7 +378,7 @@
     <string name="no_blocked_phrases_text">Add a phrase so matching messages move to Spam.</string>
     <string name="phrase">Phrase</string>
     <string name="phone_number_label">Phone number or sender name</string>
-    <string name="phrase_guidance">Matching is case-insensitive. Review filtered messages in Spam.</string>
+    <string name="phrase_guidance">Case and spacing don’t matter: “Black Friday” also catches “BlackFriday”. Review filtered messages in Spam.</string>
     <string name="number_guidance">Their messages are still kept. Review them in Spam.</string>
     <string name="example_match">Example match</string>
     <string name="quoted">“%s”</string>
@@ -646,8 +663,8 @@
     <string name="spam_why_stale">Why: %s · the current rules no longer catch it</string>
     <string name="spam_why_phrase">Blocked phrase</string>
     <string name="spam_why_marketing">Marketing words and emojis</string>
-    <string name="spam_patterns">Spam patterns</string>
-    <string name="spam_patterns_card">See, test and edit the rule patterns</string>
+    <string name="spam_patterns">Detection rules</string>
+    <string name="spam_patterns_card">Advanced. See, test and edit how ads are spotted</string>
     <string name="spam_patterns_filter_off">Filter obvious spam is off</string>
     <string name="spam_patterns_filter_off_text">The rules block nothing until it is on. One-time codes are still let past blocked phrases.</string>
     <string name="spam_patterns_try">Try a message</string>
@@ -664,11 +681,13 @@
     <string name="spam_patterns_transactional">Bank and receipts</string>
     <string name="spam_patterns_transactional_text">Any match keeps the message in the inbox. Marketing and emoji rules do not apply.</string>
     <string name="spam_patterns_links">Links</string>
-    <string name="spam_patterns_links_text">A companion: with a marketing word, a bare or full link sends the message to Spam. Includes scheme-less short links such as Iu4.ir/e.</string>
-    <string name="spam_patterns_marketing">Marketing words</string>
-    <string name="spam_patterns_marketing_text">Each distinct match weighs 2. One word plus a link or named sender goes to Spam; a word plus a promo emoji does too.</string>
+    <string name="spam_patterns_links_text">A link never sends a message to Spam on its own. With a promo word or promo emoji, it does. Includes short links without https, such as Iu4.ir/e.</string>
+    <string name="spam_patterns_marketing">Promo words</string>
+    <string name="spam_patterns_marketing_text">A promo word sends a message to Spam only together with a link, a business sender name, a promo emoji or another promo word. A word on its own, like “garage sale”, stays in your inbox.</string>
+    <string name="spam_patterns_promo_strong">Sales and events</string>
+    <string name="spam_patterns_promo_strong_text">Discount words and shopping events, such as Black Friday or 50% off. One match sends the message to Spam on its own.</string>
     <string name="spam_patterns_promo_emoji">Promo emojis</string>
-    <string name="spam_patterns_promo_emoji_text">Strong promo and layout emojis (🎉, ✅, 📍, …). Each weighs 2, same as a marketing word. One plus a link or named sender goes to Spam.</string>
+    <string name="spam_patterns_promo_emoji_text">Promo and layout emojis (🎉, ✅, 📍, …). Like a promo word, one sends a message to Spam together with a link, a business sender name or another promo signal.</string>
     <string name="spam_patterns_promo_emoji_weak">Weak smileys</string>
     <string name="spam_patterns_promo_emoji_weak_text">Smileys and hearts. They never start a block on their own.</string>
     <string name="spam_patterns_add">Add pattern</string>
@@ -678,6 +697,15 @@
     <string name="spam_patterns_regex_hint">A regular expression, matched ignoring case. Plain words work too.</string>
     <string name="spam_patterns_reset">Reset to defaults</string>
     <string name="spam_patterns_reset_text">Every group goes back to the built-in patterns. Your edits are lost.</string>
+    <string name="detection_blocks_alone">Blocks on its own</string>
+    <string name="detection_blocks_together">Blocks with a link or sender name</string>
+    <string name="detection_keeps">Keeps in inbox</string>
+    <plurals name="spam_patterns_count">
+        <item quantity="one">%d pattern</item>
+        <item quantity="other">%d patterns</item>
+    </plurals>
+    <string name="spam_patterns_reset_group">Reset this group</string>
+    <string name="spam_patterns_reset_group_text">This group goes back to the built-in patterns. Your edits to it are lost.</string>
     <string name="spam_patterns_recheck">Recheck Spam</string>
     <string name="spam_patterns_rechecking">Rechecking…</string>
     <string name="spam_patterns_recheck_text">One-time codes, and messages the rules no longer catch, go back to their conversations. Blocked senders stay in Spam.</string>

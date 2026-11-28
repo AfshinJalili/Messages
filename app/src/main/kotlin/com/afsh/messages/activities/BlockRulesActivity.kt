@@ -60,6 +60,7 @@ class BlockRulesActivity : ComposePageActivity() {
                     settingsNavigation(),
                     onBack = { phrasesOpen = false },
                     onAdd = { rules.onEvent(BlockRulesEvent.AddPhrase(it)) },
+                    onAddAll = { rules.onEvent(BlockRulesEvent.AddPhrases(it)) },
                     error = rules.phraseError,
                     onDraftChange = rules::clearPhraseError,
                     onEdit = { rules.onEvent(BlockRulesEvent.EditPhrase(it)) },
