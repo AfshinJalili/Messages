@@ -10,6 +10,7 @@ import com.afsh.commons.helpers.TEXT_COLOR
 import com.afsh.messages.R
 import com.afsh.messages.extensions.getDefaultKeyboardHeight
 import com.afsh.messages.models.Conversation
+import org.json.JSONArray
 class Config(context: Context) : BaseConfig(context) {
     companion object {
         fun newInstance(context: Context) = Config(context)
@@ -145,12 +146,35 @@ class Config(context: Context) : BaseConfig(context) {
             pinnedConversations.minus(conversations.map { it.threadId.toString() })
     }
 
+    /**
+     * Blocked phrases, newest first, so a phrase just added sits at the top of its page, ready to fix
+     * or remove. Stored as an ordered JSON list under [BLOCKED_KEYWORDS_ORDERED]. Phrases saved before
+     * there was an order live in the old string set under [BLOCKED_KEYWORDS]; they read in alphabetical
+     * order, and the first write moves them to the new key.
+     */
     var blockedKeywords: Set<String>
-        get() = prefs.getStringSet(BLOCKED_KEYWORDS, HashSet<String>())!!
-        set(blockedKeywords) = prefs.edit().putStringSet(BLOCKED_KEYWORDS, blockedKeywords).apply()
+        get() {
+            val ordered = prefs.getString(BLOCKED_KEYWORDS_ORDERED, null)
+                ?: return prefs.getStringSet(BLOCKED_KEYWORDS, emptySet())!!
+                    .sortedWith(String.CASE_INSENSITIVE_ORDER).toCollection(LinkedHashSet())
+            val array = JSONArray(ordered)
+            return (0 until array.length()).mapTo(LinkedHashSet()) { array.getString(it) }
+        }
+        set(blockedKeywords) = prefs.edit()
+            .putString(BLOCKED_KEYWORDS_ORDERED, JSONArray(blockedKeywords.toList()).toString())
+            .remove(BLOCKED_KEYWORDS)
+            .apply()
 
+    /** Adds [keyword] at the top, the newest place. A phrase already there keeps its place. */
     fun addBlockedKeyword(keyword: String) {
-        blockedKeywords = blockedKeywords.plus(keyword)
+        val current = blockedKeywords
+        if (keyword in current) return
+        blockedKeywords = linkedSetOf(keyword) + current
+    }
+
+    /** Swaps [original] for [keyword] in the same place, so an edit does not move the phrase. */
+    fun replaceBlockedKeyword(original: String, keyword: String) {
+        blockedKeywords = blockedKeywords.mapTo(LinkedHashSet()) { if (it == original) keyword else it }
     }
 
     fun removeBlockedKeyword(keyword: String) {

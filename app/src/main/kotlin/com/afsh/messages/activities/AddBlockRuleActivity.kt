@@ -81,8 +81,7 @@ class AddBlockRuleActivity : ComposePageActivity() {
                     state = state.copy(error = R.string.phrase_already_blocked)
                     return
                 }
-                original?.let { config.removeBlockedKeyword(it) }
-                config.addBlockedKeyword(value)
+                original?.let { config.replaceBlockedKeyword(it, value) } ?: config.addBlockedKeyword(value)
             }
 
             RuleKind.NUMBER -> {
