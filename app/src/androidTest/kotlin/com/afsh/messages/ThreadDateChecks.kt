@@ -3,6 +3,14 @@ package com.afsh.messages
 import android.provider.Telephony
 import com.afsh.messages.models.Message
 import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.foundation.gestures.scrollBy
+import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.ui.test.hasTestTag
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.launch
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.SnackbarHostState
@@ -74,10 +82,10 @@ class ThreadDateChecks {
         simLabels = mapOf(1 to "1", 2 to "2"),
     )
 
-    private fun show(state: ThreadUiState, rtl: Boolean = false, textScale: Float = 1f) = compose.setContent {
+    private fun show(state: ThreadUiState, rtl: Boolean = false, textScale: Float = 1f, listState: LazyListState? = null) = compose.setContent {
         TestTheme(rtl = rtl, textScale = textScale) {
             Box(Modifier.size(360.dp, 640.dp)) {
-                ThreadTimeline(state, SnackbarHostState(), {})
+                ThreadTimeline(state, SnackbarHostState(), {}, listState = listState ?: rememberLazyListState())
             }
         }
     }
@@ -111,6 +119,38 @@ class ThreadDateChecks {
         compose.onNodeWithText(ThreadDates.label((firstDay.plusDays(1).millis / 1000).toInt()), useUnmergedTree = true).assertExists()
         compose.mainClock.advanceTimeBy(3000)
         compose.onNodeWithTag(THREAD_STICKY_DATE_TAG).assertDoesNotExist()
+    }
+
+    // Telegram's handover: once a day row's pill reaches the slot, the sticky pill names that day in its place.
+    // It used to vanish while that row was the top row and pop back after the row left the screen.
+    @Test fun dayRowTakesOverStickyPillAtTheSlot() {
+        val listState = LazyListState()
+        show(state(), listState = listState)
+        val newestFirst = state().items.asReversed()
+        val dayIndex = newestFirst.indexOfFirst { it is ThreadDateTime && it.date.toLong() == firstDay.plusDays(1).millis / 1000 }
+        val slot = with(compose.density) { 8.dp.roundToPx() }
+        val padding = with(compose.density) { 12.dp.roundToPx() }
+        compose.runOnIdle { listState.requestScrollToItem(dayIndex) }
+        compose.waitForIdle()
+        val holding = CoroutineScope(Dispatchers.Main).launch {
+            listState.scroll {
+                // Reversed list: a forward scroll moves the content down. Bring the row's pill 2 px above the slot.
+                val row = listState.layoutInfo.visibleItemsInfo.first { it.index == dayIndex }
+                val pillTop = listState.layoutInfo.viewportEndOffset - row.offset - row.size + padding
+                scrollBy((slot - 2 - pillTop).toFloat())
+                awaitCancellation()
+            }
+        }
+        try {
+            compose.waitForIdle()
+            val label = ThreadDates.label((firstDay.plusDays(1).millis / 1000).toInt())
+            compose.onNode(hasText(label) and hasAnyAncestor(hasTestTag(THREAD_STICKY_DATE_TAG)), useUnmergedTree = true).assertExists()
+            val list = compose.onNodeWithTag(THREAD_LIST_TAG).getUnclippedBoundsInRoot()
+            val pill = compose.onNodeWithTag(THREAD_STICKY_DATE_TAG).getUnclippedBoundsInRoot()
+            assertEquals("Sticky pill rests in its slot", 8f, (pill.top - list.top).value, 1f)
+        } finally {
+            holding.cancel()
+        }
     }
 
     @Test fun largeRtlMetadataStaysOnScreen() {

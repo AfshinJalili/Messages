@@ -41,6 +41,7 @@ import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.positionOnScreen
 import androidx.compose.ui.platform.testTag
@@ -93,6 +94,7 @@ fun ThreadTimeline(
     val stableOnEvent = remember { { e: ThreadEvent -> event(e) } }
     val strings = rememberBubbleStrings()
     TimelineEffects(state, newestFirst, listState, stableOnEvent)
+    val stickyDate = rememberStickyDateState(newestFirst, listState)
     var lifted by remember { mutableStateOf<LiftedBubble?>(null) }
     // The sheet's own message: the lift can land and clear before the sheet's dismissal settles, and the sheet
     // must stay composed until then or a dismissThen action (Delete, Forward) is cancelled with its scope.
@@ -147,14 +149,14 @@ fun ThreadTimeline(
                                 onOpen = openSheet,
                             )
                         }
-                        is ThreadItem.ThreadDateTime -> DatePill(item.date, Modifier.padding(vertical = Afsh.spacing.md))
+                        is ThreadItem.ThreadDateTime -> DayRow(item.date, Modifier.graphicsLayer { alpha = stickyDate.rowAlpha(index) })
                         is ThreadItem.ThreadUnreadSeparator -> UnreadDivider()
                         else -> Unit
                     }
                 }
             }
             if (state.empty && shown.isEmpty()) EmptyConversation(state.firstName)
-            StickyDate(newestFirst, listState, Modifier.align(Alignment.TopCenter))
+            StickyDate(stickyDate, Modifier.align(Alignment.TopCenter))
             JumpToLatest(state, newestFirst, listState, stableOnEvent, Modifier.align(Alignment.BottomEnd))
             AfshSnackbarHost(snackbarHostState, Modifier.align(Alignment.BottomCenter))
             lifted?.let { lift ->
