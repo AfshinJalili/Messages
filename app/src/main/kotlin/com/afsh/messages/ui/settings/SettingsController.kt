@@ -239,6 +239,8 @@ class SettingsController(
 
             is SettingsEvent.SetDateFormat -> update { activity.config.dateFormat = event.format }
                 .also { MessagingEvents.publish(MessagingEvent.ConversationsChanged(reconcile = true)) }
+            is SettingsEvent.SetCalendar -> update { activity.config.calendarSystem = event.calendar }
+                .also { MessagingEvents.publish(MessagingEvent.ConversationsChanged(reconcile = true)) }
             is SettingsEvent.SetUse24Hour -> update { activity.config.use24HourFormat = event.enabled }
                 .also { MessagingEvents.publish(MessagingEvent.ConversationsChanged(reconcile = true)) }
             is SettingsEvent.SetSendOnEnter -> update { activity.config.sendOnEnter = event.enabled }

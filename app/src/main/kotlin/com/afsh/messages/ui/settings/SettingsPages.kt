@@ -86,7 +86,7 @@ private val dateFormats = listOf(
 )
 
 /** Which picker a page has open; saved so it survives rotation. */
-private enum class Picker { FONT_SIZE, DATE_FORMAT, MMS_LIMIT, LOCK_SCREEN, EMPTY_BIN, CLEAR_SEARCHES }
+private enum class Picker { FONT_SIZE, CALENDAR, DATE_FORMAT, MMS_LIMIT, LOCK_SCREEN, EMPTY_BIN, CLEAR_SEARCHES }
 
 @Composable
 private fun cancel() = stringResource(com.afsh.commons.R.string.cancel)
@@ -128,6 +128,11 @@ internal fun AppearancePage(state: SettingsUiState, onEvent: (SettingsEvent) -> 
         )
     }
     NavigationSetting(
+        stringResource(R.string.calendar),
+        onClick = { picker = Picker.CALENDAR },
+        value = stringResource(calendarLabel(state.calendar)),
+    )
+    NavigationSetting(
         stringResource(R.string.date_and_time),
         onClick = { picker = Picker.DATE_FORMAT },
         value = formatSample(state.dateFormat, today, state.calendar),
@@ -156,6 +161,18 @@ internal fun AppearancePage(state: SettingsUiState, onEvent: (SettingsEvent) -> 
             onDismiss = { picker = null },
         )
 
+        Picker.CALENDAR -> ChoiceDialog(
+            title = stringResource(R.string.calendar),
+            choices = CalendarSystem.entries.map { Choice(it, stringResource(calendarLabel(it))) },
+            selected = state.calendar,
+            dismissLabel = cancel(),
+            onChoose = {
+                picker = null
+                onEvent(SettingsEvent.SetCalendar(it))
+            },
+            onDismiss = { picker = null },
+        )
+
         Picker.DATE_FORMAT -> ChoiceDialog(
             title = stringResource(R.string.date_and_time),
             choices = dateFormats.map { Choice(it, formatSample(it, today, state.calendar)) },
@@ -174,6 +191,11 @@ internal fun AppearancePage(state: SettingsUiState, onEvent: (SettingsEvent) -> 
 
 /** A pattern shown as the date it produces, which reads better than the pattern itself. */
 private fun formatSample(pattern: String, millis: Long, calendar: CalendarSystem) = formatDate(pattern, millis, calendar)
+
+private fun calendarLabel(calendar: CalendarSystem) = when (calendar) {
+    CalendarSystem.GREGORIAN -> R.string.calendar_gregorian
+    CalendarSystem.PERSIAN -> R.string.calendar_persian
+}
 
 private fun fontSizeLabel(size: Int) = when (size) {
     FONT_SIZE_SMALL -> com.afsh.commons.R.string.small

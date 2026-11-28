@@ -443,6 +443,9 @@
     <string name="settings_reading">Reading</string>
     <string name="text_size">Text size</string>
     <string name="text_size_value">%s · follows system size</string>
+    <string name="calendar">Calendar</string>
+    <string name="calendar_gregorian">Gregorian</string>
+    <string name="calendar_persian">Jalali (Solar Hijri)</string>
     <string name="date_and_time">Date &amp; time</string>
     <string name="use_24_hour_time">24-hour time</string>
     <string name="show_inbox_unread_count">Unread count on Inbox</string>

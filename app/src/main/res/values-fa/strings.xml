@@ -414,6 +414,9 @@
     <string name="settings_reading">خواندن</string>
     <string name="text_size">اندازهٔ نوشته</string>
     <string name="text_size_value">%s · همراه با اندازهٔ نوشتهٔ گوشی</string>
+    <string name="calendar">تقویم</string>
+    <string name="calendar_gregorian">میلادی</string>
+    <string name="calendar_persian">شمسی (جلالی)</string>
     <string name="date_and_time">تاریخ و ساعت</string>
     <string name="use_24_hour_time">ساعت ۲۴ ساعته</string>
     <string name="show_inbox_unread_count">شمار خوانده‌نشده روی صندوق</string>

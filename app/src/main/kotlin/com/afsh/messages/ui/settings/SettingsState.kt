@@ -88,6 +88,7 @@ sealed interface SettingsEvent {
     data object ChangeLanguage : SettingsEvent
     data class SetUseEnglish(val enabled: Boolean) : SettingsEvent
     data class SetDateFormat(val format: String) : SettingsEvent
+    data class SetCalendar(val calendar: CalendarSystem) : SettingsEvent
     data class SetUse24Hour(val enabled: Boolean) : SettingsEvent
     data class SetInboxUnreadCount(val enabled: Boolean) : SettingsEvent
     data class SetSendOnEnter(val enabled: Boolean) : SettingsEvent

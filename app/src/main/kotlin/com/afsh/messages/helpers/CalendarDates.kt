@@ -21,6 +21,10 @@ enum class CalendarSystem(private val icuName: String) {
     internal fun locale(locale: Locale): ULocale = ULocale.forLocale(locale).setKeywordValue("calendar", icuName)
 }
 
+/** A fresh install writes dates in the Persian (Jalali) calendar when the phone's own language is Persian. */
+fun defaultCalendarSystem(deviceLanguage: String): CalendarSystem =
+    if (deviceLanguage == "fa") CalendarSystem.PERSIAN else CalendarSystem.GREGORIAN
+
 /**
  * A formatter for an ICU [pattern] ("d MMMM", "EEE d MMM yyyy") in [calendar]: "11 September" or "20 Shahrivar",
  * "۲۰ شهریور". Time fields format as in any calendar. ICU formatters are not thread-safe: keep one per thread.

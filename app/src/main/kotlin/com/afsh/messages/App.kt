@@ -1,5 +1,6 @@
 package com.afsh.messages
 
+import android.content.res.Resources
 import android.app.Activity
 import android.app.Application
 import android.content.res.Configuration
@@ -41,6 +42,8 @@ class App : AfshApp() {
         MessagingEvents.init(this)
         ListDetail.install(this)
         config.applyThemeDefaults()
+        // The phone's language, not the app's: an app language picked later must not choose the calendar.
+        config.applyCalendarDefault(Resources.getSystem().configuration.locales[0].language)
         watchContacts()
 
         ensureBackgroundThread {
