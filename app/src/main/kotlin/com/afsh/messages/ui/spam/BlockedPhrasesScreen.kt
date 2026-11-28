@@ -322,7 +322,6 @@ private fun PhraseRow(phrase: String, onEdit: () -> Unit, onRemove: () -> Unit) 
             style = MaterialTheme.typography.bodyMedium,
             color = colors.onSurface,
             modifier = Modifier.weight(1f),
-            direction = ContentDirection.Inherit,
         )
         IconButton(onClick = onRemove) {
             Icon(

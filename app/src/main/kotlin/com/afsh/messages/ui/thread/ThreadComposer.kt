@@ -2,7 +2,10 @@ package com.afsh.messages.ui.thread
 
 import com.afsh.messages.ui.Afsh
 import com.afsh.messages.ui.AfshCorners
+import com.afsh.messages.ui.components.AfshButton
 import com.afsh.messages.ui.components.AfshIcon
+import com.afsh.messages.ui.components.ButtonKind
+import com.afsh.messages.ui.components.TextAction
 import com.afsh.messages.ui.components.afshFieldColors
 import com.afsh.messages.ui.components.fieldMinHeight
 import com.afsh.messages.ui.components.AfshSheet
@@ -99,6 +102,7 @@ import com.afsh.messages.helpers.attachmentIcon
 import com.afsh.messages.models.AttachmentSelection
 import com.afsh.messages.ui.components.SendButton
 import com.afsh.messages.ui.forFieldContent
+import com.afsh.messages.ui.isolate
 import com.afsh.messages.ui.rememberBitmap
 import java.util.Locale
 
@@ -132,10 +136,13 @@ fun ThreadComposer(
 ) {
     val colors = MaterialTheme.colorScheme
     var attaching by rememberSaveable { mutableStateOf(false) }
-    // 67: a blocked sender keeps the composer's shape, switched off, until they are unblocked.
+    // 67: Android blocks the sender. The composer stays, switched off, with Unblock just above it.
     if (composer.blocked) {
         ComposerPanel {
-            DisabledComposer(stringResource(R.string.unblock_to_reply), Modifier.widthIn(max = 720.dp))
+            Column(Modifier.widthIn(max = 720.dp)) {
+                BlockedBar(onUnblock = { onEvent(ComposerEvent.Unblock) })
+                DisabledComposer(stringResource(R.string.composer_hint))
+            }
         }
         return
     }
@@ -151,6 +158,9 @@ fun ThreadComposer(
             if (!composer.canReply) {
                 ReplyDisabledField(onEvent, Modifier.fillMaxWidth())
                 return@Column
+            }
+            if (composer.alwaysSpam) {
+                AlwaysSpamNotice(onChange = { onEvent(ComposerEvent.SpamAndBlocking) })
             }
             if (composer.attachments.isNotEmpty()) {
                 AttachmentTray(composer.attachments, onEvent)
@@ -191,6 +201,52 @@ fun ThreadComposer(
     }
 }
 
+/** Above the blocked composer: why it is off, and the one way to turn it back on. */
+@Composable
+private fun BlockedBar(onUnblock: () -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    Surface(
+        Modifier
+            .fillMaxWidth()
+            .padding(start = Afsh.spacing.lg, top = Afsh.spacing.md, end = Afsh.spacing.lg),
+        shape = MaterialTheme.shapes.large,
+        color = colors.surfaceContainerHighest,
+    ) {
+        Row(
+            Modifier.padding(start = Afsh.spacing.lg, top = Afsh.spacing.sm, end = Afsh.spacing.sm, bottom = Afsh.spacing.sm),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(Afsh.spacing.md),
+        ) {
+            Icon(AfshIcon.Block.painter(), contentDescription = null, tint = colors.onSurfaceVariant)
+            Text(
+                stringResource(R.string.you_blocked_sender),
+                style = MaterialTheme.typography.bodyMedium,
+                color = colors.onSurface,
+                modifier = Modifier.weight(1f),
+            )
+            AfshButton(stringResource(com.afsh.commons.R.string.unblock), onClick = onUnblock, kind = ButtonKind.SECONDARY)
+        }
+    }
+}
+
+/** Over the field while the sender is always spam: their messages skip the inbox, replies still go. */
+@Composable
+private fun AlwaysSpamNotice(onChange: () -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    Row(
+        Modifier.fillMaxWidth().padding(start = Afsh.spacing.xs),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(Afsh.spacing.md),
+    ) {
+        Icon(AfshIcon.SpamShield.painter(), contentDescription = null, tint = colors.onSurfaceVariant)
+        Column(Modifier.weight(1f)) {
+            Text(stringResource(R.string.always_spam_notice), style = MaterialTheme.typography.titleSmall, color = colors.onSurface)
+            Text(stringResource(R.string.always_spam_notice_text), style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
+        }
+        TextAction(stringResource(R.string.change), onClick = onChange)
+    }
+}
+
 /** The composer's band: a surface-container [Surface] across the window, content centred and clear of side insets. */
 @Composable
 private fun ComposerPanel(content: @Composable () -> Unit) {
@@ -223,7 +279,7 @@ private fun EntryField(
             keyboard?.show()
         }
     }
-    val hint = if (firstName.isNotEmpty()) stringResource(R.string.composer_hint_name, firstName) else stringResource(R.string.composer_hint)
+    val hint = if (firstName.isNotEmpty()) stringResource(R.string.composer_hint_name, isolate(firstName)) else stringResource(R.string.composer_hint)
     val send = { if (composer.hasContent(text.text)) onEvent(ComposerEvent.Send) }
     val bodyLarge = MaterialTheme.typography.bodyLarge
     // Empty: keep the UI locale's bodyLarge so the cursor and placeholder share one line box.
@@ -242,11 +298,7 @@ private fun EntryField(
                 enter
             }
             .testTag(COMPOSER_FIELD_TAG),
-        // Empty, the cursor starts on the app language's side; with text, each paragraph follows its first letter and
-        // digits alone read left to right, as the sent bubble will.
-        textStyle = fieldStyle.copy(
-            textDirection = if (text.text.isEmpty()) TextDirection.Content else TextDirection.ContentOrLtr,
-        ),
+        textStyle = fieldStyle,
         // The placeholder belongs to the edit box's own node, and TalkBack reads it only while empty.
         placeholder = { MixedLocaleText(hint, style = bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis) },
         visualTransformation = ContentFontVisualTransformation,
