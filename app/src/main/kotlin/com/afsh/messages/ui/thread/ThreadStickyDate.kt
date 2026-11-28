@@ -1,5 +1,6 @@
 package com.afsh.messages.ui.thread
 
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.tween
@@ -44,7 +45,8 @@ private val StickySlot: Dp @Composable get() = Afsh.spacing.sm
 /** A day header in the timeline. [StickyDateState.rowAlpha] hides it while the sticky pill stands in for it. */
 @Composable
 internal fun DayRow(seconds: Int, modifier: Modifier = Modifier) {
-    val label = remember(seconds) { ThreadDates.label(seconds) }
+    val context = LocalContext.current
+    val label = remember(seconds) { ThreadDates.label(context, seconds) }
     Box(modifier.fillMaxWidth().padding(vertical = DayRowPadding), contentAlignment = Alignment.Center) {
         DatePill(label)
     }
@@ -132,9 +134,10 @@ internal fun StickyDate(state: StickyDateState, modifier: Modifier = Modifier) {
     // The push and fade change every frame; only the label and presence recompose.
     val date by remember(state) { derivedStateOf { state.current?.date?.takeIf { state.pillAlpha > 0f } } }
     val shown = date ?: return
+    val context = LocalContext.current
     Box(modifier.fillMaxWidth().clipToBounds(), contentAlignment = Alignment.TopCenter) {
         DatePill(
-            remember(shown) { ThreadDates.label(shown) },
+            remember(shown) { ThreadDates.label(context, shown) },
             Modifier
                 .padding(top = StickySlot)
                 .graphicsLayer {

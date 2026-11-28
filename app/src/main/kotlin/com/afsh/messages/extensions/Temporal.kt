@@ -1,11 +1,11 @@
 package com.afsh.messages.extensions
 
-import java.time.format.DateTimeFormatter
+import com.afsh.messages.helpers.CalendarSystem
+import com.afsh.messages.helpers.formatDate
+import java.time.LocalDate
+import java.time.ZoneId
 import java.time.temporal.Temporal
-import java.util.Locale
 
-fun Temporal.format(pattern: String): String {
-    return DateTimeFormatter
-        .ofPattern(pattern, Locale.getDefault())
-        .format(this)
-}
+/** A vCard date (a birthday, an anniversary) written with a date [pattern] in [calendar], read as a day in this zone. */
+fun Temporal.formatDate(pattern: String, calendar: CalendarSystem): String =
+    formatDate(pattern, LocalDate.from(this).atStartOfDay(ZoneId.systemDefault()).toInstant().toEpochMilli(), calendar)

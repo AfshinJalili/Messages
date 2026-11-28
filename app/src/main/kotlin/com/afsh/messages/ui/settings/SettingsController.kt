@@ -202,6 +202,7 @@ class SettingsController(
             !isTiramisuPlus() && (activity.config.wasUseEnglishToggled || Locale.getDefault().language != "en")
         },
         dateFormat = activity.config.dateFormat,
+        calendar = activity.config.calendarSystem,
         use24Hour = activity.config.use24HourFormat,
         sendOnEnter = activity.config.sendOnEnter,
         characterCounter = activity.config.showCharacterCounter,

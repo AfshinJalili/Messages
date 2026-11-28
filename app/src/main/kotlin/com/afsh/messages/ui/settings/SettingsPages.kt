@@ -1,6 +1,7 @@
 package com.afsh.messages.ui.settings
 
-import android.text.format.DateFormat
+import com.afsh.messages.helpers.formatDate
+import com.afsh.messages.helpers.CalendarSystem
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -129,7 +130,7 @@ internal fun AppearancePage(state: SettingsUiState, onEvent: (SettingsEvent) -> 
     NavigationSetting(
         stringResource(R.string.date_and_time),
         onClick = { picker = Picker.DATE_FORMAT },
-        value = formatSample(state.dateFormat, today),
+        value = formatSample(state.dateFormat, today, state.calendar),
     )
     SwitchSetting(
         stringResource(R.string.use_24_hour_time),
@@ -157,7 +158,7 @@ internal fun AppearancePage(state: SettingsUiState, onEvent: (SettingsEvent) -> 
 
         Picker.DATE_FORMAT -> ChoiceDialog(
             title = stringResource(R.string.date_and_time),
-            choices = dateFormats.map { Choice(it, formatSample(it, today)) },
+            choices = dateFormats.map { Choice(it, formatSample(it, today, state.calendar)) },
             selected = state.dateFormat,
             dismissLabel = cancel(),
             onChoose = {
@@ -172,7 +173,7 @@ internal fun AppearancePage(state: SettingsUiState, onEvent: (SettingsEvent) -> 
 }
 
 /** A pattern shown as the date it produces, which reads better than the pattern itself. */
-private fun formatSample(pattern: String, millis: Long) = DateFormat.format(pattern, millis).toString()
+private fun formatSample(pattern: String, millis: Long, calendar: CalendarSystem) = formatDate(pattern, millis, calendar)
 
 private fun fontSizeLabel(size: Int) = when (size) {
     FONT_SIZE_SMALL -> com.afsh.commons.R.string.small

@@ -33,7 +33,9 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.afsh.commons.models.SimpleContact
 import com.afsh.commons.extensions.formatTime
+import com.afsh.messages.helpers.CalendarSystem
 import com.afsh.messages.helpers.ThreadDates
+import com.afsh.messages.ui.components.dateText
 import com.afsh.messages.models.Attachment
 import com.afsh.messages.models.MessageAttachment
 import com.afsh.messages.models.ThreadItem.ThreadDateTime
@@ -116,7 +118,7 @@ class ThreadDateChecks {
         compose.onNodeWithTag(THREAD_LIST_TAG).performTouchInput { swipeDown(durationMillis = 400) }
         compose.mainClock.advanceTimeByFrame()
         compose.onNodeWithTag(THREAD_STICKY_DATE_TAG).assertExists()
-        compose.onNodeWithText(ThreadDates.label((firstDay.plusDays(1).millis / 1000).toInt()), useUnmergedTree = true).assertExists()
+        compose.onNodeWithText(ThreadDates.label(context, (firstDay.plusDays(1).millis / 1000).toInt()), useUnmergedTree = true).assertExists()
         compose.mainClock.advanceTimeBy(3000)
         compose.onNodeWithTag(THREAD_STICKY_DATE_TAG).assertDoesNotExist()
     }
@@ -143,7 +145,7 @@ class ThreadDateChecks {
         }
         try {
             compose.waitForIdle()
-            val label = ThreadDates.label((firstDay.plusDays(1).millis / 1000).toInt())
+            val label = ThreadDates.label(context, (firstDay.plusDays(1).millis / 1000).toInt())
             compose.onNode(hasText(label) and hasAnyAncestor(hasTestTag(THREAD_STICKY_DATE_TAG)), useUnmergedTree = true).assertExists()
             val list = compose.onNodeWithTag(THREAD_LIST_TAG).getUnclippedBoundsInRoot()
             val pill = compose.onNodeWithTag(THREAD_STICKY_DATE_TAG).getUnclippedBoundsInRoot()
@@ -166,7 +168,7 @@ class ThreadDateChecks {
     // The action sheet's first line (R6-48): date · time · SIM.
     private fun sheetInfo() = fixture()[9].date.let { seconds ->
         val millis = seconds * 1000L
-        listOf(android.text.format.DateFormat.format("EEE d MMM yyyy", millis).toString(), millis.formatTime(context), context.getString(R.string.message_sim_label, "2"))
+        listOf(dateText(context, "EEE d MMM yyyy", millis), millis.formatTime(context), context.getString(R.string.message_sim_label, "2"))
             .joinToString(" · ")
     }
 
@@ -181,8 +183,8 @@ class ThreadDateChecks {
         try {
             Locale.setDefault(Locale.ENGLISH)
             val date = DateTime(2026, 9, 11, 0, 0)
-            assertEquals("11 September", ThreadDates.label((date.millis / 1000).toInt(), date))
-            assertEquals("11 September 2026", ThreadDates.label((date.millis / 1000).toInt(), date.plusYears(1)))
+            assertEquals("11 September", ThreadDates.label((date.millis / 1000).toInt(), CalendarSystem.GREGORIAN, date.millis))
+            assertEquals("11 September 2026", ThreadDates.label((date.millis / 1000).toInt(), CalendarSystem.GREGORIAN, date.plusYears(1).millis))
             val message = message(1, date)
             assertFalse(Message.areContentsTheSame(message, message.copy(status = 64)))
             assertFalse(Message.areContentsTheSame(message, message.copy(subscriptionId = 2)))

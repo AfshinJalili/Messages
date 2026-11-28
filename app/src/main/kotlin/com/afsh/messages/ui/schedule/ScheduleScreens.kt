@@ -1,5 +1,6 @@
 package com.afsh.messages.ui.schedule
 
+import com.afsh.messages.ui.components.dateText
 import com.afsh.messages.ui.Afsh
 import com.afsh.messages.ui.components.AfshIcon
 import com.afsh.messages.ui.components.ContentDirection
@@ -157,6 +158,7 @@ private fun MessagePreview(target: ScheduleTarget) {
 @Composable
 private fun DateChoice(millis: Long, now: Long, onChange: (Long) -> Unit) {
     val colors = MaterialTheme.colorScheme
+    val context = LocalContext.current
     var calendarOpen by rememberSaveable { mutableStateOf(false) }
     val days = remember(now / MILLIS_PER_MINUTE) {
         (0 until CHOSEN_DAYS).map { offset ->
@@ -177,7 +179,7 @@ private fun DateChoice(millis: Long, now: Long, onChange: (Long) -> Unit) {
             verticalArrangement = Arrangement.spacedBy(Afsh.spacing.md),
         ) {
             Text(
-                DateFormat.format("LLLL yyyy", millis).toString(),
+                dateText(context, "LLLL yyyy", millis),
                 style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Bold),
                 color = colors.onSurface,
                 modifier = Modifier.semantics { heading() },
@@ -185,14 +187,14 @@ private fun DateChoice(millis: Long, now: Long, onChange: (Long) -> Unit) {
             val listState = rememberLazyListState(initialFirstVisibleItemIndex = selectedIndex.coerceAtLeast(0))
             LazyRow(Modifier.selectableGroup(), state = listState, horizontalArrangement = Arrangement.spacedBy(Afsh.spacing.sm)) {
                 items(days, key = { it.timeInMillis / MILLIS_PER_MINUTE }) { day ->
-                    DateChip(DateFormat.format("EEE d", day).toString(), selected = day.sameDay(millis)) {
+                    DateChip(dateText(context, "EEE d", day.timeInMillis), selected = day.sameDay(millis)) {
                         onChange(withDate(millis, day))
                     }
                 }
                 item(key = "other") {
                     val other = selectedIndex < 0
                     DateChip(
-                        if (other) DateFormat.format("d MMM", millis).toString() else stringResource(R.string.other_date),
+                        if (other) dateText(context, "d MMM", millis) else stringResource(R.string.other_date),
                         selected = other,
                     ) { calendarOpen = true }
                 }

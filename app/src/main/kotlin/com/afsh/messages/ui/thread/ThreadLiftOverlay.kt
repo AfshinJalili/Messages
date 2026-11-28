@@ -1,6 +1,6 @@
 package com.afsh.messages.ui.thread
 
-import android.text.format.DateFormat
+import com.afsh.messages.ui.components.dateText
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
@@ -190,7 +190,7 @@ internal fun MessageSheet(
             // 84: when it goes, rather than when it was written.
             context.getString(R.string.scheduled_for, listOfNotNull(upcomingDayAndTime(context, millis), sim).joinToString(" · "))
         } else {
-            listOfNotNull(DateFormat.format("EEE d MMM yyyy", millis).toString(), millis.formatTime(context), sim).joinToString(" · ")
+            listOfNotNull(dateText(context, "EEE d MMM yyyy", millis), millis.formatTime(context), sim).joinToString(" · ")
         }
     }
     AfshSheet(
