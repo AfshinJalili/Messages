@@ -13,8 +13,11 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Immutable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.semantics.semantics
@@ -72,8 +75,8 @@ fun AfshDialog(
 }
 
 /**
- * The stock Material 3 date picker dialog with the same actions as [AfshDialog]. [content] is the
- * `DatePicker`; give it its own title, since this frame has no title slot.
+ * The stock Material 3 date picker dialog with the same actions as [AfshDialog]. [content] is
+ * [AfshDatePicker]; give it its own title, since this frame has no title slot.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -84,13 +87,22 @@ fun AfshDatePickerDialog(
     confirm: DialogConfirm,
     content: @Composable ColumnScope.() -> Unit,
 ) {
+    // Dialog opens a new ComposeView that resets LocalContext/LocalConfiguration to the Activity; preserve the caller's.
+    val context = LocalContext.current
+    val configuration = LocalConfiguration.current
     DatePickerDialog(
         onDismissRequest = onDismiss,
         confirmButton = { ConfirmButton(confirm) },
         modifier = Modifier.semantics { paneTitle = title },
         dismissButton = { TextButton(onClick = onDismiss) { Text(dismissLabel) } },
-        content = content,
-    )
+    ) {
+        CompositionLocalProvider(
+            LocalContext provides context,
+            LocalConfiguration provides configuration,
+        ) {
+            content()
+        }
+    }
 }
 
 @Composable

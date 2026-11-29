@@ -25,14 +25,11 @@ import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.DatePicker
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.SelectableDates
 import androidx.compose.material3.Text
 import androidx.compose.material3.TimePicker
-import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.material3.rememberTimePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -53,9 +50,14 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.afsh.commons.extensions.getTimeFormat
 import com.afsh.messages.R
+import com.afsh.messages.extensions.config
+import com.afsh.messages.helpers.calendarDate
+import com.afsh.messages.helpers.withCalendarDate
 import com.afsh.messages.ui.components.AfshButton
+import com.afsh.messages.ui.components.AfshDatePicker
 import com.afsh.messages.ui.components.AfshDatePickerDialog
 import com.afsh.messages.ui.components.AfshDialog
+import com.afsh.messages.ui.components.CalendarDateSaver
 import com.afsh.messages.ui.components.DialogConfirm
 import com.afsh.messages.ui.components.NavigationSetting
 import com.afsh.messages.ui.components.PageContentPadding
@@ -64,7 +66,6 @@ import com.afsh.messages.ui.components.SectionHeading
 import com.afsh.messages.ui.components.TextFieldSlab
 import com.afsh.messages.ui.components.upcomingDayAndTime
 import java.util.Calendar
-import java.util.TimeZone
 
 private val DateChipWidth = 74.dp
 private val DateChipHeight = 48.dp
@@ -154,7 +155,6 @@ private fun MessagePreview(target: ScheduleTarget) {
 }
 
 /** The month, then the next two weeks as chips; Other date opens the calendar for anything later. */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun DateChoice(millis: Long, now: Long, onChange: (Long) -> Unit) {
     val colors = MaterialTheme.colorScheme
@@ -202,24 +202,11 @@ private fun DateChoice(millis: Long, now: Long, onChange: (Long) -> Unit) {
         }
     }
     if (calendarOpen) {
-        val startOfToday = remember(now / MILLIS_PER_MINUTE) { days.first().startOfDayUtc() }
-        val pickerState = rememberDatePickerState(
-            initialSelectedDateMillis = Calendar.getInstance().apply { timeInMillis = millis }.startOfDayUtc(),
-            selectableDates = object : SelectableDates {
-                override fun isSelectableDate(utcTimeMillis: Long) = utcTimeMillis >= startOfToday
-            },
-        )
-        val pick: () -> Unit = {
-            calendarOpen = false
-            pickerState.selectedDateMillis?.let { utc ->
-                val picked = Calendar.getInstance(TimeZone.getTimeZone("UTC")).apply { timeInMillis = utc }
-                onChange(
-                    Calendar.getInstance().apply {
-                        timeInMillis = millis
-                        set(picked.get(Calendar.YEAR), picked.get(Calendar.MONTH), picked.get(Calendar.DAY_OF_MONTH))
-                    }.timeInMillis,
-                )
-            }
+        val calendar = context.config.calendarSystem
+        val today = remember(now / MILLIS_PER_MINUTE, calendar) { calendarDate(now, calendar) }
+        val initialDate = remember(millis, calendar) { calendarDate(millis, calendar) }
+        var selected by rememberSaveable(stateSaver = CalendarDateSaver) {
+            mutableStateOf(initialDate.takeIf { it >= today })
         }
         val otherDate = stringResource(R.string.other_date)
         AfshDatePickerDialog(
@@ -228,14 +215,20 @@ private fun DateChoice(millis: Long, now: Long, onChange: (Long) -> Unit) {
             dismissLabel = stringResource(com.afsh.commons.R.string.cancel),
             confirm = DialogConfirm(
                 stringResource(com.afsh.commons.R.string.ok),
-                pick,
-                enabled = pickerState.selectedDateMillis != null,
+                {
+                    calendarOpen = false
+                    selected?.let { picked -> onChange(withCalendarDate(millis, picked, calendar)) }
+                },
+                enabled = selected != null,
             ),
         ) {
-            DatePicker(
-                pickerState,
-                title = { Text(otherDate, Modifier.padding(start = Afsh.spacing.xxl, end = Afsh.spacing.md, top = Afsh.spacing.lg).semantics { heading() }) },
-                showModeToggle = false,
+            AfshDatePicker(
+                title = otherDate,
+                calendar = calendar,
+                selected = selected,
+                today = today,
+                onSelect = { selected = it },
+                minDate = today,
             )
         }
     }
@@ -415,12 +408,3 @@ private fun withDate(millis: Long, day: Calendar): Long = Calendar.getInstance()
     timeInMillis = millis
     set(day.get(Calendar.YEAR), day.get(Calendar.MONTH), day.get(Calendar.DAY_OF_MONTH))
 }.timeInMillis
-
-/** The date picker works in UTC midnights. */
-private fun Calendar.startOfDayUtc(): Long {
-    val (year, month, day) = Triple(get(Calendar.YEAR), get(Calendar.MONTH), get(Calendar.DAY_OF_MONTH))
-    return Calendar.getInstance(TimeZone.getTimeZone("UTC")).apply {
-        clear()
-        set(year, month, day)
-    }.timeInMillis
-}

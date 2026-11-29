@@ -542,6 +542,11 @@
     <string name="date_label">Date</string>
     <string name="time_label">Time</string>
     <string name="other_date">Other date</string>
+    <string name="date_picker_select_date">Select date</string>
+    <string name="date_picker_previous_month">Previous month</string>
+    <string name="date_picker_next_month">Next month</string>
+    <string name="date_picker_select_year">Select year</string>
+    <string name="date_picker_back_to_calendar">Back to calendar</string>
     <string name="change_time">Change time</string>
     <string name="use_this_time">Use this time</string>
     <string name="scheduled_to">To %s</string>

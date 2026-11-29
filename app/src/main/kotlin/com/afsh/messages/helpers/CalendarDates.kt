@@ -1,12 +1,19 @@
 package com.afsh.messages.helpers
 
 import android.icu.text.DateFormat
+import android.icu.text.DateFormatSymbols
 import android.icu.text.DateTimePatternGenerator
+import android.icu.text.NumberFormat
 import android.icu.text.SimpleDateFormat
 import android.icu.util.Calendar
+import android.icu.util.TimeZone
 import android.icu.util.ULocale
 import java.util.Date
 import java.util.Locale
+
+private const val MONTHS_PER_YEAR = 12
+private const val DAYS_PER_WEEK = 7
+private const val NOON_HOUR = 12
 
 /**
  * The calendar dates are written in, chosen in Settings independently of the app language: a Persian reader
@@ -20,6 +27,48 @@ enum class CalendarSystem(private val icuName: String) {
     /** [locale] with this calendar: month names, numbering and patterns still follow the language. */
     internal fun locale(locale: Locale): ULocale = ULocale.forLocale(locale).setKeywordValue("calendar", icuName)
 }
+
+/** A date in a [CalendarSystem]; [month] is 0-based, as in ICU [Calendar.MONTH]. */
+data class CalendarDate(val year: Int, val month: Int, val day: Int) : Comparable<CalendarDate> {
+    val calendarMonth: CalendarMonth get() = CalendarMonth(year, month)
+
+    override fun compareTo(other: CalendarDate): Int =
+        compareValuesBy(this, other, CalendarDate::year, CalendarDate::month, CalendarDate::day)
+}
+
+/** A year and 0-based month in a [CalendarSystem] (both Gregorian and Jalali have 12 months). */
+data class CalendarMonth(val year: Int, val month: Int) : Comparable<CalendarMonth> {
+    override fun compareTo(other: CalendarMonth): Int =
+        compareValuesBy(this, other, CalendarMonth::year, CalendarMonth::month)
+
+    /** Months from [this] to [other]; positive when [other] is later. */
+    fun monthsUntil(other: CalendarMonth): Int = (other.year - year) * MONTHS_PER_YEAR + (other.month - month)
+
+    /** Shift by [delta] months (positive or negative). */
+    fun plusMonths(delta: Int): CalendarMonth {
+        val total = year * MONTHS_PER_YEAR + month + delta
+        return CalendarMonth(Math.floorDiv(total, MONTHS_PER_YEAR), Math.floorMod(total, MONTHS_PER_YEAR))
+    }
+}
+
+/** One column header of a calendar grid: [narrow] on screen ("S" / "ش") and [full] for TalkBack. */
+data class CalendarWeekday(val narrow: String, val full: String)
+
+/** One day in a [CalendarMonthGrid]: its date, localized numeral [label] and full spoken [description]. */
+data class CalendarDayCell(
+    val date: CalendarDate,
+    val label: String,
+    val description: String,
+)
+
+/** One month ready to render in a 7-column picker grid in [CalendarSystem] and a UI [Locale]. */
+data class CalendarMonthGrid(
+    val month: CalendarMonth,
+    val title: String,
+    val weekdays: List<CalendarWeekday>,
+    val leadingEmptyCells: Int,
+    val days: List<CalendarDayCell>,
+)
 
 /** A fresh install writes dates in the Persian (Jalali) calendar when the phone's own language is Persian. */
 fun defaultCalendarSystem(deviceLanguage: String): CalendarSystem =
@@ -54,3 +103,119 @@ fun Calendar.sameYear(a: Long, b: Long): Boolean {
 
 /** [Calendar.sameYear] in [calendar]. */
 fun sameYear(a: Long, b: Long, calendar: CalendarSystem): Boolean = yearCalendar(calendar).sameYear(a, b)
+
+private fun calendarInstance(
+    calendar: CalendarSystem,
+    locale: Locale = Locale.ROOT,
+    timeZone: TimeZone = TimeZone.getDefault(),
+): Calendar = Calendar.getInstance(timeZone, calendar.locale(locale))
+
+/** [millis] broken into year, 0-based month and day of month in [calendar]. */
+fun calendarDate(
+    millis: Long,
+    calendar: CalendarSystem,
+    timeZone: TimeZone = TimeZone.getDefault(),
+): CalendarDate = calendarInstance(calendar, timeZone = timeZone).run {
+    timeInMillis = millis
+    CalendarDate(get(Calendar.YEAR), get(Calendar.MONTH), get(Calendar.DAY_OF_MONTH))
+}
+
+/** Local noon on [CalendarDate] in [calendar]: stays inside the day across midnight DST transitions. */
+fun CalendarDate.atNoonMillis(
+    calendar: CalendarSystem,
+    timeZone: TimeZone = TimeZone.getDefault(),
+): Long = calendarInstance(calendar, timeZone = timeZone).apply {
+    clear()
+    set(year, month, day, NOON_HOUR, 0, 0)
+}.timeInMillis
+
+/** [millis] moved to [date] in [calendar], keeping its local time of day. */
+fun withCalendarDate(
+    millis: Long,
+    date: CalendarDate,
+    calendar: CalendarSystem,
+    timeZone: TimeZone = TimeZone.getDefault(),
+): Long = calendarInstance(calendar, timeZone = timeZone).apply {
+    timeInMillis = millis
+    val hour = get(Calendar.HOUR_OF_DAY)
+    val minute = get(Calendar.MINUTE)
+    val second = get(Calendar.SECOND)
+    val ms = get(Calendar.MILLISECOND)
+    clear()
+    set(date.year, date.month, date.day, hour, minute, second)
+    set(Calendar.MILLISECOND, ms)
+}.timeInMillis
+
+/** Localized digits for a day or year number without grouping separators ("1405" or "۱۴۰۵"). */
+fun formatCalendarNumber(
+    value: Int,
+    calendar: CalendarSystem,
+    locale: Locale = Locale.getDefault(),
+): String = NumberFormat.getIntegerInstance(calendar.locale(locale)).apply {
+    isGroupingUsed = false
+}.format(value)
+
+/** Selected-date headline in [calendar]: "Sun 29 Nov" this year, with the year otherwise. */
+fun formatCalendarHeadline(
+    date: CalendarDate,
+    today: CalendarDate,
+    calendar: CalendarSystem,
+    locale: Locale = Locale.getDefault(),
+    timeZone: TimeZone = TimeZone.getDefault(),
+): String {
+    val pattern = if (date.year == today.year) "EEE d MMM" else "EEE d MMM yyyy"
+    val formatter = dateFormat(pattern, calendar, locale).apply { this.timeZone = timeZone }
+    return formatter.format(Date(date.atNoonMillis(calendar, timeZone)))
+}
+
+/** First day of the week: Saturday for Jalali regardless of UI language; locale-defined for Gregorian. */
+fun firstDayOfWeek(calendar: CalendarSystem, locale: Locale = Locale.getDefault()): Int =
+    if (calendar == CalendarSystem.PERSIAN) Calendar.SATURDAY else calendarInstance(calendar, locale).firstDayOfWeek
+
+/** Build one month's grid of localized headings, weekdays and day cells in [calendar]. */
+fun calendarMonthGrid(
+    month: CalendarMonth,
+    calendar: CalendarSystem,
+    locale: Locale = Locale.getDefault(),
+    timeZone: TimeZone = TimeZone.getDefault(),
+): CalendarMonthGrid {
+    val uLocale = calendar.locale(locale)
+    val cal = Calendar.getInstance(timeZone, uLocale)
+    val weekStart = firstDayOfWeek(calendar, locale)
+    val symbols = DateFormatSymbols.getInstance(uLocale)
+    val narrow = symbols.getWeekdays(DateFormatSymbols.STANDALONE, DateFormatSymbols.NARROW)
+    val wide = symbols.getWeekdays(DateFormatSymbols.STANDALONE, DateFormatSymbols.WIDE)
+    val weekdays = List(DAYS_PER_WEEK) { offset ->
+        val dow = ((weekStart - 1 + offset) % DAYS_PER_WEEK) + 1
+        CalendarWeekday(narrow[dow], wide[dow])
+    }
+
+    cal.clear()
+    cal.set(month.year, month.month, 1, NOON_HOUR, 0, 0)
+    val firstDow = cal.get(Calendar.DAY_OF_WEEK)
+    val leadingEmptyCells = ((firstDow - weekStart) + DAYS_PER_WEEK) % DAYS_PER_WEEK
+    val daysInMonth = cal.getActualMaximum(Calendar.DAY_OF_MONTH)
+
+    val titleFormat = SimpleDateFormat("LLLL yyyy", uLocale).apply { this.timeZone = timeZone }
+    val title = titleFormat.format(cal.time)
+    val descriptionFormat = SimpleDateFormat("EEEE d MMMM yyyy", uLocale).apply { this.timeZone = timeZone }
+    val numberFormat = NumberFormat.getIntegerInstance(uLocale).apply { isGroupingUsed = false }
+
+    val days = List(daysInMonth) { index ->
+        val day = index + 1
+        cal.set(Calendar.DAY_OF_MONTH, day)
+        CalendarDayCell(
+            date = CalendarDate(month.year, month.month, day),
+            label = numberFormat.format(day),
+            description = descriptionFormat.format(cal.time),
+        )
+    }
+
+    return CalendarMonthGrid(
+        month = month,
+        title = title,
+        weekdays = weekdays,
+        leadingEmptyCells = leadingEmptyCells,
+        days = days,
+    )
+}

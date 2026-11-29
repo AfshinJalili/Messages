@@ -1,13 +1,20 @@
 package com.afsh.messages
 
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.afsh.messages.helpers.CalendarDate
+import com.afsh.messages.helpers.CalendarMonth
 import com.afsh.messages.helpers.CalendarSystem
 import com.afsh.messages.helpers.CalendarSystem.GREGORIAN
 import com.afsh.messages.helpers.CalendarSystem.PERSIAN
 import com.afsh.messages.helpers.ThreadDates
 import com.afsh.messages.helpers.bestDatePattern
+import com.afsh.messages.helpers.calendarDate
+import com.afsh.messages.helpers.calendarMonthGrid
+import com.afsh.messages.helpers.firstDayOfWeek
+import com.afsh.messages.helpers.formatCalendarHeadline
 import com.afsh.messages.helpers.formatDate
 import com.afsh.messages.helpers.sameYear
+import com.afsh.messages.helpers.withCalendarDate
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -79,5 +86,76 @@ class CalendarDateChecks {
         prefs.clear()
         prefs.config.applyCalendarDefault("en")
         assertEquals(GREGORIAN, prefs.config.calendarSystem)
+    }
+
+    @Test fun monthGridsFollowJalaliAndGregorianLengthsAndLeapYears() {
+        val utc = android.icu.util.TimeZone.getTimeZone("UTC")
+        // 1 Farvardin 1405 = Saturday 21 March 2026: 31 days, starts on column 0 (Saturday).
+        val farvardin1405 = calendarMonthGrid(CalendarMonth(1405, 0), PERSIAN, persian, utc)
+        assertEquals("فروردین ۱۴۰۵", farvardin1405.title)
+        assertEquals(31, farvardin1405.days.size)
+        assertEquals(0, farvardin1405.leadingEmptyCells)
+        assertEquals("۱", farvardin1405.days.first().label)
+        assertEquals("۳۱", farvardin1405.days.last().label)
+        assertEquals(listOf("ش", "ی", "د", "س", "چ", "پ", "ج"), farvardin1405.weekdays.map { it.narrow })
+
+        // Jalali in English still starts the week on Saturday, with English weekday/month names and Latin digits.
+        val farvardinEn = calendarMonthGrid(CalendarMonth(1405, 0), PERSIAN, english, utc)
+        assertEquals("Farvardin 1405", farvardinEn.title)
+        assertEquals(android.icu.util.Calendar.SATURDAY, firstDayOfWeek(PERSIAN, english))
+        assertEquals("Saturday", farvardinEn.weekdays.first().full)
+        assertEquals(0, farvardinEn.leadingEmptyCells)
+        assertEquals("1", farvardinEn.days.first().label)
+
+        // Esfand 1403 is a Jalali leap month (30 days); Esfand 1404 has 29 days.
+        assertEquals(30, calendarMonthGrid(CalendarMonth(1403, 11), PERSIAN, english, utc).days.size)
+        assertEquals(29, calendarMonthGrid(CalendarMonth(1404, 11), PERSIAN, english, utc).days.size)
+
+        // Gregorian February leap vs non-leap, Sunday start in en_US.
+        val feb2027 = calendarMonthGrid(CalendarMonth(2027, Calendar.FEBRUARY), GREGORIAN, english, utc)
+        val feb2028 = calendarMonthGrid(CalendarMonth(2028, Calendar.FEBRUARY), GREGORIAN, english, utc)
+        assertEquals("February 2027", feb2027.title)
+        assertEquals(28, feb2027.days.size)
+        assertEquals(29, feb2028.days.size)
+        assertEquals("Sunday", feb2027.weekdays.first().full)
+        // 1 February 2027 is Monday -> 1 leading empty cell after Sunday.
+        assertEquals(1, feb2027.leadingEmptyCells)
+    }
+
+    @Test fun withCalendarDatePreservesTimeOfDayAcrossShorterMonths() {
+        val utc = android.icu.util.TimeZone.getTimeZone("UTC")
+        // 31 March 2026 09:45 -> 15 February 2026 09:45 (must not overflow out of February).
+        val march31 = android.icu.util.Calendar.getInstance(utc).apply {
+            clear()
+            set(2026, Calendar.MARCH, 31, 9, 45, 0)
+        }.timeInMillis
+        val movedGregorian = withCalendarDate(march31, CalendarDate(2026, Calendar.FEBRUARY, 15), GREGORIAN, utc)
+        assertEquals(CalendarDate(2026, Calendar.FEBRUARY, 15), calendarDate(movedGregorian, GREGORIAN, utc))
+        val check = android.icu.util.Calendar.getInstance(utc).apply { timeInMillis = movedGregorian }
+        assertEquals(9, check.get(android.icu.util.Calendar.HOUR_OF_DAY))
+        assertEquals(45, check.get(android.icu.util.Calendar.MINUTE))
+
+        // 31 Farvardin 1405 -> 29 Esfand 1405 (keeps 09:45).
+        val movedJalali = withCalendarDate(march31, CalendarDate(1405, 11, 29), PERSIAN, utc)
+        assertEquals(CalendarDate(1405, 11, 29), calendarDate(movedJalali, PERSIAN, utc))
+        val checkJalali = android.icu.util.Calendar.getInstance(utc).apply { timeInMillis = movedJalali }
+        assertEquals(9, checkJalali.get(android.icu.util.Calendar.HOUR_OF_DAY))
+        assertEquals(45, checkJalali.get(android.icu.util.Calendar.MINUTE))
+    }
+
+    @Test fun pickerHeadlineDropsEraAndShowsYearOnlyForOtherYears() {
+        val utc = android.icu.util.TimeZone.getTimeZone("UTC")
+        val today = CalendarDate(1405, 8, 8) // 8 Azar 1405
+        val sameYearDate = CalendarDate(1405, 8, 9) // Sunday 9 Azar 1405
+        val nextYearDate = CalendarDate(1406, 0, 1) // Sunday 1 Farvardin 1406
+        val sameYearEn = formatCalendarHeadline(sameYearDate, today, PERSIAN, english, utc)
+        val nextYearEn = formatCalendarHeadline(nextYearDate, today, PERSIAN, english, utc)
+        assertTrue(sameYearEn.contains("Azar"))
+        assertFalse(sameYearEn.contains("1405"))
+        assertTrue(nextYearEn.contains("1406"))
+        assertFalse("English Jalali headline should not show AP era", nextYearEn.contains("AP"))
+        val sameYearFa = formatCalendarHeadline(sameYearDate, today, PERSIAN, persian, utc)
+        assertTrue(sameYearFa.contains("آذر"))
+        assertTrue(sameYearFa.contains("۹"))
     }
 }
