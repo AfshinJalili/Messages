@@ -50,6 +50,19 @@ class Config(context: Context) : BaseConfig(context) {
 
     fun getUseSIMIdAtNumber(number: String) = prefs.getInt(USE_SIM_ID_PREFIX + number, 0)
 
+    /**
+     * The calendar dates are written in, independent of the app language. Stored on the first run (see
+     * [applyCalendarDefault]), so changing the language later never changes it.
+     */
+    var calendarSystem: CalendarSystem
+        get() = CalendarSystem.entries.firstOrNull { it.name == prefs.getString(CALENDAR_SYSTEM, null) } ?: CalendarSystem.GREGORIAN
+        set(calendarSystem) = prefs.edit().putString(CALENDAR_SYSTEM, calendarSystem.name).apply()
+
+    /** Runs at every start; only the first run, with nothing stored yet, picks the calendar from [deviceLanguage]. */
+    fun applyCalendarDefault(deviceLanguage: String) {
+        if (!prefs.contains(CALENDAR_SYSTEM)) calendarSystem = defaultCalendarSystem(deviceLanguage)
+    }
+
     var showCharacterCounter: Boolean
         get() = prefs.getBoolean(SHOW_CHARACTER_COUNTER, false)
         set(showCharacterCounter) = prefs.edit()

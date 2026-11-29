@@ -414,6 +414,9 @@
     <string name="settings_reading">خواندن</string>
     <string name="text_size">اندازهٔ نوشته</string>
     <string name="text_size_value">%s · همراه با اندازهٔ نوشتهٔ گوشی</string>
+    <string name="calendar">تقویم</string>
+    <string name="calendar_gregorian">میلادی</string>
+    <string name="calendar_persian">شمسی (جلالی)</string>
     <string name="date_and_time">تاریخ و ساعت</string>
     <string name="use_24_hour_time">ساعت ۲۴ ساعته</string>
     <string name="show_inbox_unread_count">شمار خوانده‌نشده روی صندوق</string>
@@ -509,6 +512,13 @@
     <string name="date_label">تاریخ</string>
     <string name="time_label">ساعت</string>
     <string name="other_date">تاریخ دیگر</string>
+    <string name="date_picker_select_date">انتخاب تاریخ</string>
+    <string name="date_picker_previous_month">ماه قبل</string>
+    <string name="date_picker_next_month">ماه بعد</string>
+    <string name="date_picker_select_year">انتخاب سال</string>
+    <string name="date_picker_back_to_calendar">بازگشت به تقویم</string>
+    <string name="date_picker_today_description">%1$s، امروز</string>
+    <string name="date_picker_current_year_description">%1$s، سال جاری</string>
     <string name="change_time">تغییر زمان</string>
     <string name="use_this_time">همین زمان</string>
     <string name="scheduled_to">به %s</string>

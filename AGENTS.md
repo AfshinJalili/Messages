@@ -26,8 +26,9 @@ Extend the existing owner and route callers through it.
 - Inbox refresh and reconciliation: `InboxRepository` and `InboxReconciler`.
 - Messaging events, app presence, and attention policy: `MessagingEvents.kt`, `AppPresence.kt`, and `AttentionPolicy.kt` (see `GLOSSARY.md` and `docs/adr/0001-messaging-events-and-attention-policy.md`).
 - Search normalization and matching: `SearchText.kt`.
+- Dates and the calendar (Gregorian or Jalali, chosen in Settings independently of the language; a Persian phone starts in Jalali on first run): `helpers/CalendarDates.kt`, entered from UI through `dateText()` and the labels in `ui/components/RelativeDay.kt`. Never format a date with `android.text.format.DateFormat`, Joda or `java.time` directly; time-only patterns are fine.
 - Pending removal and Undo: `UndoDeletion`.
-- Shared Compose presentation: `ui/components/` (`AfshListRow` / `ListRowTokens` in `ListRow.kt` for setting, sheet and destination rows; `AfshDropdownMenu` / `AfshMenuItem` in `AfshMenu.kt` for overflow menus; `AfshSheet` in `AfshSheet.kt`; `AfshDialog` in `AfshDialog.kt`).
+- Shared Compose presentation: `ui/components/` (`AfshListRow` / `ListRowTokens` in `ListRow.kt` for setting, sheet and destination rows; `AfshDropdownMenu` / `AfshMenuItem` in `AfshMenu.kt` for overflow menus; `AfshSheet` in `AfshSheet.kt`; `AfshDialog` / `AfshDatePickerDialog` in `AfshDialog.kt`; `AfshDatePicker` in `AfshDatePicker.kt`).
 - Fonts, typography and reading direction: `ui/AfshTheme.kt` (all 15 Material 3 typography slots, `tabular()`, `forPattern()`, `forFieldContent()`, `withLabelDirection()`, `isolate()`, `ltr()`, `ContentFontVisualTransformation`, `PatternFontVisualTransformation`) and `ui/components/ContentText.kt` (`ContentText`, `PatternText`, `MixedLocaleText`). Never use `FontFamily` outside `ui/AfshTheme.kt`; see Fonts in `DESIGN.md`.
 - Design tokens: `DESIGN.md`.
 

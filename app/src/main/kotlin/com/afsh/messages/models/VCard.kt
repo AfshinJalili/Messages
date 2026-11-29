@@ -5,7 +5,7 @@ import ezvcard.VCard
 import ezvcard.property.*
 import com.afsh.commons.extensions.normalizePhoneNumber
 import com.afsh.messages.extensions.config
-import com.afsh.messages.extensions.format
+import com.afsh.messages.extensions.formatDate
 import com.afsh.messages.helpers.parseNameFromVCard
 
 private val displayedPropertyClasses = arrayOf(
@@ -56,13 +56,13 @@ data class VCardPropertyWrapper(val value: String, val type: String, val propert
                     )
 
                     is Birthday -> VCardPropertyWrapper(
-                        value = date.format(context.config.dateFormat),
+                        value = date.formatDate(context.config.dateFormat, context.config.calendarSystem),
                         type = context.getString(com.afsh.commons.R.string.birthday),
                         property = property
                     )
 
                     is Anniversary -> VCardPropertyWrapper(
-                        value = date.format(context.config.dateFormat),
+                        value = date.formatDate(context.config.dateFormat, context.config.calendarSystem),
                         type = context.getString(com.afsh.commons.R.string.anniversary),
                         property = property
                     )

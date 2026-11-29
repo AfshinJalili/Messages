@@ -3,6 +3,14 @@ package com.afsh.messages
 import android.provider.Telephony
 import com.afsh.messages.models.Message
 import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.foundation.gestures.scrollBy
+import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.ui.test.hasTestTag
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.launch
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.SnackbarHostState
@@ -25,7 +33,10 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.afsh.commons.models.SimpleContact
 import com.afsh.commons.extensions.formatTime
+import com.afsh.messages.helpers.CalendarSystem
 import com.afsh.messages.helpers.ThreadDates
+import com.afsh.messages.ui.components.dateText
+import com.afsh.messages.ui.components.threadDayLabel
 import com.afsh.messages.models.Attachment
 import com.afsh.messages.models.MessageAttachment
 import com.afsh.messages.models.ThreadItem.ThreadDateTime
@@ -74,10 +85,10 @@ class ThreadDateChecks {
         simLabels = mapOf(1 to "1", 2 to "2"),
     )
 
-    private fun show(state: ThreadUiState, rtl: Boolean = false, textScale: Float = 1f) = compose.setContent {
+    private fun show(state: ThreadUiState, rtl: Boolean = false, textScale: Float = 1f, listState: LazyListState? = null) = compose.setContent {
         TestTheme(rtl = rtl, textScale = textScale) {
             Box(Modifier.size(360.dp, 640.dp)) {
-                ThreadTimeline(state, SnackbarHostState(), {})
+                ThreadTimeline(state, SnackbarHostState(), {}, listState = listState ?: rememberLazyListState())
             }
         }
     }
@@ -108,9 +119,41 @@ class ThreadDateChecks {
         compose.onNodeWithTag(THREAD_LIST_TAG).performTouchInput { swipeDown(durationMillis = 400) }
         compose.mainClock.advanceTimeByFrame()
         compose.onNodeWithTag(THREAD_STICKY_DATE_TAG).assertExists()
-        compose.onNodeWithText(ThreadDates.label((firstDay.plusDays(1).millis / 1000).toInt()), useUnmergedTree = true).assertExists()
+        compose.onNodeWithText(threadDayLabel(context, (firstDay.plusDays(1).millis / 1000).toInt()), useUnmergedTree = true).assertExists()
         compose.mainClock.advanceTimeBy(3000)
         compose.onNodeWithTag(THREAD_STICKY_DATE_TAG).assertDoesNotExist()
+    }
+
+    // Telegram's handover: once a day row's pill reaches the slot, the sticky pill names that day in its place.
+    // It used to vanish while that row was the top row and pop back after the row left the screen.
+    @Test fun dayRowTakesOverStickyPillAtTheSlot() {
+        val listState = LazyListState()
+        show(state(), listState = listState)
+        val newestFirst = state().items.asReversed()
+        val dayIndex = newestFirst.indexOfFirst { it is ThreadDateTime && it.date.toLong() == firstDay.plusDays(1).millis / 1000 }
+        val slot = with(compose.density) { 8.dp.roundToPx() }
+        val padding = with(compose.density) { 12.dp.roundToPx() }
+        compose.runOnIdle { listState.requestScrollToItem(dayIndex) }
+        compose.waitForIdle()
+        val holding = CoroutineScope(Dispatchers.Main).launch {
+            listState.scroll {
+                // Reversed list: a forward scroll moves the content down. Bring the row's pill 2 px above the slot.
+                val row = listState.layoutInfo.visibleItemsInfo.first { it.index == dayIndex }
+                val pillTop = listState.layoutInfo.viewportEndOffset - row.offset - row.size + padding
+                scrollBy((slot - 2 - pillTop).toFloat())
+                awaitCancellation()
+            }
+        }
+        try {
+            compose.waitForIdle()
+            val label = threadDayLabel(context, (firstDay.plusDays(1).millis / 1000).toInt())
+            compose.onNode(hasText(label) and hasAnyAncestor(hasTestTag(THREAD_STICKY_DATE_TAG)), useUnmergedTree = true).assertExists()
+            val list = compose.onNodeWithTag(THREAD_LIST_TAG).getUnclippedBoundsInRoot()
+            val pill = compose.onNodeWithTag(THREAD_STICKY_DATE_TAG).getUnclippedBoundsInRoot()
+            assertEquals("Sticky pill rests in its slot", 8f, (pill.top - list.top).value, 1f)
+        } finally {
+            holding.cancel()
+        }
     }
 
     @Test fun largeRtlMetadataStaysOnScreen() {
@@ -126,7 +169,7 @@ class ThreadDateChecks {
     // The action sheet's first line (R6-48): date · time · SIM.
     private fun sheetInfo() = fixture()[9].date.let { seconds ->
         val millis = seconds * 1000L
-        listOf(android.text.format.DateFormat.format("EEE d MMM yyyy", millis).toString(), millis.formatTime(context), context.getString(R.string.message_sim_label, "2"))
+        listOf(dateText(context, "EEE d MMM yyyy", millis), millis.formatTime(context), context.getString(R.string.message_sim_label, "2"))
             .joinToString(" · ")
     }
 
@@ -141,8 +184,8 @@ class ThreadDateChecks {
         try {
             Locale.setDefault(Locale.ENGLISH)
             val date = DateTime(2026, 9, 11, 0, 0)
-            assertEquals("11 September", ThreadDates.label((date.millis / 1000).toInt(), date))
-            assertEquals("11 September 2026", ThreadDates.label((date.millis / 1000).toInt(), date.plusYears(1)))
+            assertEquals("11 September", ThreadDates.label((date.millis / 1000).toInt(), CalendarSystem.GREGORIAN, date.millis))
+            assertEquals("11 September 2026", ThreadDates.label((date.millis / 1000).toInt(), CalendarSystem.GREGORIAN, date.plusYears(1).millis))
             val message = message(1, date)
             assertFalse(Message.areContentsTheSame(message, message.copy(status = 64)))
             assertFalse(Message.areContentsTheSame(message, message.copy(subscriptionId = 2)))

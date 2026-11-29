@@ -1,6 +1,7 @@
 package com.afsh.messages.ui.settings
 
-import android.text.format.DateFormat
+import com.afsh.messages.helpers.formatDate
+import com.afsh.messages.helpers.CalendarSystem
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -31,6 +32,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -38,6 +41,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.afsh.messages.ui.Afsh
 import com.afsh.messages.ui.components.AfshIcon
+import com.afsh.messages.ui.components.appLocale
 import com.afsh.commons.helpers.DATE_FORMAT_EIGHT
 import com.afsh.commons.helpers.DATE_FORMAT_FIVE
 import com.afsh.commons.helpers.DATE_FORMAT_FOUR
@@ -85,7 +89,7 @@ private val dateFormats = listOf(
 )
 
 /** Which picker a page has open; saved so it survives rotation. */
-private enum class Picker { FONT_SIZE, DATE_FORMAT, MMS_LIMIT, LOCK_SCREEN, EMPTY_BIN, CLEAR_SEARCHES }
+private enum class Picker { FONT_SIZE, CALENDAR, DATE_FORMAT, MMS_LIMIT, LOCK_SCREEN, EMPTY_BIN, CLEAR_SEARCHES }
 
 @Composable
 private fun cancel() = stringResource(com.afsh.commons.R.string.cancel)
@@ -126,10 +130,18 @@ internal fun AppearancePage(state: SettingsUiState, onEvent: (SettingsEvent) -> 
             onCheckedChange = { onEvent(SettingsEvent.SetUseEnglish(it)) },
         )
     }
+    val context = LocalContext.current
+    val configuration = LocalConfiguration.current
+    val locale = remember(context, configuration) { appLocale(context) }
+    NavigationSetting(
+        stringResource(R.string.calendar),
+        onClick = { picker = Picker.CALENDAR },
+        value = stringResource(calendarLabel(state.calendar)),
+    )
     NavigationSetting(
         stringResource(R.string.date_and_time),
         onClick = { picker = Picker.DATE_FORMAT },
-        value = formatSample(state.dateFormat, today),
+        value = formatDate(state.dateFormat, today, state.calendar, locale),
     )
     SwitchSetting(
         stringResource(R.string.use_24_hour_time),
@@ -155,9 +167,21 @@ internal fun AppearancePage(state: SettingsUiState, onEvent: (SettingsEvent) -> 
             onDismiss = { picker = null },
         )
 
+        Picker.CALENDAR -> ChoiceDialog(
+            title = stringResource(R.string.calendar),
+            choices = CalendarSystem.entries.map { Choice(it, stringResource(calendarLabel(it))) },
+            selected = state.calendar,
+            dismissLabel = cancel(),
+            onChoose = {
+                picker = null
+                onEvent(SettingsEvent.SetCalendar(it))
+            },
+            onDismiss = { picker = null },
+        )
+
         Picker.DATE_FORMAT -> ChoiceDialog(
             title = stringResource(R.string.date_and_time),
-            choices = dateFormats.map { Choice(it, formatSample(it, today)) },
+            choices = dateFormats.map { Choice(it, formatDate(it, today, state.calendar, locale)) },
             selected = state.dateFormat,
             dismissLabel = cancel(),
             onChoose = {
@@ -171,8 +195,10 @@ internal fun AppearancePage(state: SettingsUiState, onEvent: (SettingsEvent) -> 
     }
 }
 
-/** A pattern shown as the date it produces, which reads better than the pattern itself. */
-private fun formatSample(pattern: String, millis: Long) = DateFormat.format(pattern, millis).toString()
+private fun calendarLabel(calendar: CalendarSystem) = when (calendar) {
+    CalendarSystem.GREGORIAN -> R.string.calendar_gregorian
+    CalendarSystem.PERSIAN -> R.string.calendar_persian
+}
 
 private fun fontSizeLabel(size: Int) = when (size) {
     FONT_SIZE_SMALL -> com.afsh.commons.R.string.small

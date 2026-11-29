@@ -443,6 +443,9 @@
     <string name="settings_reading">Reading</string>
     <string name="text_size">Text size</string>
     <string name="text_size_value">%s · follows system size</string>
+    <string name="calendar">Calendar</string>
+    <string name="calendar_gregorian">Gregorian</string>
+    <string name="calendar_persian">Jalali (Solar Hijri)</string>
     <string name="date_and_time">Date &amp; time</string>
     <string name="use_24_hour_time">24-hour time</string>
     <string name="show_inbox_unread_count">Unread count on Inbox</string>
@@ -539,6 +542,13 @@
     <string name="date_label">Date</string>
     <string name="time_label">Time</string>
     <string name="other_date">Other date</string>
+    <string name="date_picker_select_date">Select date</string>
+    <string name="date_picker_previous_month">Previous month</string>
+    <string name="date_picker_next_month">Next month</string>
+    <string name="date_picker_select_year">Select year</string>
+    <string name="date_picker_back_to_calendar">Back to calendar</string>
+    <string name="date_picker_today_description">%1$s, today</string>
+    <string name="date_picker_current_year_description">%1$s, current year</string>
     <string name="change_time">Change time</string>
     <string name="use_this_time">Use this time</string>
     <string name="scheduled_to">To %s</string>

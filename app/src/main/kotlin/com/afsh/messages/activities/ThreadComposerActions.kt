@@ -9,14 +9,9 @@ import android.net.Uri
 import android.provider.ContactsContract
 import android.provider.MediaStore
 import android.speech.RecognizerIntent
-import android.text.format.DateUtils
-import android.text.format.DateUtils.FORMAT_NO_YEAR
-import android.text.format.DateUtils.FORMAT_SHOW_DATE
-import android.text.format.DateUtils.FORMAT_SHOW_TIME
 import android.widget.Toast
 import androidx.annotation.StringRes
 import androidx.core.net.toUri
-import com.afsh.commons.extensions.formatDate
 import com.afsh.commons.extensions.getFilenameFromUri
 import com.afsh.commons.extensions.getMyFileUri
 import com.afsh.commons.extensions.hideKeyboard
@@ -50,10 +45,10 @@ import com.afsh.messages.helpers.insertBlock
 import com.afsh.messages.models.Attachment
 import com.afsh.messages.models.AttachmentSelection
 import com.afsh.messages.models.Message
+import com.afsh.messages.ui.components.upcomingDayAndTime
 import com.afsh.messages.ui.isolate
 import com.afsh.messages.ui.schedule.ScheduleTarget
 import com.afsh.messages.ui.thread.AttachOption
-import org.joda.time.DateTime
 import java.io.File
 
 /**
@@ -279,12 +274,7 @@ internal class ThreadComposerActions(private val visit: ThreadVisit) {
 
     /** 12 returned a time: with something written it is scheduled at once; otherwise the composer waits for it. */
     fun onSendTimeChosen(millis: Long) {
-        val label = if (DateTime(millis).yearOfCentury().get() > DateTime.now().yearOfCentury().get()) {
-            millis.formatDate(activity)
-        } else {
-            DateUtils.formatDateTime(activity, millis, FORMAT_SHOW_TIME or FORMAT_SHOW_DATE or FORMAT_NO_YEAR)
-        }
-        holder.setSchedule(millis, label)
+        holder.setSchedule(millis, upcomingDayAndTime(activity, millis))
         if (holder.composer.hasContent(holder.text)) send()
     }
 
