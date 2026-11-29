@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Nightly adaptive-icon background: polar-night sky with aurora sweep behind the cut-out dots. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+
+    <path android:pathData="M0,0 H108 V108 H0 Z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:type="linear"
+                android:startX="0"
+                android:startY="0"
+                android:endX="43.2"
+                android:endY="108">
+                <item android:offset="0" android:color="@color/launcher_nightly_background" />
+                <item android:offset="0.65" android:color="@color/launcher_nightly_background_mid" />
+                <item android:offset="1" android:color="@color/launcher_nightly_background_end" />
+            </gradient>
+        </aapt:attr>
+    </path>
+
+    <!-- Teal-to-violet aurora passing behind the three cut-out dots of ic_launcher_foreground. -->
+    <path
+        android:fillAlpha="0.65"
+        android:pathData="M12,58 Q38,42 56,54 T98,46 L98,66 Q70,72 52,60 T12,72 Z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:type="linear"
+                android:startX="12"
+                android:startY="50"
+                android:endX="98"
+                android:endY="66">
+                <item android:offset="0" android:color="@color/launcher_nightly_aurora_start" />
+                <item android:offset="0.5" android:color="@color/launcher_nightly_aurora_mid" />
+                <item android:offset="1" android:color="@color/launcher_nightly_aurora_end" />
+            </gradient>
+        </aapt:attr>
+    </path>
+
+    <!-- Stars & 4-point sparkle inside the 66dp safe zone. -->
+    <path
+        android:fillAlpha="0.85"
+        android:fillColor="@color/launcher_nightly_star_primary"
+        android:pathData="M31,30 A1,1 0 1,0 31,32 A1,1 0 1,0 31,30 Z" />
+    <path
+        android:fillAlpha="0.8"
+        android:fillColor="@color/launcher_nightly_star_secondary"
+        android:pathData="M78,74.9 A1.1,1.1 0 1,0 78,77.1 A1.1,1.1 0 1,0 78,74.9 Z" />
+    <path
+        android:fillColor="@color/launcher_nightly_sparkle"
+        android:pathData="M74,26 L75.1,28.8 L77.9,29.9 L75.1,31.0 L74,33.8 L72.9,31.0 L70.1,29.9 L72.9,28.8 Z" />
+</vector>

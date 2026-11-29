@@ -61,8 +61,8 @@ Use synthetic data or a disposable device for destructive cases. Wake and unlock
 
 - Build: `./gradlew :app:assembleDebug :app:assembleDebugAndroidTest`. No flavors.
 - Build types install side by side. Each has its own launcher name (`app/src/<type>/res/values*/strings.xml`) and an adaptive icon (`app/src/<type>/res/mipmap-anydpi-v26/ic_launcher.xml`) that reuses `ic_launcher_foreground` on its own background token in `commons/.../colors.xml`:
-  - `debug`: `com.afsh.messages.debug`, "Messages Dev", `launcher_dev_background` (blueprint blue).
-  - `nightly`: `com.afsh.messages.nightly`, "Messages Nightly", `launcher_nightly_background` (night indigo). `initWith(release)`: same R8, shrinking and signing. Version name `<VERSION_NAME>-nightly`, plus `-PNIGHTLY_SUFFIX` from CI.
+  - `debug`: `com.afsh.messages.debug`, "Messages Dev", Dark Workbench (`launcher_dev_*` in `colors.xml`, `app/src/debug/res/drawable/ic_launcher_background.xml` + `ic_launcher_dev_badge.xml` layered over `ic_launcher_foreground`).
+  - `nightly`: `com.afsh.messages.nightly`, "Messages Nightly", Aurora Sky (`launcher_nightly_*` in `colors.xml`, `app/src/nightly/res/drawable/ic_launcher_background.xml` behind `ic_launcher_foreground`). `initWith(release)`: same R8, shrinking and signing. Version name `<VERSION_NAME>-nightly`, plus `-PNIGHTLY_SUFFIX` from CI.
   - `release`: `com.afsh.messages`, "Messages", `m3_primary`. The official app.
 - Install: `adb install -r` both APKs from `app/build/outputs/apk`. The debug app is `com.afsh.messages.debug`.
 - Instrumented class: `adb shell am instrument --user 0 -w -e class com.afsh.messages.<Class> com.afsh.messages.debug.test/androidx.test.runner.AndroidJUnitRunner`. Read the `OK (n tests)` line; the exit code does not show failures. Wake and unlock the phone first.
