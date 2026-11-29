@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.HorizontalDivider
@@ -96,6 +97,7 @@ fun BlockedNumbersScreen(
                                 stringResource(R.string.no_always_spam_senders),
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.padding(horizontal = Afsh.spacing.xs),
                             )
                         }
                     } else {
@@ -113,6 +115,7 @@ fun BlockedNumbersScreen(
                                 stringResource(R.string.no_never_spam_senders),
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.padding(horizontal = Afsh.spacing.xs),
                             )
                         }
                     } else {
@@ -129,6 +132,7 @@ fun BlockedNumbersScreen(
                             stringResource(R.string.android_blocked_text),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(horizontal = Afsh.spacing.xs),
                         )
                     }
                     if (android.isEmpty()) {
@@ -137,6 +141,7 @@ fun BlockedNumbersScreen(
                                 stringResource(R.string.no_android_blocked),
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.padding(horizontal = Afsh.spacing.xs),
                             )
                         }
                     } else {
