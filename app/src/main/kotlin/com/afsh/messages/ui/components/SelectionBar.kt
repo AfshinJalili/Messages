@@ -50,9 +50,6 @@ import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.union
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.MenuDefaults
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -187,20 +184,15 @@ fun SelectionBar(
 /** The "More options" action of a [SelectionBar] and its menu of [actions]. */
 @Composable
 private fun SelectionOverflow(actions: List<BarAction>) {
-    val colors = MaterialTheme.colorScheme
     var open by remember { mutableStateOf(false) }
     Box {
         SelectionIconAction(AfshIcon.More, stringResource(com.afsh.commons.R.string.more_options)) { open = true }
-        DropdownMenu(expanded = open, onDismissRequest = { open = false }, containerColor = colors.surfaceContainer, shape = MaterialTheme.shapes.medium) {
+        AfshDropdownMenu(expanded = open, onDismissRequest = { open = false }) {
             actions.forEach { action ->
-                DropdownMenuItem(
-                    text = { Text(action.label, style = MaterialTheme.typography.bodyMedium) },
-                    leadingIcon = { Icon(action.icon.painter(), contentDescription = null, modifier = Modifier.size(20.dp)) },
-                    modifier = Modifier.heightIn(min = TargetSize),
-                    colors = MenuDefaults.itemColors(
-                        textColor = if (action.destructive) colors.error else colors.onSurface,
-                        leadingIconColor = if (action.destructive) colors.error else colors.onSurfaceVariant,
-                    ),
+                AfshMenuItem(
+                    label = action.label,
+                    icon = action.icon,
+                    destructive = action.destructive,
                     onClick = {
                         open = false
                         action.onClick()

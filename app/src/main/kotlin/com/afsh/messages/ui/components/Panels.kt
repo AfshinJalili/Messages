@@ -14,10 +14,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
-import androidx.compose.material3.ListItem
-import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -36,17 +33,16 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import com.afsh.messages.ui.Afsh
 
-private val MarkSize = 46.dp
-private val MarkIconSize = 21.dp
-private val DestinationHeight = 75.dp
+private val DestinationHeight = 76.dp
 private val ProminentPanelPadding: PaddingValues
     @Composable get() = PaddingValues(horizontal = Afsh.spacing.md, vertical = Afsh.spacing.lg)
 private val CompactPanelPadding: PaddingValues
     @Composable get() = PaddingValues(horizontal = Afsh.spacing.lg, vertical = Afsh.spacing.md)
 
 /**
- * Library row, on a Material 3 [Card] holding a [ListItem]: a secondaryContainer mark, a label with its
- * description, an optional count badge and a disclosure chevron. The card is the touch target.
+ * Hub destination card (Library, Backup), on a Material 3 [Card] holding the shared [AfshListRow]:
+ * a 48dp secondaryContainer [ListLeadingTile], a label with its description, an optional count badge
+ * and a 24dp disclosure chevron. The card is the touch target.
  */
 @Composable
 fun DestinationCard(
@@ -66,28 +62,18 @@ fun DestinationCard(
         shape = MaterialTheme.shapes.medium,
         colors = CardDefaults.cardColors(containerColor = colors.surfaceContainer, contentColor = colors.onSurface),
     ) {
-        ListItem(
-            headlineContent = { Text(label, style = MaterialTheme.typography.titleMedium) },
-            supportingContent = { Text(description, style = MaterialTheme.typography.bodySmall) },
-            leadingContent = {
-                Surface(Modifier.size(MarkSize), shape = MaterialTheme.shapes.medium, color = colors.secondaryContainer, contentColor = colors.primary) {
-                    Box(contentAlignment = Alignment.Center) {
-                        Icon(icon.painter(), contentDescription = null, modifier = Modifier.size(MarkIconSize))
-                    }
-                }
-            },
-            trailingContent = {
+        AfshListRow(
+            headline = { Text(label) },
+            supporting = { Text(description) },
+            leading = { ListLeadingTile(icon) },
+            trailing = {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Afsh.spacing.md)) {
                     if (badge > 0) CountBadge(badge)
-                    Icon(AfshIcon.ChevronForward.painter(), contentDescription = null, modifier = Modifier.size(18.dp))
+                    Icon(AfshIcon.ChevronForward.painter(), contentDescription = null, modifier = Modifier.size(ListRowTokens.IconSize))
                 }
             },
-            colors = ListItemDefaults.colors(
-                containerColor = Afsh.colors.transparent,
-                headlineColor = colors.onSurface,
-                supportingColor = colors.onSurfaceVariant,
-                trailingIconColor = colors.onSurfaceVariant,
-            ),
+            minHeight = DestinationHeight,
+            contentPadding = PaddingValues(Afsh.spacing.lg),
         )
     }
 }

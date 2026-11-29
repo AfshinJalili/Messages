@@ -56,6 +56,7 @@ import com.afsh.messages.ui.components.AfshButton
 import com.afsh.messages.ui.components.AfshDatePickerDialog
 import com.afsh.messages.ui.components.AfshDialog
 import com.afsh.messages.ui.components.DialogConfirm
+import com.afsh.messages.ui.components.NavigationSetting
 import com.afsh.messages.ui.components.PageContentPadding
 import com.afsh.messages.ui.components.PageScaffold
 import com.afsh.messages.ui.components.SectionHeading
@@ -66,7 +67,6 @@ import java.util.TimeZone
 
 private val DateChipWidth = 74.dp
 private val DateChipHeight = 48.dp
-private val MenuIconSize = 20.dp
 private const val CHOSEN_DAYS = 14
 private const val MILLIS_PER_MINUTE = 60_000L
 
@@ -386,28 +386,20 @@ fun ScheduledMessageScreen(
                 modifier = Modifier.fillMaxWidth(),
                 enabled = text.isNotBlank() && (timeChanged || text.trim() != target.text),
             )
-            MenuItem(AfshIcon.Send, stringResource(R.string.send_now)) { onEvent(ScheduledEvent.SendNow) }
-            MenuItem(AfshIcon.Close, stringResource(R.string.cancel_scheduled_message)) { onEvent(ScheduledEvent.Cancel) }
+            NavigationSetting(
+                stringResource(R.string.send_now),
+                onClick = { onEvent(ScheduledEvent.SendNow) },
+                icon = AfshIcon.Send,
+                disclosure = false,
+            )
+            NavigationSetting(
+                stringResource(R.string.cancel_scheduled_message),
+                onClick = { onEvent(ScheduledEvent.Cancel) },
+                icon = AfshIcon.Close,
+                disclosure = false,
+                destructive = true,
+            )
         }
-    }
-}
-
-/** Component / menu item: a primary icon and a bold label, 48dp tall. */
-@Composable
-private fun MenuItem(icon: AfshIcon, label: String, onClick: () -> Unit) {
-    val colors = MaterialTheme.colorScheme
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .heightIn(min = 48.dp)
-            .clip(MaterialTheme.shapes.small)
-            .clickable(role = Role.Button, onClick = onClick)
-            .padding(horizontal = Afsh.spacing.xs, vertical = Afsh.spacing.md),
-        horizontalArrangement = Arrangement.spacedBy(Afsh.spacing.md),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Icon(icon.painter(), contentDescription = null, tint = colors.primary, modifier = Modifier.size(MenuIconSize))
-        Text(label, style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold), color = colors.onSurface)
     }
 }
 

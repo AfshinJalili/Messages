@@ -1,5 +1,6 @@
 package com.afsh.messages.ui.spam
 
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.HorizontalDivider
@@ -13,7 +14,6 @@ import com.afsh.messages.R
 import com.afsh.messages.helpers.SenderFilter
 import com.afsh.messages.helpers.SenderStanding
 import com.afsh.messages.ui.Afsh
-import com.afsh.messages.ui.components.AfshIcon
 import com.afsh.messages.ui.components.AfshSheet
 import com.afsh.messages.ui.components.NavigationSetting
 import com.afsh.messages.ui.components.RadioSetting
@@ -42,7 +42,10 @@ fun SpamAndBlockingSheet(
     val colors = MaterialTheme.colorScheme
     AfshSheet(title = stringResource(R.string.filter_rules), onDismiss = onDismiss) {
         val sheet = this
-        Column(Modifier.padding(horizontal = Afsh.spacing.xl)) {
+        Column(
+            Modifier.padding(horizontal = Afsh.spacing.xl),
+            verticalArrangement = Arrangement.spacedBy(Afsh.spacing.xs),
+        ) {
             Text(
                 who,
                 style = MaterialTheme.typography.bodyMedium.withLabelDirection(who, LocalLayoutDirection.current),
@@ -72,7 +75,6 @@ fun SpamAndBlockingSheet(
                     label = stringResource(R.string.block_on_phone_switch),
                     checked = standing.blockedOnPhone,
                     onCheckedChange = { blocked -> sheet.dismissThen { onBlock(blocked) } },
-                    icon = AfshIcon.Block,
                     value = stringResource(R.string.block_on_phone_switch_text),
                 )
             }
@@ -80,7 +82,6 @@ fun SpamAndBlockingSheet(
             NavigationSetting(
                 stringResource(R.string.spam_rules_link),
                 onClick = { sheet.dismissThen(onOpenRules) },
-                icon = AfshIcon.SpamShield,
             )
         }
     }

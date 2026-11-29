@@ -110,14 +110,12 @@ internal fun AppearancePage(state: SettingsUiState, onEvent: (SettingsEvent) -> 
     NavigationSetting(
         stringResource(R.string.text_size),
         onClick = { picker = Picker.FONT_SIZE },
-        icon = AfshIcon.TextSize,
         value = stringResource(R.string.text_size_value, stringResource(fontSizeLabel(state.fontSize))),
     )
     if (state.languagePicker) {
         NavigationSetting(
             stringResource(com.afsh.commons.R.string.language),
             onClick = { onEvent(SettingsEvent.ChangeLanguage) },
-            icon = AfshIcon.Language,
             value = state.language,
         )
     }
@@ -126,26 +124,22 @@ internal fun AppearancePage(state: SettingsUiState, onEvent: (SettingsEvent) -> 
             stringResource(com.afsh.commons.R.string.use_english_language),
             checked = useEnglish,
             onCheckedChange = { onEvent(SettingsEvent.SetUseEnglish(it)) },
-            icon = AfshIcon.Language,
         )
     }
     NavigationSetting(
         stringResource(R.string.date_and_time),
         onClick = { picker = Picker.DATE_FORMAT },
-        icon = AfshIcon.Calendar,
         value = formatSample(state.dateFormat, today),
     )
     SwitchSetting(
         stringResource(R.string.use_24_hour_time),
         checked = state.use24Hour,
         onCheckedChange = { onEvent(SettingsEvent.SetUse24Hour(it)) },
-        icon = AfshIcon.Schedule,
     )
     SwitchSetting(
         stringResource(R.string.show_inbox_unread_count),
         checked = state.inboxUnreadCount,
         onCheckedChange = { onEvent(SettingsEvent.SetInboxUnreadCount(it)) },
-        icon = AfshIcon.Number,
     )
     when (picker) {
         Picker.FONT_SIZE -> ChoiceDialog(
@@ -264,38 +258,32 @@ internal fun WritingPage(state: SettingsUiState, onEvent: (SettingsEvent) -> Uni
         stringResource(R.string.send_on_enter),
         state.sendOnEnter,
         { onEvent(SettingsEvent.SetSendOnEnter(it)) },
-        icon = AfshIcon.Return,
     )
     SwitchSetting(
         stringResource(R.string.show_character_counter),
         state.characterCounter,
         { onEvent(SettingsEvent.SetCharacterCounter(it)) },
-        icon = AfshIcon.Number,
     )
     SwitchSetting(
         stringResource(R.string.use_simple_characters),
         state.simpleCharacters,
         { onEvent(SettingsEvent.SetSimpleCharacters(it)) },
-        icon = AfshIcon.TextSize,
     )
     SectionHeading(stringResource(R.string.settings_delivery))
     SwitchSetting(
         stringResource(R.string.enable_delivery_reports),
         state.deliveryReports,
         { onEvent(SettingsEvent.SetDeliveryReports(it)) },
-        icon = AfshIcon.CheckAll,
     )
     SwitchSetting(
         stringResource(R.string.send_long_message_mms),
         state.longAsMms,
         { onEvent(SettingsEvent.SetLongAsMms(it)) },
-        icon = AfshIcon.Message,
     )
     SwitchSetting(
         stringResource(R.string.group_message_mms),
         state.groupAsMms,
         { onEvent(SettingsEvent.SetGroupAsMms(it)) },
-        icon = AfshIcon.People,
     )
     val limits = listOf(
         FILE_SIZE_NONE to R.string.mms_file_size_limit_none,
@@ -309,7 +297,6 @@ internal fun WritingPage(state: SettingsUiState, onEvent: (SettingsEvent) -> Uni
     NavigationSetting(
         stringResource(R.string.mms_file_size_limit),
         onClick = { picker = Picker.MMS_LIMIT },
-        icon = AfshIcon.Image,
         value = stringResource(limits.firstOrNull { it.first == state.mmsLimit }?.second ?: R.string.mms_file_size_limit_none),
     )
     if (picker == Picker.MMS_LIMIT) {
@@ -340,13 +327,11 @@ internal fun NotificationsPage(state: SettingsUiState, onEvent: (SettingsEvent) 
     NavigationSetting(
         stringResource(R.string.new_message_alerts),
         onClick = { onEvent(SettingsEvent.OpenAlertSettings) },
-        icon = AfshIcon.Notifications,
         value = stringResource(if (state.alertsEnabled) R.string.setting_on else R.string.setting_off),
     )
     NavigationSetting(
         stringResource(R.string.sound_and_vibration),
         onClick = { onEvent(SettingsEvent.OpenSoundSettings) },
-        icon = AfshIcon.Volume,
         value = stringResource(R.string.sound_and_vibration_value),
     )
     SectionHeading(stringResource(R.string.settings_lock_screen))
@@ -354,13 +339,12 @@ internal fun NotificationsPage(state: SettingsUiState, onEvent: (SettingsEvent) 
     NavigationSetting(
         stringResource(R.string.lock_screen_visibility),
         onClick = { picker = Picker.LOCK_SCREEN },
-        icon = AfshIcon.Visible,
         value = stringResource(lockLabels[state.lockScreen] ?: com.afsh.commons.R.string.nothing),
     )
     SettingItem(
         stringResource(R.string.per_conversation_alerts),
-        icon = AfshIcon.Notifications,
         value = stringResource(R.string.per_conversation_alerts_value),
+        enabled = false,
     )
     if (picker == Picker.LOCK_SCREEN) {
         ChoiceDialog(
@@ -420,7 +404,6 @@ internal fun PrivacyPage(state: SettingsUiState, onEvent: (SettingsEvent) -> Uni
         stringResource(R.string.app_lock),
         checked = state.appLock,
         onCheckedChange = { onEvent(SettingsEvent.ToggleAppLock) },
-        icon = AfshIcon.Lock,
         value = stringResource(if (state.appLock) R.string.app_lock_on else R.string.app_lock_off),
     )
     SectionHeading(stringResource(R.string.settings_data))
@@ -428,14 +411,12 @@ internal fun PrivacyPage(state: SettingsUiState, onEvent: (SettingsEvent) -> Uni
         stringResource(com.afsh.commons.R.string.move_items_into_recycle_bin),
         checked = state.useRecycleBin,
         onCheckedChange = { onEvent(SettingsEvent.SetUseRecycleBin(it)) },
-        icon = AfshIcon.Delete,
         value = stringResource(R.string.recycle_bin_setting_value),
     )
     if (state.useRecycleBin) {
         NavigationSetting(
             stringResource(com.afsh.commons.R.string.empty_recycle_bin),
             onClick = { if (state.recycleBinMessages > 0) picker = Picker.EMPTY_BIN },
-            icon = AfshIcon.Delete,
             value = pluralStringResource(R.plurals.delete_messages, state.recycleBinMessages, state.recycleBinMessages),
             disclosure = false,
             destructive = state.recycleBinMessages > 0,
@@ -445,7 +426,6 @@ internal fun PrivacyPage(state: SettingsUiState, onEvent: (SettingsEvent) -> Uni
     NavigationSetting(
         stringResource(R.string.clear_recent_searches),
         onClick = { if (state.recentSearches > 0) picker = Picker.CLEAR_SEARCHES },
-        icon = AfshIcon.Search,
         value = pluralStringResource(R.plurals.recent_search_count, state.recentSearches, state.recentSearches),
         disclosure = false,
         enabled = state.recentSearches > 0,

@@ -10,7 +10,7 @@ source = frame.read_text()
 assert re.search(r'^fun AfshSheet\(', source, re.M), 'AfshSheet is not defined'
 assert re.search(r'^fun AfshSheetItem\(', source, re.M), 'AfshSheetItem is not defined'
 assert 'ModalBottomSheet(' in source, 'AfshSheet must be built on the Material 3 ModalBottomSheet'
-assert 'ListItem(' in source, 'AfshSheetItem must be built on the Material 3 ListItem'
+assert 'AfshListRow(' in source, 'AfshSheetItem must be built on the shared AfshListRow'
 assert 'paneTitle' in source, 'AfshSheet must name its pane for TalkBack and tests'
 
 pattern = re.compile(

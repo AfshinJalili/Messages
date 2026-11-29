@@ -71,6 +71,7 @@ import com.afsh.messages.ui.components.DisabledComposer
 import com.afsh.messages.ui.components.ChoiceDialog
 import com.afsh.messages.ui.components.InfoPanel
 import com.afsh.messages.ui.components.AfshButton
+import com.afsh.messages.ui.components.ListRowTokens
 import com.afsh.messages.ui.components.PageContentPadding
 import com.afsh.messages.ui.components.PageScaffold
 import com.afsh.messages.ui.components.ScreenStack
@@ -391,14 +392,14 @@ private fun LazyListScope.typedNumberRow(query: String, label: Int, onSubmit: ()
         Row(
             Modifier
                 .fillMaxWidth()
-                .heightIn(min = 52.dp)
+                .heightIn(min = ListRowTokens.MinHeight)
                 .clip(MaterialTheme.shapes.small)
                 .clickable(role = Role.Button, onClick = onSubmit)
                 .padding(horizontal = Afsh.spacing.xs, vertical = Afsh.spacing.md),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(Afsh.spacing.md),
         ) {
-            Icon(AfshIcon.Send.painter(), contentDescription = null, tint = colors.primary, modifier = Modifier.size(22.dp))
+            Icon(AfshIcon.Send.painter(), contentDescription = null, tint = colors.primary, modifier = Modifier.size(ListRowTokens.IconSize))
             Text(stringResource(label, ltr(typed)), style = MaterialTheme.typography.titleMedium, color = colors.primary)
         }
     }
@@ -481,14 +482,15 @@ private fun StartGroupRow(onClick: () -> Unit) {
     val colors = MaterialTheme.colorScheme
     Row(
         Modifier
-            .heightIn(min = 52.dp)
+            .fillMaxWidth()
+            .heightIn(min = ListRowTokens.MinHeight)
             .clip(MaterialTheme.shapes.small)
             .clickable(role = Role.Button, onClick = onClick)
-            .padding(horizontal = Afsh.spacing.xs),
+            .padding(horizontal = Afsh.spacing.xs, vertical = Afsh.spacing.md),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(Afsh.spacing.sm),
+        horizontalArrangement = Arrangement.spacedBy(Afsh.spacing.md),
     ) {
-        Icon(AfshIcon.People.painter(), contentDescription = null, tint = colors.primary, modifier = Modifier.size(22.dp))
+        Icon(AfshIcon.People.painter(), contentDescription = null, tint = colors.primary, modifier = Modifier.size(ListRowTokens.IconSize))
         Text(stringResource(R.string.start_a_group), style = MaterialTheme.typography.titleMedium, color = colors.primary)
     }
 }

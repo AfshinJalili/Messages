@@ -150,18 +150,16 @@ fun ConversationDetailsScreen(
                     tile,
                 )
             }
-            Column {
+            Column(verticalArrangement = Arrangement.spacedBy(Afsh.spacing.xs)) {
                 NavigationSetting(
                     stringResource(R.string.conversation_name),
                     onClick = { onEvent(DetailsEvent.Rename) },
                     value = state.title,
-                    icon = AfshIcon.Edit,
                 )
                 SwitchSetting(
                     stringResource(R.string.custom_notifications),
                     checked = state.customNotifications,
                     onCheckedChange = { onEvent(DetailsEvent.SetCustomNotifications(it)) },
-                    icon = AfshIcon.Notifications,
                     value = stringResource(if (state.customNotifications) R.string.custom_notifications_on else R.string.custom_notifications_off),
                 )
                 if (state.customNotifications) {
@@ -169,7 +167,6 @@ fun ConversationDetailsScreen(
                         stringResource(R.string.sound_and_vibration),
                         onClick = { onEvent(DetailsEvent.OpenNotificationSettings) },
                         value = stringResource(R.string.sound_and_vibration_value),
-                        icon = AfshIcon.Volume,
                     )
                 }
                 state.spam?.let { spam ->
@@ -179,7 +176,6 @@ fun ConversationDetailsScreen(
                         stringResource(R.string.filter_rules),
                         onClick = { onEvent(DetailsEvent.SpamAndBlocking) },
                         value = listOfNotNull(filter, blocked).joinToString(" · ").ifEmpty { null },
-                        icon = AfshIcon.SpamShield,
                     )
                 }
                 if (state.sims.size > 1) {
@@ -188,7 +184,6 @@ fun ConversationDetailsScreen(
                         onClick = { choosingSim = true },
                         value = state.sims.firstOrNull { it.subscriptionId == state.sim }?.label
                             ?: stringResource(R.string.sim_default),
-                        icon = AfshIcon.SimCard,
                     )
                 }
             }
