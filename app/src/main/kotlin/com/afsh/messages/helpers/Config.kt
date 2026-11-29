@@ -2,7 +2,8 @@ package com.afsh.messages.helpers
 
 import android.content.Context
 import androidx.core.content.ContextCompat
-import com.afsh.commons.extensions.trimToComparableNumber
+import com.afsh.commons.extensions.canonicalNumber
+import com.afsh.commons.extensions.isSameNumber
 import com.afsh.commons.helpers.BACKGROUND_COLOR
 import com.afsh.commons.helpers.BaseConfig
 import com.afsh.commons.helpers.IS_SYSTEM_THEME_ENABLED
@@ -10,9 +11,12 @@ import com.afsh.commons.helpers.TEXT_COLOR
 import com.afsh.messages.R
 import com.afsh.messages.extensions.getDefaultKeyboardHeight
 import com.afsh.messages.models.Conversation
-import org.json.JSONArray
+import kotlinx.serialization.builtins.ListSerializer
+import kotlinx.serialization.builtins.serializer
+import kotlinx.serialization.json.Json
 class Config(context: Context) : BaseConfig(context) {
     companion object {
+        private val BLOCKED_KEYWORD_LIST = ListSerializer(String.serializer())
         fun newInstance(context: Context) = Config(context)
     }
 
@@ -170,24 +174,31 @@ class Config(context: Context) : BaseConfig(context) {
             val ordered = prefs.getString(BLOCKED_KEYWORDS_ORDERED, null)
                 ?: return prefs.getStringSet(BLOCKED_KEYWORDS, emptySet())!!
                     .sortedWith(String.CASE_INSENSITIVE_ORDER).toCollection(LinkedHashSet())
-            val array = JSONArray(ordered)
-            return (0 until array.length()).mapTo(LinkedHashSet()) { array.getString(it) }
+            return runCatching {
+                Json.decodeFromString(BLOCKED_KEYWORD_LIST, ordered).toCollection(LinkedHashSet())
+            }.getOrElse { LinkedHashSet() }
         }
         set(blockedKeywords) = prefs.edit()
-            .putString(BLOCKED_KEYWORDS_ORDERED, JSONArray(blockedKeywords.toList()).toString())
+            .putString(BLOCKED_KEYWORDS_ORDERED, Json.encodeToString(BLOCKED_KEYWORD_LIST, blockedKeywords.toList()))
             .remove(BLOCKED_KEYWORDS)
             .apply()
 
-    /** Adds [keyword] at the top, the newest place. A phrase already there keeps its place. */
+    /**
+     * Adds [keyword] trimmed at the top, the newest place. A blank phrase, or one already blocked
+     * in any case, is ignored and keeps its place.
+     */
     fun addBlockedKeyword(keyword: String) {
+        val phrase = keyword.trim()
         val current = blockedKeywords
-        if (keyword in current) return
-        blockedKeywords = linkedSetOf(keyword) + current
+        if (phrase.isEmpty() || current.any { it.equals(phrase, ignoreCase = true) }) return
+        blockedKeywords = linkedSetOf(phrase) + current
     }
 
     /** Swaps [original] for [keyword] in the same place, so an edit does not move the phrase. */
     fun replaceBlockedKeyword(original: String, keyword: String) {
-        blockedKeywords = blockedKeywords.mapTo(LinkedHashSet()) { if (it == original) keyword else it }
+        val phrase = keyword.trim()
+        if (phrase.isEmpty()) return
+        blockedKeywords = blockedKeywords.mapTo(LinkedHashSet()) { if (it == original) phrase else it }
     }
 
     fun removeBlockedKeyword(keyword: String) {
@@ -302,8 +313,9 @@ class Config(context: Context) : BaseConfig(context) {
 
     // Allowing and blocking replace each other, so the latest decision about a sender wins.
     fun addAllowedNumber(number: String) {
-        spamNumbers = spamNumbers.filterNot { setOf(it).containsNumber(number) }.toSet()
-        allowedNumbers = allowedNumbers.plus(number)
+        val sender = senderKey(number).ifEmpty { return }
+        spamNumbers = spamNumbers.filterNot { setOf(it).containsNumber(sender) }.toSet()
+        allowedNumbers = allowedNumbers.plus(sender)
     }
 
     /** Removes every stored form of [number] from the never-spam allowlist. */
@@ -317,9 +329,13 @@ class Config(context: Context) : BaseConfig(context) {
         set(spamNumbers) = prefs.edit().putStringSet(SPAM_NUMBERS, spamNumbers).apply()
 
     fun addSpamNumber(number: String) {
-        allowedNumbers = allowedNumbers.filterNot { setOf(it).containsNumber(number) }.toSet()
-        spamNumbers = spamNumbers.plus(number)
+        val sender = senderKey(number).ifEmpty { return }
+        allowedNumbers = allowedNumbers.filterNot { setOf(it).containsNumber(sender) }.toSet()
+        spamNumbers = spamNumbers.plus(sender)
     }
+
+    /** A typed sender as stored: a number as its [canonicalNumber] digits, a name as typed, trimmed. */
+    private fun senderKey(number: String) = number.canonicalNumber() ?: number.trim()
 
     /** Unblocks every stored form of [number], so "+1 555 0183" also clears "5550183". */
     fun removeSpamNumber(number: String) {
@@ -386,8 +402,8 @@ class Config(context: Context) : BaseConfig(context) {
     }
 }
 
-/** Matches "+98912…" against "0912…"; sender names like "HAMRAH_AVAL" must match exactly. */
-fun Collection<String>.containsNumber(number: String): Boolean {
-    val key = number.trimToComparableNumber()
-    return any { it.trimToComparableNumber() == key }
-}
+/**
+ * Matches "0912 345 6789" or «۰۹۱۲۳۴۵۶۷۸۹» against "+98912…", but not the panel line
+ * "50009121234567"; sender names like "HAMRAH_AVAL" must match exactly. See [isSameNumber].
+ */
+fun Collection<String>.containsNumber(number: String): Boolean = any { it.isSameNumber(number) }

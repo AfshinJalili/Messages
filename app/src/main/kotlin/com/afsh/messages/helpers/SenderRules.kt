@@ -47,6 +47,9 @@ fun Context.setSenderFilter(numbers: Collection<String>, threadIds: Collection<L
             if (markers.isNotEmpty()) spamMarkersChanged(threadIds)
         }
     } else {
+        if (filter == SenderFilter.ALWAYS_SPAM) {
+            threadIds.forEach(MessagingEvents::clearConversationNotification)
+        }
         emptyList()
     }
     return {

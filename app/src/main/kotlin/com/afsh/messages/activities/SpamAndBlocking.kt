@@ -4,6 +4,7 @@ import android.app.Activity
 import android.content.Intent
 import com.afsh.commons.helpers.ensureBackgroundThread
 import com.afsh.messages.R
+import com.afsh.messages.helpers.MessagingEvents
 import com.afsh.messages.helpers.SenderFilter
 import com.afsh.messages.helpers.blockNumbersOnPhone
 import com.afsh.messages.helpers.senderStanding
@@ -48,7 +49,7 @@ fun Activity.openSpamAndBlocking(
                     },
                     onBlock = { blocked ->
                         if (blocked) {
-                            confirmBlock(numbers, senders.name, offerUndo, onChanged)
+                            confirmBlock(numbers, senders.threadIds, senders.name, offerUndo, onChanged)
                         } else {
                             unblock(numbers, offerUndo, onChanged)
                         }
@@ -91,7 +92,13 @@ private fun Activity.setFilter(
     }
 }
 
-private fun Activity.confirmBlock(numbers: List<String>, name: String?, offerUndo: (String, () -> Unit) -> Unit, onChanged: () -> Unit) {
+private fun Activity.confirmBlock(
+    numbers: List<String>,
+    threadIds: List<Long>,
+    name: String?,
+    offerUndo: (String, () -> Unit) -> Unit,
+    onChanged: () -> Unit,
+) {
     val count = numbers.size
     confirm(
         title = if (count == 1 && name != null) {
@@ -104,6 +111,7 @@ private fun Activity.confirmBlock(numbers: List<String>, name: String?, offerUnd
         destructive = true,
     ) {
         if (blockNumbersOnPhone(numbers)) {
+            threadIds.forEach(MessagingEvents::clearConversationNotification)
             onChanged()
             offerUndo(getString(R.string.sender_blocked_on_phone)) {
                 if (unblockNumbersOnPhone(numbers)) onChanged()

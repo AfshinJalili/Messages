@@ -120,6 +120,7 @@
     <!-- Thread -->
     <string name="new_messages">New messages</string>
     <string name="copy_otp_code">Copy %s</string>
+    <string name="copy_otp_code_hidden">Copy code</string>
     <string name="speak_message">Dictate message</string>
     <!-- Inbox swipe actions -->
     <string name="swipe_action_none">Off</string>
@@ -334,7 +335,7 @@
     <string name="filter_obvious_spam">Filter obvious spam</string>
     <string name="spam_feature_summary">Marketing, blocked senders and phrases you choose stay in Spam, out of your inbox.</string>
     <string name="filter_obvious_spam_off">Off</string>
-    <string name="filter_on_text">Looks for Persian marketing and event words and strong promo emojis (including ✅ and 📍). Two signals, or one signal plus a link or named sender, go to Spam. One-time codes, bank and receipt texts, and people in your contacts are not filtered. Lines such as «لغو11» or unsubscribe are ignored.</string>
+    <string name="filter_on_text">Looks for Persian marketing and event words and strong promo emojis (including ✅ and 📍). Two signals, or one signal plus a link, go to Spam. One-time codes, bank and receipt texts, and people in your contacts are not filtered. Lines such as «لغو11» or unsubscribe are ignored.</string>
     <string name="unknown_numbers">Unknown numbers</string>
     <string name="unknown_numbers_summary">Messages from numbers not in your contacts go to Spam.</string>
     <string name="filter_obvious_spam_summary">Ads from unknown senders. Senders and phrases you block work without it.</string>
@@ -463,7 +464,6 @@
     <string name="lock_preview_sender">Mina Farahani</string>
     <string name="lock_preview_app">Messages</string>
     <string name="lock_preview_message">Morning! I’m at the station.</string>
-    <string name="lock_preview_hidden">New message · content hidden</string>
     <string name="settings_app_access">App access</string>
     <string name="app_lock">App lock</string>
     <string name="app_lock_on">On · a password or fingerprint opens Messages</string>
@@ -679,7 +679,6 @@
     <string name="spam_patterns_filter_off_text">The rules block nothing until it is on. One-time codes are still let past blocked phrases.</string>
     <string name="spam_patterns_try">Try a message</string>
     <string name="spam_patterns_try_message">Paste a message</string>
-    <string name="spam_patterns_try_sender">Sender (optional)</string>
     <string name="spam_patterns_result_code">Allowed · one-time code</string>
     <string name="spam_patterns_result_transactional">Allowed · bank or receipt</string>
     <string name="spam_patterns_result_marketing">Spam · marketing words or promo emojis</string>
@@ -693,11 +692,11 @@
     <string name="spam_patterns_links">Links</string>
     <string name="spam_patterns_links_text">A link never sends a message to Spam on its own. With a promo word or promo emoji, it does. Includes short links without https, such as Iu4.ir/e.</string>
     <string name="spam_patterns_marketing">Promo words</string>
-    <string name="spam_patterns_marketing_text">A promo word sends a message to Spam only together with a link, a business sender name, a promo emoji or another promo word. A word on its own, like “garage sale”, stays in your inbox.</string>
+    <string name="spam_patterns_marketing_text">A promo word sends a message to Spam only together with a link, a promo emoji or another promo word. A word on its own, like “garage sale”, stays in your inbox.</string>
     <string name="spam_patterns_promo_strong">Sales and events</string>
     <string name="spam_patterns_promo_strong_text">Discount words and shopping events, such as Black Friday or 50% off. One match sends the message to Spam on its own.</string>
     <string name="spam_patterns_promo_emoji">Promo emojis</string>
-    <string name="spam_patterns_promo_emoji_text">Promo and layout emojis (🎉, ✅, 📍, …). Like a promo word, one sends a message to Spam together with a link, a business sender name or another promo signal.</string>
+    <string name="spam_patterns_promo_emoji_text">Promo and layout emojis (🎉, ✅, 📍, …). Like a promo word, one sends a message to Spam together with a link or another promo signal.</string>
     <string name="spam_patterns_promo_emoji_weak">Weak smileys</string>
     <string name="spam_patterns_promo_emoji_weak_text">Smileys and hearts. They never start a block on their own.</string>
     <string name="spam_patterns_add">Add pattern</string>
@@ -705,10 +704,11 @@
     <string name="spam_patterns_save">Save pattern</string>
     <string name="spam_patterns_remove">Remove %s</string>
     <string name="spam_patterns_regex_hint">A regular expression, matched ignoring case. Plain words work too.</string>
+    <string name="spam_patterns_matches_empty">This pattern also matches empty text. Remove the empty choice, such as a trailing |.</string>
     <string name="spam_patterns_reset">Reset to defaults</string>
     <string name="spam_patterns_reset_text">Every group goes back to the built-in patterns. Your edits are lost.</string>
     <string name="detection_blocks_alone">Blocks on its own</string>
-    <string name="detection_blocks_together">Blocks with a link or sender name</string>
+    <string name="detection_blocks_together">Blocks with a link</string>
     <string name="detection_keeps">Keeps in inbox</string>
     <plurals name="spam_patterns_count">
         <item quantity="one">%d pattern</item>
