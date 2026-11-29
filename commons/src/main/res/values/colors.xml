@@ -107,11 +107,24 @@
     <color name="m3_transparent">#00000000</color>
 
     <!--
-      Launcher backgrounds for the non-official build types, so debug, nightly and release
-      can sit side by side on one phone and still be told apart. Only the adaptive icons in
-      app/src/debug and app/src/nightly read these; release keeps m3_primary. The white
-      m3_surface mark stays readable on both.
+      Launcher artwork palette for the non-official build types, so debug, nightly and release
+      can sit side by side on one phone and still be told apart. Read only by the launcher
+      drawables in app/src/debug and app/src/nightly; release keeps m3_primary. The white
+      m3_surface mark stays readable on both, and the three cut-out dots reveal the glow.
     -->
-    <color name="launcher_dev_background">#1E5AA8</color>
-    <color name="launcher_nightly_background">#2A2466</color>
+    <color name="launcher_dev_background">#121A22</color>
+    <color name="launcher_dev_background_end">#1E2D3D</color>
+    <color name="launcher_dev_accent">#6DD58C</color>
+    <color name="launcher_dev_glow_center">#D96DD58C</color>
+    <color name="launcher_dev_glow_edge">#00146C2E</color>
+
+    <color name="launcher_nightly_background">#070B22</color>
+    <color name="launcher_nightly_background_mid">#19164B</color>
+    <color name="launcher_nightly_background_end">#2E1B5E</color>
+    <color name="launcher_nightly_aurora_start">#2DD4BF</color>
+    <color name="launcher_nightly_aurora_mid">#60A5FA</color>
+    <color name="launcher_nightly_aurora_end">#C084FC</color>
+    <color name="launcher_nightly_star_primary">#E0F2FE</color>
+    <color name="launcher_nightly_star_secondary">#DDD6FE</color>
+    <color name="launcher_nightly_sparkle">#A5F3FC</color>
 </resources>
