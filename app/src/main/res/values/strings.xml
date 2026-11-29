@@ -547,6 +547,8 @@
     <string name="date_picker_next_month">Next month</string>
     <string name="date_picker_select_year">Select year</string>
     <string name="date_picker_back_to_calendar">Back to calendar</string>
+    <string name="date_picker_today_description">%1$s, today</string>
+    <string name="date_picker_current_year_description">%1$s, current year</string>
     <string name="change_time">Change time</string>
     <string name="use_this_time">Use this time</string>
     <string name="scheduled_to">To %s</string>

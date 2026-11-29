@@ -1,5 +1,6 @@
 package com.afsh.messages.ui.thread
 
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.snap
@@ -25,10 +26,11 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.Dp
-import com.afsh.messages.helpers.ThreadDates
 import com.afsh.messages.models.ThreadItem
 import com.afsh.messages.ui.Afsh
 import com.afsh.messages.ui.components.DatePill
+import com.afsh.messages.ui.components.appCalendar
+import com.afsh.messages.ui.components.threadDayLabel
 import kotlinx.coroutines.delay
 
 private const val STICKY_DATE_HIDE_DELAY_MS = 700L
@@ -46,7 +48,9 @@ private val StickySlot: Dp @Composable get() = Afsh.spacing.sm
 @Composable
 internal fun DayRow(seconds: Int, modifier: Modifier = Modifier) {
     val context = LocalContext.current
-    val label = remember(seconds) { ThreadDates.label(context, seconds) }
+    val configuration = LocalConfiguration.current
+    val calendar = appCalendar(context)
+    val label = remember(seconds, calendar, configuration) { threadDayLabel(context, seconds) }
     Box(modifier.fillMaxWidth().padding(vertical = DayRowPadding), contentAlignment = Alignment.Center) {
         DatePill(label)
     }
@@ -135,9 +139,11 @@ internal fun StickyDate(state: StickyDateState, modifier: Modifier = Modifier) {
     val date by remember(state) { derivedStateOf { state.current?.date?.takeIf { state.pillAlpha > 0f } } }
     val shown = date ?: return
     val context = LocalContext.current
+    val configuration = LocalConfiguration.current
+    val calendar = appCalendar(context)
     Box(modifier.fillMaxWidth().clipToBounds(), contentAlignment = Alignment.TopCenter) {
         DatePill(
-            remember(shown) { ThreadDates.label(context, shown) },
+            remember(shown, calendar, configuration) { threadDayLabel(context, shown) },
             Modifier
                 .padding(top = StickySlot)
                 .graphicsLayer {

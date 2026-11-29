@@ -36,6 +36,7 @@ import com.afsh.commons.extensions.formatTime
 import com.afsh.messages.helpers.CalendarSystem
 import com.afsh.messages.helpers.ThreadDates
 import com.afsh.messages.ui.components.dateText
+import com.afsh.messages.ui.components.threadDayLabel
 import com.afsh.messages.models.Attachment
 import com.afsh.messages.models.MessageAttachment
 import com.afsh.messages.models.ThreadItem.ThreadDateTime
@@ -118,7 +119,7 @@ class ThreadDateChecks {
         compose.onNodeWithTag(THREAD_LIST_TAG).performTouchInput { swipeDown(durationMillis = 400) }
         compose.mainClock.advanceTimeByFrame()
         compose.onNodeWithTag(THREAD_STICKY_DATE_TAG).assertExists()
-        compose.onNodeWithText(ThreadDates.label(context, (firstDay.plusDays(1).millis / 1000).toInt()), useUnmergedTree = true).assertExists()
+        compose.onNodeWithText(threadDayLabel(context, (firstDay.plusDays(1).millis / 1000).toInt()), useUnmergedTree = true).assertExists()
         compose.mainClock.advanceTimeBy(3000)
         compose.onNodeWithTag(THREAD_STICKY_DATE_TAG).assertDoesNotExist()
     }
@@ -145,7 +146,7 @@ class ThreadDateChecks {
         }
         try {
             compose.waitForIdle()
-            val label = ThreadDates.label(context, (firstDay.plusDays(1).millis / 1000).toInt())
+            val label = threadDayLabel(context, (firstDay.plusDays(1).millis / 1000).toInt())
             compose.onNode(hasText(label) and hasAnyAncestor(hasTestTag(THREAD_STICKY_DATE_TAG)), useUnmergedTree = true).assertExists()
             val list = compose.onNodeWithTag(THREAD_LIST_TAG).getUnclippedBoundsInRoot()
             val pill = compose.onNodeWithTag(THREAD_STICKY_DATE_TAG).getUnclippedBoundsInRoot()

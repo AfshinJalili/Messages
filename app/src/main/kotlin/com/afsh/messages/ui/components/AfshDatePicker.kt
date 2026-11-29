@@ -8,8 +8,10 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -65,8 +67,12 @@ import com.afsh.messages.helpers.CalendarMonth
 import com.afsh.messages.helpers.CalendarMonthGrid
 import com.afsh.messages.helpers.CalendarSystem
 import com.afsh.messages.helpers.CalendarWeekday
+import com.afsh.messages.helpers.DAYS_PER_WEEK
+import com.afsh.messages.helpers.MONTHS_PER_YEAR
 import com.afsh.messages.helpers.calendarMonthGrid
+import com.afsh.messages.helpers.calendarWeekdays
 import com.afsh.messages.helpers.formatCalendarHeadline
+import com.afsh.messages.helpers.formatCalendarMonthTitle
 import com.afsh.messages.helpers.formatCalendarNumber
 import com.afsh.messages.ui.Afsh
 import com.afsh.messages.ui.tabular
@@ -74,17 +80,13 @@ import com.afsh.messages.ui.withLabelDirection
 import kotlinx.coroutines.launch
 import java.util.Locale
 
-private const val DAYS_PER_WEEK = 7
 private const val WEEKS_IN_GRID = 6
-private const val LAST_MONTH_INDEX = 11
 private const val YEAR_GRID_COLUMNS = 3
-private const val SCHEDULE_FUTURE_YEARS = 10
-private const val UNBOUNDED_YEAR_SPAN = 100
 private val YearToggleIconSize = 20.dp
-private val WeekdayRowHeight = 36.dp
-private val DayRowHeight = 44.dp
-private val DayCellSize = 40.dp
-private val YearCellHeight = 40.dp
+private val WeekdayRowHeight = 40.dp
+private val DayRowHeight = 48.dp
+private val DayCellSize = 44.dp
+private val YearCellHeight = 48.dp
 private val CalendarBodyHeight = WeekdayRowHeight + DayRowHeight * WEEKS_IN_GRID
 
 /** Saves a nullable [CalendarDate] across configuration changes. */
@@ -104,17 +106,14 @@ fun AfshDatePicker(
     calendar: CalendarSystem,
     selected: CalendarDate?,
     today: CalendarDate,
+    yearRange: IntRange,
     onSelect: (CalendarDate) -> Unit,
     modifier: Modifier = Modifier,
     minDate: CalendarDate? = null,
-    yearRange: IntRange = defaultYearRange(today, selected, minDate),
 ) {
     val context = LocalContext.current
     val configuration = LocalConfiguration.current
-    // Read from LocalContext.resources so in-app / dialog-wrapped locale overrides stay aligned with stringResource.
-    val locale = remember(context, configuration) {
-        context.resources.configuration.locales[0] ?: configuration.locales[0] ?: Locale.getDefault()
-    }
+    val locale = remember(context, configuration) { appLocale(context) }
     val layoutDirection = LocalLayoutDirection.current
     val pickerColors = DatePickerDefaults.colors()
     val colors = MaterialTheme.colorScheme
@@ -124,7 +123,10 @@ fun AfshDatePicker(
         val rangeStart = CalendarMonth(yearRange.first, 0)
         minDate?.calendarMonth?.let { maxOf(it, rangeStart) } ?: rangeStart
     }
-    val maxMonth = remember(yearRange) { CalendarMonth(yearRange.last, LAST_MONTH_INDEX) }
+    val maxMonth = remember(yearRange, minMonth) {
+        maxOf(minMonth, CalendarMonth(yearRange.last, MONTHS_PER_YEAR - 1))
+    }
+    val selectableYears = remember(minMonth, maxMonth) { minMonth.year..maxMonth.year }
     val totalMonths = remember(minMonth, maxMonth) { (minMonth.monthsUntil(maxMonth) + 1).coerceAtLeast(1) }
     val initialMonth = remember(selected, today, minMonth, maxMonth) {
         (selected ?: today).calendarMonth.coerceIn(minMonth, maxMonth)
@@ -138,9 +140,10 @@ fun AfshDatePicker(
     var showingYears by rememberSaveable { mutableStateOf(false) }
 
     val displayedMonth = remember(minMonth, pagerState.currentPage) { minMonth.plusMonths(pagerState.currentPage) }
-    val displayedGrid = remember(displayedMonth, calendar, locale) {
-        calendarMonthGrid(displayedMonth, calendar, locale)
+    val displayedTitle = remember(displayedMonth, calendar, locale) {
+        formatCalendarMonthTitle(displayedMonth, calendar, locale)
     }
+    val weekdays = remember(calendar, locale) { calendarWeekdays(calendar, locale) }
     val selectDatePlaceholder = stringResource(R.string.date_picker_select_date)
     val headline = remember(selected, today, calendar, locale, selectDatePlaceholder) {
         selected?.let { formatCalendarHeadline(it, today, calendar, locale) } ?: selectDatePlaceholder
@@ -179,7 +182,7 @@ fun AfshDatePicker(
         HorizontalDivider(color = pickerColors.dividerColor)
 
         MonthNavigationBar(
-            monthTitle = displayedGrid.title,
+            monthTitle = displayedTitle,
             showingYears = showingYears,
             canGoPrevious = pagerState.currentPage > 0,
             canGoNext = pagerState.currentPage < totalMonths - 1,
@@ -195,7 +198,7 @@ fun AfshDatePicker(
 
         if (showingYears) {
             YearGrid(
-                years = yearRange,
+                years = selectableYears,
                 displayedYear = displayedMonth.year,
                 currentYear = today.year,
                 calendar = calendar,
@@ -209,11 +212,11 @@ fun AfshDatePicker(
                 },
             )
         } else {
-            WeekdayHeaderRow(displayedGrid.weekdays, pickerColors)
+            WeekdayHeaderRow(weekdays, pickerColors)
             HorizontalPager(
                 state = pagerState,
                 modifier = Modifier.fillMaxWidth(),
-                key = { page -> minMonth.plusMonths(page).let { it.year * (LAST_MONTH_INDEX + 1) + it.month } },
+                key = { page -> minMonth.plusMonths(page).monthKey },
             ) { page ->
                 val pageMonth = remember(minMonth, page) { minMonth.plusMonths(page) }
                 val grid = remember(pageMonth, calendar, locale) { calendarMonthGrid(pageMonth, calendar, locale) }
@@ -305,7 +308,7 @@ private fun WeekdayHeaderRow(weekdays: List<CalendarWeekday>, pickerColors: Date
     Row(
         Modifier
             .fillMaxWidth()
-            .height(WeekdayRowHeight)
+            .heightIn(min = WeekdayRowHeight)
             .padding(horizontal = Afsh.spacing.md),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -347,12 +350,17 @@ private fun MonthDaysGrid(
             Row(
                 Modifier
                     .fillMaxWidth()
-                    .height(DayRowHeight),
+                    .heightIn(min = DayRowHeight),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 repeat(DAYS_PER_WEEK) { column ->
                     val dayIndex = week * DAYS_PER_WEEK + column - grid.leadingEmptyCells
-                    Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
+                    Box(
+                        Modifier
+                            .weight(1f)
+                            .heightIn(min = DayRowHeight),
+                        contentAlignment = Alignment.Center,
+                    ) {
                         if (dayIndex in grid.days.indices) {
                             val cell = grid.days[dayIndex]
                             val enabled = minDate == null || cell.date >= minDate
@@ -395,6 +403,11 @@ private fun DayCell(
     } else {
         MaterialTheme.typography.bodySmall.tabular()
     }
+    val description = if (today) {
+        stringResource(R.string.date_picker_today_description, cell.description)
+    } else {
+        cell.description
+    }
     Surface(
         onClick = onClick,
         enabled = enabled,
@@ -403,9 +416,9 @@ private fun DayCell(
         contentColor = contentColor,
         border = border,
         modifier = Modifier
-            .size(DayCellSize)
+            .defaultMinSize(minWidth = DayCellSize, minHeight = DayCellSize)
             .semantics {
-                contentDescription = cell.description
+                contentDescription = description
                 this.selected = selected
             },
     ) {
@@ -452,6 +465,11 @@ private fun YearGrid(
             val selected = year == displayedYear
             val isCurrent = year == currentYear
             val label = remember(year, calendar, locale) { formatCalendarNumber(year, calendar, locale) }
+            val description = if (isCurrent) {
+                stringResource(R.string.date_picker_current_year_description, label)
+            } else {
+                label
+            }
             val containerColor = if (selected) pickerColors.selectedYearContainerColor else Color.Transparent
             val contentColor = when {
                 selected -> pickerColors.selectedYearContentColor
@@ -466,8 +484,11 @@ private fun YearGrid(
                 contentColor = contentColor,
                 border = border,
                 modifier = Modifier
-                    .height(YearCellHeight)
-                    .semantics { this.selected = selected },
+                    .heightIn(min = YearCellHeight)
+                    .semantics {
+                        contentDescription = description
+                        this.selected = selected
+                    },
             ) {
                 Box(contentAlignment = Alignment.Center) {
                     Text(
@@ -483,11 +504,4 @@ private fun YearGrid(
             }
         }
     }
-}
-
-private fun defaultYearRange(today: CalendarDate, selected: CalendarDate?, minDate: CalendarDate?): IntRange {
-    val start = minOf(minDate?.year ?: (today.year - UNBOUNDED_YEAR_SPAN), selected?.year ?: today.year)
-    val anchor = maxOf(today.year, selected?.year ?: today.year)
-    val end = if (minDate != null) anchor + SCHEDULE_FUTURE_YEARS else anchor + UNBOUNDED_YEAR_SPAN
-    return start..end
 }

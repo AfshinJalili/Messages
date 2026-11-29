@@ -11,8 +11,8 @@ import android.icu.util.ULocale
 import java.util.Date
 import java.util.Locale
 
-private const val MONTHS_PER_YEAR = 12
-private const val DAYS_PER_WEEK = 7
+const val MONTHS_PER_YEAR = 12
+const val DAYS_PER_WEEK = 7
 private const val NOON_HOUR = 12
 
 /**
@@ -38,15 +38,18 @@ data class CalendarDate(val year: Int, val month: Int, val day: Int) : Comparabl
 
 /** A year and 0-based month in a [CalendarSystem] (both Gregorian and Jalali have 12 months). */
 data class CalendarMonth(val year: Int, val month: Int) : Comparable<CalendarMonth> {
+    /** Stable monotonic key for paging and caching months. */
+    val monthKey: Int get() = year * MONTHS_PER_YEAR + month
+
     override fun compareTo(other: CalendarMonth): Int =
         compareValuesBy(this, other, CalendarMonth::year, CalendarMonth::month)
 
     /** Months from [this] to [other]; positive when [other] is later. */
-    fun monthsUntil(other: CalendarMonth): Int = (other.year - year) * MONTHS_PER_YEAR + (other.month - month)
+    fun monthsUntil(other: CalendarMonth): Int = other.monthKey - monthKey
 
     /** Shift by [delta] months (positive or negative). */
     fun plusMonths(delta: Int): CalendarMonth {
-        val total = year * MONTHS_PER_YEAR + month + delta
+        val total = monthKey + delta
         return CalendarMonth(Math.floorDiv(total, MONTHS_PER_YEAR), Math.floorMod(total, MONTHS_PER_YEAR))
     }
 }
@@ -65,7 +68,6 @@ data class CalendarDayCell(
 data class CalendarMonthGrid(
     val month: CalendarMonth,
     val title: String,
-    val weekdays: List<CalendarWeekday>,
     val leadingEmptyCells: Int,
     val days: List<CalendarDayCell>,
 )
@@ -74,14 +76,10 @@ data class CalendarMonthGrid(
 fun defaultCalendarSystem(deviceLanguage: String): CalendarSystem =
     if (deviceLanguage == "fa") CalendarSystem.PERSIAN else CalendarSystem.GREGORIAN
 
-/**
- * A formatter for an ICU [pattern] ("d MMMM", "EEE d MMM yyyy") in [calendar]: "11 September" or "20 Shahrivar",
- * "۲۰ شهریور". Time fields format as in any calendar. ICU formatters are not thread-safe: keep one per thread.
- */
-fun dateFormat(pattern: String, calendar: CalendarSystem, locale: Locale = Locale.getDefault()): DateFormat =
+private fun dateFormat(pattern: String, calendar: CalendarSystem, locale: Locale = Locale.getDefault()): DateFormat =
     SimpleDateFormat(pattern, calendar.locale(locale))
 
-/** [millis] written with [pattern] in [calendar]; see [dateFormat]. */
+/** [millis] written with [pattern] in [calendar] ("11 September", "20 Shahrivar", "۲۰ شهریور"). */
 fun formatDate(pattern: String, millis: Long, calendar: CalendarSystem, locale: Locale = Locale.getDefault()): String =
     dateFormat(pattern, calendar, locale).format(Date(millis))
 
@@ -89,11 +87,9 @@ fun formatDate(pattern: String, millis: Long, calendar: CalendarSystem, locale: 
 fun bestDatePattern(skeleton: String, calendar: CalendarSystem, locale: Locale = Locale.getDefault()): String =
     DateTimePatternGenerator.getInstance(calendar.locale(locale)).getBestPattern(skeleton)
 
-/** A calendar of [calendar] for [sameYear]; reuse it on one thread when comparing many dates. */
-fun yearCalendar(calendar: CalendarSystem): Calendar = Calendar.getInstance(calendar.locale(Locale.ROOT))
+private fun yearCalendar(calendar: CalendarSystem): Calendar = Calendar.getInstance(calendar.locale(Locale.ROOT))
 
-/** Whether [a] and [b] fall in the same year of this calendar: a Jalali year turns at Nowruz, not on 1 January. */
-fun Calendar.sameYear(a: Long, b: Long): Boolean {
+private fun Calendar.sameYear(a: Long, b: Long): Boolean {
     timeInMillis = a
     val era = get(Calendar.ERA)
     val year = get(Calendar.YEAR)
@@ -101,8 +97,36 @@ fun Calendar.sameYear(a: Long, b: Long): Boolean {
     return get(Calendar.ERA) == era && get(Calendar.YEAR) == year
 }
 
-/** [Calendar.sameYear] in [calendar]. */
+/** Whether [a] and [b] fall in the same year of [calendar]: a Jalali year turns at Nowruz, not on 1 January. */
 fun sameYear(a: Long, b: Long, calendar: CalendarSystem): Boolean = yearCalendar(calendar).sameYear(a, b)
+
+/**
+ * Thread-safe per-thread ICU formatter for inbox/search list dates: compact month+day in the same year
+ * (skeleton `MMMd`), numeric date in earlier years (`yyMd`), both following [calendar] and [locale].
+ */
+class CalendarListFormatter(calendar: CalendarSystem, locale: Locale) {
+    private val sameYearPattern = bestDatePattern("MMMd", calendar, locale)
+    private val priorYearPattern = bestDatePattern("yyMd", calendar, locale)
+    private val perThread = object : ThreadLocal<State>() {
+        override fun initialValue() = State(
+            yearCal = yearCalendar(calendar),
+            sameYearFormat = dateFormat(sameYearPattern, calendar, locale),
+            priorYearFormat = dateFormat(priorYearPattern, calendar, locale),
+        )
+    }
+
+    private class State(
+        val yearCal: Calendar,
+        val sameYearFormat: DateFormat,
+        val priorYearFormat: DateFormat,
+    )
+
+    fun format(millis: Long, nowMillis: Long): String {
+        val state = perThread.get()!!
+        val formatter = if (state.yearCal.sameYear(millis, nowMillis)) state.sameYearFormat else state.priorYearFormat
+        return formatter.format(Date(millis))
+    }
+}
 
 private fun calendarInstance(
     calendar: CalendarSystem,
@@ -155,6 +179,21 @@ fun formatCalendarNumber(
     isGroupingUsed = false
 }.format(value)
 
+/** Month and year title for [month] in [calendar] ("Azar 1405", "آذر ۱۴۰۵", "November 2026"). */
+fun formatCalendarMonthTitle(
+    month: CalendarMonth,
+    calendar: CalendarSystem,
+    locale: Locale = Locale.getDefault(),
+    timeZone: TimeZone = TimeZone.getDefault(),
+): String {
+    val uLocale = calendar.locale(locale)
+    val cal = Calendar.getInstance(timeZone, uLocale).apply {
+        clear()
+        set(month.year, month.month, 1, NOON_HOUR, 0, 0)
+    }
+    return SimpleDateFormat("LLLL yyyy", uLocale).apply { this.timeZone = timeZone }.format(cal.time)
+}
+
 /** Selected-date headline in [calendar]: "Sun 29 Nov" this year, with the year otherwise. */
 fun formatCalendarHeadline(
     date: CalendarDate,
@@ -172,7 +211,22 @@ fun formatCalendarHeadline(
 fun firstDayOfWeek(calendar: CalendarSystem, locale: Locale = Locale.getDefault()): Int =
     if (calendar == CalendarSystem.PERSIAN) Calendar.SATURDAY else calendarInstance(calendar, locale).firstDayOfWeek
 
-/** Build one month's grid of localized headings, weekdays and day cells in [calendar]. */
+/** Seven localized weekday column headers starting at [firstDayOfWeek] for [calendar] and [locale]. */
+fun calendarWeekdays(
+    calendar: CalendarSystem,
+    locale: Locale = Locale.getDefault(),
+): List<CalendarWeekday> {
+    val weekStart = firstDayOfWeek(calendar, locale)
+    val symbols = DateFormatSymbols.getInstance(calendar.locale(locale))
+    val narrow = symbols.getWeekdays(DateFormatSymbols.STANDALONE, DateFormatSymbols.NARROW)
+    val wide = symbols.getWeekdays(DateFormatSymbols.STANDALONE, DateFormatSymbols.WIDE)
+    return List(DAYS_PER_WEEK) { offset ->
+        val dow = ((weekStart - 1 + offset) % DAYS_PER_WEEK) + 1
+        CalendarWeekday(narrow[dow], wide[dow])
+    }
+}
+
+/** Build one month's grid of localized title and day cells in [calendar]. */
 fun calendarMonthGrid(
     month: CalendarMonth,
     calendar: CalendarSystem,
@@ -182,13 +236,6 @@ fun calendarMonthGrid(
     val uLocale = calendar.locale(locale)
     val cal = Calendar.getInstance(timeZone, uLocale)
     val weekStart = firstDayOfWeek(calendar, locale)
-    val symbols = DateFormatSymbols.getInstance(uLocale)
-    val narrow = symbols.getWeekdays(DateFormatSymbols.STANDALONE, DateFormatSymbols.NARROW)
-    val wide = symbols.getWeekdays(DateFormatSymbols.STANDALONE, DateFormatSymbols.WIDE)
-    val weekdays = List(DAYS_PER_WEEK) { offset ->
-        val dow = ((weekStart - 1 + offset) % DAYS_PER_WEEK) + 1
-        CalendarWeekday(narrow[dow], wide[dow])
-    }
 
     cal.clear()
     cal.set(month.year, month.month, 1, NOON_HOUR, 0, 0)
@@ -214,7 +261,6 @@ fun calendarMonthGrid(
     return CalendarMonthGrid(
         month = month,
         title = title,
-        weekdays = weekdays,
         leadingEmptyCells = leadingEmptyCells,
         days = days,
     )

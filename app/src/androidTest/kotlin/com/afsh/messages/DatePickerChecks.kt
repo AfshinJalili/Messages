@@ -15,7 +15,6 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToKey
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import com.afsh.messages.extensions.config
 import com.afsh.messages.helpers.CalendarDate
 import com.afsh.messages.helpers.CalendarSystem.GREGORIAN
 import com.afsh.messages.helpers.CalendarSystem.PERSIAN
@@ -24,6 +23,7 @@ import com.afsh.messages.helpers.calendarMonthGrid
 import com.afsh.messages.ui.components.AfshDatePicker
 import com.afsh.messages.ui.components.AfshDatePickerDialog
 import com.afsh.messages.ui.components.DialogConfirm
+import com.afsh.messages.ui.components.appCalendar
 import com.afsh.messages.ui.schedule.ScheduleTarget
 import com.afsh.messages.ui.schedule.SendLaterScreen
 import org.junit.Assert.assertEquals
@@ -39,6 +39,7 @@ class DatePickerChecks {
     @get:Rule val compose = createAndroidComposeRule<ComponentActivity>()
 
     private fun text(id: Int) = compose.activity.getString(id)
+    private fun text(id: Int, arg: String) = compose.activity.getString(id, arg)
 
     @Test
     fun jalaliPickerEnforcesMinDateAndNavigatesMonthsAndYears() {
@@ -51,6 +52,7 @@ class DatePickerChecks {
                     calendar = PERSIAN,
                     selected = selected,
                     today = today,
+                    yearRange = today.year..(today.year + 10),
                     onSelect = { selected = it },
                     minDate = today,
                 )
@@ -59,10 +61,12 @@ class DatePickerChecks {
 
         val azar = calendarMonthGrid(today.calendarMonth, PERSIAN, Locale.US)
         compose.onNodeWithText(azar.title).assertExists()
-        // Previous month is disabled on minDate's month; past days are disabled.
+        // Previous month is disabled on minDate's month; past days are disabled; today announces "today".
         compose.onNodeWithContentDescription(text(R.string.date_picker_previous_month)).assertIsNotEnabled()
         compose.onNodeWithContentDescription(azar.days[6].description).assertIsNotEnabled() // 7 Azar
-        compose.onNodeWithContentDescription(azar.days[7].description).assertIsEnabled() // 8 Azar (today)
+        compose.onNodeWithContentDescription(
+            text(R.string.date_picker_today_description, azar.days[7].description),
+        ).assertIsEnabled() // 8 Azar (today)
 
         // Advance to Dey 1405 and pick 15 Dey 1405.
         compose.onNodeWithContentDescription(text(R.string.date_picker_next_month)).performClick()
@@ -72,10 +76,15 @@ class DatePickerChecks {
         compose.onNodeWithContentDescription(dey.days[14].description).performClick()
         assertEquals(CalendarDate(1405, 9, 15), selected)
 
-        // Open year grid, pick 1406, and verify the displayed month jumps to Dey 1406.
+        // Open year grid: current year announces "current year"; jump to 1406 and select a cross-year day.
         compose.onNodeWithText(dey.title).performClick()
+        compose.onNodeWithContentDescription(text(R.string.date_picker_current_year_description, "1405")).assertExists()
         compose.onNodeWithText("1406").performClick()
         val dey1406 = calendarMonthGrid(today.calendarMonth.plusMonths(13), PERSIAN, Locale.US)
+        compose.onNodeWithText(dey1406.title).assertExists()
+        // Selecting a day in another year must keep the picker on Dey 1406 (no pager reset or year drift).
+        compose.onNodeWithContentDescription(dey1406.days[19].description).performClick()
+        assertEquals(CalendarDate(1406, 9, 20), selected)
         compose.onNodeWithText(dey1406.title).assertExists()
     }
 
@@ -97,6 +106,7 @@ class DatePickerChecks {
                         calendar = PERSIAN,
                         selected = selected,
                         today = today,
+                        yearRange = today.year..(today.year + 10),
                         onSelect = { selected = it },
                         minDate = today,
                     )
@@ -135,6 +145,7 @@ class DatePickerChecks {
                         calendar = GREGORIAN,
                         selected = selected,
                         today = today,
+                        yearRange = today.year..(today.year + 10),
                         onSelect = { selected = it },
                         minDate = today,
                     )
@@ -154,7 +165,7 @@ class DatePickerChecks {
     fun sendLaterOtherDateDialogAppliesPickedDayAndPreservesTime() {
         val now = GregorianCalendar(2026, Calendar.NOVEMBER, 21, 9, 0).timeInMillis
         val initial = GregorianCalendar(2026, Calendar.NOVEMBER, 22, 14, 30).timeInMillis
-        val calendar = compose.activity.config.calendarSystem
+        val calendar = appCalendar(compose.activity)
         val nextMonth = calendarDate(initial, calendar).calendarMonth.plusMonths(1)
         val nextMonthGrid = calendarMonthGrid(nextMonth, calendar, Locale.getDefault())
         val targetCell = nextMonthGrid.days[14] // 15th of the next month
@@ -209,6 +220,7 @@ class DatePickerChecks {
                     calendar = calendar,
                     selected = selected,
                     today = today,
+                    yearRange = today.year..(today.year + 10),
                     onSelect = {},
                     minDate = today,
                 )

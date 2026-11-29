@@ -9,17 +9,24 @@ import androidx.compose.ui.platform.LocalContext
 import com.afsh.commons.extensions.getTimeFormat
 import com.afsh.messages.R
 import com.afsh.messages.extensions.config
+import com.afsh.messages.helpers.CalendarDate
+import com.afsh.messages.helpers.CalendarListFormatter
 import com.afsh.messages.helpers.CalendarSystem
-import com.afsh.messages.helpers.bestDatePattern
-import com.afsh.messages.helpers.dateFormat
+import com.afsh.messages.helpers.ThreadDates
+import com.afsh.messages.helpers.calendarDate
 import com.afsh.messages.helpers.formatDate
 import com.afsh.messages.helpers.sameYear
-import com.afsh.messages.helpers.yearCalendar
+import com.afsh.messages.helpers.withCalendarDate
 import java.util.Calendar
-import java.util.Date
 import java.util.Locale
 
 enum class RelativeDay { TODAY, YESTERDAY, EARLIER }
+
+/** The calendar chosen in Settings; composables enter `CalendarDates` through this file rather than `config`. */
+fun appCalendar(context: Context): CalendarSystem = context.config.calendarSystem
+
+/** Active UI locale from [context], keeping scoped locale overrides aligned with `stringResource`. */
+fun appLocale(context: Context): Locale = context.resources.configuration.locales[0] ?: Locale.getDefault()
 
 fun relativeDay(millis: Long, now: Calendar = Calendar.getInstance()): RelativeDay {
     val day = Calendar.getInstance().apply { timeInMillis = millis }
@@ -34,12 +41,24 @@ fun relativeDay(millis: Long, now: Calendar = Calendar.getInstance()): RelativeD
 }
 
 /** [millis] written with a date [pattern] ("EEE d MMM") in the calendar chosen in Settings. */
-fun dateText(context: Context, pattern: String, millis: Long): String = formatDate(pattern, millis, context.config.calendarSystem)
+fun dateText(context: Context, pattern: String, millis: Long): String =
+    formatDate(pattern, millis, appCalendar(context), appLocale(context))
+
+/** [millis] broken into a [CalendarDate] in the calendar chosen in Settings. */
+fun appCalendarDate(context: Context, millis: Long): CalendarDate = calendarDate(millis, appCalendar(context))
+
+/** [millis] moved to [date] in the calendar chosen in Settings, keeping its local time of day. */
+fun withAppCalendarDate(context: Context, millis: Long, date: CalendarDate): Long =
+    withCalendarDate(millis, date, appCalendar(context))
+
+/** A conversation's day pill in the app's calendar and UI locale. */
+fun threadDayLabel(context: Context, seconds: Int): String =
+    ThreadDates.label(seconds, appCalendar(context), locale = appLocale(context))
 
 /** "18 Sep", with the year when it is not this year, in the app's calendar. */
 fun shortDate(context: Context, millis: Long, now: Calendar = Calendar.getInstance()): String {
-    val calendar = context.config.calendarSystem
-    return formatDate(if (sameYear(millis, now.timeInMillis, calendar)) "d MMM" else "d MMM yyyy", millis, calendar)
+    val calendar = appCalendar(context)
+    return formatDate(if (sameYear(millis, now.timeInMillis, calendar)) "d MMM" else "d MMM yyyy", millis, calendar, appLocale(context))
 }
 
 private data class ListTimestampFormatKey(
@@ -49,29 +68,21 @@ private data class ListTimestampFormatKey(
 )
 
 /**
- * Inbox, Archive and Search row timestamps: clock time today, Yesterday, then a compact date: the locale's
- * month and day this year (skeleton MMMd), numeric for older years (yyMd). Formatters are kept per thread,
- * since a list formats every row.
+ * Inbox, Archive and Search row timestamps: clock time today, Yesterday, then a compact date via
+ * [CalendarListFormatter]. Per-thread calendars avoid allocating on every list row.
  */
 private class CachedListTimestampFormatter(val key: ListTimestampFormatKey, locale: Locale) {
-    private val sameYearPattern = bestDatePattern("MMMd", key.calendar, locale)
-    private val priorYearPattern = bestDatePattern("yyMd", key.calendar, locale)
+    private val dates = CalendarListFormatter(key.calendar, locale)
     private val perThread = object : ThreadLocal<PerThreadState>() {
         override fun initialValue() = PerThreadState(
             dayCal = Calendar.getInstance(),
             yesterdayCal = Calendar.getInstance(),
-            yearCal = yearCalendar(key.calendar),
-            sameYearFormat = dateFormat(sameYearPattern, key.calendar, locale),
-            priorYearFormat = dateFormat(priorYearPattern, key.calendar, locale),
         )
     }
 
     private class PerThreadState(
         val dayCal: Calendar,
         val yesterdayCal: Calendar,
-        val yearCal: android.icu.util.Calendar,
-        val sameYearFormat: android.icu.text.DateFormat,
-        val priorYearFormat: android.icu.text.DateFormat,
     )
 
     fun format(context: Context, millis: Long, now: Calendar?): String {
@@ -95,8 +106,7 @@ private class CachedListTimestampFormatter(val key: ListTimestampFormatKey, loca
             dayYear == yest.get(Calendar.YEAR) && dayOfYear == yest.get(Calendar.DAY_OF_YEAR)
         }
         if (prevDay) return key.yesterdayLabel
-        val format = if (state.yearCal.sameYear(millis, ref.timeInMillis)) state.sameYearFormat else state.priorYearFormat
-        return format.format(Date(millis))
+        return dates.format(millis, ref.timeInMillis)
     }
 }
 
@@ -109,8 +119,8 @@ fun conversationListTimestamp(
     millis: Long,
     now: Calendar? = null,
 ): String {
-    val locale = context.resources.configuration.locales[0]
-    val key = ListTimestampFormatKey(locale.toLanguageTag(), context.getString(R.string.inbox_section_yesterday), context.config.calendarSystem)
+    val locale = appLocale(context)
+    val key = ListTimestampFormatKey(locale.toLanguageTag(), context.getString(R.string.inbox_section_yesterday), appCalendar(context))
     var formatter = cachedListTimestampFormatter
     if (formatter == null || formatter.key != key) {
         formatter = CachedListTimestampFormatter(key, locale)
@@ -132,7 +142,8 @@ fun dayLabel(context: Context, millis: Long, now: Calendar = Calendar.getInstanc
 fun rememberDayAndTime(millis: Long): String {
     val context = LocalContext.current
     val configuration = LocalConfiguration.current
-    return remember(millis, configuration) {
+    val calendar = appCalendar(context)
+    return remember(millis, calendar, configuration) {
         val time = DateFormat.format(context.getTimeFormat(), millis).toString()
         context.getString(R.string.day_and_time, dayLabel(context, millis), time)
     }
@@ -148,8 +159,13 @@ fun upcomingDayLabel(context: Context, millis: Long, now: Calendar = Calendar.ge
         day.sameDay(now) -> context.getString(R.string.inbox_section_today)
         day.sameDay(tomorrow) -> context.getString(R.string.day_tomorrow)
         else -> {
-            val calendar = context.config.calendarSystem
-            formatDate(if (sameYear(millis, now.timeInMillis, calendar)) "EEE d MMM" else "EEE d MMM yyyy", millis, calendar)
+            val calendar = appCalendar(context)
+            formatDate(
+                if (sameYear(millis, now.timeInMillis, calendar)) "EEE d MMM" else "EEE d MMM yyyy",
+                millis,
+                calendar,
+                appLocale(context),
+            )
         }
     }
 }

@@ -150,7 +150,8 @@ private fun RowAvatar(row: InboxRow, selected: Boolean) {
 private fun rememberRowTime(seconds: Int): String {
     val context = LocalContext.current
     val configuration = LocalConfiguration.current
-    return remember(seconds, configuration) {
+    val calendar = appCalendar(context)
+    return remember(seconds, calendar, configuration) {
         conversationListTimestamp(context, seconds * 1000L)
     }
 }
@@ -186,8 +187,11 @@ internal fun SnippetText(row: InboxRow, unread: Boolean) {
         }
 
         conversation.isScheduled -> {
-            val time = remember(conversation.date) {
-                android.text.format.DateFormat.format("EEE HH:mm", conversation.date * 1000L).toString()
+            val context = LocalContext.current
+            val configuration = LocalConfiguration.current
+            val calendar = appCalendar(context)
+            val time = remember(conversation.date, calendar, configuration) {
+                upcomingDayAndTime(context, conversation.date * 1000L)
             }
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Afsh.spacing.xs)) {
                 Icon(

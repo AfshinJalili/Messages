@@ -35,6 +35,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.findRootCoordinates
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionOnScreen
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
@@ -43,6 +44,7 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import com.afsh.commons.extensions.formatTime
 import com.afsh.messages.R
+import com.afsh.messages.ui.components.appCalendar
 import com.afsh.messages.models.Message
 import com.afsh.messages.ui.Afsh
 import com.afsh.messages.ui.components.AfshSheet
@@ -183,8 +185,10 @@ internal fun MessageSheet(
 ) {
     val colors = MaterialTheme.colorScheme
     val context = LocalContext.current
+    val configuration = LocalConfiguration.current
+    val calendar = appCalendar(context)
     val sim = state.simLabels[message.subscriptionId]?.let { stringResource(R.string.message_sim_label, it) }
-    val info = remember(message.date, message.isScheduled, sim) {
+    val info = remember(message.date, message.isScheduled, sim, calendar, configuration) {
         val millis = message.date * 1000L
         if (message.isScheduled) {
             // 84: when it goes, rather than when it was written.

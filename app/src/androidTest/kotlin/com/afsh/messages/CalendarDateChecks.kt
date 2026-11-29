@@ -10,6 +10,7 @@ import com.afsh.messages.helpers.ThreadDates
 import com.afsh.messages.helpers.bestDatePattern
 import com.afsh.messages.helpers.calendarDate
 import com.afsh.messages.helpers.calendarMonthGrid
+import com.afsh.messages.helpers.calendarWeekdays
 import com.afsh.messages.helpers.firstDayOfWeek
 import com.afsh.messages.helpers.formatCalendarHeadline
 import com.afsh.messages.helpers.formatDate
@@ -97,13 +98,13 @@ class CalendarDateChecks {
         assertEquals(0, farvardin1405.leadingEmptyCells)
         assertEquals("۱", farvardin1405.days.first().label)
         assertEquals("۳۱", farvardin1405.days.last().label)
-        assertEquals(listOf("ش", "ی", "د", "س", "چ", "پ", "ج"), farvardin1405.weekdays.map { it.narrow })
+        assertEquals(listOf("ش", "ی", "د", "س", "چ", "پ", "ج"), calendarWeekdays(PERSIAN, persian).map { it.narrow })
 
         // Jalali in English still starts the week on Saturday, with English weekday/month names and Latin digits.
         val farvardinEn = calendarMonthGrid(CalendarMonth(1405, 0), PERSIAN, english, utc)
         assertEquals("Farvardin 1405", farvardinEn.title)
         assertEquals(android.icu.util.Calendar.SATURDAY, firstDayOfWeek(PERSIAN, english))
-        assertEquals("Saturday", farvardinEn.weekdays.first().full)
+        assertEquals("Saturday", calendarWeekdays(PERSIAN, english).first().full)
         assertEquals(0, farvardinEn.leadingEmptyCells)
         assertEquals("1", farvardinEn.days.first().label)
 
@@ -117,7 +118,7 @@ class CalendarDateChecks {
         assertEquals("February 2027", feb2027.title)
         assertEquals(28, feb2027.days.size)
         assertEquals(29, feb2028.days.size)
-        assertEquals("Sunday", feb2027.weekdays.first().full)
+        assertEquals("Sunday", calendarWeekdays(GREGORIAN, english).first().full)
         // 1 February 2027 is Monday -> 1 leading empty cell after Sunday.
         assertEquals(1, feb2027.leadingEmptyCells)
     }

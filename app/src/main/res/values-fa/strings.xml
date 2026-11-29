@@ -517,6 +517,8 @@
     <string name="date_picker_next_month">ماه بعد</string>
     <string name="date_picker_select_year">انتخاب سال</string>
     <string name="date_picker_back_to_calendar">بازگشت به تقویم</string>
+    <string name="date_picker_today_description">%1$s، امروز</string>
+    <string name="date_picker_current_year_description">%1$s، سال جاری</string>
     <string name="change_time">تغییر زمان</string>
     <string name="use_this_time">همین زمان</string>
     <string name="scheduled_to">به %s</string>
