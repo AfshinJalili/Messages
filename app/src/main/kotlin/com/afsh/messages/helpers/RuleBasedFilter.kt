@@ -33,6 +33,8 @@ object RuleBasedFilter {
     const val EMOJI_WEIGHT = 2
     /** Block without a companion when total weight reaches this (e.g. one word + one emoji). */
     const val BLOCK_WEIGHT = 3
+    /** A discount word or shopping event ([SpamPatternGroup.PROMO_STRONG]) blocks on its own. */
+    const val STRONG_WEIGHT = BLOCK_WEIGHT
     /** With a link, this weight is enough (one marketing word or one strong emoji). */
     const val BLOCK_WEIGHT_WITH_COMPANION = 2
 
@@ -77,16 +79,20 @@ object RuleBasedFilter {
             return result(FilterVerdict.ALLOW, FilterRule.TRANSACTIONAL, transactional)
         }
 
-        val signals = compiled.signalMatches(listOf(SpamPatternGroup.MARKETING, SpamPatternGroup.PROMO_EMOJI), text.folded)
+        val signals = compiled.signalMatches(
+            listOf(SpamPatternGroup.PROMO_STRONG, SpamPatternGroup.MARKETING, SpamPatternGroup.PROMO_EMOJI),
+            text.folded,
+        )
         if (signals.isEmpty()) return FilterResult.NONE
+        val strongWords = signals.filter { it.group == SpamPatternGroup.PROMO_STRONG }
         val marketing = signals.filter { it.group == SpamPatternGroup.MARKETING }
         val strongEmoji = signals.filter { it.group == SpamPatternGroup.PROMO_EMOJI }
 
-        val weight = marketing.size * WORD_WEIGHT + strongEmoji.size * EMOJI_WEIGHT
+        val weight = strongWords.size * STRONG_WEIGHT + marketing.size * WORD_WEIGHT + strongEmoji.size * EMOJI_WEIGHT
         val links = find(SpamPatternGroup.LINKS)
         val block = weight >= BLOCK_WEIGHT || (weight >= BLOCK_WEIGHT_WITH_COMPANION && links.isNotEmpty())
         if (block) {
-            return result(FilterVerdict.BLOCK, FilterRule.MARKETING, marketing + strongEmoji + links)
+            return result(FilterVerdict.BLOCK, FilterRule.MARKETING, strongWords + marketing + strongEmoji + links)
         }
         return FilterResult.NONE
     }
@@ -150,18 +156,5 @@ object RuleBasedFilter {
                 return compiled
             }
         }
-    }
-}
-
-/**
- * Where each blocked phrase occurs in [body], ignoring case and folded like the filter's patterns
- * ([foldSpamText]), so «لغو11» also catches «لغو۱۱». Ranges point into [body] as received.
- */
-fun keywordMatches(keywords: Collection<String>, body: String): List<IntRange> {
-    val text = foldSpamText(body)
-    return keywords.map { foldSpamText(it).folded }.filter { it.isNotBlank() }.flatMap { keyword ->
-        generateSequence(text.folded.indexOf(keyword, ignoreCase = true).takeIf { it >= 0 }) { from ->
-            text.folded.indexOf(keyword, from + keyword.length, ignoreCase = true).takeIf { it >= 0 }
-        }.map { text.originalRange(it until it + keyword.length) }.toList()
     }
 }

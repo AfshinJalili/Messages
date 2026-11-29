@@ -1,6 +1,5 @@
 package com.afsh.messages
 
-import android.text.format.DateFormat
 import androidx.activity.ComponentActivity
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.getValue
@@ -29,7 +28,9 @@ import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.afsh.commons.helpers.DATE_FORMAT_ONE
 import com.afsh.commons.helpers.FONT_SIZE_LARGE
+import com.afsh.messages.helpers.CalendarSystem
 import com.afsh.messages.helpers.SwipeAction
+import com.afsh.messages.helpers.formatDate
 import com.afsh.messages.ui.AfshTheme
 import com.afsh.messages.helpers.NavBadges
 import com.afsh.messages.ui.components.NavCounts
@@ -97,7 +98,7 @@ class SettingsPageChecks {
         val events = mutableListOf<SettingsEvent>()
         show(SettingsPage.OVERVIEW) { events += it }
         link(text(R.string.settings_appearance)).performClick()
-        link(text(R.string.filter_rules)).performScrollTo().performClick()
+        link(text(R.string.spam_rules)).performScrollTo().performClick()
         link(text(R.string.settings_backup)).performScrollTo().performClick()
         check(
             events == listOf(
@@ -112,11 +113,24 @@ class SettingsPageChecks {
     fun appearanceShowsTheDateItProducesAndPicksATheme() {
         val events = mutableListOf<SettingsEvent>()
         show(SettingsPage.APPEARANCE) { events += it }
-        val sampleDate = DateFormat.format(DATE_FORMAT_ONE, System.currentTimeMillis()).toString()
+        val sampleDate = formatDate(DATE_FORMAT_ONE, System.currentTimeMillis(), CalendarSystem.GREGORIAN)
         compose.onNode(hasText(sampleDate, substring = true)).performScrollTo().assertExists()
         compose.onAllNodesWithText(DATE_FORMAT_ONE).assertCountEquals(0)
         choice(text(R.string.theme_dark)).performScrollTo().performClick()
         check(events.last() == SettingsEvent.SetTheme(ThemeChoice.DARK)) { "Events $events" }
+    }
+
+    /** The calendar is its own choice, beside the language, and the date-format sample is written in it. */
+    @Test
+    fun appearancePicksTheCalendarAndWritesTheSampleInIt() {
+        val events = mutableListOf<SettingsEvent>()
+        show(SettingsPage.APPEARANCE, sample.copy(calendar = CalendarSystem.PERSIAN)) { events += it }
+        val jalaliDate = formatDate(DATE_FORMAT_ONE, System.currentTimeMillis(), CalendarSystem.PERSIAN)
+        compose.onNode(hasText(jalaliDate, substring = true)).performScrollTo().assertExists()
+        link(text(R.string.calendar)).performScrollTo().assertTarget().performClick()
+        choice(text(R.string.calendar_persian)).assertIsSelected()
+        choice(text(R.string.calendar_gregorian)).performClick()
+        check(events.last() == SettingsEvent.SetCalendar(CalendarSystem.GREGORIAN)) { "Events $events" }
     }
 
     /** Settings shows the same Library badge as the inbox: pages read the shared counts. */

@@ -11,8 +11,12 @@ import com.afsh.commons.helpers.TEXT_COLOR
 import com.afsh.messages.R
 import com.afsh.messages.extensions.getDefaultKeyboardHeight
 import com.afsh.messages.models.Conversation
+import kotlinx.serialization.builtins.ListSerializer
+import kotlinx.serialization.builtins.serializer
+import kotlinx.serialization.json.Json
 class Config(context: Context) : BaseConfig(context) {
     companion object {
+        private val BLOCKED_KEYWORD_LIST = ListSerializer(String.serializer())
         fun newInstance(context: Context) = Config(context)
     }
 
@@ -49,6 +53,19 @@ class Config(context: Context) : BaseConfig(context) {
     }
 
     fun getUseSIMIdAtNumber(number: String) = prefs.getInt(USE_SIM_ID_PREFIX + number, 0)
+
+    /**
+     * The calendar dates are written in, independent of the app language. Stored on the first run (see
+     * [applyCalendarDefault]), so changing the language later never changes it.
+     */
+    var calendarSystem: CalendarSystem
+        get() = CalendarSystem.entries.firstOrNull { it.name == prefs.getString(CALENDAR_SYSTEM, null) } ?: CalendarSystem.GREGORIAN
+        set(calendarSystem) = prefs.edit().putString(CALENDAR_SYSTEM, calendarSystem.name).apply()
+
+    /** Runs at every start; only the first run, with nothing stored yet, picks the calendar from [deviceLanguage]. */
+    fun applyCalendarDefault(deviceLanguage: String) {
+        if (!prefs.contains(CALENDAR_SYSTEM)) calendarSystem = defaultCalendarSystem(deviceLanguage)
+    }
 
     var showCharacterCounter: Boolean
         get() = prefs.getBoolean(SHOW_CHARACTER_COUNTER, false)
@@ -146,15 +163,42 @@ class Config(context: Context) : BaseConfig(context) {
             pinnedConversations.minus(conversations.map { it.threadId.toString() })
     }
 
+    /**
+     * Blocked phrases, newest first, so a phrase just added sits at the top of its page, ready to fix
+     * or remove. Stored as an ordered JSON list under [BLOCKED_KEYWORDS_ORDERED]. Phrases saved before
+     * there was an order live in the old string set under [BLOCKED_KEYWORDS]; they read in alphabetical
+     * order, and the first write moves them to the new key.
+     */
     var blockedKeywords: Set<String>
-        get() = prefs.getStringSet(BLOCKED_KEYWORDS, HashSet<String>())!!
-        set(blockedKeywords) = prefs.edit().putStringSet(BLOCKED_KEYWORDS, blockedKeywords).apply()
+        get() {
+            val ordered = prefs.getString(BLOCKED_KEYWORDS_ORDERED, null)
+                ?: return prefs.getStringSet(BLOCKED_KEYWORDS, emptySet())!!
+                    .sortedWith(String.CASE_INSENSITIVE_ORDER).toCollection(LinkedHashSet())
+            return runCatching {
+                Json.decodeFromString(BLOCKED_KEYWORD_LIST, ordered).toCollection(LinkedHashSet())
+            }.getOrElse { LinkedHashSet() }
+        }
+        set(blockedKeywords) = prefs.edit()
+            .putString(BLOCKED_KEYWORDS_ORDERED, Json.encodeToString(BLOCKED_KEYWORD_LIST, blockedKeywords.toList()))
+            .remove(BLOCKED_KEYWORDS)
+            .apply()
 
-    /** Stores [keyword] trimmed; a blank phrase, or one already blocked in any case, is not added. */
+    /**
+     * Adds [keyword] trimmed at the top, the newest place. A blank phrase, or one already blocked
+     * in any case, is ignored and keeps its place.
+     */
     fun addBlockedKeyword(keyword: String) {
         val phrase = keyword.trim()
-        if (phrase.isEmpty() || blockedKeywords.any { it.equals(phrase, ignoreCase = true) }) return
-        blockedKeywords = blockedKeywords.plus(phrase)
+        val current = blockedKeywords
+        if (phrase.isEmpty() || current.any { it.equals(phrase, ignoreCase = true) }) return
+        blockedKeywords = linkedSetOf(phrase) + current
+    }
+
+    /** Swaps [original] for [keyword] in the same place, so an edit does not move the phrase. */
+    fun replaceBlockedKeyword(original: String, keyword: String) {
+        val phrase = keyword.trim()
+        if (phrase.isEmpty()) return
+        blockedKeywords = blockedKeywords.mapTo(LinkedHashSet()) { if (it == original) phrase else it }
     }
 
     fun removeBlockedKeyword(keyword: String) {

@@ -1,5 +1,6 @@
 package com.afsh.messages.activities
 
+import com.afsh.messages.helpers.formatDate
 import android.content.Intent
 import com.afsh.commons.extensions.copyToClipboard
 import com.afsh.commons.extensions.getTimeFormat
@@ -8,7 +9,6 @@ import com.afsh.messages.R
 import com.afsh.messages.extensions.config
 import com.afsh.messages.models.Message
 import com.afsh.messages.ui.components.confirm
-import org.joda.time.DateTime
 
 /** One message copies as-is; several copy as a dated transcript. */
 internal fun SimpleActivity.copyMessages(messages: List<Message>) {
@@ -18,7 +18,7 @@ internal fun SimpleActivity.copyMessages(messages: List<Message>) {
         val format = "${config.dateFormat}, ${getTimeFormat()}"
         messages.filter { it.body.isNotEmpty() }.joinToString("\n\n") { message ->
             val sender = if (message.isReceivedMessage()) message.senderName else getString(R.string.me)
-            "[${DateTime(message.millis()).toString(format)}] $sender: ${message.body}"
+            "[${formatDate(format, message.millis(), config.calendarSystem)}] $sender: ${message.body}"
         }
     }
     if (text.isNotEmpty()) copyToClipboard(text)

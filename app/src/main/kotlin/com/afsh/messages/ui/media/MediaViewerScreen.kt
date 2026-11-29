@@ -25,8 +25,6 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -55,7 +53,9 @@ import androidx.compose.ui.unit.dp
 import com.afsh.messages.R
 import com.afsh.messages.extensions.isVideoMimeType
 import com.afsh.messages.ui.Afsh
+import com.afsh.messages.ui.components.AfshDropdownMenu
 import com.afsh.messages.ui.components.AfshIcon
+import com.afsh.messages.ui.components.AfshMenuItem
 import com.afsh.messages.ui.components.ContentDirection
 import com.afsh.messages.ui.components.ContentText
 import com.afsh.messages.ui.message.MessageFacts
@@ -193,9 +193,10 @@ private fun TopControls(page: Int, count: Int, current: MediaItem, onEvent: (Med
             IconButton(onClick = { menu = true }, modifier = Modifier.semantics { contentDescription = more }) {
                 Icon(AfshIcon.More.painter(), contentDescription = null, tint = colors.onSurface)
             }
-            DropdownMenu(expanded = menu, onDismissRequest = { menu = false }, containerColor = colors.surfaceContainer, shape = MaterialTheme.shapes.medium) {
-                DropdownMenuItem(
-                    text = { Text(stringResource(R.string.open_in_another_app), style = MaterialTheme.typography.bodyMedium) },
+            AfshDropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+                AfshMenuItem(
+                    label = stringResource(R.string.open_in_another_app),
+                    icon = AfshIcon.OpenExternal,
                     onClick = {
                         menu = false
                         onEvent(MediaEvent.OpenElsewhere(current))

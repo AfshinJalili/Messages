@@ -83,27 +83,13 @@
     <string name="no_blocked_messages">پیام مسدودشده‌ای نیست</string>
     <string name="clear_spam">پاک کردن همه</string>
     <string name="clear_spam_confirmation">همه‌ی پیام‌های مسدودشده برای همیشه حذف شوند؟</string>
-    <string name="not_spam">هرزنامه نیست (بازگشت به صندوق)</string>
-    <plurals name="never_spam">
-        <item quantity="one">هرگز این فرستنده را هرزنامه نکن</item>
-        <item quantity="other">هرگز این فرستنده‌ها را هرزنامه نکن</item>
-    </plurals>
-    <plurals name="never_spam_title">
-        <item quantity="one">هرگز %s را هرزنامه نکنیم؟</item>
-        <item quantity="other">هرگز این %d فرستنده را هرزنامه نکنیم؟</item>
-    </plurals>
-    <plurals name="never_spam_text">
-        <item quantity="one">پیام‌هایشان در صندوق می‌مانند، حتی اگر با یک عبارت یا فیلتر تبلیغاتی جور درآیند. در قوانین فیلتر می‌توانید تغییرش دهید.</item>
-        <item quantity="other">پیام‌هایشان در صندوق می‌مانند، حتی اگر با یک عبارت یا فیلتر تبلیغاتی جور درآیند. در قوانین فیلتر می‌توانید تغییرش دهید.</item>
-    </plurals>
-    <string name="sender_allowed">فرستنده مجاز شد و پیام بازگردانده شد</string>
     <plurals name="message_restored">
         <item quantity="one">پیام به صندوق بازگردانده شد</item>
         <item quantity="other">پیام‌ها به صندوق بازگردانده شدند</item>
     </plurals>
     <string name="block_reason_ai">فیلتر قدیمی</string>
     <string name="block_reason_keyword">کلیدواژه</string>
-    <string name="block_reason_number">شماره‌ی مسدودشده</string>
+    <string name="block_reason_number">قانون فرستنده</string>
     <string name="block_reason_rule">قانون</string>
     <string name="send_message">ارسال</string>
     <string name="no_recycle_bin_conversations">گفت‌وگویی در زباله‌دان نیست</string>
@@ -265,21 +251,6 @@
     <!-- Spam and filter rules (design 20, 21, 38, 50, 51) -->
     <string name="spam_empty_text">پیام‌های مسدود و مشکوک بدون اعلان در صندوق، اینجا می‌مانند.</string>
     <string name="not_spam_short">هرزنامه نیست</string>
-    <string name="not_spam_sheet_title">این پیام‌ها از هرزنامه بیرون بیایند؟</string>
-    <string name="not_spam_only">فقط همین پیام‌ها</string>
-    <string name="not_spam_only_text">به گفت‌وگو برمی‌گردند. پیام‌های بعدی ممکن است دوباره فیلتر شوند.</string>
-    <plurals name="always_spam">
-        <item quantity="one">همیشه این فرستنده را هرزنامه کن</item>
-        <item quantity="other">همیشه این فرستنده‌ها را هرزنامه کن</item>
-    </plurals>
-    <plurals name="always_spam_title">
-        <item quantity="one">همیشه %s هرزنامه باشد؟</item>
-        <item quantity="other">همیشه این %d فرستنده هرزنامه باشند؟</item>
-    </plurals>
-    <plurals name="always_spam_text">
-        <item quantity="one">از حالا پیام‌های تازه‌اش بی‌اعلان به هرزنامه می‌روند. پیامک‌های فعلی‌اش سر جایشان می‌مانند. پیام‌های بعدی را در کتابخانه ← هرزنامه ببینید.</item>
-        <item quantity="other">از حالا پیام‌های تازه‌شان بی‌اعلان به هرزنامه می‌روند. پیامک‌های فعلی‌شان سر جایشان می‌مانند. پیام‌های بعدی را در کتابخانه ← هرزنامه ببینید.</item>
-    </plurals>
     <plurals name="block_on_phone">
         <item quantity="one">مسدود کردن روی این گوشی</item>
         <item quantity="other">مسدود کردن این فرستنده‌ها روی این گوشی</item>
@@ -293,6 +264,32 @@
         <item quantity="other">هرزنامه پیام‌ها را در پوشهٔ هرزنامه نگه می‌دارد. مسدود کردن روی این گوشی یعنی گوشی آن‌ها را دور می‌اندازد و هرگز نمی‌رسند.</item>
     </plurals>
     <string name="block_on_phone_unavailable">این گوشی نمی‌تواند شماره مسدود کند.</string>
+    <!-- Spam and blocking sheet: one sheet for a sender's filter and Android block -->
+    <string name="sender_filter_heading">پیام‌هایشان کجا برود</string>
+    <string name="sender_filter_automatic">خودکار</string>
+    <string name="sender_filter_automatic_text">فیلتر هرزنامه برای هر پیام تصمیم می‌گیرد</string>
+    <string name="sender_filter_always">همیشه هرزنامه</string>
+    <string name="sender_filter_always_text">بی‌اعلان مستقیم به هرزنامه. باز هم می‌توانید پاسخ دهید.</string>
+    <string name="sender_filter_never">هرگز هرزنامه</string>
+    <string name="sender_filter_never_text">همیشه در صندوق. هرزنامه‌هایشان هم برمی‌گردند.</string>
+    <string name="sender_filter_mixed">فرستنده‌های انتخاب‌شده فرق دارند. یکی را برای همه انتخاب کنید.</string>
+    <string name="block_on_phone_switch">مسدود کردن روی این گوشی</string>
+    <string name="block_on_phone_switch_text">اندروید پیامک‌ها و تماس‌هایشان را دور می‌اندازد. نمی‌توانید به آن‌ها پیام دهید.</string>
+    <string name="spam_rules_link">همهٔ قوانین هرزنامه</string>
+    <string name="spam_rules">قوانین هرزنامه</string>
+    <plurals name="sender_count">
+        <item quantity="one">%d فرستنده</item>
+        <item quantity="other">%d فرستنده</item>
+    </plurals>
+    <string name="sender_filter_set_automatic">فیلتر دوباره خودکار شد</string>
+    <string name="sender_filter_set_always">پیام‌های تازه به هرزنامه می‌روند</string>
+    <string name="sender_filter_set_never">پیام‌ها در صندوق می‌مانند</string>
+    <string name="sender_blocked_on_phone">روی این گوشی مسدود شد</string>
+    <string name="sender_unblocked_on_phone">رفع مسدودی شد</string>
+    <string name="you_blocked_sender">این شماره را مسدود کرده‌اید</string>
+    <string name="always_spam_notice">پیام‌های تازه به هرزنامه می‌روند</string>
+    <string name="always_spam_notice_text">بی‌اعلان. باز هم می‌توانید پاسخ دهید.</string>
+    <string name="change">تغییر</string>
     <string name="clear_spam_title">همهٔ هرزنامه‌ها حذف شوند؟</string>
     <string name="filter_rules">هرزنامه و مسدودسازی</string>
     <plurals name="blocked_senders">
@@ -314,6 +311,23 @@
     <string name="filter_on_text">به واژه‌های تبلیغاتی و رویداد فارسی و اموجی‌های قوی تبلیغاتی (از جمله ✅ و 📍) نگاه می‌کند. دو نشانه، یا یک نشانه به‌علاوهٔ پیوند، به هرزنامه می‌رود. رمز یک‌بارمصرف، پیام بانک و رسید، و افراد دفترچه مخاطبان فیلتر نمی‌شوند. خط‌هایی مثل «لغو11» یا unsubscribe نادیده گرفته می‌شوند.</string>
     <string name="unknown_numbers">شماره‌های ناشناس</string>
     <string name="unknown_numbers_summary">پیام شماره‌هایی که در مخاطبان نیستند به هرزنامه می‌رود.</string>
+    <string name="filter_obvious_spam_summary">تبلیغ‌های فرستنده‌های ناشناس. فرستنده‌ها و عبارت‌هایی که مسدود می‌کنید بدون آن هم کار می‌کنند.</string>
+    <string name="your_phrases_count">عبارت‌های شما · %d</string>
+    <string name="search_phrases">جستجوی عبارت‌ها</string>
+    <string name="phrase_suggestions">پیشنهادها</string>
+    <string name="more_phrase_suggestions">پیشنهادهای بیشتر</string>
+    <string name="phrase_suggestions_title">عبارت‌های پیشنهادی</string>
+    <string name="phrase_suggestions_done">همهٔ پیشنهادها را مسدود کرده‌اید.</string>
+    <string name="add_suggested_phrase">مسدود کردن %s</string>
+    <plurals name="add_all_phrases">
+        <item quantity="one">افزودن %d</item>
+        <item quantity="other">افزودن هر %d</item>
+    </plurals>
+    <string name="phrase_topic_sales">حراج و تخفیف</string>
+    <string name="phrase_topic_prizes">جایزه و قرعه‌کشی</string>
+    <string name="phrase_topic_loans">وام و پول فوری</string>
+    <string name="phrase_topic_betting">شرط‌بندی و کازینو</string>
+    <string name="phrase_topic_ads">تبلیغ خدمات</string>
     <string name="always_spam_list">فرستنده‌های همیشه‌هرزنامه</string>
     <string name="never_spam_list">فرستنده‌هایی که هرگز هرزنامه نیستند</string>
     <string name="android_blocked">مسدود در اندروید</string>
@@ -338,7 +352,7 @@
     <string name="no_blocked_phrases_text">عبارتی اضافه کنید تا پیام‌های مطابق به هرزنامه بروند.</string>
     <string name="phrase">عبارت</string>
     <string name="phone_number_label">شماره یا نام فرستنده</string>
-    <string name="phrase_guidance">بزرگی و کوچکی حروف مهم نیست. پیام‌های فیلترشده را در هرزنامه ببینید.</string>
+    <string name="phrase_guidance">فاصله و نیم‌فاصله مهم نیست: «بلک فرایدی»، «بلک‌فرایدی» و «بلکفرایدی» را هم می‌گیرد. پیام‌های فیلترشده را در هرزنامه ببینید.</string>
     <string name="number_guidance">پیام‌هایش همچنان نگه داشته می‌شوند. آن‌ها را در هرزنامه ببینید.</string>
     <string name="example_match">نمونهٔ مطابق</string>
     <string name="quoted">«%s»</string>
@@ -401,6 +415,9 @@
     <string name="settings_reading">خواندن</string>
     <string name="text_size">اندازهٔ نوشته</string>
     <string name="text_size_value">%s · همراه با اندازهٔ نوشتهٔ گوشی</string>
+    <string name="calendar">تقویم</string>
+    <string name="calendar_gregorian">میلادی</string>
+    <string name="calendar_persian">شمسی (جلالی)</string>
     <string name="date_and_time">تاریخ و ساعت</string>
     <string name="use_24_hour_time">ساعت ۲۴ ساعته</string>
     <string name="show_inbox_unread_count">شمار خوانده‌نشده روی صندوق</string>
@@ -495,6 +512,13 @@
     <string name="date_label">تاریخ</string>
     <string name="time_label">ساعت</string>
     <string name="other_date">تاریخ دیگر</string>
+    <string name="date_picker_select_date">انتخاب تاریخ</string>
+    <string name="date_picker_previous_month">ماه قبل</string>
+    <string name="date_picker_next_month">ماه بعد</string>
+    <string name="date_picker_select_year">انتخاب سال</string>
+    <string name="date_picker_back_to_calendar">بازگشت به تقویم</string>
+    <string name="date_picker_today_description">%1$s، امروز</string>
+    <string name="date_picker_current_year_description">%1$s، سال جاری</string>
     <string name="change_time">تغییر زمان</string>
     <string name="use_this_time">همین زمان</string>
     <string name="scheduled_to">به %s</string>
@@ -605,7 +629,6 @@
     <string name="retry">تلاش دوباره</string>
 
     <!-- Conversation blocked (67) -->
-    <string name="unblock_to_reply">برای پاسخ، این فرستنده را از مسدودی دربیاورید.</string>
 
     <!-- Media viewer (45) -->
     <string name="media_viewer">رسانه</string>
@@ -620,8 +643,8 @@
     <string name="spam_why_stale">چرا: %s · قوانین فعلی دیگر آن را نمی‌گیرند</string>
     <string name="spam_why_phrase">عبارت مسدود</string>
     <string name="spam_why_marketing">واژه‌ها و اموجی‌های تبلیغاتی</string>
-    <string name="spam_patterns">الگوهای هرزنامه</string>
-    <string name="spam_patterns_card">دیدن، آزمودن و ویرایش الگوهای قوانین</string>
+    <string name="spam_patterns">قوانین تشخیص</string>
+    <string name="spam_patterns_card">پیشرفته. ببینید، بیازمایید و ویرایش کنید که تبلیغ‌ها چطور شناخته می‌شوند</string>
     <string name="spam_patterns_filter_off">فیلتر هرزنامه‌های آشکار خاموش است</string>
     <string name="spam_patterns_filter_off_text">تا روشن نشود، قوانین چیزی را مسدود نمی‌کنند. رمزهای یک‌بار مصرف همچنان از عبارت‌های مسدود رد می‌شوند.</string>
     <string name="spam_patterns_try">آزمودن یک پیام</string>
@@ -637,11 +660,13 @@
     <string name="spam_patterns_transactional">بانک و رسید</string>
     <string name="spam_patterns_transactional_text">هر تطبیقی پیام را در صندوق نگه می‌دارد. قوانین تبلیغاتی و اموجی اعمال نمی‌شوند.</string>
     <string name="spam_patterns_links">پیوندها</string>
-    <string name="spam_patterns_links_text">همراه: با یک واژهٔ تبلیغاتی، پیوند کامل یا کوتاه بدون طرح (مثل Iu4.ir/e) پیام را به هرزنامه می‌برد.</string>
+    <string name="spam_patterns_links_text">پیوند به‌تنهایی پیام را به هرزنامه نمی‌برد؛ همراه با واژه یا اموجی تبلیغاتی می‌برد. پیوندهای کوتاه بدون https، مثل Iu4.ir/e، هم حساب می‌شوند.</string>
     <string name="spam_patterns_marketing">واژه‌های تبلیغاتی</string>
-    <string name="spam_patterns_marketing_text">هر تطبیق متمایز وزن ۲ دارد. یک واژه به‌علاوهٔ پیوند به هرزنامه می‌رود؛ واژه به‌علاوهٔ اموجی تبلیغاتی هم همین‌طور.</string>
+    <string name="spam_patterns_marketing_text">واژهٔ تبلیغاتی فقط همراه با پیوند، اموجی تبلیغاتی یا واژهٔ تبلیغاتی دیگر پیام را به هرزنامه می‌برد. یک واژه به‌تنهایی، مثل «جشنواره»، در صندوق می‌ماند.</string>
+    <string name="spam_patterns_promo_strong">حراج و مناسبت‌ها</string>
+    <string name="spam_patterns_promo_strong_text">واژه‌های تخفیف و مناسبت‌های خرید، مثل بلک فرایدی یا ۵۰٪ تخفیف. یک تطبیق به‌تنهایی پیام را به هرزنامه می‌برد.</string>
     <string name="spam_patterns_promo_emoji">اموجی‌های تبلیغاتی</string>
-    <string name="spam_patterns_promo_emoji_text">اموجی‌های قوی و چیدمان تبلیغاتی (🎉، ✅، 📍، …). هر کدام وزن ۲ دارد، مثل واژه‌ی تبلیغاتی. یکی به‌علاوهٔ پیوند به هرزنامه می‌رود.</string>
+    <string name="spam_patterns_promo_emoji_text">اموجی‌های تبلیغاتی و چیدمان (🎉، ✅، 📍، …). مثل واژهٔ تبلیغاتی، یکی همراه با پیوند یا نشانهٔ تبلیغاتی دیگر پیام را به هرزنامه می‌برد.</string>
     <string name="spam_patterns_promo_emoji_weak">شکلک‌های ضعیف</string>
     <string name="spam_patterns_promo_emoji_weak_text">شکلک و قلب. به‌تنهایی هرگز مسدود نمی‌کنند.</string>
     <string name="spam_patterns_add">افزودن الگو</string>
@@ -652,6 +677,15 @@
     <string name="spam_patterns_matches_empty">این الگو متن خالی را هم می‌گیرد. گزینه‌ی خالی، مثل | در انتها، را بردارید.</string>
     <string name="spam_patterns_reset">بازگشت به پیش‌فرض</string>
     <string name="spam_patterns_reset_text">همه‌ی گروه‌ها به الگوهای داخلی برمی‌گردند و ویرایش‌هایتان از بین می‌رود.</string>
+    <string name="detection_blocks_alone">به‌تنهایی مسدود می‌کند</string>
+    <string name="detection_blocks_together">با پیوند مسدود می‌کند</string>
+    <string name="detection_keeps">در صندوق نگه می‌دارد</string>
+    <plurals name="spam_patterns_count">
+        <item quantity="one">%d الگو</item>
+        <item quantity="other">%d الگو</item>
+    </plurals>
+    <string name="spam_patterns_reset_group">بازگشت این گروه به پیش‌فرض</string>
+    <string name="spam_patterns_reset_group_text">این گروه به الگوهای داخلی برمی‌گردد و ویرایش‌هایتان در آن از بین می‌رود.</string>
     <string name="spam_patterns_recheck">بررسی دوباره‌ی هرزنامه</string>
     <string name="spam_patterns_rechecking">در حال بررسی…</string>
     <string name="spam_patterns_recheck_text">رمزهای یک‌بار مصرف و پیام‌هایی که قوانین دیگر نمی‌گیرند به گفتگوی خودشان برمی‌گردند. فرستنده‌های مسدود در هرزنامه می‌مانند.</string>

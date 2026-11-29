@@ -2,6 +2,7 @@ package com.afsh.messages
 
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.afsh.messages.extensions.config
+import com.afsh.messages.helpers.BLOCKED_KEYWORDS
 import com.afsh.messages.helpers.BLOCK_REASON_KEYWORD
 import com.afsh.messages.helpers.BLOCK_REASON_NUMBER
 import com.afsh.messages.helpers.BLOCK_REASON_RULE
@@ -28,6 +29,25 @@ class SpamClassifierChecks {
     fun clear() = prefs.clear()
 
     private fun reason(address: String, body: String = "hello") = IncomingSpamClassifier.silenceReason(context, address, body)
+
+    @Test
+    fun blockedPhrasesKeepNewestFirst() {
+        val config = context.config
+        // Phrases saved before there was an order read alphabetically, then move to the ordered list.
+        context.getSharedPreferences("", 0).edit()
+            .putStringSet(BLOCKED_KEYWORDS, setOf("zebra", "Apple", "mango")).commit()
+        check(config.blockedKeywords.toList() == listOf("Apple", "mango", "zebra")) { "${config.blockedKeywords}" }
+
+        config.addBlockedKeyword("new")
+        check(config.blockedKeywords.toList() == listOf("new", "Apple", "mango", "zebra")) { "${config.blockedKeywords}" }
+        config.addBlockedKeyword("mango")
+        check(config.blockedKeywords.toList() == listOf("new", "Apple", "mango", "zebra")) { "Re-adding must not move it" }
+        config.replaceBlockedKeyword("Apple", "Aple")
+        check(config.blockedKeywords.toList() == listOf("new", "Aple", "mango", "zebra")) { "An edit keeps its place" }
+        config.removeBlockedKeyword("new")
+        check(config.blockedKeywords.toList() == listOf("Aple", "mango", "zebra")) { "${config.blockedKeywords}" }
+        check(!context.getSharedPreferences("", 0).contains(BLOCKED_KEYWORDS)) { "The old set must be gone after a write" }
+    }
 
     @Test
     fun allowedSenderBeatsKeyword() {

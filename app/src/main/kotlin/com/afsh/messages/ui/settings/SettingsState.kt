@@ -1,5 +1,6 @@
 package com.afsh.messages.ui.settings
 
+import com.afsh.messages.helpers.CalendarSystem
 import androidx.annotation.StringRes
 import androidx.compose.runtime.Immutable
 import com.afsh.messages.R
@@ -13,7 +14,7 @@ enum class SettingsPage(@StringRes val title: Int, @StringRes val subtitle: Int?
     NOTIFICATIONS(com.afsh.commons.R.string.notifications, null),
     INTERACTIONS(R.string.settings_interactions, null),
     // Hosted by SettingsController through BlockRulesController, not by SettingsScreen.
-    FILTER_RULES(R.string.filter_rules, null),
+    FILTER_RULES(R.string.spam_rules, null),
     BLOCK_PHRASES(R.string.blocked_phrases, null),
     PRIVACY(R.string.settings_privacy, null),
     BACKUP(R.string.settings_backup, null),
@@ -51,6 +52,7 @@ data class SettingsUiState(
     val languagePicker: Boolean = false,
     val useEnglish: Boolean? = null,
     val dateFormat: String = "",
+    val calendar: CalendarSystem = CalendarSystem.GREGORIAN,
     val use24Hour: Boolean = false,
     val inboxUnreadCount: Boolean = false,
     val sendOnEnter: Boolean = false,
@@ -86,6 +88,7 @@ sealed interface SettingsEvent {
     data object ChangeLanguage : SettingsEvent
     data class SetUseEnglish(val enabled: Boolean) : SettingsEvent
     data class SetDateFormat(val format: String) : SettingsEvent
+    data class SetCalendar(val calendar: CalendarSystem) : SettingsEvent
     data class SetUse24Hour(val enabled: Boolean) : SettingsEvent
     data class SetInboxUnreadCount(val enabled: Boolean) : SettingsEvent
     data class SetSendOnEnter(val enabled: Boolean) : SettingsEvent

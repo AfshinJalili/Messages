@@ -62,7 +62,7 @@ class BlockRulesController(
                 alwaysSpamCount = activity.config.spamNumbers.size,
                 neverSpamCount = activity.config.allowedNumbers.size,
                 androidBlockedCount = system.distinct().size,
-                phrases = activity.config.blockedKeywords.sortedWith(String.CASE_INSENSITIVE_ORDER),
+                phrases = activity.config.blockedKeywords.toList(),
                 filterEnabled = activity.config.ruleFilterEnabled,
                 unknownNumbers = activity.baseConfig.blockUnknownNumbers,
             )
@@ -82,6 +82,8 @@ class BlockRulesController(
             BlockRulesEvent.MoveRules -> activity.startActivity(Intent(activity, MoveBlockRulesActivity::class.java))
             BlockRulesEvent.OpenPatterns -> activity.startActivity(Intent(activity, SpamPatternsActivity::class.java))
             is BlockRulesEvent.AddPhrase -> addPhrase(event.phrase)
+            // Added last to first, so the topic keeps its own order at the top of the list.
+            is BlockRulesEvent.AddPhrases -> event.phrases.asReversed().forEach(::addPhrase)
             is BlockRulesEvent.EditPhrase -> editingPhrase = event.phrase
             is BlockRulesEvent.SetFilter -> {
                 activity.config.ruleFilterEnabled = event.enabled
@@ -125,7 +127,7 @@ class BlockRulesController(
         }
         activity.config.addBlockedKeyword(phrase)
         phraseError = null
-        state = state.copy(phrases = (state.phrases + phrase).sortedWith(String.CASE_INSENSITIVE_ORDER))
+        state = state.copy(phrases = activity.config.blockedKeywords.toList())
     }
 
     private fun saveEditedPhrase(original: String, raw: String) {
@@ -133,11 +135,8 @@ class BlockRulesController(
         if (phrase.isEmpty()) return
         val taken = activity.config.blockedKeywords.any { it.equals(phrase, ignoreCase = true) && it != original }
         if (taken) return
-        activity.config.removeBlockedKeyword(original)
-        activity.config.addBlockedKeyword(phrase)
-        state = state.copy(
-            phrases = (state.phrases - original + phrase).sortedWith(String.CASE_INSENSITIVE_ORDER),
-        )
+        activity.config.replaceBlockedKeyword(original, phrase)
+        state = state.copy(phrases = activity.config.blockedKeywords.toList())
     }
 }
 

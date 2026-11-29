@@ -40,7 +40,7 @@ object IncomingSpamClassifier {
         if (isOneTimeCode(context, body)) {
             return null
         }
-        if (keywordMatches(context.config.blockedKeywords, body).isNotEmpty()) {
+        if (containsBlockedPhrase(context.config.blockedKeywords, body)) {
             return BLOCK_REASON_KEYWORD
         }
 

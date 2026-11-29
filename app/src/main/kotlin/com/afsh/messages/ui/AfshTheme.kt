@@ -419,12 +419,14 @@ private fun typography(rtl: Boolean): Typography {
         // Dialog titles (text-title-lg).
         headlineSmall = style(displayFamily, 25, FontWeight.Normal).copy(lineHeight = 1.3.em),
         titleLarge = style(bodyFamily, 20, FontWeight.Bold),
-        titleMedium = style(bodyFamily, 18, FontWeight.Bold),
+        // Center extra leading on list/menu roles so Persian 1.7em (and Atkinson's 1.45em) splits evenly around glyphs,
+        // keeping optical first-line icon alignment exact at every font scale.
+        titleMedium = style(bodyFamily, 18, FontWeight.Bold).copy(lineHeightStyle = centeredLeading),
         titleSmall = style(bodyFamily, 14, FontWeight.Bold),
-        // Composer / fields read bodyLarge; keep the style focused here so other roles stay screenshot-stable.
+        // Composer / fields read bodyLarge; keep centered leading across body roles.
         bodyLarge = style(bodyFamily, 18, FontWeight.Normal).copy(lineHeightStyle = centeredLeading),
-        bodyMedium = style(bodyFamily, 16, FontWeight.Normal),
-        bodySmall = style(bodyFamily, 14, FontWeight.Normal),
+        bodyMedium = style(bodyFamily, 16, FontWeight.Normal).copy(lineHeightStyle = centeredLeading),
+        bodySmall = style(bodyFamily, 14, FontWeight.Normal).copy(lineHeightStyle = centeredLeading),
         labelLarge = style(bodyFamily, 16, FontWeight.ExtraBold),
         labelMedium = style(bodyFamily, 14, FontWeight.Bold),
         labelSmall = style(bodyFamily, 14, FontWeight.Normal),

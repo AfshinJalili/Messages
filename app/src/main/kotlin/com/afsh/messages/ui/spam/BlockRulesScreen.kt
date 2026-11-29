@@ -41,13 +41,15 @@ sealed interface BlockRulesEvent {
     data class SetFilter(val enabled: Boolean) : BlockRulesEvent
     data class SetUnknownNumbers(val enabled: Boolean) : BlockRulesEvent
     data class AddPhrase(val phrase: String) : BlockRulesEvent
+    data class AddPhrases(val phrases: List<String>) : BlockRulesEvent
     data class EditPhrase(val phrase: String) : BlockRulesEvent
     data class RemovePhrase(val phrase: String) : BlockRulesEvent
 }
 
 /**
- * Spam and blocking: a one-sentence purpose, two switches, then a row for each list.
- * Unknown numbers keeps its own short line. The marketing filter does not grow a paragraph here.
+ * Spam and blocking: a one-sentence purpose, two switches, then a row for each list. The filter's
+ * subtitle says your own senders and phrases work without it, because they run before the filter.
+ * Detection rules come last and are marked advanced.
  */
 @Composable
 fun BlockRulesScreen(
@@ -59,7 +61,7 @@ fun BlockRulesScreen(
     embedded: Boolean = false,
 ) {
     PageScaffold(
-        title = stringResource(R.string.filter_rules),
+        title = stringResource(R.string.spam_rules),
         modifier = modifier,
         onBack = { onEvent(BlockRulesEvent.Back) },
         navigation = navigation.takeUnless { embedded },
@@ -84,6 +86,7 @@ fun BlockRulesScreen(
                 stringResource(R.string.filter_obvious_spam),
                 checked = state.filterEnabled,
                 onCheckedChange = { onEvent(BlockRulesEvent.SetFilter(it)) },
+                value = stringResource(R.string.filter_obvious_spam_summary),
             )
             SwitchSetting(
                 stringResource(R.string.unknown_numbers),

@@ -24,16 +24,13 @@ import com.afsh.messages.ui.components.Choice
 import com.afsh.messages.ui.components.ChoiceDialog
 import com.afsh.messages.ui.components.MessageDialog
 import com.afsh.messages.ui.components.NavigationSetting
+import com.afsh.messages.ui.components.PageContentPadding
 import com.afsh.messages.ui.components.PageNavigation
 import com.afsh.messages.ui.components.PageScaffold
 import com.afsh.messages.ui.components.SectionHeading
 import com.afsh.messages.ui.components.SettingItem
 import com.afsh.messages.ui.components.SwitchSetting
 import com.afsh.messages.ui.ltr
-
-/** Settings bodies use a 16dp top and 4dp between rows (24); the rows carry their own padding. */
-private val SettingsBodyPadding: PaddingValues
-    @Composable get() = with(Afsh.spacing) { PaddingValues(start = xl, top = lg, end = xl, bottom = xxl) }
 
 /**
  * Settings: the overview (24) and its pages, one at a time. [page] and [onPage] keep the stack in
@@ -66,7 +63,7 @@ fun SettingsScreen(
         Column(
             Modifier
                 .verticalScroll(rememberScrollState())
-                .padding(SettingsBodyPadding),
+                .padding(PageContentPadding),
             verticalArrangement = Arrangement.spacedBy(Afsh.spacing.xs),
         ) {
             when (page) {
@@ -113,12 +110,12 @@ private fun ColumnScope.Overview(onEvent: (SettingsEvent) -> Unit) {
     NavigationSetting(
         stringResource(R.string.settings_interactions),
         onClick = { open(SettingsPage.INTERACTIONS) },
-        icon = AfshIcon.Stop,
+        icon = AfshIcon.Swipe,
         value = stringResource(R.string.settings_interactions_summary),
     )
     SectionHeading(stringResource(R.string.settings_control))
     NavigationSetting(
-        stringResource(R.string.filter_rules),
+        stringResource(R.string.spam_rules),
         onClick = { open(SettingsPage.FILTER_RULES) },
         icon = AfshIcon.SpamShield,
         value = stringResource(R.string.settings_filter_rules_summary),
@@ -151,13 +148,11 @@ private fun InteractionsPage(state: SettingsUiState, onEvent: (SettingsEvent) ->
     NavigationSetting(
         stringResource(R.string.swipe_right),
         onClick = { choosing = true },
-        icon = AfshIcon.ArrowForward,
         value = stringResource(state.swipeRight.label),
     )
     NavigationSetting(
         stringResource(R.string.swipe_left),
         onClick = { choosing = false },
-        icon = AfshIcon.ArrowBack,
         value = stringResource(state.swipeLeft.label),
     )
     SectionHeading(stringResource(R.string.archive_behavior))
@@ -165,7 +160,6 @@ private fun InteractionsPage(state: SettingsUiState, onEvent: (SettingsEvent) ->
         stringResource(R.string.keep_conversations_archived),
         checked = state.keepArchived,
         onCheckedChange = { onEvent(SettingsEvent.SetKeepArchived(it)) },
-        icon = AfshIcon.Archive,
         value = stringResource(if (state.keepArchived) R.string.keep_archived_on else R.string.keep_archived_off),
     )
     choosing?.let { towardsRight ->
@@ -196,28 +190,21 @@ private fun AboutPage(state: SettingsUiState, onEvent: (SettingsEvent) -> Unit) 
     NavigationSetting(
         stringResource(R.string.help_and_support),
         onClick = { onEvent(SettingsEvent.OpenHelp) },
-        icon = AfshIcon.Help,
-        disclosure = false,
     )
     NavigationSetting(
         stringResource(R.string.privacy_information),
         onClick = { privacyOpen = true },
-        icon = AfshIcon.Hidden,
-        disclosure = false,
     )
     NavigationSetting(
         stringResource(R.string.open_source_licenses),
         onClick = { licensesOpen = true },
-        icon = AfshIcon.Document,
-        disclosure = false,
     )
     SectionHeading(stringResource(R.string.about_updates))
-    SettingItem(stringResource(com.afsh.commons.R.string.app_version), icon = AfshIcon.Info, value = ltr(state.version))
+    SettingItem(stringResource(com.afsh.commons.R.string.app_version), value = ltr(state.version), enabled = false)
     // The app stays offline (#214): the browser fetches the release and Android installs it.
     NavigationSetting(
         stringResource(R.string.check_for_updates),
         onClick = { onEvent(SettingsEvent.CheckForUpdates) },
-        icon = AfshIcon.Refresh,
         value = stringResource(R.string.check_for_updates_summary),
         disclosureIcon = AfshIcon.OpenExternal,
     )

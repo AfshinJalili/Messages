@@ -1,5 +1,6 @@
 package com.afsh.messages.ui.library
 
+import androidx.compose.ui.platform.LocalContext
 import com.afsh.messages.ui.Afsh
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -201,7 +202,7 @@ private fun recycledDetail(recycled: RecycledConversation): String {
     val deleted = when (relativeDay(recycled.deletedMillis)) {
         RelativeDay.TODAY -> stringResource(R.string.recycle_bin_deleted_today)
         RelativeDay.YESTERDAY -> stringResource(R.string.recycle_bin_deleted_yesterday)
-        RelativeDay.EARLIER -> stringResource(R.string.recycle_bin_deleted_on, shortDate(recycled.deletedMillis))
+        RelativeDay.EARLIER -> stringResource(R.string.recycle_bin_deleted_on, shortDate(LocalContext.current, recycled.deletedMillis))
     }
     return stringResource(R.string.recycle_bin_detail, count, deleted)
 }

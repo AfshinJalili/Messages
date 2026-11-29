@@ -97,9 +97,31 @@ class RuleBasedFilterTest {
 
     @Test
     fun `lone marketing word stays in inbox`() {
-        val body = "تخفیف روی سفارش شما اعمال شد"
+        val body = "جشنواره امسال چطور بود؟"
         val result = explain(body)
         assertEquals(FilterVerdict.NO_VERDICT, result.verdict)
+    }
+
+    @Test
+    fun `a discount word or shopping event blocks on its own`() {
+        listOf("تخفیف روی سفارش شما", "بلک‌فرایدی شروع شد", "Black Friday is here", "Get 50% off today").forEach { body ->
+            val result = explain(body)
+            assertEquals(body, FilterVerdict.BLOCK, result.verdict)
+            assertEquals(body, FilterRule.MARKETING, result.rule)
+        }
+    }
+
+    @Test
+    fun `an English promo word needs a companion`() {
+        assertEquals(FilterVerdict.NO_VERDICT, explain("Garage sale on Saturday").verdict)
+        assertEquals(FilterVerdict.BLOCK, explain("Big sale at shop.com/deals").verdict)
+        assertEquals(FilterVerdict.NO_VERDICT, explain("I'm off today").verdict)
+    }
+
+    @Test
+    fun `a discount word in a bank message stays allowed`() {
+        val body = "واریز تخفیف به حساب شما\nموجودی: 1,200,000"
+        assertEquals(FilterRule.TRANSACTIONAL, explain(body).rule)
     }
 
     @Test
@@ -177,7 +199,7 @@ class RuleBasedFilterTest {
 
     @Test
     fun `weak smileys never block even with a marketing word`() {
-        val body = "تخفیف 😊❤"
+        val body = "جشنواره 😊❤"
         val result = explain(body)
         assertEquals(FilterVerdict.NO_VERDICT, result.verdict)
     }
@@ -230,8 +252,13 @@ class RuleBasedFilterTest {
     @Test
     fun `plain filter labels are ordinary Persian words and promo emojis`() {
         val words = plainFilterLabels(SpamPatterns.DEFAULT[SpamPatternGroup.MARKETING])
-        assertTrue(words.contains("تخفیف"))
         assertTrue(words.contains("جشنواره"))
+        assertTrue(words.contains("قرعه\u200cکشی"))
+        assertTrue(words.contains("sale"))
+        val strong = plainFilterLabels(SpamPatterns.DEFAULT[SpamPatternGroup.PROMO_STRONG])
+        assertTrue(strong.contains("تخفیف"))
+        assertTrue(strong.contains("حراجی"))
+        assertTrue(strong.contains("black friday"))
         assertTrue(words.contains("کنسرت"))
         assertTrue(words.none { it.contains("\\") || it.contains("(?:") })
         val emojis = plainFilterLabels(SpamPatterns.DEFAULT[SpamPatternGroup.PROMO_EMOJI])
@@ -244,11 +271,11 @@ class RuleBasedFilterTest {
 
     @Test
     fun `tatweel stretching a word still matches it, and the highlight covers the stretched word`() {
-        val body = "تـخـفـیـف ویـژه$LINK"
+        val body = "فـروش ویـژه$LINK"
         val result = explain(body)
         assertEquals(FilterVerdict.BLOCK, result.verdict)
         val words = result.matches.filter { it.group == SpamPatternGroup.MARKETING }.map { body.substring(it.range) }
-        assertTrue(words.toString(), "تـخـفـیـف ویـژه" in words)
+        assertTrue(words.toString(), "فـروش ویـژه" in words)
     }
 
     @Test
@@ -309,8 +336,8 @@ class RuleBasedFilterTest {
 
     @Test
     fun `one phrase is one signal even when a shorter pattern matches inside it`() {
-        // «کد تخفیف» matches both `کد\s*تخفیف` and `تخفیف`: one marketing phrase, not two.
-        val result = explain("سلام، کد تخفیف اسنپ رو برات فرستادم")
+        // «خرید بلیط» matches both `خرید\s*بلیط` and `بلیط`: one marketing phrase, not two.
+        val result = explain("سلام، خرید بلیط سینما رو برات انجام دادم")
         assertEquals(FilterVerdict.NO_VERDICT, result.verdict)
     }
 
@@ -323,7 +350,7 @@ class RuleBasedFilterTest {
 
     @Test
     fun `a shorter pattern still counts where it stands alone`() {
-        val result = explain("کد تخفیف برای شما\nتخفیف تا ۵۰ درصد")
+        val result = explain("خرید بلیط برای شما\nبلیت کنسرت")
         assertEquals(FilterVerdict.BLOCK, result.verdict)
     }
 

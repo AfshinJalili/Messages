@@ -5,27 +5,13 @@
     <string name="no_blocked_messages">No blocked messages</string>
     <string name="clear_spam">Clear all</string>
     <string name="clear_spam_confirmation">Permanently delete all blocked messages?</string>
-    <string name="not_spam">Not spam (restore to inbox)</string>
-    <plurals name="never_spam">
-        <item quantity="one">Never spam this sender</item>
-        <item quantity="other">Never spam these senders</item>
-    </plurals>
-    <plurals name="never_spam_title">
-        <item quantity="one">Never spam %s?</item>
-        <item quantity="other">Never spam these %d senders?</item>
-    </plurals>
-    <plurals name="never_spam_text">
-        <item quantity="one">Their messages stay in the inbox, even if they match a phrase or the marketing filter. You can change this under Filter rules.</item>
-        <item quantity="other">Their messages stay in the inbox, even if they match a phrase or the marketing filter. You can change this under Filter rules.</item>
-    </plurals>
-    <string name="sender_allowed">Sender allowed and message restored</string>
     <plurals name="message_restored">
         <item quantity="one">Message restored to inbox</item>
         <item quantity="other">Messages restored to inbox</item>
     </plurals>
     <string name="block_reason_ai">Legacy filter</string>
     <string name="block_reason_keyword">Keyword</string>
-    <string name="block_reason_number">Blocked number</string>
+    <string name="block_reason_number">Sender rule</string>
     <string name="block_reason_rule">Rule</string>
     <string name="message_not_sent_short">Message not sent</string>
     <string name="message_sending_error">Your message to \'%s\' has not been sent</string>
@@ -292,21 +278,6 @@
     <!-- Spam and filter rules (design 20, 21, 38, 50, 51) -->
     <string name="spam_empty_text">Blocked and suspicious messages stay here without an inbox alert.</string>
     <string name="not_spam_short">Not spam</string>
-    <string name="not_spam_sheet_title">Move these out of Spam?</string>
-    <string name="not_spam_only">Only these messages</string>
-    <string name="not_spam_only_text">They go back to the conversation. Future messages can still be filtered.</string>
-    <plurals name="always_spam">
-        <item quantity="one">Always spam this sender</item>
-        <item quantity="other">Always spam these senders</item>
-    </plurals>
-    <plurals name="always_spam_title">
-        <item quantity="one">Always treat %s as spam?</item>
-        <item quantity="other">Always treat these %d senders as spam?</item>
-    </plurals>
-    <plurals name="always_spam_text">
-        <item quantity="one">New messages from them will go to Spam with no alert, from now on. Existing messages stay where they are. Review future ones in Library → Spam.</item>
-        <item quantity="other">New messages from them will go to Spam with no alert, from now on. Existing messages stay where they are. Review future ones in Library → Spam.</item>
-    </plurals>
     <plurals name="block_on_phone">
         <item quantity="one">Block on this phone</item>
         <item quantity="other">Block these senders on this phone</item>
@@ -320,6 +291,32 @@
         <item quantity="other">Spam still saves their messages in the Spam folder. Block on this phone means the phone drops them and they never arrive.</item>
     </plurals>
     <string name="block_on_phone_unavailable">This phone cannot block numbers.</string>
+    <!-- Spam and blocking sheet: one sheet for a sender's filter and Android block -->
+    <string name="sender_filter_heading">Where their messages go</string>
+    <string name="sender_filter_automatic">Automatic</string>
+    <string name="sender_filter_automatic_text">The spam filter decides, message by message</string>
+    <string name="sender_filter_always">Always spam</string>
+    <string name="sender_filter_always_text">Straight to Spam with no alert. You can still reply.</string>
+    <string name="sender_filter_never">Never spam</string>
+    <string name="sender_filter_never_text">Always the inbox. Their spam comes back too.</string>
+    <string name="sender_filter_mixed">The selected senders differ. Pick one for all of them.</string>
+    <string name="block_on_phone_switch">Block on this phone</string>
+    <string name="block_on_phone_switch_text">Android drops their texts and calls. You can\'t text them.</string>
+    <string name="spam_rules_link">All spam rules</string>
+    <string name="spam_rules">Spam rules</string>
+    <plurals name="sender_count">
+        <item quantity="one">%d sender</item>
+        <item quantity="other">%d senders</item>
+    </plurals>
+    <string name="sender_filter_set_automatic">Back to automatic filtering</string>
+    <string name="sender_filter_set_always">New messages will go to Spam</string>
+    <string name="sender_filter_set_never">Messages will stay in the inbox</string>
+    <string name="sender_blocked_on_phone">Blocked on this phone</string>
+    <string name="sender_unblocked_on_phone">Unblocked</string>
+    <string name="you_blocked_sender">You blocked this number</string>
+    <string name="always_spam_notice">New messages go to Spam</string>
+    <string name="always_spam_notice_text">No alerts. You can still reply.</string>
+    <string name="change">Change</string>
     <string name="clear_spam_title">Delete all spam?</string>
     <string name="filter_rules">Spam and blocking</string>
     <plurals name="blocked_senders">
@@ -341,6 +338,23 @@
     <string name="filter_on_text">Looks for Persian marketing and event words and strong promo emojis (including ✅ and 📍). Two signals, or one signal plus a link, go to Spam. One-time codes, bank and receipt texts, and people in your contacts are not filtered. Lines such as «لغو11» or unsubscribe are ignored.</string>
     <string name="unknown_numbers">Unknown numbers</string>
     <string name="unknown_numbers_summary">Messages from numbers not in your contacts go to Spam.</string>
+    <string name="filter_obvious_spam_summary">Ads from unknown senders. Senders and phrases you block work without it.</string>
+    <string name="your_phrases_count">Your phrases · %d</string>
+    <string name="search_phrases">Search phrases</string>
+    <string name="phrase_suggestions">Suggested</string>
+    <string name="more_phrase_suggestions">More suggestions</string>
+    <string name="phrase_suggestions_title">Suggested phrases</string>
+    <string name="phrase_suggestions_done">You have blocked every suggestion.</string>
+    <string name="add_suggested_phrase">Block %s</string>
+    <plurals name="add_all_phrases">
+        <item quantity="one">Add %d</item>
+        <item quantity="other">Add all %d</item>
+    </plurals>
+    <string name="phrase_topic_sales">Sales and discounts</string>
+    <string name="phrase_topic_prizes">Prizes and lotteries</string>
+    <string name="phrase_topic_loans">Loans and quick money</string>
+    <string name="phrase_topic_betting">Betting and casinos</string>
+    <string name="phrase_topic_ads">Ads for services</string>
     <string name="always_spam_list">Always-spam senders</string>
     <string name="never_spam_list">Never-spam senders</string>
     <string name="android_blocked">Blocked on Android</string>
@@ -365,7 +379,7 @@
     <string name="no_blocked_phrases_text">Add a phrase so matching messages move to Spam.</string>
     <string name="phrase">Phrase</string>
     <string name="phone_number_label">Phone number or sender name</string>
-    <string name="phrase_guidance">Matching is case-insensitive. Review filtered messages in Spam.</string>
+    <string name="phrase_guidance">Case and spacing don’t matter: “Black Friday” also catches “BlackFriday”. Review filtered messages in Spam.</string>
     <string name="number_guidance">Their messages are still kept. Review them in Spam.</string>
     <string name="example_match">Example match</string>
     <string name="quoted">“%s”</string>
@@ -430,6 +444,9 @@
     <string name="settings_reading">Reading</string>
     <string name="text_size">Text size</string>
     <string name="text_size_value">%s · follows system size</string>
+    <string name="calendar">Calendar</string>
+    <string name="calendar_gregorian">Gregorian</string>
+    <string name="calendar_persian">Jalali (Solar Hijri)</string>
     <string name="date_and_time">Date &amp; time</string>
     <string name="use_24_hour_time">24-hour time</string>
     <string name="show_inbox_unread_count">Unread count on Inbox</string>
@@ -525,6 +542,13 @@
     <string name="date_label">Date</string>
     <string name="time_label">Time</string>
     <string name="other_date">Other date</string>
+    <string name="date_picker_select_date">Select date</string>
+    <string name="date_picker_previous_month">Previous month</string>
+    <string name="date_picker_next_month">Next month</string>
+    <string name="date_picker_select_year">Select year</string>
+    <string name="date_picker_back_to_calendar">Back to calendar</string>
+    <string name="date_picker_today_description">%1$s, today</string>
+    <string name="date_picker_current_year_description">%1$s, current year</string>
     <string name="change_time">Change time</string>
     <string name="use_this_time">Use this time</string>
     <string name="scheduled_to">To %s</string>
@@ -635,7 +659,6 @@
     <string name="retry">Retry</string>
 
     <!-- Conversation blocked (67) -->
-    <string name="unblock_to_reply">Unblock this sender to reply.</string>
 
     <!-- Media viewer (45) -->
     <string name="media_viewer">Media</string>
@@ -650,8 +673,8 @@
     <string name="spam_why_stale">Why: %s · the current rules no longer catch it</string>
     <string name="spam_why_phrase">Blocked phrase</string>
     <string name="spam_why_marketing">Marketing words and emojis</string>
-    <string name="spam_patterns">Spam patterns</string>
-    <string name="spam_patterns_card">See, test and edit the rule patterns</string>
+    <string name="spam_patterns">Detection rules</string>
+    <string name="spam_patterns_card">Advanced. See, test and edit how ads are spotted</string>
     <string name="spam_patterns_filter_off">Filter obvious spam is off</string>
     <string name="spam_patterns_filter_off_text">The rules block nothing until it is on. One-time codes are still let past blocked phrases.</string>
     <string name="spam_patterns_try">Try a message</string>
@@ -667,11 +690,13 @@
     <string name="spam_patterns_transactional">Bank and receipts</string>
     <string name="spam_patterns_transactional_text">Any match keeps the message in the inbox. Marketing and emoji rules do not apply.</string>
     <string name="spam_patterns_links">Links</string>
-    <string name="spam_patterns_links_text">A companion: with a marketing word, a bare or full link sends the message to Spam. Includes scheme-less short links such as Iu4.ir/e.</string>
-    <string name="spam_patterns_marketing">Marketing words</string>
-    <string name="spam_patterns_marketing_text">Each distinct match weighs 2. One word plus a link goes to Spam; a word plus a promo emoji does too.</string>
+    <string name="spam_patterns_links_text">A link never sends a message to Spam on its own. With a promo word or promo emoji, it does. Includes short links without https, such as Iu4.ir/e.</string>
+    <string name="spam_patterns_marketing">Promo words</string>
+    <string name="spam_patterns_marketing_text">A promo word sends a message to Spam only together with a link, a promo emoji or another promo word. A word on its own, like “garage sale”, stays in your inbox.</string>
+    <string name="spam_patterns_promo_strong">Sales and events</string>
+    <string name="spam_patterns_promo_strong_text">Discount words and shopping events, such as Black Friday or 50% off. One match sends the message to Spam on its own.</string>
     <string name="spam_patterns_promo_emoji">Promo emojis</string>
-    <string name="spam_patterns_promo_emoji_text">Strong promo and layout emojis (🎉, ✅, 📍, …). Each weighs 2, same as a marketing word. One plus a link goes to Spam.</string>
+    <string name="spam_patterns_promo_emoji_text">Promo and layout emojis (🎉, ✅, 📍, …). Like a promo word, one sends a message to Spam together with a link or another promo signal.</string>
     <string name="spam_patterns_promo_emoji_weak">Weak smileys</string>
     <string name="spam_patterns_promo_emoji_weak_text">Smileys and hearts. They never start a block on their own.</string>
     <string name="spam_patterns_add">Add pattern</string>
@@ -682,6 +707,15 @@
     <string name="spam_patterns_matches_empty">This pattern also matches empty text. Remove the empty choice, such as a trailing |.</string>
     <string name="spam_patterns_reset">Reset to defaults</string>
     <string name="spam_patterns_reset_text">Every group goes back to the built-in patterns. Your edits are lost.</string>
+    <string name="detection_blocks_alone">Blocks on its own</string>
+    <string name="detection_blocks_together">Blocks with a link</string>
+    <string name="detection_keeps">Keeps in inbox</string>
+    <plurals name="spam_patterns_count">
+        <item quantity="one">%d pattern</item>
+        <item quantity="other">%d patterns</item>
+    </plurals>
+    <string name="spam_patterns_reset_group">Reset this group</string>
+    <string name="spam_patterns_reset_group_text">This group goes back to the built-in patterns. Your edits to it are lost.</string>
     <string name="spam_patterns_recheck">Recheck Spam</string>
     <string name="spam_patterns_rechecking">Rechecking…</string>
     <string name="spam_patterns_recheck_text">One-time codes, and messages the rules no longer catch, go back to their conversations. Blocked senders stay in Spam.</string>

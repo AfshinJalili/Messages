@@ -1,12 +1,16 @@
 package com.afsh.messages.helpers
 
-import android.text.format.DateFormat
-import org.joda.time.DateTime
+import java.util.Locale
 
 object ThreadDates {
-    fun label(seconds: Int, now: DateTime = DateTime.now()): String {
-        val date = DateTime(seconds * 1000L)
-        // Android's DateFormat, not Joda or java.text: only it prints Persian digits (۲۴ سپتامبر) as the timestamps do.
-        return DateFormat.format(if (date.year == now.year) "d MMMM" else "d MMMM yyyy", date.toDate()).toString()
+    /** A conversation's day pill: "11 September", with the year when it is not this year. */
+    fun label(
+        seconds: Int,
+        calendar: CalendarSystem,
+        now: Long = System.currentTimeMillis(),
+        locale: Locale = Locale.getDefault(),
+    ): String {
+        val millis = seconds * 1000L
+        return formatDate(if (sameYear(millis, now, calendar)) "d MMMM" else "d MMMM yyyy", millis, calendar, locale)
     }
 }

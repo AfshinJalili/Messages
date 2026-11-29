@@ -16,14 +16,11 @@ import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.MenuDefaults
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
@@ -61,7 +58,9 @@ import com.afsh.messages.R
 import com.afsh.messages.ui.Afsh
 import com.afsh.messages.ui.Avatar
 import com.afsh.messages.ui.ContentFontVisualTransformation
+import com.afsh.messages.ui.components.AfshDropdownMenu
 import com.afsh.messages.ui.components.AfshIcon
+import com.afsh.messages.ui.components.AfshMenuItem
 import com.afsh.messages.ui.components.ContentText
 import com.afsh.messages.ui.components.actionLabel
 import com.afsh.messages.ui.components.afshFieldColors
@@ -211,24 +210,12 @@ private fun OverflowMenu(actions: List<ThreadMenuAction>, onEvent: (ThreadEvent)
     var open by remember { mutableStateOf(false) }
     Box {
         TopBarAction(AfshIcon.More, stringResource(com.afsh.commons.R.string.more_options)) { open = true }
-        DropdownMenu(expanded = open, onDismissRequest = { open = false }, containerColor = MaterialTheme.colorScheme.surfaceContainer, shape = MaterialTheme.shapes.medium) {
+        AfshDropdownMenu(expanded = open, onDismissRequest = { open = false }) {
             actions.forEach { action ->
-                DropdownMenuItem(
-                    text = {
-                        Text(
-                            actionLabel(action.label, count = 1, quantity = action.labelIsQuantity),
-                            style = MaterialTheme.typography.bodyMedium,
-                        )
-                    },
-                    leadingIcon = { Icon(action.icon.painter(), contentDescription = null) },
-                    colors = if (action.destructive) {
-                        MenuDefaults.itemColors(
-                            textColor = MaterialTheme.colorScheme.error,
-                            leadingIconColor = MaterialTheme.colorScheme.error,
-                        )
-                    } else {
-                        MenuDefaults.itemColors()
-                    },
+                AfshMenuItem(
+                    label = actionLabel(action.label, count = 1, quantity = action.labelIsQuantity),
+                    icon = action.icon,
+                    destructive = action.destructive,
                     onClick = {
                         open = false
                         onEvent(ThreadEvent.Menu(action))

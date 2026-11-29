@@ -26,7 +26,7 @@ SYMBOLS = {
     "schedule": None, "cloud_off": None,
     "contacts": None, "content_copy": None, "keyboard_return": None, "backup": None, "download": None,
     "more_vert": None, "open_in_new": None, "visibility": None, "visibility_off": None, "description": None,
-    "forward": None, "pan_tool": None, "tag": None, "image": None, "inbox": None, "info": None, "translate": None,
+    "forward": None, "swipe": None, "tag": None, "image": None, "inbox": None, "info": None, "translate": None,
     "layers": None, "checklist": None, "lock": None, "mail": None, "drafts": None, "chat_bubble": None, "chat": None,
     "forum": None, "attach_file": None, "edit": None, "call": None, "keep": None, "keep_off": None, "add": None,
     "refresh": None, "rotate_left": None, "search": None, "send": None, "settings": None, "share": None,

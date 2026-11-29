@@ -1,5 +1,6 @@
 package com.afsh.messages.ui.thread
 
+import com.afsh.messages.helpers.formatDate
 import android.content.Context
 import android.provider.Telephony
 import com.afsh.messages.R
@@ -16,7 +17,6 @@ import com.afsh.messages.ui.message.DeliveryMark
 import com.afsh.messages.ui.message.MessageFacts
 import com.afsh.commons.extensions.formatTime
 import com.afsh.commons.extensions.getTimeFormatWithSeconds
-import org.joda.time.DateTime
 
 /** "Mina Farahani · 12:41" or "You · 12:41": who wrote [message], and when. */
 fun Context.senderLine(message: Message): String {
@@ -37,7 +37,7 @@ fun Context.messageFacts(message: Message, simLabels: Map<Int, String>): Message
     fun person(name: String, number: String) = if (name.isEmpty() || name == number) ltr(number) else getString(R.string.detail_pair, isolate(name), ltr(number))
     val others = message.participants.joinToString(", ") { person(it.name, it.phoneNumbers.firstOrNull()?.value.orEmpty()) }
     val you = listOfNotNull(getString(R.string.you), sim).joinToString(" · ")
-    val time = DateTime(message.millis()).toString("${config.dateFormat} ${getTimeFormatWithSeconds()}")
+    val time = formatDate("${config.dateFormat} ${getTimeFormatWithSeconds()}", message.millis(), config.calendarSystem)
     val sent = message.type == Telephony.Sms.MESSAGE_TYPE_SENT
     val delivered = sent && message.status == Telephony.Sms.STATUS_COMPLETE
     val rows = buildList {

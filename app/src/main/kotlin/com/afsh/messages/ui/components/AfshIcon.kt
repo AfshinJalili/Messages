@@ -49,7 +49,7 @@ enum class AfshIcon(@DrawableRes val resource: Int, @DrawableRes val filledResou
     Hidden(R.drawable.ic_msym_visibility_off),
     Document(R.drawable.ic_msym_description),
     Forward(R.drawable.ic_msym_forward),
-    Stop(R.drawable.ic_msym_pan_tool),
+    Swipe(R.drawable.ic_msym_swipe),
     Number(R.drawable.ic_msym_tag),
     Image(R.drawable.ic_msym_image),
     Inbox(R.drawable.ic_msym_inbox),

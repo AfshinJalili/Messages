@@ -19,7 +19,12 @@ enum class SpamPatternGroup(val key: String) {
     TRANSACTIONAL("transactional"),
 
     LINKS("links"),
+
+    /** Promo words that need a companion (a link or another signal) to block. */
     MARKETING("marketing"),
+
+    /** Discount words and shopping events that send a message to Spam on their own. */
+    PROMO_STRONG("promo_strong"),
 
     /** Strong promo emojis: each distinct match is one marketing signal. */
     PROMO_EMOJI("promo_emoji"),
@@ -111,10 +116,6 @@ data class SpamPatterns(val groups: Map<SpamPatternGroup, List<String>>) {
                     "هدیه\\s*رایگان",
                     "هدیه\\s*ویژه",
                     "هدیه",
-                    "کد\\s*تخفیف",
-                    "درصد\\s*تخفیف",
-                    "تخفیف\\s*ویژه",
-                    "تخفیف",
                     "جشنواره",
                     "کنسرت",
                     "اجرا",
@@ -126,7 +127,6 @@ data class SpamPatterns(val groups: Map<SpamPatternGroup, List<String>>) {
                     "خرید\\s*بلیت",
                     "خرید\\s*👇",
                     "کمپین",
-                    "حراجی?",
                     "فروش\\s*ویژه",
                     "فرصت\\s*محدود",
                     "فرصت\\s*طلایی",
@@ -145,6 +145,23 @@ data class SpamPatterns(val groups: Map<SpamPatternGroup, List<String>>) {
                     "همین\\s*حالا\\s*بخر",
                     "پیش$ZWNJ\\s*فروش",
                     "پیشنهاد\\s*شگفت",
+                    "\\bsale\\b",
+                    "\\bdiscount",
+                    "\\bcoupon",
+                    "promo\\s*code",
+                    "special\\s*offer",
+                    "limited\\s*time",
+                    "you\\s*have\\s*won",
+                    "claim\\s*your",
+                ),
+                SpamPatternGroup.PROMO_STRONG to listOf(
+                    "تخفیف",
+                    "حراجی?",
+                    "بلک$ZWNJ\\s*فرایدی",
+                    "black\\s*friday",
+                    "cyber\\s*monday",
+                    "flash\\s*sale",
+                    "(?<!$DIGIT)$DIGIT{1,3}\\s*[%٪]\\s*off\\b",
                 ),
                 SpamPatternGroup.PROMO_EMOJI to listOf(
                     // Celebrate / gift
@@ -263,18 +280,25 @@ private fun Char.isIgnoredForMatching() = when (this) {
 }
 
 /**
- * Turns a stored pattern into ordinary text for the "What the filter looks for" page: no regex
- * syntax, just the Persian word or emoji people would recognize in a message.
+ * Turns stored patterns into ordinary text for the Detection rules page: no regex syntax, just
+ * the word or emoji people would recognize in a message. A pattern that is still regex after the
+ * simple rewrites (a character class, a repeat, alternatives) has no plain label and is left out.
  */
 fun plainFilterLabels(patterns: List<String>): List<String> = patterns.map { pattern ->
     pattern
         .replace("\\uFE0F?", "")
         .replace("[\\u200c ]?", "\u200c")
+        .replace("\\b", "")
         .replace("(?:", "")
         .replace(")?", "")
-        .replace("\\s*", "")
+        .replace("\\s*", " ")
         .replace("\\s+", " ")
         .replace("\\\\", "")
         .replace("\\", "")
+        .replace("?", "")
+        .replace(Regex(" +"), " ")
+        .replace("\u200c ", "\u200c")
         .trim()
-}.filter { it.isNotEmpty() }.distinct()
+}.filter { it.isNotEmpty() && it.none { c -> c in REGEX_SYNTAX } }.distinct()
+
+private const val REGEX_SYNTAX = "[](){}|?*+^$"
