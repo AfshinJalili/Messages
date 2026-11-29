@@ -1,11 +1,10 @@
 package com.afsh.messages.ui.components
 
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
@@ -13,13 +12,10 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.BottomSheetDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
-import androidx.compose.material3.ListItem
-import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.SheetState
 import androidx.compose.material3.SheetValue
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
@@ -29,24 +25,17 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.dp
 import com.afsh.messages.ui.Afsh
 import com.afsh.messages.ui.AfshCorners
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.dropWhile
 import kotlinx.coroutines.launch
-
-private val ItemMinHeight = 48.dp
-private val ItemIconSize = 24.dp
-private val ItemIconTileSize = 48.dp
 
 /**
  * What a sheet's content can do with its sheet. [dismissThen] slides the sheet away first, then
@@ -147,9 +136,9 @@ fun AfshSheet(
 }
 
 /**
- * One row of a sheet, on the Material 3 list item: a leading icon, the label, and an optional
- * [supporting] line. [danger] draws the icon and label in the error colour (Delete).
- * [tile] puts the icon on a secondaryContainer tile (the attach sheet).
+ * One row of a sheet, built on the shared [AfshListRow]: a 24dp leading icon (or 48dp [ListLeadingTile]
+ * when [tile] is true), a `titleMedium` label, and an optional `bodySmall` [supporting] line.
+ * [danger] draws the icon and label in the error colour (Delete).
  */
 @Composable
 fun AfshSheetItem(
@@ -164,35 +153,20 @@ fun AfshSheetItem(
     val colors = MaterialTheme.colorScheme
     val spacing = Afsh.spacing
     val iconTint = if (danger) colors.error else colors.primary
-    ListItem(
-        headlineContent = {
-            Text(
-                label,
-                style = if (supporting != null) MaterialTheme.typography.bodyMedium else MaterialTheme.typography.bodyLarge,
-                fontWeight = if (supporting != null) FontWeight.Bold else null,
-            )
-        },
-        supportingContent = supporting?.let { { Text(it, style = MaterialTheme.typography.bodySmall) } },
-        leadingContent = {
+    AfshListRow(
+        headline = { Text(label) },
+        supporting = supporting?.let { { Text(it) } },
+        leading = {
             if (tile) {
-                Surface(Modifier.size(ItemIconTileSize), shape = MaterialTheme.shapes.small, color = colors.secondaryContainer) {
-                    Box(contentAlignment = Alignment.Center) {
-                        Icon(icon.painter(), contentDescription = null, tint = iconTint, modifier = Modifier.size(ItemIconSize))
-                    }
-                }
+                ListLeadingTile(icon, tint = iconTint)
             } else {
-                Icon(icon.painter(), contentDescription = null, tint = iconTint, modifier = Modifier.size(ItemIconSize))
+                Icon(icon.painter(), contentDescription = null, modifier = Modifier.size(ListRowTokens.IconSize))
             }
         },
-        colors = ListItemDefaults.colors(
-            containerColor = Afsh.colors.transparent,
-            headlineColor = if (danger) colors.error else colors.onSurface,
-            supportingColor = colors.onSurfaceVariant,
-        ),
-        modifier = modifier
-            .fillMaxWidth()
-            .heightIn(min = ItemMinHeight)
-            .clickable(role = Role.Button, onClick = onClick)
-            .padding(horizontal = spacing.sm),
+        headlineColor = if (danger) colors.error else colors.onSurface,
+        supportingColor = colors.onSurfaceVariant,
+        leadingColor = iconTint,
+        contentPadding = PaddingValues(horizontal = spacing.xxl, vertical = spacing.md),
+        modifier = modifier.clickable(role = Role.Button, onClick = onClick),
     )
 }

@@ -38,6 +38,7 @@ fun <T> ChoiceDialog(
                     selected = choice.value == selected,
                     onClick = { onChoose(choice.value) },
                     value = choice.detail,
+                    bleed = ListRowTokens.DialogBleed,
                 )
             }
         }
