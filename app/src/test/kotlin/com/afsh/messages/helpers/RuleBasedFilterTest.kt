@@ -422,4 +422,80 @@ class RuleBasedFilterTest {
     fun `a missing space after a period is not a link`() {
         assertEquals(emptyList<String>(), links("see you later.Me too"))
     }
+
+    @Test
+    fun `word boundaries prevent قابلیت and اجرایی from triggering marketing rules`() {
+        val capability = explain("این سرویس قابلیت تمدید خودکار دارد")
+        assertNotEquals(FilterVerdict.BLOCK, capability.verdict)
+        val executive = explain("گزارش عملکرد دستگاه‌های اجرایی منتشر شد")
+        assertNotEquals(FilterVerdict.BLOCK, executive.verdict)
+    }
+
+    @Test
+    fun `subdomain links act as marketing companion`() {
+        val body = "ثبت‌نام کلاس رایگان در i.example.ir/deal"
+        val result = explain(body)
+        assertEquals(FilterVerdict.BLOCK, result.verdict)
+        assertTrue(result.matches.any { it.group == SpamPatternGroup.LINKS })
+    }
+
+    @Test
+    fun `tatweel and diacritics normalize with valid original body highlight ranges`() {
+        val body = "تخفیـف ویـژه فـقط امـروز\nلغو11"
+        val result = explain(body)
+        assertEquals(FilterVerdict.BLOCK, result.verdict)
+        assertTrue(result.matches.isNotEmpty())
+        result.matches.forEach { m ->
+            assertTrue("Range ${m.range} out of bounds for length ${body.length}", m.range.first in body.indices && m.range.last in body.indices)
+            assertTrue("Matched span must not include لغو", !body.substring(m.range).contains("لغو"))
+        }
+    }
+
+    @Test
+    fun `transactional bills, tickets, carrier alerts and fraud warnings beat promo footers`() {
+        val cases = listOf(
+            "مشترک گرامی، بسته یکماهه 6 گیگابایت با قابلیت تمدید خودکار فعال شد.\nخرید بسته: https://my.carrier.ir",
+            "صورتحساب دوره خرداد\nمبلغ: 120000 ریال\nشناسه قبض: 1234567890\nشناسه پرداخت: 987654\nارسال رایگان عدد 1",
+            "بلیط شما با موفقیت صادر شد.\nشماره سفارش: 1057152886\nقطار تهران به شیراز",
+            "هموطن گرامی هرگونه تماس تلفنی مبنی بر دریافت جوایز در مسابقات کلاهبرداری می‌باشد.",
+            "بانک ملی\nپرداخت قبض:100,000-\nحساب:52007\nمانده:1,651,309\n20% تخفیف ویژه",
+        )
+        cases.forEach { body ->
+            val result = explain(body)
+            assertEquals(body, FilterVerdict.ALLOW, result.verdict)
+            assertEquals(body, FilterRule.TRANSACTIONAL, result.rule)
+        }
+    }
+
+    @Test
+    fun `national portal one-time code is allowed`() {
+        val body = "پنجره ملی خدمات دولت\nکد محرمانه و یکبارمصرف شما\n33585\nمدت اعتبار 2 دقیقه"
+        val result = explain(body)
+        assertEquals(FilterVerdict.ALLOW, result.verdict)
+        assertEquals(FilterRule.ONE_TIME_CODE, result.rule)
+    }
+
+    @Test
+    fun `promo ads mentioning bank words without transactional structure are still blocked`() {
+        val cases = listOf(
+            "در جشنواره واریز شگفت‌انگیز شرکت کنید و جایزه ببرید https://example.ir/win",
+            "کارت خود را رایگان درخواست بده و پاداش نقدی اولین تراکنش را دریافت کن",
+            "تا 50% تخفیف فقط امروز با دعوت دوستان و اولین پرداخت موفق آنها",
+        )
+        cases.forEach { body ->
+            val result = explain(body)
+            assertEquals(body, FilterVerdict.BLOCK, result.verdict)
+            assertEquals(body, FilterRule.MARKETING, result.rule)
+        }
+    }
+
+    @Test
+    fun `custom user patterns override the default statistical fallback`() {
+        val custom = SpamPatterns.DEFAULT.with(SpamPatternGroup.MARKETING, listOf("کلمه_اختصاصی"))
+        val adWithoutDefaultRule = "پیشنهاد ویژه امروز"
+        assertEquals(FilterVerdict.NO_VERDICT, explain(adWithoutDefaultRule).verdict)
+        assertEquals(FilterVerdict.NO_VERDICT, RuleBasedFilter.explain(custom, adWithoutDefaultRule).verdict)
+        val matched = RuleBasedFilter.explain(custom, "کلمه_اختصاصی برای شما$LINK")
+        assertEquals(FilterVerdict.BLOCK, matched.verdict)
+    }
 }
