@@ -1000,8 +1000,6 @@ fun Context.isNumberBlockedByPattern(number: String, blockedNumbers: ArrayList<B
 fun Context.copyToClipboard(text: String) {
     val clip = ClipData.newPlainText(getString(R.string.afsh_commons), text)
     (getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager).setPrimaryClip(clip)
-    val toastText = String.format(getString(R.string.value_copied_to_clipboard_show), text)
-    toast(toastText)
 }
 
 fun Context.getPhoneNumberTypeText(type: Int, label: String): String {

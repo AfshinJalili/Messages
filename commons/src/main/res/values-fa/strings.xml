@@ -9,8 +9,7 @@
     <string name="file_saved">پرونده با موفقیت ذخیره شد</string>
     <string name="invalid_file_format">قالب پروندهٔ نامعتبر</string>
     <string name="no_app_found">برنامهٔ معتبری پیدا نشد</string>
-    <string name="copy_number_to_clipboard">رونوشت شماره به بریده‌دان</string>
-    <string name="value_copied_to_clipboard_show">مقدار به بریده‌دان رونوشت شد:\n%s</string>
+    <string name="copy_number_to_clipboard">کپی شماره</string>
     <string name="dial_number">شماره گردان</string>
     <string name="unknown">ناشناس</string>
     <string name="notes">یادداشت‌ها</string>
@@ -45,7 +44,7 @@
     <string name="select_text">گزینش متن</string>
     <string name="maximum_share_reached">شما نمی‌توانید همه این مخاطبین را یکباره به اشتراک بگذارید</string>
     <string name="undo">برگرداندن</string>
-    <string name="add_number_to_contact">افزودن شماره به مخاطب</string>
+    <string name="add_number_to_contact">اضافه کردن به مخاطب</string>
     <string name="call">تماس</string>
     <string name="date_taken">تاریخ گرفتن</string>
     <string name="title">عنوان</string>

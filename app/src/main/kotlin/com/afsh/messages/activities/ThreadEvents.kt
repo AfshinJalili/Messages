@@ -166,8 +166,8 @@ internal class ThreadEvents(private val visit: ThreadVisit) : ThreadStateHolder.
             MessageAction.RESTORE -> activity.confirmRestoreMessages(selected) {
                 visit.deletion.deleteMessages(it, toRecycleBin = false, fromRecycleBin = true)
             }
-            // The holder selects all itself.
-            MessageAction.SELECT_ALL -> Unit
+            // The holder selects itself.
+            MessageAction.SELECT_ALL, MessageAction.SELECT -> Unit
         }
     }
 

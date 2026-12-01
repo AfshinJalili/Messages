@@ -724,4 +724,6 @@
         <item quantity="other">%d messages moved out of Spam</item>
     </plurals>
     <string name="spam_why_separator">", "</string>
+    <string name="add_people">Add people</string>
+    <string name="add_people_detail">Start a group conversation</string>
 </resources>

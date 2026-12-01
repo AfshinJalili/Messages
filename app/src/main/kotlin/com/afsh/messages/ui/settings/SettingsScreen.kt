@@ -24,6 +24,8 @@ import com.afsh.messages.ui.components.Choice
 import com.afsh.messages.ui.components.ChoiceDialog
 import com.afsh.messages.ui.components.MessageDialog
 import com.afsh.messages.ui.components.NavigationSetting
+import com.afsh.messages.ui.components.ListGroup
+import com.afsh.messages.ui.components.PageCanvas
 import com.afsh.messages.ui.components.PageContentPadding
 import com.afsh.messages.ui.components.PageNavigation
 import com.afsh.messages.ui.components.PageScaffold
@@ -56,6 +58,7 @@ fun SettingsScreen(
         subtitle = page.subtitle?.let { stringResource(it) },
         // The overview is a top-level tab: no back button there (R1-01).
         onBack = onBack.takeIf { page != SettingsPage.OVERVIEW },
+        canvas = PageCanvas.GROUPED,
         navigation = navigation.takeUnless { embedded },
         snackbarHostState = snackbarHostState.takeUnless { embedded },
         contentWindowInsets = if (embedded) WindowInsets(0) else null,
@@ -89,55 +92,59 @@ fun SettingsScreen(
 private fun ColumnScope.Overview(onEvent: (SettingsEvent) -> Unit) {
     fun open(page: SettingsPage) = onEvent(SettingsEvent.Open(page))
     SectionHeading(stringResource(R.string.settings_your_experience))
-    NavigationSetting(
-        stringResource(R.string.settings_appearance),
-        onClick = { open(SettingsPage.APPEARANCE) },
-        icon = AfshIcon.Language,
-        value = stringResource(R.string.settings_appearance_summary),
-    )
-    NavigationSetting(
-        stringResource(com.afsh.commons.R.string.notifications),
-        onClick = { open(SettingsPage.NOTIFICATIONS) },
-        icon = AfshIcon.Notifications,
-        value = stringResource(R.string.settings_notifications_summary),
-    )
-    NavigationSetting(
-        stringResource(R.string.settings_writing),
-        onClick = { open(SettingsPage.WRITING) },
-        icon = AfshIcon.Send,
-        value = stringResource(R.string.settings_writing_summary),
-    )
-    NavigationSetting(
-        stringResource(R.string.settings_interactions),
-        onClick = { open(SettingsPage.INTERACTIONS) },
-        icon = AfshIcon.Swipe,
-        value = stringResource(R.string.settings_interactions_summary),
-    )
+    ListGroup {
+        NavigationSetting(
+            stringResource(R.string.settings_appearance),
+            onClick = { open(SettingsPage.APPEARANCE) },
+            icon = AfshIcon.Language,
+            value = stringResource(R.string.settings_appearance_summary),
+        )
+        NavigationSetting(
+            stringResource(com.afsh.commons.R.string.notifications),
+            onClick = { open(SettingsPage.NOTIFICATIONS) },
+            icon = AfshIcon.Notifications,
+            value = stringResource(R.string.settings_notifications_summary),
+        )
+        NavigationSetting(
+            stringResource(R.string.settings_writing),
+            onClick = { open(SettingsPage.WRITING) },
+            icon = AfshIcon.Send,
+            value = stringResource(R.string.settings_writing_summary),
+        )
+        NavigationSetting(
+            stringResource(R.string.settings_interactions),
+            onClick = { open(SettingsPage.INTERACTIONS) },
+            icon = AfshIcon.Swipe,
+            value = stringResource(R.string.settings_interactions_summary),
+        )
+    }
     SectionHeading(stringResource(R.string.settings_control))
-    NavigationSetting(
-        stringResource(R.string.spam_rules),
-        onClick = { open(SettingsPage.FILTER_RULES) },
-        icon = AfshIcon.SpamShield,
-        value = stringResource(R.string.settings_filter_rules_summary),
-    )
-    NavigationSetting(
-        stringResource(R.string.settings_privacy),
-        onClick = { open(SettingsPage.PRIVACY) },
-        icon = AfshIcon.Lock,
-        value = stringResource(R.string.settings_privacy_summary),
-    )
-    NavigationSetting(
-        stringResource(R.string.settings_backup),
-        onClick = { open(SettingsPage.BACKUP) },
-        icon = AfshIcon.Backup,
-        value = stringResource(R.string.settings_backup_summary),
-    )
-    NavigationSetting(
-        stringResource(R.string.about_app),
-        onClick = { open(SettingsPage.ABOUT) },
-        icon = AfshIcon.Info,
-        value = stringResource(R.string.about_summary),
-    )
+    ListGroup {
+        NavigationSetting(
+            stringResource(R.string.spam_rules),
+            onClick = { open(SettingsPage.FILTER_RULES) },
+            icon = AfshIcon.SpamShield,
+            value = stringResource(R.string.settings_filter_rules_summary),
+        )
+        NavigationSetting(
+            stringResource(R.string.settings_privacy),
+            onClick = { open(SettingsPage.PRIVACY) },
+            icon = AfshIcon.Lock,
+            value = stringResource(R.string.settings_privacy_summary),
+        )
+        NavigationSetting(
+            stringResource(R.string.settings_backup),
+            onClick = { open(SettingsPage.BACKUP) },
+            icon = AfshIcon.Backup,
+            value = stringResource(R.string.settings_backup_summary),
+        )
+        NavigationSetting(
+            stringResource(R.string.about_app),
+            onClick = { open(SettingsPage.ABOUT) },
+            icon = AfshIcon.Info,
+            value = stringResource(R.string.about_summary),
+        )
+    }
 }
 
 /** 49 · Settings / gestures and dates ("Interactions"). Swipe directions are physical, not mirrored. */
@@ -145,23 +152,27 @@ private fun ColumnScope.Overview(onEvent: (SettingsEvent) -> Unit) {
 private fun InteractionsPage(state: SettingsUiState, onEvent: (SettingsEvent) -> Unit) {
     var choosing by rememberSaveable { mutableStateOf<Boolean?>(null) }
     SectionHeading(stringResource(R.string.swipe_in_the_inbox))
-    NavigationSetting(
-        stringResource(R.string.swipe_right),
-        onClick = { choosing = true },
-        value = stringResource(state.swipeRight.label),
-    )
-    NavigationSetting(
-        stringResource(R.string.swipe_left),
-        onClick = { choosing = false },
-        value = stringResource(state.swipeLeft.label),
-    )
+    ListGroup {
+        NavigationSetting(
+            stringResource(R.string.swipe_right),
+            onClick = { choosing = true },
+            value = stringResource(state.swipeRight.label),
+        )
+        NavigationSetting(
+            stringResource(R.string.swipe_left),
+            onClick = { choosing = false },
+            value = stringResource(state.swipeLeft.label),
+        )
+    }
     SectionHeading(stringResource(R.string.archive_behavior))
-    SwitchSetting(
-        stringResource(R.string.keep_conversations_archived),
-        checked = state.keepArchived,
-        onCheckedChange = { onEvent(SettingsEvent.SetKeepArchived(it)) },
-        value = stringResource(if (state.keepArchived) R.string.keep_archived_on else R.string.keep_archived_off),
-    )
+    ListGroup {
+        SwitchSetting(
+            stringResource(R.string.keep_conversations_archived),
+            checked = state.keepArchived,
+            onCheckedChange = { onEvent(SettingsEvent.SetKeepArchived(it)) },
+            value = stringResource(if (state.keepArchived) R.string.keep_archived_on else R.string.keep_archived_off),
+        )
+    }
     choosing?.let { towardsRight ->
         val current = if (towardsRight) state.swipeRight else state.swipeLeft
         // "Off" reads best last; Archive goes where the provider cannot archive.
@@ -187,27 +198,31 @@ private fun InteractionsPage(state: SettingsUiState, onEvent: (SettingsEvent) ->
 private fun AboutPage(state: SettingsUiState, onEvent: (SettingsEvent) -> Unit) {
     var privacyOpen by rememberSaveable { mutableStateOf(false) }
     var licensesOpen by rememberSaveable { mutableStateOf(false) }
-    NavigationSetting(
-        stringResource(R.string.help_and_support),
-        onClick = { onEvent(SettingsEvent.OpenHelp) },
-    )
-    NavigationSetting(
-        stringResource(R.string.privacy_information),
-        onClick = { privacyOpen = true },
-    )
-    NavigationSetting(
-        stringResource(R.string.open_source_licenses),
-        onClick = { licensesOpen = true },
-    )
+    ListGroup {
+        NavigationSetting(
+            stringResource(R.string.help_and_support),
+            onClick = { onEvent(SettingsEvent.OpenHelp) },
+        )
+        NavigationSetting(
+            stringResource(R.string.privacy_information),
+            onClick = { privacyOpen = true },
+        )
+        NavigationSetting(
+            stringResource(R.string.open_source_licenses),
+            onClick = { licensesOpen = true },
+        )
+    }
     SectionHeading(stringResource(R.string.about_updates))
-    SettingItem(stringResource(com.afsh.commons.R.string.app_version), value = ltr(state.version), enabled = false)
-    // The app stays offline (#214): the browser fetches the release and Android installs it.
-    NavigationSetting(
-        stringResource(R.string.check_for_updates),
-        onClick = { onEvent(SettingsEvent.CheckForUpdates) },
-        value = stringResource(R.string.check_for_updates_summary),
-        disclosureIcon = AfshIcon.OpenExternal,
-    )
+    ListGroup {
+        SettingItem(stringResource(com.afsh.commons.R.string.app_version), value = ltr(state.version), enabled = false)
+        // The app stays offline (#214): the browser fetches the release and Android installs it.
+        NavigationSetting(
+            stringResource(R.string.check_for_updates),
+            onClick = { onEvent(SettingsEvent.CheckForUpdates) },
+            value = stringResource(R.string.check_for_updates_summary),
+            disclosureIcon = AfshIcon.OpenExternal,
+        )
+    }
     if (privacyOpen) {
         MessageDialog(
             title = stringResource(R.string.privacy_information),

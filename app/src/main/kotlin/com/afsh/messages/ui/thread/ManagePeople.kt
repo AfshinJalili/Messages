@@ -29,6 +29,7 @@ import com.afsh.messages.ui.Afsh
 import com.afsh.messages.ui.components.AfshIcon
 import com.afsh.messages.ui.components.Choice
 import com.afsh.messages.ui.components.ChoiceDialog
+import com.afsh.messages.ui.components.PageCanvas
 import com.afsh.messages.ui.newmessage.NewMessageUiState
 import com.afsh.messages.ui.newmessage.PeoplePicker
 import com.afsh.messages.ui.newmessage.Person
@@ -79,7 +80,7 @@ fun ManagePeoplePanel(
     }
 
     val fixed = state.people.firstOrNull()
-    Surface(modifier, color = MaterialTheme.colorScheme.surface) {
+    Surface(modifier, color = PageCanvas.GROUPED.color) {
         Column {
             Row(
                 Modifier

@@ -15,9 +15,12 @@ import androidx.core.net.toUri
 import com.afsh.commons.extensions.toast
 import com.afsh.commons.helpers.PERMISSION_READ_PHONE_STATE
 import com.afsh.messages.extensions.config
+import com.afsh.messages.helpers.IS_RECYCLE_BIN
+import com.afsh.messages.helpers.OPEN_MANAGE_PEOPLE
 import com.afsh.messages.helpers.OPEN_THREAD_SEARCH
 import com.afsh.messages.helpers.SEARCHED_MESSAGE_ID
 import com.afsh.messages.helpers.SEARCHED_MESSAGE_IS_MMS
+import com.afsh.messages.helpers.THREAD_ID
 import com.afsh.messages.helpers.THREAD_TITLE
 import com.afsh.messages.helpers.UndoDeletion
 import com.afsh.messages.ui.AfshSystemBars
@@ -65,8 +68,15 @@ class ThreadActivity : SimpleActivity(), UndoDeletion.UndoHost {
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
+        val incomingThreadId = intent.getLongExtra(THREAD_ID, 0L)
+        val incomingRecycleBin = intent.getBooleanExtra(IS_RECYCLE_BIN, false)
+        if (incomingThreadId == visit.threadId && incomingRecycleBin == visit.isRecycleBin) {
+            setIntent(intent)
+            applyIntentActions(intent)
+            return
+        }
         finish()
-        startActivity(intent)
+        startActivity(Intent(intent).apply { flags = flags and Intent.FLAG_ACTIVITY_CLEAR_TOP.inv() })
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -105,14 +115,22 @@ class ThreadActivity : SimpleActivity(), UndoDeletion.UndoHost {
         val restoredAttachments = savedInstanceState?.getStringArrayList(SAVED_COMPOSER_ATTACHMENTS).orEmpty().map(String::toUri)
         visit.composer.restore(savedInstanceState?.getString(SAVED_COMPOSER_TEXT), restoredAttachments)
         visit.loader.load {
-            val searchedMessageId = intent.getLongExtra(SEARCHED_MESSAGE_ID, -1L)
-            val searchedIsMms = intent.getBooleanExtra(SEARCHED_MESSAGE_IS_MMS, false)
-            intent.removeExtra(SEARCHED_MESSAGE_ID)
-            if (searchedMessageId != -1L) visit.loader.jumpTo(searchedMessageId, searchedIsMms)
-            if (intent.getBooleanExtra(OPEN_THREAD_SEARCH, false)) {
-                intent.removeExtra(OPEN_THREAD_SEARCH)
-                holder.openSearch()
-            }
+            applyIntentActions(intent)
+        }
+    }
+
+    private fun applyIntentActions(intent: Intent) {
+        val searchedMessageId = intent.getLongExtra(SEARCHED_MESSAGE_ID, -1L)
+        val searchedIsMms = intent.getBooleanExtra(SEARCHED_MESSAGE_IS_MMS, false)
+        intent.removeExtra(SEARCHED_MESSAGE_ID)
+        if (searchedMessageId != -1L) visit.loader.jumpTo(searchedMessageId, searchedIsMms)
+        if (intent.getBooleanExtra(OPEN_THREAD_SEARCH, false)) {
+            intent.removeExtra(OPEN_THREAD_SEARCH)
+            holder.openSearch()
+        }
+        if (intent.getBooleanExtra(OPEN_MANAGE_PEOPLE, false)) {
+            intent.removeExtra(OPEN_MANAGE_PEOPLE)
+            if (visit.people.participants.isNotEmpty() && !holder.people.open) visit.managePeople.toggle()
         }
     }
 

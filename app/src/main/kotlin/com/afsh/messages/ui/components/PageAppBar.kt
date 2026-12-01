@@ -18,6 +18,7 @@ import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.TopAppBarScrollBehavior
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
@@ -50,6 +51,8 @@ fun PageAppBar(
     onBack: (() -> Unit)? = null,
     upAction: UpAction = UpAction.BACK,
     scrollBehavior: TopAppBarScrollBehavior? = null,
+    /** The band's colour: the header role, or the page's [PageCanvas] colour so the bar and body read as one plane. */
+    containerColor: Color = Afsh.colors.header.container,
     actions: @Composable RowScope.() -> Unit = {},
 ) {
     val header = Afsh.colors.header
@@ -87,8 +90,8 @@ fun PageAppBar(
         windowInsets = WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal),
         // The band keeps its color when the page scrolls under it.
         colors = TopAppBarDefaults.topAppBarColors(
-            containerColor = header.container,
-            scrolledContainerColor = header.container,
+            containerColor = containerColor,
+            scrolledContainerColor = containerColor,
             navigationIconContentColor = header.content,
             titleContentColor = header.content,
             actionIconContentColor = header.content,

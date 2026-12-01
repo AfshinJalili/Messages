@@ -1,6 +1,5 @@
 package com.afsh.messages.ui.details
 
-import com.afsh.messages.ui.ltr
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -10,40 +9,49 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.getValue
-import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.afsh.messages.R
 import com.afsh.messages.helpers.SenderStanding
-import com.afsh.messages.ui.spam.label
-import com.afsh.messages.ui.Avatar
 import com.afsh.messages.ui.Afsh
-import com.afsh.messages.ui.components.ActionTile
+import com.afsh.messages.ui.Avatar
+import com.afsh.messages.ui.components.ActionPill
 import com.afsh.messages.ui.components.AfshIcon
 import com.afsh.messages.ui.components.Choice
 import com.afsh.messages.ui.components.ChoiceDialog
 import com.afsh.messages.ui.components.ContentText
-import com.afsh.messages.ui.components.IdentityCard
+import com.afsh.messages.ui.components.GroupPosition
+import com.afsh.messages.ui.components.GroupedItem
+import com.afsh.messages.ui.components.ListGroup
 import com.afsh.messages.ui.components.NavigationSetting
-import com.afsh.messages.ui.components.PageAppBarAction
+import com.afsh.messages.ui.components.PageCanvas
 import com.afsh.messages.ui.components.PageContentPadding
 import com.afsh.messages.ui.components.PageScaffold
 import com.afsh.messages.ui.components.SectionHeading
 import com.afsh.messages.ui.components.SwitchSetting
+import com.afsh.messages.ui.ltr
+import com.afsh.messages.ui.spam.label
+import com.afsh.messages.ui.withLabelDirection
 
 private val MemberAvatarSize = 40.dp
+private val IdentityAvatarSize = 72.dp
 
 /** One person in the conversation. */
 @Immutable
@@ -60,6 +68,8 @@ data class ConversationDetailsUiState(
     val members: List<Member> = emptyList(),
     val isGroup: Boolean = false,
     val canDial: Boolean = false,
+    /** People can be added: never to a letter short code, which cannot receive replies. */
+    val canAddPeople: Boolean = false,
     val muted: Boolean = false,
     val customNotifications: Boolean = false,
     val sims: List<SimChoice> = emptyList(),
@@ -80,11 +90,14 @@ sealed interface DetailsEvent {
     data object OpenNotificationSettings : DetailsEvent
     data class SetSim(val subscriptionId: Int) : DetailsEvent
     data object SpamAndBlocking : DetailsEvent
+    /** Opens the conversation with Manage people, the one place people are added. */
+    data object AddPeople : DetailsEvent
 }
 
 /**
- * 09 · Conversation / details. The header is [PageScaffold]'s stock Material 3 top app bar
- * (pinned scroll), then who it is, quick actions, and the settings that belong to this conversation.
+ * 09 · Conversation / details, an action hub on the grouped canvas: who it is, a row of quick actions (pills with
+ * their labels below), then this conversation's settings and the sender's spam and blocking, each group a stack of
+ * cards. The app bar is [PageScaffold]'s stock Material 3 top app bar (pinned scroll).
  */
 @Composable
 fun ConversationDetailsScreen(
@@ -95,19 +108,10 @@ fun ConversationDetailsScreen(
 ) {
     var choosingSim by rememberSaveable { mutableStateOf(false) }
     PageScaffold(
-        title = state.title,
+        title = stringResource(R.string.conversation_details),
         snackbarHostState = snackbarHostState,
-        subtitle = stringResource(R.string.conversation_details),
         onBack = { onEvent(DetailsEvent.Back) },
-        actions = {
-            if (state.canDial) {
-                PageAppBarAction(
-                    AfshIcon.Call,
-                    stringResource(com.afsh.commons.R.string.call),
-                    onClick = { onEvent(DetailsEvent.Call) },
-                )
-            }
-        },
+        canvas = PageCanvas.GROUPED,
         modifier = modifier,
     ) {
         if (state.loading) return@PageScaffold
@@ -118,39 +122,9 @@ fun ConversationDetailsScreen(
             verticalArrangement = Arrangement.spacedBy(Afsh.spacing.lg),
         ) {
             val single = state.members.singleOrNull()
-            IdentityCard(
-                name = state.title,
-                detail = when {
-                    state.isGroup -> pluralStringResource(R.plurals.people_count, state.members.size, state.members.size)
-                    single != null && single.number != state.title -> ltr(single.number)
-                    else -> ""
-                },
-                photoUri = state.photoUri,
-                isGroup = state.isGroup,
-                modifier = if (single != null) {
-                    Modifier
-                        .clip(MaterialTheme.shapes.medium)
-                        .clickable(role = Role.Button, onClickLabel = stringResource(R.string.open_contact)) {
-                            onEvent(DetailsEvent.OpenContact(single))
-                        }
-                } else {
-                    Modifier
-                },
-            )
-            Row(horizontalArrangement = Arrangement.spacedBy(Afsh.spacing.md)) {
-                val tile = Modifier.weight(1f)
-                if (state.canDial) {
-                    ActionTile(AfshIcon.Call, stringResource(com.afsh.commons.R.string.call), { onEvent(DetailsEvent.Call) }, tile)
-                }
-                ActionTile(AfshIcon.Search, stringResource(com.afsh.commons.R.string.search), { onEvent(DetailsEvent.Search) }, tile)
-                ActionTile(
-                    if (state.muted) AfshIcon.Notifications else AfshIcon.NotificationsOff,
-                    stringResource(if (state.muted) R.string.unmute else R.string.mute),
-                    { onEvent(DetailsEvent.ToggleMute) },
-                    tile,
-                )
-            }
-            Column(verticalArrangement = Arrangement.spacedBy(Afsh.spacing.xs)) {
+            Identity(state, single, onOpenContact = { onEvent(DetailsEvent.OpenContact(it)) })
+            QuickActions(state, single, onEvent)
+            ListGroup {
                 NavigationSetting(
                     stringResource(R.string.conversation_name),
                     onClick = { onEvent(DetailsEvent.Rename) },
@@ -169,15 +143,6 @@ fun ConversationDetailsScreen(
                         value = stringResource(R.string.sound_and_vibration_value),
                     )
                 }
-                state.spam?.let { spam ->
-                    val filter = spam.filter?.let { stringResource(it.label) }
-                    val blocked = stringResource(R.string.sender_blocked_on_phone).takeIf { spam.blockedOnPhone }
-                    NavigationSetting(
-                        stringResource(R.string.filter_rules),
-                        onClick = { onEvent(DetailsEvent.SpamAndBlocking) },
-                        value = listOfNotNull(filter, blocked).joinToString(" · ").ifEmpty { null },
-                    )
-                }
                 if (state.sims.size > 1) {
                     NavigationSetting(
                         stringResource(R.string.sim),
@@ -186,11 +151,36 @@ fun ConversationDetailsScreen(
                             ?: stringResource(R.string.sim_default),
                     )
                 }
+                if (state.canAddPeople) {
+                    NavigationSetting(
+                        stringResource(R.string.add_people),
+                        onClick = { onEvent(DetailsEvent.AddPeople) },
+                        value = stringResource(R.string.add_people_detail),
+                    )
+                }
+            }
+            state.spam?.let { spam ->
+                // The sheet owns the sender's rules; this row only says where they stand, in words and, when Android
+                // blocks the sender, in the error colour too.
+                val filter = spam.filter?.let { stringResource(it.label) }
+                val blocked = stringResource(R.string.sender_blocked_on_phone).takeIf { spam.blockedOnPhone }
+                ListGroup {
+                    NavigationSetting(
+                        stringResource(R.string.filter_rules),
+                        onClick = { onEvent(DetailsEvent.SpamAndBlocking) },
+                        value = listOfNotNull(filter, blocked).joinToString(" · ").ifEmpty { null },
+                        destructive = spam.blockedOnPhone,
+                    )
+                }
             }
             if (state.isGroup) {
                 Column {
                     SectionHeading(stringResource(R.string.people))
-                    state.members.forEach { member -> MemberRow(member) { onEvent(DetailsEvent.OpenContact(member)) } }
+                    state.members.forEachIndexed { index, member ->
+                        GroupedItem(GroupPosition.of(index, state.members.size)) {
+                            MemberRow(member) { onEvent(DetailsEvent.OpenContact(member)) }
+                        }
+                    }
                 }
             }
         }
@@ -210,15 +200,73 @@ fun ConversationDetailsScreen(
     }
 }
 
+/** Who the conversation is with, centred on the canvas: the photo or initials, the name, and its number or size. */
+@Composable
+private fun Identity(state: ConversationDetailsUiState, single: Member?, onOpenContact: (Member) -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    val detail = when {
+        state.isGroup -> pluralStringResource(R.plurals.people_count, state.members.size, state.members.size)
+        single != null && single.number != state.title -> ltr(single.number)
+        else -> ""
+    }
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .clip(MaterialTheme.shapes.medium)
+            .then(
+                if (single != null) {
+                    Modifier.clickable(role = Role.Button, onClickLabel = stringResource(R.string.open_contact)) { onOpenContact(single) }
+                } else {
+                    Modifier
+                },
+            )
+            .padding(vertical = Afsh.spacing.sm),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(Afsh.spacing.sm),
+    ) {
+        Avatar(state.title, state.photoUri, state.isGroup, size = IdentityAvatarSize)
+        ContentText(
+            state.title,
+            style = MaterialTheme.typography.headlineSmall,
+            color = colors.onSurface,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.semantics { heading() },
+        )
+        if (detail.isNotEmpty()) {
+            Text(detail, style = MaterialTheme.typography.bodyMedium.withLabelDirection(detail, LocalLayoutDirection.current), color = colors.onSurfaceVariant)
+        }
+    }
+}
+
+/** Call when the number takes calls, Contact for one person, Search, and Mute or Unmute: three or four pills. */
+@Composable
+private fun QuickActions(state: ConversationDetailsUiState, single: Member?, onEvent: (DetailsEvent) -> Unit) {
+    Row(horizontalArrangement = Arrangement.spacedBy(Afsh.spacing.sm)) {
+        val pill = Modifier.weight(1f)
+        if (state.canDial) {
+            ActionPill(AfshIcon.Call, stringResource(com.afsh.commons.R.string.call), { onEvent(DetailsEvent.Call) }, pill)
+        }
+        if (single != null) {
+            ActionPill(AfshIcon.Person, stringResource(R.string.contact), { onEvent(DetailsEvent.OpenContact(single)) }, pill)
+        }
+        ActionPill(AfshIcon.Search, stringResource(com.afsh.commons.R.string.search), { onEvent(DetailsEvent.Search) }, pill)
+        ActionPill(
+            if (state.muted) AfshIcon.Notifications else AfshIcon.NotificationsOff,
+            stringResource(if (state.muted) R.string.unmute else R.string.mute),
+            { onEvent(DetailsEvent.ToggleMute) },
+            pill,
+        )
+    }
+}
+
 @Composable
 private fun MemberRow(member: Member, onClick: () -> Unit) {
     val colors = MaterialTheme.colorScheme
     Row(
         Modifier
             .fillMaxWidth()
-            .clip(MaterialTheme.shapes.small)
             .clickable(role = Role.Button, onClick = onClick)
-            .padding(horizontal = Afsh.spacing.xs, vertical = Afsh.spacing.sm),
+            .padding(horizontal = Afsh.spacing.lg, vertical = Afsh.spacing.md),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(Afsh.spacing.md),
     ) {

@@ -246,10 +246,13 @@ class ThreadStateHolder(private val host: Host) : ThreadScreenModel {
                 val key = event.message.getStableId()
                 setUi(ui.copy(selected = if (key in ui.selected) ui.selected - key else ui.selected + key))
             }
-            is ThreadEvent.Act -> if (event.action == MessageAction.SELECT_ALL && event.messages.isNotEmpty()) {
-                setUi(ui.copy(selected = ui.items.filterIsInstance<Message>().map { it.getStableId() }.toSet()))
-            } else {
-                host.onEvent(event)
+            is ThreadEvent.Act -> when {
+                event.messages.isEmpty() -> host.onEvent(event)
+                event.action == MessageAction.SELECT_ALL ->
+                    setUi(ui.copy(selected = ui.items.filterIsInstance<Message>().map { it.getStableId() }.toSet()))
+                // The sheet's Select: the same selection a long press starts, by stable id so SMS and MMS stay apart.
+                event.action == MessageAction.SELECT -> setUi(ui.copy(selected = ui.selected + event.messages.map { it.getStableId() }))
+                else -> host.onEvent(event)
             }
             ThreadEvent.SearchChanged -> lastSearchMatchKey = null
             ThreadEvent.SearchClose -> closeSearch()
