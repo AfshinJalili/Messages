@@ -26,7 +26,9 @@ import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTouchInput
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.hasScrollToKeyAction
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performScrollToKey
 import com.afsh.messages.helpers.PHRASE_SUGGESTIONS
 import com.afsh.messages.helpers.PhraseTopic
 import com.afsh.messages.helpers.SpamPatternGroup
@@ -259,7 +261,9 @@ class SpamPageChecks {
         group = SpamPatternGroup.PROMO_STRONG
         // Read without formatting: the text has a literal "50%".
         compose.onNodeWithText(compose.activity.getString(R.string.spam_patterns_promo_strong_text)).assertIsDisplayed()
+        compose.onNode(hasScrollToKeyAction()).performScrollToKey("reset")
         compose.onNodeWithText(text(R.string.spam_patterns_reset_group)).assertIsNotEnabled()
+        compose.onNode(hasScrollToKeyAction()).performScrollToKey("p:0")
         compose.onNodeWithContentDescription(text(R.string.spam_patterns_remove, "تخفیف")).performClick()
         check(events.last() == SpamPatternsEvent.Remove(SpamPatternGroup.PROMO_STRONG, 0)) { "Events $events" }
     }
