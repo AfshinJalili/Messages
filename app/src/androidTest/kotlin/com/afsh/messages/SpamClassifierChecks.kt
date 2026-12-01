@@ -80,6 +80,15 @@ class SpamClassifierChecks {
     }
 
     @Test
+    fun ruleFilterIsOnUntilTheUserTurnsItOff() {
+        check(context.config.ruleFilterEnabled) { "A fresh install must filter ads" }
+        check(reason("SHOP", "جشنواره تخفیف 1403 لغو11") == BLOCK_REASON_RULE) { "The default must block marketing" }
+        context.config.ruleFilterEnabled = false
+        check(!context.config.ruleFilterEnabled) { "An explicit off must be kept" }
+        check(reason("SHOP", "جشنواره تخفیف 1403 لغو11") == null)
+    }
+
+    @Test
     fun oneTimeCodesAreNeverRuleSpam() {
         context.config.ruleFilterEnabled = true
         listOf(

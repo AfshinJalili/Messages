@@ -297,9 +297,11 @@ class Config(context: Context) : BaseConfig(context) {
         set(keepConversationsArchived) = prefs.edit()
             .putBoolean(KEEP_CONVERSATIONS_ARCHIVED, keepConversationsArchived).apply()
 
-    // Off by default: a false positive silently hides a real message.
+    // On by default: ads reach the inbox otherwise. Codes, bank and receipt SMS and contacts are never
+    // filtered (see RuleBasedFilter), and everything filtered stays reviewable in Spam. A stored
+    // choice, including an explicit off, wins.
     var ruleFilterEnabled: Boolean
-        get() = prefs.getBoolean(RULE_FILTER_ENABLED, false)
+        get() = prefs.getBoolean(RULE_FILTER_ENABLED, true)
         set(ruleFilterEnabled) = prefs.edit().putBoolean(RULE_FILTER_ENABLED, ruleFilterEnabled).apply()
 
     /** The local rule filter's patterns; see [SpamPatterns]. Unedited groups follow the defaults. */
