@@ -1,6 +1,9 @@
 package com.afsh.messages.ui.components
 
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.indication
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -9,11 +12,13 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.ripple
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -28,7 +33,7 @@ import androidx.compose.ui.unit.dp
 import com.afsh.messages.ui.Afsh
 import com.afsh.messages.ui.Avatar
 
-private val ActionIconSize = 22.dp
+private val ActionPillHeight = 40.dp
 private val DetailRowHeight = 40.dp
 
 /** The identity card of 09 and 14, on a Material 3 [Card]: avatar, the name in title-lg, and one line about it. */
@@ -65,28 +70,34 @@ fun IdentityCard(
 }
 
 /**
- * 09's quick actions, each a Material 3 [Card] the whole of which is the button: an icon over a short label.
- * Share a row with weight.
+ * 09's quick actions: a secondaryContainer pill holding the icon, with its short label below. The pill and the label
+ * are one button (the label is its TalkBack name); the ripple stays on the pill. Share a row with weight: the pill
+ * fills its share, so three or four fit at 390dp, and a long or large-font label wraps under its own pill.
  */
 @Composable
-fun ActionTile(icon: AfshIcon, label: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
+fun ActionPill(icon: AfshIcon, label: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
     val colors = MaterialTheme.colorScheme
-    Card(
-        onClick = onClick,
-        modifier = modifier,
-        shape = MaterialTheme.shapes.medium,
-        colors = CardDefaults.cardColors(containerColor = colors.surfaceContainer, contentColor = colors.onSurface),
+    val interaction = remember { MutableInteractionSource() }
+    Column(
+        modifier.clickable(interactionSource = interaction, indication = null, role = Role.Button, onClick = onClick),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(Afsh.spacing.sm),
     ) {
-        Column(
-            Modifier
+        Surface(
+            modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = Afsh.spacing.sm, vertical = Afsh.spacing.md),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(Afsh.spacing.sm),
+                .heightIn(min = ActionPillHeight)
+                .clip(CircleShape)
+                .indication(interaction, ripple()),
+            shape = CircleShape,
+            color = colors.secondaryContainer,
+            contentColor = colors.onSecondaryContainer,
         ) {
-            Icon(icon.painter(), contentDescription = null, tint = colors.primary, modifier = Modifier.size(ActionIconSize))
-            Text(label, style = MaterialTheme.typography.labelMedium, textAlign = TextAlign.Center)
+            Box(contentAlignment = Alignment.Center) {
+                Icon(icon.painter(), contentDescription = null, modifier = Modifier.size(ListRowTokens.IconSize))
+            }
         }
+        Text(label, style = MaterialTheme.typography.labelMedium, color = colors.onSurface, textAlign = TextAlign.Center)
     }
 }
 

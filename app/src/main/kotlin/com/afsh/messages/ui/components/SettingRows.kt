@@ -12,6 +12,7 @@ import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
@@ -88,7 +89,8 @@ fun SettingsCard(
  * Component / setting list item, built on the shared [AfshListRow]. The row is the touch target; [trailing] holds
  * the disclosure, a switch, a radio, a checkbox or nothing. Rows reach [bleed] past their parent on each side so
  * the ripple fills the page while the label stays aligned with [SectionHeading] (or flush with a dialog's title
- * when [bleed] is [ListRowTokens.DialogBleed]).
+ * when [bleed] is [ListRowTokens.DialogBleed]). Inside a [ListGroup] the row is its own surface card instead and
+ * [bleed] does not apply.
  */
 @Composable
 fun SettingItem(
@@ -109,25 +111,33 @@ fun SettingItem(
         destructive -> colors.error
         else -> colors.onSurface
     }
-    AfshListRow(
-        headline = { Text(label) },
-        modifier = (if (bleed > 0.dp) Modifier.bleed(bleed) else Modifier).then(modifier),
-        supporting = supporting ?: value?.let {
-            { Text(it, style = MaterialTheme.typography.bodySmall.withLabelDirection(it, LocalLayoutDirection.current)) }
-        },
-        leading = icon?.let {
-            { Icon(it.painter(), contentDescription = null, modifier = Modifier.size(ListRowTokens.IconSize)) }
-        },
-        trailing = trailing,
-        headlineColor = labelColor,
-        supportingColor = colors.onSurfaceVariant,
-        leadingColor = when {
-            !enabled -> colors.onSurfaceVariant
-            destructive -> colors.error
-            else -> colors.primary
-        },
-        trailingColor = colors.onSurfaceVariant,
-    )
+    val row: @Composable (Modifier) -> Unit = { rowModifier ->
+        AfshListRow(
+            headline = { Text(label) },
+            modifier = rowModifier,
+            supporting = supporting ?: value?.let {
+                { Text(it, style = MaterialTheme.typography.bodySmall.withLabelDirection(it, LocalLayoutDirection.current)) }
+            },
+            leading = icon?.let {
+                { Icon(it.painter(), contentDescription = null, modifier = Modifier.size(ListRowTokens.IconSize)) }
+            },
+            trailing = trailing,
+            headlineColor = labelColor,
+            supportingColor = colors.onSurfaceVariant,
+            leadingColor = when {
+                !enabled -> colors.onSurfaceVariant
+                destructive -> colors.error
+                else -> colors.primary
+            },
+            trailingColor = colors.onSurfaceVariant,
+        )
+    }
+    // In a ListGroup the row is its own surface card, flush with the group's edges, instead of bleeding into the page.
+    if (LocalListGroup.current) {
+        Surface(color = colors.surface, contentColor = colors.onSurface, shape = MaterialTheme.shapes.extraSmall) { row(modifier) }
+    } else {
+        row((if (bleed > 0.dp) Modifier.bleed(bleed) else Modifier).then(modifier))
+    }
 }
 
 /** Lays the content out [horizontal] wider on each side than its parent allows, centred on the same spot. */
@@ -142,6 +152,10 @@ private fun Modifier.bleed(horizontal: Dp) = layout { measurable, constraints ->
     val width = (placeable.width - extra).coerceAtLeast(0)
     layout(width, placeable.height) { placeable.placeRelative(-(horizontal.roundToPx()), 0) }
 }
+
+/** A row's ripple fills its card in a [ListGroup], and keeps the small row corners on a plain page. */
+@Composable
+private fun rowShape() = if (LocalListGroup.current) MaterialTheme.shapes.extraSmall else MaterialTheme.shapes.small
 
 /** A setting that opens a page or dialog. */
 @Composable
@@ -160,7 +174,7 @@ fun NavigationSetting(
     SettingItem(
         label = label,
         modifier = modifier
-            .clip(MaterialTheme.shapes.small)
+            .clip(rowShape())
             .clickable(enabled = enabled, role = Role.Button, onClick = onClick),
         icon = icon,
         value = value,
@@ -189,7 +203,7 @@ fun SwitchSetting(
     SettingItem(
         label = label,
         modifier = modifier
-            .clip(MaterialTheme.shapes.small)
+            .clip(rowShape())
             .toggleable(value = checked, enabled = enabled, role = Role.Switch, onValueChange = onCheckedChange),
         icon = icon,
         value = value,
@@ -212,7 +226,7 @@ fun RadioSetting(
     SettingItem(
         label = label,
         modifier = modifier
-            .clip(MaterialTheme.shapes.small)
+            .clip(rowShape())
             .selectable(selected = selected, role = Role.RadioButton, onClick = onClick),
         value = value,
         bleed = bleed,

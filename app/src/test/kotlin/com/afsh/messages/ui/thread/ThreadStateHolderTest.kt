@@ -75,6 +75,48 @@ class ThreadStateHolderTest {
     }
 
     @Test
+    fun `the sheet's select starts a selection with that message and stays out of the host`() {
+        val a = message(1)
+        val b = message(2)
+        show(a, b)
+        holder.onEvent(ThreadEvent.Act(MessageAction.SELECT, listOf(b)))
+        assertEquals(setOf(b.getStableId()), holder.ui.selected)
+        assertEquals(1, host.keyboardHides)
+        assertTrue(host.backEnabled)
+        assertTrue(host.events.isEmpty())
+    }
+
+    @Test
+    fun `select keeps an SMS and an MMS with the same id apart`() {
+        val sms = message(1)
+        val mms = message(1, isMms = true)
+        show(sms, mms)
+        holder.onEvent(ThreadEvent.Act(MessageAction.SELECT, listOf(mms)))
+        assertEquals(listOf(mms), holder.ui.selectedMessages)
+    }
+
+    @Test
+    fun `a tapped message offers details and select, a scheduled one does not`() {
+        val a = message(1)
+        val state = ThreadUiState(items = listOf(a))
+        val actions = tapActions(a, state)
+        assertTrue(MessageAction.DETAILS in actions && MessageAction.SELECT in actions)
+        assertEquals("Delete stays last", MessageAction.DELETE, actions.last())
+        val scheduled = a.copy(isScheduled = true)
+        assertEquals(
+            listOf(MessageAction.EDIT_SCHEDULED, MessageAction.SEND_NOW, MessageAction.DELETE),
+            tapActions(scheduled, ThreadUiState(items = listOf(scheduled))),
+        )
+    }
+
+    @Test
+    fun `select belongs to the sheet, never the selection bar`() {
+        val a = message(1)
+        val selected = ThreadUiState(items = listOf(a), selected = setOf(a.getStableId()))
+        assertFalse(MessageAction.SELECT in selectionActions(selected))
+    }
+
+    @Test
     fun `other message actions go to the host`() {
         val a = message(1)
         holder.onEvent(ThreadEvent.Act(MessageAction.COPY, listOf(a)))

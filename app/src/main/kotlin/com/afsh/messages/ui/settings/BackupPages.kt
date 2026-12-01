@@ -21,6 +21,7 @@ import com.afsh.messages.ui.components.AfshIcon
 import com.afsh.messages.ui.components.ContentText
 import com.afsh.messages.ui.components.DestinationCard
 import com.afsh.messages.ui.components.InfoPanel
+import com.afsh.messages.ui.components.ListGroup
 import com.afsh.messages.ui.components.AfshButton
 import com.afsh.messages.ui.components.SectionHeading
 import com.afsh.messages.ui.components.SwitchSetting
@@ -53,19 +54,21 @@ internal fun BackupPage(onEvent: (SettingsEvent) -> Unit) {
 /** 30 · Export / options: what goes into the file, its name, then the system's save dialog. */
 @Composable
 internal fun ExportPage(state: SettingsUiState, onEvent: (SettingsEvent) -> Unit) {
-    SwitchSetting(
-        stringResource(R.string.export_sms),
-        checked = state.exportSms,
-        onCheckedChange = { onEvent(SettingsEvent.SetExportSms(it)) },
-        enabled = !state.busy,
-    )
-    SwitchSetting(
-        stringResource(R.string.export_mms),
-        checked = state.exportMms,
-        onCheckedChange = { onEvent(SettingsEvent.SetExportMms(it)) },
-        value = stringResource(R.string.export_mms_detail),
-        enabled = !state.busy,
-    )
+    ListGroup {
+        SwitchSetting(
+            stringResource(R.string.export_sms),
+            checked = state.exportSms,
+            onCheckedChange = { onEvent(SettingsEvent.SetExportSms(it)) },
+            enabled = !state.busy,
+        )
+        SwitchSetting(
+            stringResource(R.string.export_mms),
+            checked = state.exportMms,
+            onCheckedChange = { onEvent(SettingsEvent.SetExportMms(it)) },
+            value = stringResource(R.string.export_mms_detail),
+            enabled = !state.busy,
+        )
+    }
     SectionHeading(stringResource(R.string.file_name))
     TextFieldSlab(
         value = state.exportName,
@@ -114,20 +117,22 @@ internal fun ImportReviewPage(state: SettingsUiState, onEvent: (SettingsEvent) -
         )
     }
     SectionHeading(stringResource(R.string.settings_review))
-    SwitchSetting(
-        stringResource(R.string.import_sms),
-        checked = review.restoreSms,
-        onCheckedChange = { onEvent(SettingsEvent.SetRestoreSms(it)) },
-        value = pluralStringResource(R.plurals.backup_messages, review.sms, String.format(locale, "%,d", review.sms)),
-        enabled = !state.busy && review.sms > 0,
-    )
-    SwitchSetting(
-        stringResource(R.string.import_mms),
-        checked = review.restoreMms,
-        onCheckedChange = { onEvent(SettingsEvent.SetRestoreMms(it)) },
-        value = pluralStringResource(R.plurals.backup_messages, review.mms, String.format(locale, "%,d", review.mms)),
-        enabled = !state.busy && review.mms > 0,
-    )
+    ListGroup {
+        SwitchSetting(
+            stringResource(R.string.import_sms),
+            checked = review.restoreSms,
+            onCheckedChange = { onEvent(SettingsEvent.SetRestoreSms(it)) },
+            value = pluralStringResource(R.plurals.backup_messages, review.sms, String.format(locale, "%,d", review.sms)),
+            enabled = !state.busy && review.sms > 0,
+        )
+        SwitchSetting(
+            stringResource(R.string.import_mms),
+            checked = review.restoreMms,
+            onCheckedChange = { onEvent(SettingsEvent.SetRestoreMms(it)) },
+            value = pluralStringResource(R.plurals.backup_messages, review.mms, String.format(locale, "%,d", review.mms)),
+            enabled = !state.busy && review.mms > 0,
+        )
+    }
     InfoPanel(
         title = stringResource(R.string.nothing_is_removed),
         body = stringResource(R.string.nothing_is_removed_text),

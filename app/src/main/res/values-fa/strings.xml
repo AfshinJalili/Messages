@@ -694,4 +694,6 @@
         <item quantity="other">%d پیام از هرزنامه بیرون رفت</item>
     </plurals>
     <string name="spam_why_separator">"، "</string>
+    <string name="add_people">افزودن افراد</string>
+    <string name="add_people_detail">شروع گفت‌وگوی گروهی</string>
 </resources>

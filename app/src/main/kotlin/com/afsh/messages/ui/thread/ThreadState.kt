@@ -201,6 +201,9 @@ enum class MessageAction(@StringRes val label: Int, val icon: AfshIcon) {
     RESTORE(R.string.restore, AfshIcon.Restore),
     SELECT_ALL(com.afsh.commons.R.string.select_all, AfshIcon.Checklist),
 
+    // Only in a tapped message's sheet: starts selection with that message, as a long press does.
+    SELECT(R.string.inbox_select, AfshIcon.Checklist),
+
     // Only in a scheduled message's sheet (84).
     EDIT_SCHEDULED(R.string.edit_message_and_time, AfshIcon.Edit),
     SEND_NOW(R.string.send_now, AfshIcon.Send),
@@ -219,7 +222,7 @@ fun selectionActions(state: ThreadUiState): List<MessageAction> {
             MessageAction.FORWARD -> single
             // 13 is for messages that exist; a scheduled one is edited from its sheet (84).
             MessageAction.DETAILS -> single && !selected.first().isScheduled
-            MessageAction.EDIT_SCHEDULED, MessageAction.SEND_NOW -> false
+            MessageAction.EDIT_SCHEDULED, MessageAction.SEND_NOW, MessageAction.SELECT -> false
             MessageAction.STAR -> !state.isRecycleBin && !allStarred
             MessageAction.UNSTAR -> !state.isRecycleBin && allStarred
             MessageAction.SHARE, MessageAction.SELECT_TEXT -> single && hasText
@@ -232,15 +235,15 @@ fun selectionActions(state: ThreadUiState): List<MessageAction> {
 }
 
 /**
- * The sheet a tap on one message opens (R6-48), in sheet order. A scheduled message offers Edit,
- * Send now and Delete instead (84, D05).
+ * The sheet a tap on one message opens (R6-48), in sheet order. Message details and Select sit there too, so
+ * neither needs a long press first. A scheduled message offers Edit, Send now and Delete instead (84, D05).
  */
 fun tapActions(message: Message, state: ThreadUiState): List<MessageAction> {
     if (message.isScheduled) return listOf(MessageAction.EDIT_SCHEDULED, MessageAction.SEND_NOW, MessageAction.DELETE)
     val failed = message.type == android.provider.Telephony.Sms.MESSAGE_TYPE_FAILED
     return listOf(
         MessageAction.COPY, MessageAction.FORWARD, MessageAction.STAR, MessageAction.UNSTAR, MessageAction.SHARE,
-        MessageAction.SELECT_TEXT, MessageAction.DELETE,
+        MessageAction.SELECT_TEXT, MessageAction.DETAILS, MessageAction.SELECT, MessageAction.DELETE,
     ).filter { action ->
         when (action) {
             MessageAction.COPY -> message.body.isNotEmpty()

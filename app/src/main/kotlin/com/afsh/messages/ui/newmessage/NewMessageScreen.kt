@@ -13,6 +13,8 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.navigationBars
@@ -22,7 +24,7 @@ import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardActions
@@ -69,9 +71,12 @@ import com.afsh.messages.ui.components.Choice
 import com.afsh.messages.ui.components.ContentText
 import com.afsh.messages.ui.components.DisabledComposer
 import com.afsh.messages.ui.components.ChoiceDialog
+import com.afsh.messages.ui.components.GroupPosition
+import com.afsh.messages.ui.components.GroupedItem
 import com.afsh.messages.ui.components.InfoPanel
 import com.afsh.messages.ui.components.AfshButton
 import com.afsh.messages.ui.components.ListRowTokens
+import com.afsh.messages.ui.components.PageCanvas
 import com.afsh.messages.ui.components.PageContentPadding
 import com.afsh.messages.ui.components.PageScaffold
 import com.afsh.messages.ui.components.ScreenStack
@@ -85,6 +90,9 @@ private val ChipRemoveSize = 15.dp
 private val ChipMinHeight = 48.dp
 private const val MIN_TYPED_LENGTH = 3
 private const val NUMBER_SEPARATORS = "+-(). "
+
+/** The index heading of contacts whose name starts with no letter. */
+private const val NO_LETTER = "#"
 
 /** One of a person's numbers: "+98 912 555 0100" labelled "Mobile". */
 @Immutable
@@ -222,6 +230,7 @@ private fun PickPage(
         subtitle = stringResource(R.string.new_message_subtitle),
         onBack = { onEvent(NewMessageEvent.Close) },
         upAction = UpAction.CLOSE,
+        canvas = PageCanvas.GROUPED,
         bottomBar = { WaitingComposer() },
         modifier = modifier,
     ) {
@@ -242,9 +251,11 @@ private fun PickPage(
             if (query.isBlank()) {
                 if (state.suggested.isNotEmpty()) {
                     item(key = "suggested") { SectionHeading(stringResource(R.string.suggested)) }
-                    items(state.suggested, key = { "s" + it.key }) { PersonRow(it) { onPick(it) } }
+                    groupedPeople(state.suggested, keyPrefix = "s", onPick = onPick)
                 }
-                item(key = "group") { StartGroupRow(onStartGroup) }
+                item(key = "group") {
+                    GroupedItem(GroupPosition.ONLY, Modifier.padding(top = Afsh.spacing.md)) { StartGroupRow(onStartGroup) }
+                }
             }
             contactRows(state, query, excluded = emptySet(), onPick = onPick, onEvent = onEvent)
         }
@@ -264,15 +275,15 @@ private fun GroupPage(
     onContinue: () -> Unit,
     modifier: Modifier,
 ) {
-    val colors = MaterialTheme.colorScheme
     PageScaffold(
         title = stringResource(R.string.new_group),
         subtitle = stringResource(R.string.new_group_subtitle),
         onBack = onBack,
+        canvas = PageCanvas.GROUPED,
         bottomBar = {
             Box(
                 Modifier
-                    .background(colors.surface)
+                    .background(PageCanvas.GROUPED.color)
                     .windowInsetsPadding(WindowInsets.navigationBars.union(WindowInsets.ime))
                     .padding(horizontal = Afsh.spacing.xl, vertical = Afsh.spacing.md),
             ) {
@@ -358,6 +369,7 @@ private fun InvalidNumberPage(number: String, onNumber: (String) -> Unit, onEdit
         title = stringResource(R.string.check_the_number),
         subtitle = stringResource(R.string.check_the_number_subtitle),
         onBack = onEdit,
+        canvas = PageCanvas.GROUPED,
         modifier = modifier,
     ) {
         Column(
@@ -389,18 +401,19 @@ private fun LazyListScope.typedNumberRow(query: String, label: Int, onSubmit: ()
     if (!typed.looksLikeAddress()) return
     item(key = "typed") {
         val colors = MaterialTheme.colorScheme
-        Row(
-            Modifier
-                .fillMaxWidth()
-                .heightIn(min = ListRowTokens.MinHeight)
-                .clip(MaterialTheme.shapes.small)
-                .clickable(role = Role.Button, onClick = onSubmit)
-                .padding(horizontal = Afsh.spacing.xs, vertical = Afsh.spacing.md),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(Afsh.spacing.md),
-        ) {
-            Icon(AfshIcon.Send.painter(), contentDescription = null, tint = colors.primary, modifier = Modifier.size(ListRowTokens.IconSize))
-            Text(stringResource(label, ltr(typed)), style = MaterialTheme.typography.titleMedium, color = colors.primary)
+        GroupedItem(GroupPosition.ONLY, Modifier.padding(vertical = Afsh.spacing.xs)) {
+            Row(
+                Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = ListRowTokens.MinHeight)
+                    .clickable(role = Role.Button, onClick = onSubmit)
+                    .padding(horizontal = Afsh.spacing.lg, vertical = Afsh.spacing.md),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(Afsh.spacing.md),
+            ) {
+                Icon(AfshIcon.Send.painter(), contentDescription = null, tint = colors.primary, modifier = Modifier.size(ListRowTokens.IconSize))
+                Text(stringResource(label, ltr(typed)), style = MaterialTheme.typography.titleMedium, color = colors.primary)
+            }
         }
     }
 }
@@ -438,7 +451,6 @@ private fun LazyListScope.contactRows(
     }
     val shown = contacts.filter { person -> person.phones.none { it.number in excluded } && person.matches(query) }
         .sortedBy { !it.name.startsWith(query.trim(), ignoreCase = true) }
-    if (query.isBlank() && shown.isNotEmpty()) item(key = "contacts") { SectionHeading(stringResource(R.string.contacts)) }
     if (shown.isEmpty() && query.isNotBlank() && query.none { it.isDigit() }) {
         item(key = "none") {
             Text(
@@ -449,8 +461,38 @@ private fun LazyListScope.contactRows(
             )
         }
     }
-    items(shown, key = { "c" + it.key }) { PersonRow(it) { onPick(it) } }
+    if (query.isBlank()) {
+        // The whole address book reads as an index: a letter heading above each run of cards.
+        contactSections(shown).forEach { section ->
+            item(key = "letter-" + section.letter, contentType = "letter") { SectionHeading(section.letter) }
+            groupedPeople(section.people, keyPrefix = "c", onPick = onPick)
+        }
+    } else {
+        // Matches keep their best-first order, so they stay one group.
+        if (shown.isNotEmpty()) item(key = "matches-gap") { Spacer(Modifier.height(Afsh.spacing.sm)) }
+        groupedPeople(shown, keyPrefix = "c", onPick = onPick)
+    }
 }
+
+/** [people] as one group of cards, each row tapping through to [onPick]. */
+private fun LazyListScope.groupedPeople(people: List<Person>, keyPrefix: String, onPick: (Person) -> Unit) {
+    itemsIndexed(people, key = { _, person -> keyPrefix + person.key }, contentType = { _, _ -> "person" }) { index, person ->
+        GroupedItem(GroupPosition.of(index, people.size)) { PersonRow(person) { onPick(person) } }
+    }
+}
+
+/** A run of contacts under one index letter. */
+@Immutable
+internal data class ContactSection(val letter: String, val people: List<Person>)
+
+/**
+ * The index of 05's contact list: contacts under the first letter of their name, in any script (A, B, … or آ, ب, …),
+ * and names that start with no letter under "#". Sections follow the order the contacts arrive in, which is the
+ * address book's own sort, so a letter never appears twice.
+ */
+internal fun contactSections(people: List<Person>): List<ContactSection> =
+    people.groupBy { person -> person.name.trim().firstOrNull()?.takeIf { it.isLetter() }?.uppercaseChar()?.toString() ?: NO_LETTER }
+        .map { (letter, members) -> ContactSection(letter, members) }
 
 @Composable
 private fun PersonRow(person: Person, onClick: () -> Unit) {
@@ -463,9 +505,8 @@ private fun PersonRow(person: Person, onClick: () -> Unit) {
     Row(
         Modifier
             .fillMaxWidth()
-            .clip(MaterialTheme.shapes.small)
             .clickable(role = Role.Button, onClick = onClick)
-            .padding(horizontal = Afsh.spacing.xs, vertical = Afsh.spacing.md),
+            .padding(horizontal = Afsh.spacing.lg, vertical = Afsh.spacing.md),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(Afsh.spacing.md),
     ) {
@@ -484,9 +525,8 @@ private fun StartGroupRow(onClick: () -> Unit) {
         Modifier
             .fillMaxWidth()
             .heightIn(min = ListRowTokens.MinHeight)
-            .clip(MaterialTheme.shapes.small)
             .clickable(role = Role.Button, onClick = onClick)
-            .padding(horizontal = Afsh.spacing.xs, vertical = Afsh.spacing.md),
+            .padding(horizontal = Afsh.spacing.lg, vertical = Afsh.spacing.md),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(Afsh.spacing.md),
     ) {

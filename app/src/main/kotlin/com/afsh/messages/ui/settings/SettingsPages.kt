@@ -71,6 +71,7 @@ import com.afsh.messages.ui.components.Choice
 import com.afsh.messages.ui.components.ChoiceDialog
 import com.afsh.messages.ui.components.ConfirmationDialog
 import com.afsh.messages.ui.components.InfoPanel
+import com.afsh.messages.ui.components.ListGroup
 import com.afsh.messages.ui.components.NavigationSetting
 import com.afsh.messages.ui.components.SectionHeading
 import com.afsh.messages.ui.components.SettingItem
@@ -101,6 +102,9 @@ private fun cancel() = stringResource(com.afsh.commons.R.string.cancel)
 internal fun AppearancePage(state: SettingsUiState, onEvent: (SettingsEvent) -> Unit) {
     var picker by rememberSaveable { mutableStateOf<Picker?>(null) }
     val today = remember { System.currentTimeMillis() }
+    val context = LocalContext.current
+    val configuration = LocalConfiguration.current
+    val locale = remember(context, configuration) { appLocale(context) }
     SectionHeading(stringResource(R.string.settings_theme))
     Row(
         Modifier
@@ -113,48 +117,47 @@ internal fun AppearancePage(state: SettingsUiState, onEvent: (SettingsEvent) -> 
         }
     }
     SectionHeading(stringResource(R.string.settings_reading))
-    NavigationSetting(
-        stringResource(R.string.text_size),
-        onClick = { picker = Picker.FONT_SIZE },
-        value = stringResource(R.string.text_size_value, stringResource(fontSizeLabel(state.fontSize))),
-    )
-    if (state.languagePicker) {
+    ListGroup {
         NavigationSetting(
-            stringResource(com.afsh.commons.R.string.language),
-            onClick = { onEvent(SettingsEvent.ChangeLanguage) },
-            value = state.language,
+            stringResource(R.string.text_size),
+            onClick = { picker = Picker.FONT_SIZE },
+            value = stringResource(R.string.text_size_value, stringResource(fontSizeLabel(state.fontSize))),
         )
-    }
-    state.useEnglish?.let { useEnglish ->
+        if (state.languagePicker) {
+            NavigationSetting(
+                stringResource(com.afsh.commons.R.string.language),
+                onClick = { onEvent(SettingsEvent.ChangeLanguage) },
+                value = state.language,
+            )
+        }
+        state.useEnglish?.let { useEnglish ->
+            SwitchSetting(
+                stringResource(com.afsh.commons.R.string.use_english_language),
+                checked = useEnglish,
+                onCheckedChange = { onEvent(SettingsEvent.SetUseEnglish(it)) },
+            )
+        }
+        NavigationSetting(
+            stringResource(R.string.calendar),
+            onClick = { picker = Picker.CALENDAR },
+            value = stringResource(calendarLabel(state.calendar)),
+        )
+        NavigationSetting(
+            stringResource(R.string.date_and_time),
+            onClick = { picker = Picker.DATE_FORMAT },
+            value = formatDate(state.dateFormat, today, state.calendar, locale),
+        )
         SwitchSetting(
-            stringResource(com.afsh.commons.R.string.use_english_language),
-            checked = useEnglish,
-            onCheckedChange = { onEvent(SettingsEvent.SetUseEnglish(it)) },
+            stringResource(R.string.use_24_hour_time),
+            checked = state.use24Hour,
+            onCheckedChange = { onEvent(SettingsEvent.SetUse24Hour(it)) },
+        )
+        SwitchSetting(
+            stringResource(R.string.show_inbox_unread_count),
+            checked = state.inboxUnreadCount,
+            onCheckedChange = { onEvent(SettingsEvent.SetInboxUnreadCount(it)) },
         )
     }
-    val context = LocalContext.current
-    val configuration = LocalConfiguration.current
-    val locale = remember(context, configuration) { appLocale(context) }
-    NavigationSetting(
-        stringResource(R.string.calendar),
-        onClick = { picker = Picker.CALENDAR },
-        value = stringResource(calendarLabel(state.calendar)),
-    )
-    NavigationSetting(
-        stringResource(R.string.date_and_time),
-        onClick = { picker = Picker.DATE_FORMAT },
-        value = formatDate(state.dateFormat, today, state.calendar, locale),
-    )
-    SwitchSetting(
-        stringResource(R.string.use_24_hour_time),
-        checked = state.use24Hour,
-        onCheckedChange = { onEvent(SettingsEvent.SetUse24Hour(it)) },
-    )
-    SwitchSetting(
-        stringResource(R.string.show_inbox_unread_count),
-        checked = state.inboxUnreadCount,
-        onCheckedChange = { onEvent(SettingsEvent.SetInboxUnreadCount(it)) },
-    )
     when (picker) {
         Picker.FONT_SIZE -> ChoiceDialog(
             title = stringResource(R.string.text_size),
@@ -282,37 +285,23 @@ private fun ThemeSwatch(theme: ThemeChoice) {
 internal fun WritingPage(state: SettingsUiState, onEvent: (SettingsEvent) -> Unit) {
     var picker by rememberSaveable { mutableStateOf<Picker?>(null) }
     SectionHeading(stringResource(R.string.settings_composer))
-    SwitchSetting(
-        stringResource(R.string.send_on_enter),
-        state.sendOnEnter,
-        { onEvent(SettingsEvent.SetSendOnEnter(it)) },
-    )
-    SwitchSetting(
-        stringResource(R.string.show_character_counter),
-        state.characterCounter,
-        { onEvent(SettingsEvent.SetCharacterCounter(it)) },
-    )
-    SwitchSetting(
-        stringResource(R.string.use_simple_characters),
-        state.simpleCharacters,
-        { onEvent(SettingsEvent.SetSimpleCharacters(it)) },
-    )
-    SectionHeading(stringResource(R.string.settings_delivery))
-    SwitchSetting(
-        stringResource(R.string.enable_delivery_reports),
-        state.deliveryReports,
-        { onEvent(SettingsEvent.SetDeliveryReports(it)) },
-    )
-    SwitchSetting(
-        stringResource(R.string.send_long_message_mms),
-        state.longAsMms,
-        { onEvent(SettingsEvent.SetLongAsMms(it)) },
-    )
-    SwitchSetting(
-        stringResource(R.string.group_message_mms),
-        state.groupAsMms,
-        { onEvent(SettingsEvent.SetGroupAsMms(it)) },
-    )
+    ListGroup {
+        SwitchSetting(
+            stringResource(R.string.send_on_enter),
+            state.sendOnEnter,
+            { onEvent(SettingsEvent.SetSendOnEnter(it)) },
+        )
+        SwitchSetting(
+            stringResource(R.string.show_character_counter),
+            state.characterCounter,
+            { onEvent(SettingsEvent.SetCharacterCounter(it)) },
+        )
+        SwitchSetting(
+            stringResource(R.string.use_simple_characters),
+            state.simpleCharacters,
+            { onEvent(SettingsEvent.SetSimpleCharacters(it)) },
+        )
+    }
     val limits = listOf(
         FILE_SIZE_NONE to R.string.mms_file_size_limit_none,
         FILE_SIZE_2_MB to R.string.mms_file_size_limit_2mb,
@@ -322,11 +311,29 @@ internal fun WritingPage(state: SettingsUiState, onEvent: (SettingsEvent) -> Uni
         FILE_SIZE_200_KB to R.string.mms_file_size_limit_200kb,
         FILE_SIZE_100_KB to R.string.mms_file_size_limit_100kb,
     )
-    NavigationSetting(
-        stringResource(R.string.mms_file_size_limit),
-        onClick = { picker = Picker.MMS_LIMIT },
-        value = stringResource(limits.firstOrNull { it.first == state.mmsLimit }?.second ?: R.string.mms_file_size_limit_none),
-    )
+    SectionHeading(stringResource(R.string.settings_delivery))
+    ListGroup {
+        SwitchSetting(
+            stringResource(R.string.enable_delivery_reports),
+            state.deliveryReports,
+            { onEvent(SettingsEvent.SetDeliveryReports(it)) },
+        )
+        SwitchSetting(
+            stringResource(R.string.send_long_message_mms),
+            state.longAsMms,
+            { onEvent(SettingsEvent.SetLongAsMms(it)) },
+        )
+        SwitchSetting(
+            stringResource(R.string.group_message_mms),
+            state.groupAsMms,
+            { onEvent(SettingsEvent.SetGroupAsMms(it)) },
+        )
+        NavigationSetting(
+            stringResource(R.string.mms_file_size_limit),
+            onClick = { picker = Picker.MMS_LIMIT },
+            value = stringResource(limits.firstOrNull { it.first == state.mmsLimit }?.second ?: R.string.mms_file_size_limit_none),
+        )
+    }
     if (picker == Picker.MMS_LIMIT) {
         ChoiceDialog(
             title = stringResource(R.string.mms_file_size_limit),
@@ -352,28 +359,32 @@ internal fun NotificationsPage(state: SettingsUiState, onEvent: (SettingsEvent) 
         LOCK_SCREEN_NOTHING to com.afsh.commons.R.string.nothing,
     )
     SectionHeading(stringResource(R.string.settings_alerts))
-    NavigationSetting(
-        stringResource(R.string.new_message_alerts),
-        onClick = { onEvent(SettingsEvent.OpenAlertSettings) },
-        value = stringResource(if (state.alertsEnabled) R.string.setting_on else R.string.setting_off),
-    )
-    NavigationSetting(
-        stringResource(R.string.sound_and_vibration),
-        onClick = { onEvent(SettingsEvent.OpenSoundSettings) },
-        value = stringResource(R.string.sound_and_vibration_value),
-    )
+    ListGroup {
+        NavigationSetting(
+            stringResource(R.string.new_message_alerts),
+            onClick = { onEvent(SettingsEvent.OpenAlertSettings) },
+            value = stringResource(if (state.alertsEnabled) R.string.setting_on else R.string.setting_off),
+        )
+        NavigationSetting(
+            stringResource(R.string.sound_and_vibration),
+            onClick = { onEvent(SettingsEvent.OpenSoundSettings) },
+            value = stringResource(R.string.sound_and_vibration_value),
+        )
+    }
     SectionHeading(stringResource(R.string.settings_lock_screen))
     LockScreenPreview(state.lockScreen)
-    NavigationSetting(
-        stringResource(R.string.lock_screen_visibility),
-        onClick = { picker = Picker.LOCK_SCREEN },
-        value = stringResource(lockLabels[state.lockScreen] ?: com.afsh.commons.R.string.nothing),
-    )
-    SettingItem(
-        stringResource(R.string.per_conversation_alerts),
-        value = stringResource(R.string.per_conversation_alerts_value),
-        enabled = false,
-    )
+    ListGroup {
+        NavigationSetting(
+            stringResource(R.string.lock_screen_visibility),
+            onClick = { picker = Picker.LOCK_SCREEN },
+            value = stringResource(lockLabels[state.lockScreen] ?: com.afsh.commons.R.string.nothing),
+        )
+        SettingItem(
+            stringResource(R.string.per_conversation_alerts),
+            value = stringResource(R.string.per_conversation_alerts_value),
+            enabled = false,
+        )
+    }
     if (picker == Picker.LOCK_SCREEN) {
         ChoiceDialog(
             title = stringResource(R.string.lock_screen_visibility),
@@ -428,36 +439,40 @@ private fun LockScreenPreview(visibility: Int) {
 internal fun PrivacyPage(state: SettingsUiState, onEvent: (SettingsEvent) -> Unit) {
     var picker by rememberSaveable { mutableStateOf<Picker?>(null) }
     SectionHeading(stringResource(R.string.settings_app_access))
-    SwitchSetting(
-        stringResource(R.string.app_lock),
-        checked = state.appLock,
-        onCheckedChange = { onEvent(SettingsEvent.ToggleAppLock) },
-        value = stringResource(if (state.appLock) R.string.app_lock_on else R.string.app_lock_off),
-    )
-    SectionHeading(stringResource(R.string.settings_data))
-    SwitchSetting(
-        stringResource(com.afsh.commons.R.string.move_items_into_recycle_bin),
-        checked = state.useRecycleBin,
-        onCheckedChange = { onEvent(SettingsEvent.SetUseRecycleBin(it)) },
-        value = stringResource(R.string.recycle_bin_setting_value),
-    )
-    if (state.useRecycleBin) {
-        NavigationSetting(
-            stringResource(com.afsh.commons.R.string.empty_recycle_bin),
-            onClick = { if (state.recycleBinMessages > 0) picker = Picker.EMPTY_BIN },
-            value = pluralStringResource(R.plurals.delete_messages, state.recycleBinMessages, state.recycleBinMessages),
-            disclosure = false,
-            destructive = state.recycleBinMessages > 0,
-            enabled = state.recycleBinMessages > 0,
+    ListGroup {
+        SwitchSetting(
+            stringResource(R.string.app_lock),
+            checked = state.appLock,
+            onCheckedChange = { onEvent(SettingsEvent.ToggleAppLock) },
+            value = stringResource(if (state.appLock) R.string.app_lock_on else R.string.app_lock_off),
         )
     }
-    NavigationSetting(
-        stringResource(R.string.clear_recent_searches),
-        onClick = { if (state.recentSearches > 0) picker = Picker.CLEAR_SEARCHES },
-        value = pluralStringResource(R.plurals.recent_search_count, state.recentSearches, state.recentSearches),
-        disclosure = false,
-        enabled = state.recentSearches > 0,
-    )
+    SectionHeading(stringResource(R.string.settings_data))
+    ListGroup {
+        SwitchSetting(
+            stringResource(com.afsh.commons.R.string.move_items_into_recycle_bin),
+            checked = state.useRecycleBin,
+            onCheckedChange = { onEvent(SettingsEvent.SetUseRecycleBin(it)) },
+            value = stringResource(R.string.recycle_bin_setting_value),
+        )
+        if (state.useRecycleBin) {
+            NavigationSetting(
+                stringResource(com.afsh.commons.R.string.empty_recycle_bin),
+                onClick = { if (state.recycleBinMessages > 0) picker = Picker.EMPTY_BIN },
+                value = pluralStringResource(R.plurals.delete_messages, state.recycleBinMessages, state.recycleBinMessages),
+                disclosure = false,
+                destructive = state.recycleBinMessages > 0,
+                enabled = state.recycleBinMessages > 0,
+            )
+        }
+        NavigationSetting(
+            stringResource(R.string.clear_recent_searches),
+            onClick = { if (state.recentSearches > 0) picker = Picker.CLEAR_SEARCHES },
+            value = pluralStringResource(R.plurals.recent_search_count, state.recentSearches, state.recentSearches),
+            disclosure = false,
+            enabled = state.recentSearches > 0,
+        )
+    }
     InfoPanel(
         title = stringResource(R.string.no_account_required),
         body = stringResource(R.string.no_account_required_text),

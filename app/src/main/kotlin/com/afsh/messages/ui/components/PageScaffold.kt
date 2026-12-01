@@ -26,6 +26,7 @@ import androidx.compose.ui.res.stringResource
 import com.afsh.messages.R
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.unit.dp
@@ -38,6 +39,28 @@ private const val EXPANDED_WIDTH_DP = 600
 /** Content padding of every page body: 20dp sides, 20dp top, 24dp bottom. */
 val PageContentPadding: PaddingValues
     @Composable get() = PaddingValues(start = Afsh.spacing.xl, top = Afsh.spacing.xl, end = Afsh.spacing.xl, bottom = Afsh.spacing.xxl)
+
+/**
+ * What a page's body sits on. [SURFACE] is the flat page of lists that fill the width (inbox-style rows);
+ * [GROUPED] is the cool surfaceContainerLow canvas under [ListGroup] cards (Settings, conversation details,
+ * New message). The app bar takes the same colour, so the canvas reads as one plane.
+ */
+enum class PageCanvas {
+    SURFACE, GROUPED;
+
+    val color: Color
+        @Composable get() = when (this) {
+            SURFACE -> MaterialTheme.colorScheme.surface
+            GROUPED -> MaterialTheme.colorScheme.surfaceContainerLow
+        }
+
+    /** The app bar keeps the header role on a flat page and takes the canvas colour on a grouped one. */
+    val barColor: Color
+        @Composable get() = when (this) {
+            SURFACE -> Afsh.colors.header.container
+            GROUPED -> color
+        }
+}
 
 /**
  * Where a page sits in the primary navigation, or null for a page outside it (a flow step). Badges
@@ -89,6 +112,7 @@ fun PageScaffold(
     subtitle: String? = null,
     onBack: (() -> Unit)? = null,
     upAction: UpAction = UpAction.BACK,
+    canvas: PageCanvas = PageCanvas.SURFACE,
     navigation: PageNavigation? = null,
     snackbarHostState: SnackbarHostState? = null,
     selection: PageSelection? = null,
@@ -110,7 +134,7 @@ fun PageScaffold(
     val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior()
     Scaffold(
         modifier = modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
-        containerColor = MaterialTheme.colorScheme.surface,
+        containerColor = canvas.color,
         // The app bar and navigation handle the top and bottom insets themselves.
         contentWindowInsets = contentWindowInsets ?: if (rail || (navigation == null && activeBar == null)) {
             WindowInsets.navigationBars
@@ -150,6 +174,7 @@ fun PageScaffold(
                         onBack = selection.onClear,
                         upAction = UpAction.CLOSE,
                         scrollBehavior = scrollBehavior,
+                        containerColor = canvas.barColor,
                     ) {
                         selection.onSelectAll?.let { selectAll ->
                             PageAppBarAction(AfshIcon.CheckAll, stringResource(com.afsh.commons.R.string.select_all), onClick = selectAll)
@@ -162,6 +187,7 @@ fun PageScaffold(
                         onBack = onBack,
                         upAction = upAction,
                         scrollBehavior = scrollBehavior,
+                        containerColor = canvas.barColor,
                         actions = actions,
                     )
                 }

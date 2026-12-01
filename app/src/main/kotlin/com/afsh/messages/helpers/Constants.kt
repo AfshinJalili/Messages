@@ -71,6 +71,7 @@ const val MESSAGE_REACTIONS = "message_reactions"
 const val RECENT_SEARCHES = "recent_searches"
 const val INBOX_FILTER = "inbox_filter"
 const val OPEN_THREAD_SEARCH = "open_thread_search"
+const val OPEN_MANAGE_PEOPLE = "open_manage_people"
 const val MAX_RECENT_SEARCHES = 5
 
 /** Longer than Snackbar.LENGTH_LONG (2.75s); the inbox swipe undo needs to survive a glance away. */

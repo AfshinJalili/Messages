@@ -28,6 +28,7 @@ import com.afsh.messages.extensions.getThreadParticipants
 import com.afsh.messages.extensions.messagesDB
 import com.afsh.messages.extensions.startContactDetailsIntent
 import com.afsh.messages.helpers.ConversationRepository
+import com.afsh.messages.helpers.OPEN_MANAGE_PEOPLE
 import com.afsh.messages.helpers.OPEN_THREAD_SEARCH
 import com.afsh.messages.helpers.THREAD_ID
 import com.afsh.messages.messaging.isShortCodeWithLetters
@@ -81,6 +82,8 @@ class ConversationDetailsActivity : ComposePageActivity() {
                 members = members,
                 isGroup = members.size > 1,
                 canDial = single != null && !isShortCodeWithLetters(single.number),
+                // The conversation menu's Add person rule: never for a letter short code.
+                canAddPeople = members.isNotEmpty() && members.none { isShortCodeWithLetters(it.number) },
                 muted = config.isConversationMuted(threadId),
                 customNotifications = config.customNotifications.contains(threadId.toString()),
                 sims = sims,
@@ -95,7 +98,8 @@ class ConversationDetailsActivity : ComposePageActivity() {
         when (event) {
             DetailsEvent.Back -> finish()
             DetailsEvent.Call -> state.members.singleOrNull()?.let { dialNumber(it.number) }
-            DetailsEvent.Search -> openThreadSearch()
+            DetailsEvent.Search -> openThread(OPEN_THREAD_SEARCH)
+            DetailsEvent.AddPeople -> openThread(OPEN_MANAGE_PEOPLE)
             DetailsEvent.SpamAndBlocking -> openSpamAndBlocking(
                 SpamSenders(
                     numbers = state.members.map { it.number },
@@ -147,10 +151,11 @@ class ConversationDetailsActivity : ComposePageActivity() {
         }
     }
 
-    private fun openThreadSearch() {
+    /** Back to the conversation with [panel] (search or Manage people) open: the conversation owns both. */
+    private fun openThread(panel: String) {
         Intent(this, ThreadActivity::class.java).apply {
             putExtra(THREAD_ID, threadId)
-            putExtra(OPEN_THREAD_SEARCH, true)
+            putExtra(panel, true)
             addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP)
             startActivity(this)
         }
