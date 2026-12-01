@@ -298,7 +298,7 @@ class Config(context: Context) : BaseConfig(context) {
             .putBoolean(KEEP_CONVERSATIONS_ARCHIVED, keepConversationsArchived).apply()
 
     // On by default: ads reach the inbox otherwise. Codes, bank and receipt SMS and contacts are never
-    // filtered (see RuleBasedFilter), and everything filtered stays reviewable in Spam. A stored
+    // filtered (see RuleBasedFilter), and a filtered SMS stays reviewable in Spam. A stored
     // choice, including an explicit off, wins.
     var ruleFilterEnabled: Boolean
         get() = prefs.getBoolean(RULE_FILTER_ENABLED, true)
