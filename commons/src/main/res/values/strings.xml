@@ -11,8 +11,7 @@
     <string name="error">Error: %s</string>
     <string name="no_app_found">No valid app found</string>
     <string name="no_browser_found">No browser found</string>
-    <string name="copy_number_to_clipboard">Copy number to clipboard</string>
-    <string name="value_copied_to_clipboard_show">Value copied to clipboard:\n%s</string>
+    <string name="copy_number_to_clipboard">Copy number</string>
     <string name="dial_number">Dial number</string>
     <string name="unknown">Unknown</string>
     <string name="notes">Notes</string>
@@ -144,7 +143,7 @@
     <string name="select_text">Select text</string>
     <string name="maximum_share_reached">You cannot share this much content at once</string>
     <string name="undo">Undo</string>
-    <string name="add_number_to_contact">Add number to contact</string>
+    <string name="add_number_to_contact">Add to contact</string>
     <string name="call">Call</string>
     <string name="unblock">Unblock</string>
 
