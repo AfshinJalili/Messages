@@ -56,9 +56,11 @@ object RuleBasedFilter {
 
     /**
      * Ordered, high-precision first. A one-time code (a code word and a code) and transactional
-     * bank/receipt language are always allowed: service SMS carry links and the mandatory "لغو11"
-     * line, which must not send them to Spam. Marketing scores word and strong-emoji weights
-     * equally, with a link as a companion — never an unsubscribe shortcut.
+     * bank/receipt/service language are always allowed: service SMS carry links and the mandatory
+     * "لغو11" line, which must not send them to Spam. Marketing scores word and strong-emoji weights
+     * equally, with a link as a companion — never an unsubscribe shortcut. When using
+     * [SpamPatterns.DEFAULT] and explicit rules leave a message undecided, [SpamTextScorer]
+     * provides a pure-text linear fallback.
      */
     fun explain(patterns: SpamPatterns, body: String): FilterResult {
         if (body.isBlank()) return FilterResult.NONE
@@ -83,16 +85,24 @@ object RuleBasedFilter {
             listOf(SpamPatternGroup.PROMO_STRONG, SpamPatternGroup.MARKETING, SpamPatternGroup.PROMO_EMOJI),
             text.folded,
         )
-        if (signals.isEmpty()) return FilterResult.NONE
-        val strongWords = signals.filter { it.group == SpamPatternGroup.PROMO_STRONG }
-        val marketing = signals.filter { it.group == SpamPatternGroup.MARKETING }
-        val strongEmoji = signals.filter { it.group == SpamPatternGroup.PROMO_EMOJI }
-
-        val weight = strongWords.size * STRONG_WEIGHT + marketing.size * WORD_WEIGHT + strongEmoji.size * EMOJI_WEIGHT
         val links = find(SpamPatternGroup.LINKS)
-        val block = weight >= BLOCK_WEIGHT || (weight >= BLOCK_WEIGHT_WITH_COMPANION && links.isNotEmpty())
-        if (block) {
-            return result(FilterVerdict.BLOCK, FilterRule.MARKETING, strongWords + marketing + strongEmoji + links)
+        if (signals.isNotEmpty()) {
+            val strongWords = signals.filter { it.group == SpamPatternGroup.PROMO_STRONG }
+            val marketing = signals.filter { it.group == SpamPatternGroup.MARKETING }
+            val strongEmoji = signals.filter { it.group == SpamPatternGroup.PROMO_EMOJI }
+
+            val weight = strongWords.size * STRONG_WEIGHT + marketing.size * WORD_WEIGHT + strongEmoji.size * EMOJI_WEIGHT
+            val block = weight >= BLOCK_WEIGHT || (weight >= BLOCK_WEIGHT_WITH_COMPANION && links.isNotEmpty())
+            if (block) {
+                return result(FilterVerdict.BLOCK, FilterRule.MARKETING, strongWords + marketing + strongEmoji + links)
+            }
+        }
+        if (patterns == SpamPatterns.DEFAULT) {
+            val scoredMatches = SpamTextScorer.matchIfSpam(body, text, links.isNotEmpty())
+            if (scoredMatches != null) {
+                val mappedLinks = links.map { FilterMatch(it.group, text.originalRange(it.range)) }
+                return FilterResult(FilterVerdict.BLOCK, FilterRule.MARKETING, scoredMatches + mappedLinks)
+            }
         }
         return FilterResult.NONE
     }
