@@ -1,6 +1,104 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 108 108">
-  <rect width="108" height="108" fill="#0B57D0"/>
+  <defs>
+    <linearGradient id="bg_g1" gradientUnits="userSpaceOnUse" x1="16" y1="14" x2="94" y2="96">
+      <stop offset="0" stop-color="#1E78FF"/>
+      <stop offset="0.48" stop-color="#0B57D0"/>
+      <stop offset="1" stop-color="#052770"/>
+    </linearGradient>
+    <radialGradient id="bg_g2" gradientUnits="userSpaceOnUse" cx="22" cy="22" r="70">
+      <stop offset="0" stop-color="#70C6FF" stop-opacity="0.678"/>
+      <stop offset="0.45" stop-color="#2D87FF" stop-opacity="0.259"/>
+      <stop offset="1" stop-color="#0B57D0" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="bg_g3" gradientUnits="userSpaceOnUse" x1="10" y1="42" x2="98" y2="72">
+      <stop offset="0" stop-color="#85D2FF" stop-opacity="0.239"/>
+      <stop offset="0.5" stop-color="#A8C7FA" stop-opacity="0.141"/>
+      <stop offset="1" stop-color="#388BFF" stop-opacity="0.031"/>
+    </linearGradient>
+    <linearGradient id="bg_g4" gradientUnits="userSpaceOnUse" x1="14" y1="28" x2="92" y2="82">
+      <stop offset="0" stop-color="#FFFFFF" stop-opacity="0.141"/>
+      <stop offset="0.55" stop-color="#7FCFFF" stop-opacity="0.059"/>
+      <stop offset="1" stop-color="#062B7A" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="bg_g5" gradientUnits="userSpaceOnUse" x1="16" y1="16" x2="66" y2="66">
+      <stop offset="0" stop-color="#FFFFFF" stop-opacity="0.2"/>
+      <stop offset="0.55" stop-color="#A8D4FF" stop-opacity="0.059"/>
+      <stop offset="1" stop-color="#0B57D0" stop-opacity="0"/>
+    </linearGradient>
+    <radialGradient id="bg_g6" gradientUnits="userSpaceOnUse" cx="54" cy="54" r="34">
+      <stop offset="0" stop-color="#58BDFF" stop-opacity="0.62"/>
+      <stop offset="0.55" stop-color="#196AE6" stop-opacity="0.239"/>
+      <stop offset="1" stop-color="#062B7A" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="fg_g1" gradientUnits="userSpaceOnUse" x1="26" y1="18" x2="78" y2="74">
+      <stop offset="0" stop-color="#FFFFFF"/>
+      <stop offset="0.62" stop-color="#F5F9FF"/>
+      <stop offset="1" stop-color="#DCE7FC"/>
+    </linearGradient>
+  </defs>
+  <path fill="url(#bg_g1)" d="M0,0 H108 V108 H0 Z"/>
+  <path fill="url(#bg_g2)" d="M0,0 H108 V108 H0 Z"/>
+  <path fill="url(#bg_g3)" d="M0,56 Q34,34 56,50 T108,42 L108,76 Q74,84 48,66 T0,82 Z"/>
+  <path fill="url(#bg_g4)" d="M0,34 Q42,20 68,42 T108,32 L108,54 Q72,62 44,46 T0,56 Z"/>
+  <path fill="url(#bg_g5)" d="M0,0 H74 Q54,36 0,72 Z"/>
+  <path fill="url(#bg_g6)" d="M54,20 A34,34 0 1,0 54,88 A34,34 0 1,0 54,20 Z"/>
+  <g transform="translate(21.20 24.75) scale(0.66 0.66)">
+    <path fill="#021238" fill-opacity="0.2" fill-rule="evenodd" d="M32 16 H68 A18 18 0 0 1 86 34 V56 A18 18 0 0 1 68 74 H18 A4 4 0 0 1 14 70 V34 A18 18 0 0 1 32 16 Z M27,45 a7,7 0 1,0 14,0 a7,7 0 1,0 -14,0 Z M43,45 a7,7 0 1,0 14,0 a7,7 0 1,0 -14,0 Z M59,45 a7,7 0 1,0 14,0 a7,7 0 1,0 -14,0 Z"/>
+  </g>
+  <g transform="translate(21.27 24.95) scale(0.66 0.66)">
+    <path fill="#021238" fill-opacity="0.176" fill-rule="evenodd" d="M32 16 H68 A18 18 0 0 1 86 34 V56 A18 18 0 0 1 68 74 H18 A4 4 0 0 1 14 70 V34 A18 18 0 0 1 32 16 Z M27,45 a7,7 0 1,0 14,0 a7,7 0 1,0 -14,0 Z M43,45 a7,7 0 1,0 14,0 a7,7 0 1,0 -14,0 Z M59,45 a7,7 0 1,0 14,0 a7,7 0 1,0 -14,0 Z"/>
+  </g>
+  <g transform="translate(21.37 25.20) scale(0.66 0.66)">
+    <path fill="#021238" fill-opacity="0.153" fill-rule="evenodd" d="M32 16 H68 A18 18 0 0 1 86 34 V56 A18 18 0 0 1 68 74 H18 A4 4 0 0 1 14 70 V34 A18 18 0 0 1 32 16 Z M27,45 a7,7 0 1,0 14,0 a7,7 0 1,0 -14,0 Z M43,45 a7,7 0 1,0 14,0 a7,7 0 1,0 -14,0 Z M59,45 a7,7 0 1,0 14,0 a7,7 0 1,0 -14,0 Z"/>
+  </g>
+  <g transform="translate(21.46 25.47) scale(0.66 0.66)">
+    <path fill="#021238" fill-opacity="0.133" fill-rule="evenodd" d="M32 16 H68 A18 18 0 0 1 86 34 V56 A18 18 0 0 1 68 74 H18 A4 4 0 0 1 14 70 V34 A18 18 0 0 1 32 16 Z M27,45 a7,7 0 1,0 14,0 a7,7 0 1,0 -14,0 Z M43,45 a7,7 0 1,0 14,0 a7,7 0 1,0 -14,0 Z M59,45 a7,7 0 1,0 14,0 a7,7 0 1,0 -14,0 Z"/>
+  </g>
+  <g transform="translate(21.57 25.75) scale(0.66 0.66)">
+    <path fill="#021238" fill-opacity="0.114" fill-rule="evenodd" d="M32 16 H68 A18 18 0 0 1 86 34 V56 A18 18 0 0 1 68 74 H18 A4 4 0 0 1 14 70 V34 A18 18 0 0 1 32 16 Z M27,45 a7,7 0 1,0 14,0 a7,7 0 1,0 -14,0 Z M43,45 a7,7 0 1,0 14,0 a7,7 0 1,0 -14,0 Z M59,45 a7,7 0 1,0 14,0 a7,7 0 1,0 -14,0 Z"/>
+  </g>
+  <g transform="translate(21.67 26.04) scale(0.66 0.66)">
+    <path fill="#021238" fill-opacity="0.097" fill-rule="evenodd" d="M32 16 H68 A18 18 0 0 1 86 34 V56 A18 18 0 0 1 68 74 H18 A4 4 0 0 1 14 70 V34 A18 18 0 0 1 32 16 Z M27,45 a7,7 0 1,0 14,0 a7,7 0 1,0 -14,0 Z M43,45 a7,7 0 1,0 14,0 a7,7 0 1,0 -14,0 Z M59,45 a7,7 0 1,0 14,0 a7,7 0 1,0 -14,0 Z"/>
+  </g>
+  <g transform="translate(21.78 26.34) scale(0.66 0.66)">
+    <path fill="#021238" fill-opacity="0.082" fill-rule="evenodd" d="M32 16 H68 A18 18 0 0 1 86 34 V56 A18 18 0 0 1 68 74 H18 A4 4 0 0 1 14 70 V34 A18 18 0 0 1 32 16 Z M27,45 a7,7 0 1,0 14,0 a7,7 0 1,0 -14,0 Z M43,45 a7,7 0 1,0 14,0 a7,7 0 1,0 -14,0 Z M59,45 a7,7 0 1,0 14,0 a7,7 0 1,0 -14,0 Z"/>
+  </g>
+  <g transform="translate(21.90 26.65) scale(0.66 0.66)">
+    <path fill="#021238" fill-opacity="0.069" fill-rule="evenodd" d="M32 16 H68 A18 18 0 0 1 86 34 V56 A18 18 0 0 1 68 74 H18 A4 4 0 0 1 14 70 V34 A18 18 0 0 1 32 16 Z M27,45 a7,7 0 1,0 14,0 a7,7 0 1,0 -14,0 Z M43,45 a7,7 0 1,0 14,0 a7,7 0 1,0 -14,0 Z M59,45 a7,7 0 1,0 14,0 a7,7 0 1,0 -14,0 Z"/>
+  </g>
+  <g transform="translate(22.01 26.97) scale(0.66 0.66)">
+    <path fill="#021238" fill-opacity="0.057" fill-rule="evenodd" d="M32 16 H68 A18 18 0 0 1 86 34 V56 A18 18 0 0 1 68 74 H18 A4 4 0 0 1 14 70 V34 A18 18 0 0 1 32 16 Z M27,45 a7,7 0 1,0 14,0 a7,7 0 1,0 -14,0 Z M43,45 a7,7 0 1,0 14,0 a7,7 0 1,0 -14,0 Z M59,45 a7,7 0 1,0 14,0 a7,7 0 1,0 -14,0 Z"/>
+  </g>
+  <g transform="translate(22.13 27.29) scale(0.66 0.66)">
+    <path fill="#021238" fill-opacity="0.046" fill-rule="evenodd" d="M32 16 H68 A18 18 0 0 1 86 34 V56 A18 18 0 0 1 68 74 H18 A4 4 0 0 1 14 70 V34 A18 18 0 0 1 32 16 Z M27,45 a7,7 0 1,0 14,0 a7,7 0 1,0 -14,0 Z M43,45 a7,7 0 1,0 14,0 a7,7 0 1,0 -14,0 Z M59,45 a7,7 0 1,0 14,0 a7,7 0 1,0 -14,0 Z"/>
+  </g>
+  <g transform="translate(22.25 27.62) scale(0.66 0.66)">
+    <path fill="#021238" fill-opacity="0.037" fill-rule="evenodd" d="M32 16 H68 A18 18 0 0 1 86 34 V56 A18 18 0 0 1 68 74 H18 A4 4 0 0 1 14 70 V34 A18 18 0 0 1 32 16 Z M27,45 a7,7 0 1,0 14,0 a7,7 0 1,0 -14,0 Z M43,45 a7,7 0 1,0 14,0 a7,7 0 1,0 -14,0 Z M59,45 a7,7 0 1,0 14,0 a7,7 0 1,0 -14,0 Z"/>
+  </g>
+  <g transform="translate(22.37 27.95) scale(0.66 0.66)">
+    <path fill="#021238" fill-opacity="0.029" fill-rule="evenodd" d="M32 16 H68 A18 18 0 0 1 86 34 V56 A18 18 0 0 1 68 74 H18 A4 4 0 0 1 14 70 V34 A18 18 0 0 1 32 16 Z M27,45 a7,7 0 1,0 14,0 a7,7 0 1,0 -14,0 Z M43,45 a7,7 0 1,0 14,0 a7,7 0 1,0 -14,0 Z M59,45 a7,7 0 1,0 14,0 a7,7 0 1,0 -14,0 Z"/>
+  </g>
+  <g transform="translate(22.50 28.29) scale(0.66 0.66)">
+    <path fill="#021238" fill-opacity="0.022" fill-rule="evenodd" d="M32 16 H68 A18 18 0 0 1 86 34 V56 A18 18 0 0 1 68 74 H18 A4 4 0 0 1 14 70 V34 A18 18 0 0 1 32 16 Z M27,45 a7,7 0 1,0 14,0 a7,7 0 1,0 -14,0 Z M43,45 a7,7 0 1,0 14,0 a7,7 0 1,0 -14,0 Z M59,45 a7,7 0 1,0 14,0 a7,7 0 1,0 -14,0 Z"/>
+  </g>
+  <g transform="translate(22.62 28.63) scale(0.66 0.66)">
+    <path fill="#021238" fill-opacity="0.016" fill-rule="evenodd" d="M32 16 H68 A18 18 0 0 1 86 34 V56 A18 18 0 0 1 68 74 H18 A4 4 0 0 1 14 70 V34 A18 18 0 0 1 32 16 Z M27,45 a7,7 0 1,0 14,0 a7,7 0 1,0 -14,0 Z M43,45 a7,7 0 1,0 14,0 a7,7 0 1,0 -14,0 Z M59,45 a7,7 0 1,0 14,0 a7,7 0 1,0 -14,0 Z"/>
+  </g>
+  <g transform="translate(22.75 28.97) scale(0.66 0.66)">
+    <path fill="#021238" fill-opacity="0.012" fill-rule="evenodd" d="M32 16 H68 A18 18 0 0 1 86 34 V56 A18 18 0 0 1 68 74 H18 A4 4 0 0 1 14 70 V34 A18 18 0 0 1 32 16 Z M27,45 a7,7 0 1,0 14,0 a7,7 0 1,0 -14,0 Z M43,45 a7,7 0 1,0 14,0 a7,7 0 1,0 -14,0 Z M59,45 a7,7 0 1,0 14,0 a7,7 0 1,0 -14,0 Z"/>
+  </g>
+  <g transform="translate(22.88 29.32) scale(0.66 0.66)">
+    <path fill="#021238" fill-opacity="0.008" fill-rule="evenodd" d="M32 16 H68 A18 18 0 0 1 86 34 V56 A18 18 0 0 1 68 74 H18 A4 4 0 0 1 14 70 V34 A18 18 0 0 1 32 16 Z M27,45 a7,7 0 1,0 14,0 a7,7 0 1,0 -14,0 Z M43,45 a7,7 0 1,0 14,0 a7,7 0 1,0 -14,0 Z M59,45 a7,7 0 1,0 14,0 a7,7 0 1,0 -14,0 Z"/>
+  </g>
+  <g transform="translate(23.01 29.67) scale(0.66 0.66)">
+    <path fill="#021238" fill-opacity="0.005" fill-rule="evenodd" d="M32 16 H68 A18 18 0 0 1 86 34 V56 A18 18 0 0 1 68 74 H18 A4 4 0 0 1 14 70 V34 A18 18 0 0 1 32 16 Z M27,45 a7,7 0 1,0 14,0 a7,7 0 1,0 -14,0 Z M43,45 a7,7 0 1,0 14,0 a7,7 0 1,0 -14,0 Z M59,45 a7,7 0 1,0 14,0 a7,7 0 1,0 -14,0 Z"/>
+  </g>
   <g transform="translate(21 24.3) scale(0.66 0.66)">
-    <path fill="#FFFFFF" fill-rule="evenodd" d="M32 16 H68 A18 18 0 0 1 86 34 V56 A18 18 0 0 1 68 74 H18 A4 4 0 0 1 14 70 V34 A18 18 0 0 1 32 16 Z M27,45 a7,7 0 1,0 14,0 a7,7 0 1,0 -14,0 Z M43,45 a7,7 0 1,0 14,0 a7,7 0 1,0 -14,0 Z M59,45 a7,7 0 1,0 14,0 a7,7 0 1,0 -14,0 Z"/>
+    <path fill="#031B54" fill-opacity="0.22" d="M27,45 A7,7 0 0 1 41,45 A7,5.7 0 0 0 27,45 Z"/>
+    <path fill="#031B54" fill-opacity="0.22" d="M43,45 A7,7 0 0 1 57,45 A7,5.7 0 0 0 43,45 Z"/>
+    <path fill="#031B54" fill-opacity="0.22" d="M59,45 A7,7 0 0 1 73,45 A7,5.7 0 0 0 59,45 Z"/>
+  </g>
+  <g transform="translate(21 24.3) scale(0.66 0.66)">
+    <path fill="url(#fg_g1)" fill-rule="evenodd" d="M32 16 H68 A18 18 0 0 1 86 34 V56 A18 18 0 0 1 68 74 H18 A4 4 0 0 1 14 70 V34 A18 18 0 0 1 32 16 Z M27,45 a7,7 0 1,0 14,0 a7,7 0 1,0 -14,0 Z M43,45 a7,7 0 1,0 14,0 a7,7 0 1,0 -14,0 Z M59,45 a7,7 0 1,0 14,0 a7,7 0 1,0 -14,0 Z"/>
   </g>
 </svg>

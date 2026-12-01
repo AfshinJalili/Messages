@@ -2,22 +2,35 @@
 <!--
   Brand mark source of truth. Adaptive foreground, themed monochrome, splash and
   store rasters all use this vector; tools/export_icon.py derives graphics/* and
-  ic_message_bubble.xml from it plus commons colors.xml.
+  ic_message_bubble.xml from this vector, ic_launcher_background.xml, and commons colors.xml.
 -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
     android:width="108dp"
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
-    <!-- Corner bubble; three equal dots cut out so the launcher background shows through. -->
+    <!-- Corner bubble; three equal dots cut out so the launcher background and glow show through. -->
     <group
         android:translateX="21"
         android:translateY="24.3"
         android:scaleX="0.66"
         android:scaleY="0.66">
         <path
-            android:fillColor="@color/m3_surface"
             android:fillType="evenOdd"
-            android:pathData="M32 16 H68 A18 18 0 0 1 86 34 V56 A18 18 0 0 1 68 74 H18 A4 4 0 0 1 14 70 V34 A18 18 0 0 1 32 16 Z M27,45 a7,7 0 1,0 14,0 a7,7 0 1,0 -14,0 Z M43,45 a7,7 0 1,0 14,0 a7,7 0 1,0 -14,0 Z M59,45 a7,7 0 1,0 14,0 a7,7 0 1,0 -14,0 Z" />
+            android:pathData="M32 16 H68 A18 18 0 0 1 86 34 V56 A18 18 0 0 1 68 74 H18 A4 4 0 0 1 14 70 V34 A18 18 0 0 1 32 16 Z M27,45 a7,7 0 1,0 14,0 a7,7 0 1,0 -14,0 Z M43,45 a7,7 0 1,0 14,0 a7,7 0 1,0 -14,0 Z M59,45 a7,7 0 1,0 14,0 a7,7 0 1,0 -14,0 Z">
+            <aapt:attr name="android:fillColor">
+                <gradient
+                    android:type="linear"
+                    android:startX="26"
+                    android:startY="18"
+                    android:endX="78"
+                    android:endY="74">
+                    <item android:offset="0" android:color="@color/launcher_bubble_top" />
+                    <item android:offset="0.62" android:color="@color/launcher_bubble_mid" />
+                    <item android:offset="1" android:color="@color/launcher_bubble_bottom" />
+                </gradient>
+            </aapt:attr>
+        </path>
     </group>
 </vector>

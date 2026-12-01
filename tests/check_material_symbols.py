@@ -23,6 +23,7 @@ fixtures = root / 'tests/fixtures/material_symbols'
 
 # Non-icon art that may remain as vectors. Shortcut layers are not <vector> files.
 VECTOR_EXCEPTIONS = {
+    'ic_launcher_background',   # adaptive icon background layer for release
     'ic_launcher_foreground',   # adaptive / themed / splash brand mark (single source)
     'ic_message_bubble',        # notification small-icon; generated from the foreground
 }

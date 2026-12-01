@@ -114,7 +114,7 @@ Android resources are the source of truth. This document describes how to use th
 | Definition | Source |
 | --- | --- |
 | GM3 palette values (`m3_*` light and `m3_*_dark`) | `commons/src/main/res/values/colors.xml` |
-| Launcher artwork tokens of the `debug` and `nightly` build types (`launcher_dev_*`, `launcher_nightly_*`; read only by `app/src/<type>/res/drawable/ic_launcher_*.xml`) | `commons/src/main/res/values/colors.xml` |
+| Launcher artwork tokens of all build types (`launcher_release_*`, `launcher_bubble_*`, `launcher_dev_*`, `launcher_nightly_*`; read only by `app/src/<type>/res/drawable/ic_launcher_*.xml`) | `commons/src/main/res/values/colors.xml` |
 | Color roles (Material slots and `Afsh.colors`) | `afshColorScheme` and `AfshTheme` in `app/src/main/kotlin/com/afsh/messages/ui/AfshTheme.kt` |
 | Typography, font families, tabular/pattern styles, and field visual transformations | `app/src/main/kotlin/com/afsh/messages/ui/AfshTheme.kt` (`typography`, `tabular()`, `forPattern()`, `forFieldContent()`, `ContentFontVisualTransformation`, `PatternFontVisualTransformation`) |
 | Script-aware content, pattern, and mixed-locale text composables | `app/src/main/kotlin/com/afsh/messages/ui/components/ContentText.kt` (`ContentText`, `PatternText`, `MixedLocaleText`) |
@@ -124,7 +124,7 @@ Android resources are the source of truth. This document describes how to use th
 | Corner radii (Material shape scale and named component corners) | `AfshShapes` and `AfshCorners` in `app/src/main/kotlin/com/afsh/messages/ui/AfshTheme.kt` |
 | Shared opacity and font scale | `app/src/main/res/values/design_values.xml` (`opacity_surface_tint`); font scale via `afshTextScale()` in `ui/AfshTheme.kt` |
 | XML theme selection, the primary role for Commons and notifications, and API-compatible float resource access | `app/src/main/kotlin/com/afsh/messages/helpers/Design.kt` |
-| Launcher shape | `app/src/main/res/drawable/ic_launcher_foreground.xml` |
+| Launcher shape & release backdrop | `app/src/main/res/drawable/ic_launcher_foreground.xml`, `app/src/main/res/drawable/ic_launcher_background.xml` |
 | Screen and tab motion (durations, parallax, tab shift) | `app/src/main/res/values/motion.xml` |
 | Screen and tab motion easing | `app/src/main/res/interpolator/emphasized_decelerate.xml` and `EmphasizedDecelerate` in `ui/components/Motion.kt` |
 | Activity screen transitions | `AfshWindowAnimation` in `app/src/main/res/values/styles.xml` → `res/anim/screen_*.xml` (and `res/anim-ldrtl/` for RTL); exit/enter anims use `fillAfter`/`fillBefore` so the old window never snaps back for a frame |
@@ -211,7 +211,7 @@ Keep system typography and the user's font-size choice via `afshTextScale()`. Re
 
 ### Icon exports and checks
 
-The adaptive foreground vector (`ic_launcher_foreground.xml`) is the only hand-edited logo shape. The adaptive monochrome layer references that same drawable. `python3 tools/export_icon.py` regenerates `graphics/icon.svg`, the WebP/store PNGs, `graphics/icon.stamp` and `ic_message_bubble.xml` from that vector and `commons/.../colors.xml`. `--check` (stdlib only) diffs the text outputs and compares the stamp's input hash so stale rasters are caught without pixel-diffing or Rsvg. The notification small icon is the same mark without adaptive-icon padding. Writing rasters needs system Python with PyGObject/Rsvg and Pillow. Exported assets are generated copies, not editable design sources.
+The adaptive foreground vector (`ic_launcher_foreground.xml`) is the single hand-edited brand mark, paired with `ic_launcher_background.xml` for the release backdrop. The adaptive monochrome layer references `ic_launcher_foreground.xml` (opaque silhouette alpha). `python3 tools/export_icon.py` regenerates `graphics/icon.svg`, the WebP/store PNGs, `graphics/icon.stamp` and `ic_message_bubble.xml` from those vectors and `commons/.../colors.xml`. `--check` (stdlib only) diffs the text outputs and compares the stamp's input hash so stale rasters are caught without pixel-diffing or Rsvg. The notification small icon is the same mark without adaptive-icon padding. Writing rasters needs Rsvg plus Pillow or `rsvg-convert`/`magick`. Exported assets are generated copies, not editable design sources.
 
 `python3 tests/check_design_tokens.py` rejects inline colors and opacity values. `python3 tests/check_spacing_tokens.py` verifies that every spacing step in `AfshSpacing` is documented and used. `python3 tests/check_import_progress.py` keeps the first-run import notice as one rising percent with a fixed label. Android `DesignChecks` asserts only on theme roles: the XML themes and Commons' accent match the Compose roles in light and dark, an older stored accent moves to the primary role, and primary stays readable on the surface. No check names a palette value.
 
