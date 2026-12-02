@@ -9,15 +9,19 @@ import com.afsh.commons.extensions.hideKeyboard
 import com.afsh.commons.extensions.toast
 import com.afsh.commons.helpers.ensureBackgroundThread
 import com.afsh.messages.R
+import com.afsh.messages.extensions.config
 import com.afsh.messages.extensions.conversationsDB
 import com.afsh.messages.helpers.ConversationSync
 import com.afsh.messages.helpers.MessagingEvent
 import com.afsh.messages.helpers.MessagingEvents
 import com.afsh.messages.helpers.THREAD_NUMBER
 import com.afsh.messages.helpers.THREAD_TITLE
+import com.afsh.messages.helpers.UndoDeletion
 import com.afsh.messages.helpers.affectsThread
+import com.afsh.messages.helpers.nextUnreadConversation
 import com.afsh.messages.models.Message
 import com.afsh.messages.ui.thread.InitialScroll
+import com.afsh.messages.ui.thread.NextUnreadThread
 import com.afsh.messages.ui.thread.landing
 import kotlinx.coroutines.launch
 import java.util.concurrent.Executor
@@ -65,6 +69,7 @@ internal class ThreadLoader(private val visit: ThreadVisit) {
         // (unless locked or viewing Recycle Bin).
         MessagingEvents.onConversationActive(activity, visit.threadId, visit.isRecycleBin)
         activity.root.post(readCheck)
+        refreshNextUnread()
         ensureBackgroundThread {
             val conversation = activity.conversationsDB.getConversationWithThreadId(visit.threadId)
             if (conversation != null) visit.conversation = conversation
@@ -234,6 +239,30 @@ internal class ThreadLoader(private val visit: ThreadVisit) {
         holder.showSims(cards, index)
     }
 
+    /** Updates the pull-up target from Room's inbox rows so the user can jump straight to the next unread thread. */
+    fun refreshNextUnread() {
+        if (visit.isRecycleBin) {
+            activity.runOnUiThread { holder.showNextUnread(null) }
+            return
+        }
+        ensureBackgroundThread {
+            val next = activity.conversationsDB.getNonArchived()
+                .filter { it.threadId !in UndoDeletion.threads }
+                .nextUnreadConversation(visit.threadId, activity.config.pinnedConversations)
+                ?.let {
+                    NextUnreadThread(
+                        threadId = it.threadId,
+                        title = it.title.ifEmpty { it.phoneNumber },
+                        phoneNumber = it.phoneNumber,
+                        unreadCount = it.unreadCount.coerceAtLeast(1),
+                    )
+                }
+            activity.runOnUiThread {
+                if (!activity.isDestroyed) holder.showNextUnread(next)
+            }
+        }
+    }
+
     /** The thread moved (see [ThreadRepository.reload]); the notifications follow it. */
     fun syncActiveThread() {
         activity.runOnUiThread {
@@ -247,6 +276,9 @@ internal class ThreadLoader(private val visit: ThreadVisit) {
     fun observeMessagingEvents() {
         activity.lifecycleScope.launch {
             MessagingEvents.events.collect { event ->
+                if (!visit.isRecycleBin && activity.lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)) {
+                    refreshNextUnread()
+                }
                 if (!event.affectsThread(visit.threadId)) return@collect
                 // Our own markReadIfSeen already updated local read state.
                 if (event is MessagingEvent.ReadStateChanged && visit.isVisible && event.read && !data.hasUnread()) {

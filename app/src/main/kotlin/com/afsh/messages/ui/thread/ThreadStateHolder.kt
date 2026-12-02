@@ -363,6 +363,10 @@ class ThreadStateHolder(private val host: Host) : ThreadScreenModel {
         )
     }
 
+    fun showNextUnread(next: NextUnreadThread?) {
+        if (ui.nextUnread != next) setUi(ui.copy(nextUnread = next))
+    }
+
     fun clearSelection() {
         setUi(ui.copy(selected = emptySet()))
     }

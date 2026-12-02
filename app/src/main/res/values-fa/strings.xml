@@ -156,6 +156,8 @@
     </plurals>
     <string name="thread_retry">تلاش دوباره</string>
     <string name="thread_search_next">مورد بعدی</string>
+    <string name="thread_pull_next_unread">بکشید بالا برای %s</string>
+    <string name="thread_release_next_unread">رها کنید برای %s</string>
     <plurals name="thread_new_count">
         <item quantity="one">%d تازه</item>
         <item quantity="other">%d تازه</item>

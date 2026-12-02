@@ -20,6 +20,15 @@ data class ThreadHeaderState(
     val actions: List<ThreadMenuAction> = emptyList(),
 )
 
+/** Next unread inbox conversation reachable by pulling up at the bottom of the timeline. */
+@Immutable
+data class NextUnreadThread(
+    val threadId: Long,
+    val title: String,
+    val phoneNumber: String,
+    val unreadCount: Int,
+)
+
 @Immutable
 data class ThreadUiState(
     val header: ThreadHeaderState = ThreadHeaderState(),
@@ -42,6 +51,8 @@ data class ThreadUiState(
     val firstName: String = "",
     /** Slot of the SIM that sends and retries ("1", "2"); 0 on single-SIM phones, which show no switcher. */
     val sendSim: Int = 0,
+    /** The next unread inbox conversation to jump to when pulling up at the bottom; null when none. */
+    val nextUnread: NextUnreadThread? = null,
 ) {
     val selecting get() = selected.isNotEmpty()
     val selectedMessages get() = items.filterIsInstance<Message>().filter { it.getStableId() in selected }
@@ -155,6 +166,7 @@ sealed interface ThreadEvent {
     data class CopyText(val text: String) : ThreadEvent
 
     data object JumpToLatest : ThreadEvent
+    data class OpenNextUnread(val next: NextUnreadThread) : ThreadEvent
     data object LoadOlder : ThreadEvent
     data class Viewport(val atBottom: Boolean, val newestVisible: Boolean, val scrolling: Boolean) : ThreadEvent
     data object InitialScrollSettled : ThreadEvent
