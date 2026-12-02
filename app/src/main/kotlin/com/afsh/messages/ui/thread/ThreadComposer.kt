@@ -33,6 +33,7 @@ import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
@@ -56,8 +57,10 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -73,6 +76,7 @@ import androidx.compose.ui.input.key.type
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
@@ -105,6 +109,9 @@ import com.afsh.messages.ui.forFieldContent
 import com.afsh.messages.ui.isolate
 import com.afsh.messages.ui.rememberBitmap
 import java.util.Locale
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 
 private val TargetSize = 48.dp
 private val SendWidth = 64.dp
@@ -115,6 +122,7 @@ private val FieldInset = 56.dp
 private val BadgeOverhang = 9.dp
 private const val MAX_FIELD_LINES = 5
 private const val SWITCHER_MS = 220
+private const val ATTACH_IME_SETTLE_MS = 260L
 private const val THUMBNAIL_OVERSAMPLE = 3
 
 const val COMPOSER_FIELD_TAG = "composer_field"
@@ -135,7 +143,13 @@ fun ThreadComposer(
     onEvent: (ComposerEvent) -> Unit,
 ) {
     val colors = MaterialTheme.colorScheme
+    val focusManager = LocalFocusManager.current
+    val keyboard = LocalSoftwareKeyboardController.current
+    val density = LocalDensity.current
+    val ime = WindowInsets.ime
+    val scope = rememberCoroutineScope()
     var attaching by rememberSaveable { mutableStateOf(false) }
+    var openingAttach by remember { mutableStateOf(false) }
     // 67: Android blocks the sender. The composer stays, switched off, with Unblock just above it.
     if (composer.blocked) {
         ComposerPanel {
@@ -172,7 +186,30 @@ fun ThreadComposer(
             // No spacedBy: the collapsed switcher would still leave its gap.
             Row(verticalAlignment = Alignment.Bottom) {
                 val attachLabel = stringResource(R.string.attachment)
-                IconButton(onClick = { attaching = true }, modifier = Modifier.size(TargetSize, fieldMinHeight())) {
+                IconButton(
+                    onClick = {
+                        if (attaching || openingAttach) return@IconButton
+                        focusManager.clearFocus()
+                        keyboard?.hide()
+                        // Let an open IME finish collapsing before the sheet window measures its detents.
+                        if (ime.getBottom(density) > 0) {
+                            openingAttach = true
+                            scope.launch {
+                                try {
+                                    withTimeoutOrNull(ATTACH_IME_SETTLE_MS) {
+                                        snapshotFlow { ime.getBottom(density) }.first { it == 0 }
+                                    }
+                                    attaching = true
+                                } finally {
+                                    openingAttach = false
+                                }
+                            }
+                        } else {
+                            attaching = true
+                        }
+                    },
+                    modifier = Modifier.size(TargetSize, fieldMinHeight()),
+                ) {
                     Icon(AfshIcon.Add.painter(), contentDescription = attachLabel, tint = colors.primary)
                 }
                 Spacer(Modifier.width(Afsh.spacing.sm))
@@ -549,7 +586,12 @@ private fun RemoveBadge(modifier: Modifier, onClick: () -> Unit) {
 /** Design 11, as a sheet over the conversation rather than a page. */
 @Composable
 private fun AttachSheet(onDismiss: () -> Unit, onPick: (AttachOption) -> Unit) {
-    AfshSheet(title = stringResource(R.string.attach_title), onDismiss = onDismiss) {
+    AfshSheet(
+        title = stringResource(R.string.attach_title),
+        onDismiss = onDismiss,
+        // 8 tall tiles: open to the partial detent instead of jumping straight to full screen.
+        skipPartiallyExpanded = false,
+    ) {
         AttachOption.entries.forEach { option ->
             AfshSheetItem(
                 label = stringResource(option.title),
