@@ -272,7 +272,7 @@ class ThreadStateHolder(private val host: Host) : ThreadScreenModel {
             }
             ThreadEvent.InitialScrollSettled -> {
                 initialPositionSettled = true
-                setUi(ui.copy(initialScroll = null))
+                setUi(ui.copy(initialScroll = null, awaitingLanding = false))
                 host.viewportChanged()
             }
             else -> host.onEvent(event)
@@ -395,6 +395,15 @@ class ThreadStateHolder(private val host: Host) : ThreadScreenModel {
     }
 
     /**
+     * Tells the timeline whether the coming provider load is expected to land away from the bottom, so it
+     * stays hidden instead of flashing the latest message first. Ignored once landing has started or settled.
+     */
+    fun expectLanding(expected: Boolean) {
+        if (!pendingLanding) return
+        if (ui.awaitingLanding != expected) setUi(ui.copy(awaitingLanding = expected))
+    }
+
+    /**
      * Starts the landing once the provider's messages are in (or at once in the Recycle Bin). Runs once per
      * visit; a jump that starts first cancels it.
      */
@@ -404,8 +413,9 @@ class ThreadStateHolder(private val host: Host) : ThreadScreenModel {
         val scroll = target()
         if (scroll == null) {
             initialPositionSettled = true
+            if (ui.awaitingLanding) setUi(ui.copy(awaitingLanding = false))
         } else {
-            setUi(ui.copy(initialScroll = scroll))
+            setUi(ui.copy(initialScroll = scroll, awaitingLanding = true))
         }
     }
 
@@ -417,7 +427,7 @@ class ThreadStateHolder(private val host: Host) : ThreadScreenModel {
         pendingLanding = false
         isJumping = true
         activeJump = NO_JUMP
-        setUi(ui.copy(initialScroll = null))
+        setUi(ui.copy(initialScroll = null, awaitingLanding = false))
     }
 
     /** The jump's message is loaded: scroll to it. */

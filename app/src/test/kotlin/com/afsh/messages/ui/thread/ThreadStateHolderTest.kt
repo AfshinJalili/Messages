@@ -183,28 +183,39 @@ class ThreadStateHolderTest {
     @Test
     fun `landing waits for the provider and runs once`() {
         var asked = 0
+        holder.expectLanding(true)
+        assertTrue(holder.ui.awaitingLanding)
         holder.land(ready = false) { asked++; InitialScroll.FirstUnread }
         assertEquals(0, asked)
         holder.land(ready = true) { asked++; InitialScroll.FirstUnread }
         holder.land(ready = true) { asked++; null }
         assertEquals(1, asked)
         assertEquals(InitialScroll.FirstUnread, holder.ui.initialScroll)
+        assertTrue(holder.ui.awaitingLanding)
         assertFalse(holder.newestSeen())
 
         holder.onEvent(ThreadEvent.InitialScrollSettled)
         assertNull(holder.ui.initialScroll)
+        assertFalse(holder.ui.awaitingLanding)
         assertTrue(holder.newestSeen())
     }
 
     @Test
-    fun `nothing to land on settles at once`() {
+    fun `nothing to land on settles at once and reveals the timeline`() {
+        holder.expectLanding(true)
+        assertTrue(holder.ui.awaitingLanding)
         holder.land(ready = true) { null }
+        assertFalse(holder.ui.awaitingLanding)
         assertTrue(holder.newestSeen())
+        holder.expectLanding(true)
+        assertFalse(holder.ui.awaitingLanding)
     }
 
     @Test
     fun `a jump cancels the landing and only its own scroll settles it`() {
+        holder.expectLanding(true)
         holder.startJump()
+        assertFalse(holder.ui.awaitingLanding)
         holder.land(ready = true) { InitialScroll.FirstUnread }
         assertNull(holder.ui.initialScroll)
         assertTrue(holder.isJumping)
@@ -448,5 +459,41 @@ class ThreadHeaderRulesTest {
         val spam = setOf(3L, 4L)
         assertEquals(InitialScroll.Message(4, false), landing(false, true, listOf(spamRead, spamUnread)) { it.id in spam })
         assertEquals(InitialScroll.Message(3, false), landing(false, true, listOf(spamRead)) { it.id in spam })
+    }
+
+    @Test
+    fun `reversed scroll shift places the unread divider with context above it`() {
+        assertEquals(
+            690,
+            reversedScrollShift(
+                viewportStart = 0,
+                viewportEnd = 1000,
+                itemOffset = 0,
+                itemSize = 60,
+                topFraction = UNREAD_TOP_FRACTION,
+            ),
+        )
+        assertEquals(
+            0,
+            reversedScrollShift(
+                viewportStart = 0,
+                viewportEnd = 1000,
+                itemOffset = 840,
+                itemSize = 60,
+                topFraction = UNREAD_TOP_FRACTION,
+            ),
+        )
+        assertEquals(
+            880,
+            reversedScrollShift(viewportStart = 0, viewportEnd = 1000, itemOffset = 0, itemSize = 120),
+        )
+        assertEquals(
+            450,
+            reversedScrollShift(viewportStart = 0, viewportEnd = 1000, itemOffset = 0, itemSize = 100, centre = true),
+        )
+        assertEquals(
+            0,
+            reversedScrollShift(viewportStart = 0, viewportEnd = 0, itemOffset = 0, itemSize = 60),
+        )
     }
 }
