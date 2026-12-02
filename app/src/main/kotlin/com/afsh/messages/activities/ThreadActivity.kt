@@ -7,6 +7,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.VisibleForTesting
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -34,7 +35,9 @@ import com.afsh.messages.ui.thread.ThreadRoute
  * Back. Everything else belongs to one part of the [visit] (see [ThreadVisit]).
  */
 class ThreadActivity : SimpleActivity(), UndoDeletion.UndoHost {
-    private val visit by lazy { ThreadVisit(this) }
+    private var visitState by mutableStateOf<ThreadVisit?>(null)
+    private val visit: ThreadVisit
+        get() = visitState ?: ThreadVisit(this).also { visitState = it }
     private val holder get() = visit.holder
 
     private var darkTheme by mutableStateOf(false)
@@ -75,8 +78,34 @@ class ThreadActivity : SimpleActivity(), UndoDeletion.UndoHost {
             applyIntentActions(intent)
             return
         }
-        finish()
-        startActivity(Intent(intent).apply { flags = flags and Intent.FLAG_ACTIVITY_CLEAR_TOP.inv() })
+        // Swap the visit in place instead of finish() + startActivity(): on API 36+, launching a
+        // singleTop activity while it is finishing is skipped as a pre-destroyed transaction.
+        switchVisit(intent)
+    }
+
+    private fun switchVisit(newIntent: Intent) {
+        val previous = visit
+        val wasVisible = previous.isVisible
+        if (wasVisible) {
+            previous.composer.saveDraft()
+            previous.loader.paused()
+        }
+        previous.loader.destroyed()
+        setIntent(newIntent)
+
+        val next = ThreadVisit(this)
+        visitState = next
+        backCallback.isEnabled = next.holder.handlesBack
+        newIntent.getStringExtra(THREAD_TITLE)?.let { next.holder.showTitle(it) }
+        next.loader.observeMessagingEvents()
+        next.showFacts()
+        if (wasVisible) {
+            next.loader.resumed()
+            next.composer.loadDraft()
+        }
+        handlePermission(PERMISSION_READ_PHONE_STATE) { granted ->
+            if (granted) open(savedInstanceState = null) else finish()
+        }
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -90,7 +119,10 @@ class ThreadActivity : SimpleActivity(), UndoDeletion.UndoHost {
         root.setContent {
             AfshTheme(dark = darkTheme, textScale = textScale) {
                 AfshSystemBars(window)
-                ThreadRoute(holder, snackbarHost, sendOnEnter = config.sendOnEnter)
+                val current = visit
+                key(current) {
+                    ThreadRoute(current.holder, snackbarHost, sendOnEnter = config.sendOnEnter)
+                }
             }
         }
         // Keeps the side padding for display cutouts; the composer pads itself for the keyboard and navigation bar.

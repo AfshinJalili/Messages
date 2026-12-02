@@ -23,6 +23,7 @@ import com.afsh.messages.models.Message
 import com.afsh.messages.ui.thread.InitialScroll
 import com.afsh.messages.ui.thread.NextUnreadThread
 import com.afsh.messages.ui.thread.landing
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import java.util.concurrent.Executor
 import java.util.concurrent.LinkedBlockingQueue
@@ -43,6 +44,7 @@ internal class ThreadLoader(private val visit: ThreadVisit) {
     private val people get() = visit.people
 
     private var refreshPendingWhileStopped = false
+    private val eventJobs = mutableListOf<Job>()
 
     /**
      * Every load that replaces the messages: the cached ones, the provider's, and reloads. Older pages and
@@ -88,6 +90,8 @@ internal class ThreadLoader(private val visit: ThreadVisit) {
     }
 
     fun destroyed() {
+        eventJobs.forEach { it.cancel() }
+        eventJobs.clear()
         MessagingEvents.onConversationInactive(activity)
         // Clear any pending page load completion to prevent awaits that never resume
         data.pageLoadCompletion?.complete(Unit)
@@ -274,7 +278,7 @@ internal class ThreadLoader(private val visit: ThreadVisit) {
 
     /** Reloads on messaging events for this thread, and shows its send failures. */
     fun observeMessagingEvents() {
-        activity.lifecycleScope.launch {
+        eventJobs += activity.lifecycleScope.launch {
             MessagingEvents.events.collect { event ->
                 if (!visit.isRecycleBin && activity.lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)) {
                     refreshNextUnread()
@@ -291,7 +295,7 @@ internal class ThreadLoader(private val visit: ThreadVisit) {
                 }
             }
         }
-        activity.lifecycleScope.launch {
+        eventJobs += activity.lifecycleScope.launch {
             activity.repeatOnLifecycle(Lifecycle.State.STARTED) {
                 MessagingEvents.inThreadFailures.collect { failure ->
                     if (failure.threadId == visit.threadId && failure.reason.isNotEmpty()) {
