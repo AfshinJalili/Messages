@@ -16,7 +16,7 @@ class ThreadSearchHighlightTest {
     fun `finds case-insensitive and Persian-Arabic normalized ranges`() {
         assertEquals(listOf(0..4, 10..14), findSearchRanges("Hello and HELLO!", "hello"))
         assertEquals(listOf(0..3, 5..8), findSearchRanges("كتاب کتاب", "کتاب"))
-        assertEquals(listOf(0..3), findSearchRanges("علي!", "علی"))
+        assertEquals(listOf(0..2), findSearchRanges("علي!", "علی"))
         assertTrue(findSearchRanges("Hello", "   ").isEmpty())
     }
 

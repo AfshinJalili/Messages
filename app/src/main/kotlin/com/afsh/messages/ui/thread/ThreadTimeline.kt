@@ -175,14 +175,13 @@ fun ThreadTimeline(
             }
             if (state.empty && shown.isEmpty()) EmptyConversation(state.firstName)
             StickyDate(stickyDate, Modifier.align(Alignment.TopCenter))
-            AnimatedVisibility(
+            // Own composable so ColumnScope.AnimatedVisibility cannot win over the animation API.
+            SearchPillsSlot(
                 visible = showSearchPills,
+                search = state.search,
+                onEvent = stableOnEvent,
                 modifier = Modifier.align(Alignment.BottomCenter),
-                enter = fadeIn(),
-                exit = fadeOut(),
-            ) {
-                SearchResultPills(state.search, stableOnEvent)
-            }
+            )
             if (!showSearchPills) {
                 JumpToLatest(state, newestFirst, listState, stableOnEvent, Modifier.align(Alignment.BottomEnd))
             }
@@ -219,8 +218,33 @@ fun ThreadTimeline(
 }
 
 /**
+ * Hosts [SearchResultPills] outside [ColumnScope] so [AnimatedVisibility] resolves to the
+ * foundation animation API (same pattern as [JumpToLatest]).
+ */
+@Composable
+private fun SearchPillsSlot(
+    visible: Boolean,
+    search: ThreadSearchState,
+    onEvent: (ThreadEvent) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    AnimatedVisibility(
+        visible = visible,
+        modifier = modifier,
+        enter = fadeIn(),
+        exit = fadeOut(),
+    ) {
+        SearchResultPills(search, onEvent)
+    }
+}
+
+/**
  * Two floating pills above the composer while searching: a tabular match-counter pill (or "No matches"
  * on errorContainer) beside an up/down navigation pill for stepping older/newer through matches.
+ *
+ * Geometry matches [com.afsh.messages.ui.components.ActionPill] (40.dp CircleShape); counter colour
+ * matches secondary [FloatingButton] / ActionPill (`secondaryContainer`); nav chrome matches
+ * [com.afsh.messages.ui.components.DatePill] (`surfaceContainerHigh`).
  */
 @Composable
 private fun SearchResultPills(
@@ -275,20 +299,24 @@ private fun SearchResultPills(
                 shadowElevation = SearchPillElevation,
             ) {
                 Row(
-                    Modifier.padding(horizontal = Afsh.spacing.xs),
+                    Modifier.heightIn(min = SearchPillMinHeight),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     IconButton(
                         onClick = { onEvent(ThreadEvent.SearchNext) },
                         enabled = canStep,
-                        modifier = Modifier.semantics { contentDescription = olderLabel },
+                        modifier = Modifier
+                            .size(SearchPillMinHeight)
+                            .semantics { contentDescription = olderLabel },
                     ) {
                         Icon(AfshIcon.ChevronUp.painter(), contentDescription = null)
                     }
                     IconButton(
                         onClick = { onEvent(ThreadEvent.SearchPrevious) },
                         enabled = canStep,
-                        modifier = Modifier.semantics { contentDescription = newerLabel },
+                        modifier = Modifier
+                            .size(SearchPillMinHeight)
+                            .semantics { contentDescription = newerLabel },
                     ) {
                         Icon(
                             AfshIcon.ChevronUp.painter(),
