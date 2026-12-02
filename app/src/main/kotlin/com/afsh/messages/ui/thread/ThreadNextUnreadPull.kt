@@ -9,12 +9,13 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
@@ -27,9 +28,8 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
@@ -50,18 +50,17 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 
-private const val PULL_RESISTANCE = 0.75f
-private const val LIST_LIFT_RATIO = 0.45f
-private const val ARMED_SCALE = 1.12f
-private const val ARC_START_ANGLE = -90f
-private const val FULL_CIRCLE_DEGREES = 360f
-private const val INDICATOR_FADE_THRESHOLD = 0.2f
+private const val PULL_RESISTANCE = 1f
+private const val ARMED_SCALE = 1.1f
+private const val CIRCLE_MIN_SCALE = 0.35f
+private const val CIRCLE_FADE_END = 0.25f
+private const val LABEL_FADE_START = 0.35f
+private const val LABEL_FADE_SPAN = 0.35f
 
-private val PullTriggerDistance = 68.dp
-private val PullMaxDistance = 140.dp
-private val CircleSize = 48.dp
+private val PullTriggerDistance = 88.dp
+private val PullMaxDistance = 180.dp
+private val CircleSize = 40.dp
 private val IconSize = 24.dp
-private val RingStroke = 2.5.dp
 
 /** Rubber-band visual pull distance in px for a raw upward overscroll of [rawPullPx]. */
 internal fun dampedPullPx(rawPullPx: Float, maxPullPx: Float): Float {
@@ -77,8 +76,8 @@ internal fun pullProgress(visualPullPx: Float, triggerPx: Float): Float {
 
 /**
  * Pull-up overscroll state at the bottom of a conversation timeline: captures upward drag once the
- * reversed list reaches the newest message, gives haptic feedback when the threshold is crossed,
- * and opens the next unread conversation on release.
+ * reversed list reaches the newest message, lifts the list 1:1 to open a reveal slot beneath it,
+ * gives haptic feedback when the threshold is crossed, and opens the next unread thread on release.
  */
 @Stable
 internal class NextUnreadPullState(
@@ -96,7 +95,7 @@ internal class NextUnreadPullState(
     val visualPullPx: Float get() = dampedPullPx(rawPullPx, maxPullPx)
     val progress: Float get() = pullProgress(visualPullPx, triggerPx)
     val armed: Boolean get() = progress >= 1f
-    val listLiftPx: Float get() = visualPullPx * LIST_LIFT_RATIO
+    val listLiftPx: Float get() = visualPullPx
 
     val nestedScrollConnection: NestedScrollConnection = object : NestedScrollConnection {
         override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
@@ -206,96 +205,94 @@ internal fun rememberNextUnreadPullState(
 }
 
 /**
- * Circular pull-up progress ring and target conversation pill that rises from the bottom of the
- * timeline as the reader pulls past the newest message.
+ * Telegram-style reveal slot under the lifted timeline: bounded to [visualPullPx] so it never
+ * overlaps the last message. A circle grows from below as you pull up, then blooms with the
+ * primary accent color once armed.
  */
 @Composable
 internal fun NextUnreadPullIndicator(
     next: NextUnreadThread,
     progress: Float,
     armed: Boolean,
+    visualPullPx: Float,
     modifier: Modifier = Modifier,
 ) {
     val colors = MaterialTheme.colorScheme
-    val circleColor by animateColorAsState(
-        if (armed) colors.primary else colors.surfaceContainerHigh,
-        label = "next unread circle",
+    val bloom by animateFloatAsState(
+        if (armed) 1f else 0f,
+        spring(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = Spring.StiffnessMediumLow),
+        label = "next unread bloom",
+    )
+    val popScale by animateFloatAsState(
+        if (armed) ARMED_SCALE else 1f,
+        spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessMedium),
+        label = "next unread pop",
     )
     val iconColor by animateColorAsState(
         if (armed) colors.onPrimary else colors.primary,
         label = "next unread icon",
     )
-    val scale by animateFloatAsState(
-        if (armed) ARMED_SCALE else 1f,
-        spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessMedium),
-        label = "next unread scale",
+    val labelColor by animateColorAsState(
+        if (armed) colors.primary else colors.onSurfaceVariant,
+        label = "next unread label",
     )
-    val ringColor = colors.primary
-    val trackColor = colors.outlineVariant
-    val alpha = (progress / INDICATOR_FADE_THRESHOLD).coerceIn(0f, 1f)
+    val baseCircleColor = colors.surfaceContainerHigh
+    val accentColor = colors.primary
+    val growScale = CIRCLE_MIN_SCALE + (1f - CIRCLE_MIN_SCALE) * progress
+    val circleAlpha = (progress / CIRCLE_FADE_END).coerceIn(0f, 1f)
+    val labelAlpha = ((progress - LABEL_FADE_START) / LABEL_FADE_SPAN).coerceIn(0f, 1f)
+    val revealHeight = with(LocalDensity.current) { visualPullPx.toDp() }
     val label = if (armed) {
         stringResource(R.string.thread_release_next_unread, isolate(next.title))
     } else {
         stringResource(R.string.thread_pull_next_unread, isolate(next.title))
     }
 
-    Column(
+    Box(
         modifier = modifier
-            .padding(bottom = Afsh.spacing.lg, start = Afsh.spacing.xl, end = Afsh.spacing.xl)
-            .graphicsLayer { this.alpha = alpha }
+            .fillMaxWidth()
+            .height(revealHeight)
+            .clipToBounds()
             .clearAndSetSemantics {},
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(Afsh.spacing.sm),
+        contentAlignment = Alignment.Center,
     ) {
-        Box(
-            modifier = Modifier
-                .size(CircleSize)
-                .graphicsLayer {
-                    scaleX = scale
-                    scaleY = scale
-                },
-            contentAlignment = Alignment.Center,
+        Column(
+            modifier = Modifier.padding(horizontal = Afsh.spacing.xl),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(Afsh.spacing.xs),
         ) {
-            Surface(
-                modifier = Modifier.size(CircleSize),
-                shape = CircleShape,
-                color = circleColor,
-            ) {}
-            Canvas(Modifier.size(CircleSize)) {
-                val stroke = Stroke(width = RingStroke.toPx(), cap = StrokeCap.Round)
-                drawArc(
-                    color = trackColor,
-                    startAngle = ARC_START_ANGLE,
-                    sweepAngle = FULL_CIRCLE_DEGREES,
-                    useCenter = false,
-                    style = stroke,
-                )
-                drawArc(
-                    color = ringColor,
-                    startAngle = ARC_START_ANGLE,
-                    sweepAngle = FULL_CIRCLE_DEGREES * progress,
-                    useCenter = false,
-                    style = stroke,
+            Box(
+                modifier = Modifier
+                    .size(CircleSize)
+                    .graphicsLayer {
+                        val s = growScale * popScale
+                        scaleX = s
+                        scaleY = s
+                        alpha = circleAlpha
+                    },
+                contentAlignment = Alignment.Center,
+            ) {
+                Canvas(Modifier.fillMaxSize()) {
+                    val radius = size.minDimension / 2f
+                    drawCircle(color = baseCircleColor, radius = radius)
+                    if (bloom > 0f) {
+                        drawCircle(color = accentColor, radius = radius * bloom)
+                    }
+                }
+                Icon(
+                    AfshIcon.ChevronUp.painter(),
+                    contentDescription = null,
+                    tint = iconColor,
+                    modifier = Modifier.size(IconSize),
                 )
             }
-            Icon(
-                AfshIcon.ChevronUp.painter(),
-                contentDescription = null,
-                tint = iconColor,
-                modifier = Modifier.size(IconSize),
-            )
-        }
-        Surface(
-            shape = CircleShape,
-            color = colors.surfaceContainerHigh,
-            contentColor = if (armed) colors.primary else colors.onSurfaceVariant,
-        ) {
             MixedLocaleText(
                 label,
                 style = MaterialTheme.typography.labelMedium,
+                color = labelColor,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.padding(horizontal = Afsh.spacing.md, vertical = Afsh.spacing.xs),
+                modifier = Modifier.graphicsLayer { alpha = labelAlpha },
             )
         }
     }

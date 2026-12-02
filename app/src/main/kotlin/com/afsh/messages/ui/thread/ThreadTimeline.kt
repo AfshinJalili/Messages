@@ -177,6 +177,7 @@ fun ThreadTimeline(
                     next = nextUnread,
                     progress = nextUnreadPull.progress,
                     armed = nextUnreadPull.armed,
+                    visualPullPx = nextUnreadPull.visualPullPx,
                     modifier = Modifier.align(Alignment.BottomCenter),
                 )
             }
