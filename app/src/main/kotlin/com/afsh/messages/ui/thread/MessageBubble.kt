@@ -1,6 +1,7 @@
 package com.afsh.messages.ui.thread
 
 import android.provider.Telephony
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -35,6 +36,9 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -57,6 +61,60 @@ import com.afsh.messages.ui.components.role
 
 private const val GROUPING_WINDOW_SECS = 60
 private val TargetSize = 48.dp
+private val SearchFocusRingWidth = 2.dp
+
+/** Case-insensitive match ranges for [query] in [text], normalizing Arabic/Persian ي/ی and ك/ک. */
+internal fun findSearchRanges(text: CharSequence, query: String): List<IntRange> {
+    val needle = normalizeSearchText(query.trim())
+    if (needle.isEmpty() || text.length < needle.length) return emptyList()
+    val haystack = normalizeSearchText(text)
+    val ranges = ArrayList<IntRange>()
+    var from = 0
+    while (from <= haystack.length - needle.length) {
+        val hit = haystack.indexOf(needle, startIndex = from)
+        if (hit < 0) break
+        ranges += hit until (hit + needle.length)
+        from = hit + needle.length
+    }
+    return ranges
+}
+
+private fun normalizeSearchText(text: CharSequence): String = buildString(text.length) {
+    for (i in text.indices) {
+        append(
+            when (val c = text[i]) {
+                '\u064A' -> '\u06CC'
+                '\u0643' -> '\u06A9'
+                else -> c.lowercaseChar()
+            },
+        )
+    }
+}
+
+/**
+ * Overlays [matchStyle] on every occurrence of [query] in [base], using [activeStyle] on the first
+ * occurrence when [activeBubble] is true. Preserves all existing link annotations and spans.
+ */
+internal fun highlightSearchMatches(
+    base: AnnotatedString,
+    query: String,
+    matchStyle: SpanStyle,
+    activeStyle: SpanStyle,
+    activeBubble: Boolean,
+): AnnotatedString {
+    val ranges = findSearchRanges(base.text, query)
+    if (ranges.isEmpty()) return base
+    return buildAnnotatedString {
+        append(base)
+        ranges.forEachIndexed { index, range ->
+            addStyle(
+                if (activeBubble && index == 0) activeStyle else matchStyle,
+                range.first,
+                range.last + 1,
+            )
+        }
+    }
+}
 
 /** Hoisted once in [ThreadTimeline] so scrolling bubbles do not resolve strings per row. */
 @Immutable
@@ -139,6 +197,8 @@ internal fun MessageRow(
     strings: BubbleStrings,
     onEvent: (ThreadEvent) -> Unit,
     onOpen: (Message, Boolean, LayoutCoordinates) -> Unit,
+    searchQuery: String = "",
+    searchFocused: Boolean = false,
 ) {
     val incoming = message.isReceivedMessage()
     val groupedAbove = groupedWith(message, older)
@@ -186,6 +246,8 @@ internal fun MessageRow(
             onEvent = onEvent,
             groupedBelow = groupedBelow,
             hidden = hidden,
+            searchQuery = searchQuery,
+            searchFocused = searchFocused,
             onOpen = openBubble,
         )
     }
@@ -216,6 +278,8 @@ internal fun Bubble(
     onEvent: (ThreadEvent) -> Unit,
     groupedBelow: Boolean,
     hidden: Boolean = false,
+    searchQuery: String = "",
+    searchFocused: Boolean = false,
     onOpen: ((LayoutCoordinates) -> Unit)? = null,
 ) {
     val colors = MaterialTheme.colorScheme
@@ -250,6 +314,7 @@ internal fun Bubble(
             shape,
             Modifier
                 .then(if (fullWidth) Modifier.fillMaxWidth() else Modifier)
+                .then(if (searchFocused) Modifier.border(SearchFocusRingWidth, Afsh.colors.focusRing, shape) else Modifier)
                 .onGloballyPositioned { coordinates[0] = it }
                 .clip(shape)
                 .longPressToSelect(strings.selectLabel) { onEvent(ThreadEvent.ToggleSelection(message)) }
@@ -282,6 +347,8 @@ internal fun Bubble(
                     linkColor = colors.primary,
                     links = !selecting,
                     modifier = textModifier,
+                    searchQuery = searchQuery,
+                    searchFocused = searchFocused,
                     onCopy = onCopy,
                 )
             }
@@ -334,17 +401,44 @@ internal fun MessageText(
     linkColor: Color,
     links: Boolean,
     modifier: Modifier = Modifier,
+    searchQuery: String = "",
+    searchFocused: Boolean = false,
     onCopy: (String) -> Unit,
 ) {
     val currentOnCopy by rememberUpdatedState(onCopy)
     val detected = remember(body, links) { if (links) detectLinks(body) else emptyList() }
+    val matchRole = Afsh.colors.searchMatch
+    val activeRole = Afsh.colors.searchMatchActive
     // Each paragraph takes its direction from its first letter, whatever the app language, and one
     // with no letters (a number, emoji) reads left to right, as in Telegram and WhatsApp.
-    if (detected.isEmpty()) {
+    if (detected.isEmpty() && searchQuery.isEmpty()) {
         ContentText(body, style = MaterialTheme.typography.bodyLarge, color = color, modifier = modifier, direction = ContentDirection.Text)
     } else {
-        val text = remember(body, detected, linkColor) {
-            buildLinkifiedText(body, detected, linkColor) { currentOnCopy(it) }
+        val text = remember(body, detected, linkColor, searchQuery, searchFocused, matchRole, activeRole) {
+            val base = if (detected.isEmpty()) {
+                AnnotatedString(body)
+            } else {
+                buildLinkifiedText(body, detected, linkColor) { currentOnCopy(it) }
+            }
+            if (searchQuery.isEmpty()) {
+                base
+            } else {
+                highlightSearchMatches(
+                    base = base,
+                    query = searchQuery,
+                    matchStyle = SpanStyle(
+                        background = matchRole.container,
+                        color = matchRole.content,
+                        fontWeight = FontWeight.Bold,
+                    ),
+                    activeStyle = SpanStyle(
+                        background = activeRole.container,
+                        color = activeRole.content,
+                        fontWeight = FontWeight.Bold,
+                    ),
+                    activeBubble = searchFocused,
+                )
+            }
         }
         ContentText(text, style = MaterialTheme.typography.bodyLarge, color = color, modifier = modifier, direction = ContentDirection.Text)
     }

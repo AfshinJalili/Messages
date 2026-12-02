@@ -173,7 +173,7 @@
     <string name="inbox_empty_text">Start a message with someone you know.</string>
     <plurals name="inbox_new_messages">
         <item quantity="one">%d new message</item>
-        <item quantity="other">%d new messages</item>
+        <item quantity="other">%d new message</item>
     </plurals>
     <plurals name="inbox_selected">
         <item quantity="one">%d selected</item>
@@ -182,6 +182,8 @@
     <!-- AFSH conversation (Compose) -->
     <string name="thread_retry">Retry</string>
     <string name="thread_search_next">Next match</string>
+    <string name="thread_search_previous">Previous match</string>
+    <string name="thread_search_position">%1$d of %2$d</string>
     <plurals name="thread_new_count">
         <item quantity="one">%d new</item>
         <item quantity="other">%d new</item>

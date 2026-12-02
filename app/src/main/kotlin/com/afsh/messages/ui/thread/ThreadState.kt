@@ -20,6 +20,21 @@ data class ThreadHeaderState(
     val actions: List<ThreadMenuAction> = emptyList(),
 )
 
+/** In-conversation search results shown by the floating pills and bubble highlights. */
+@Immutable
+data class ThreadSearchState(
+    val query: String = "",
+    /** Stable ids of matching messages, newest first. */
+    val matchKeys: List<Long> = emptyList(),
+    /** 0-based index into [matchKeys] for the focused match, or -1 when empty. */
+    val currentIndex: Int = -1,
+    /** True once a search for [query] has finished (so 0 matches shows "No matches"). */
+    val searched: Boolean = false,
+) {
+    val activeKey: Long? get() = matchKeys.getOrNull(currentIndex)
+    val total: Int get() = matchKeys.size
+}
+
 @Immutable
 data class ThreadUiState(
     val header: ThreadHeaderState = ThreadHeaderState(),
@@ -34,6 +49,7 @@ data class ThreadUiState(
     val isGroup: Boolean = false,
     val isRecycleBin: Boolean = false,
     val searching: Boolean = false,
+    val search: ThreadSearchState = ThreadSearchState(),
     val initialScroll: InitialScroll? = null,
     val scrollRequest: ScrollRequest? = null,
     /** Set once the provider confirms the thread has no messages (design 79). */
@@ -143,6 +159,8 @@ sealed interface ThreadEvent {
     data object Dial : ThreadEvent
     data class Menu(val action: ThreadMenuAction) : ThreadEvent
     data class SearchSubmit(val query: String) : ThreadEvent
+    data object SearchNext : ThreadEvent
+    data object SearchPrevious : ThreadEvent
     data object SearchChanged : ThreadEvent
     data object SearchClose : ThreadEvent
 

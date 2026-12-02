@@ -305,14 +305,17 @@ internal class ThreadLoader(private val visit: ThreadVisit) {
             // the Room cache also holds messages older than the loaded page
             val matches = repository.search(query)
             activity.runOnUiThread {
-                val next = holder.stepSearch(matches)
-                if (next == null) {
-                    activity.toast(R.string.no_matching_messages)
-                } else {
+                val next = holder.applySearchResults(query, matches)
+                if (next != null) {
                     jumpTo(next.id, next.isMMS)
                 }
             }
         }
+    }
+
+    fun stepSearch(older: Boolean) {
+        val next = holder.stepActiveSearch(older) ?: return
+        jumpTo(next.id, next.isMMS)
     }
 
     // endregion

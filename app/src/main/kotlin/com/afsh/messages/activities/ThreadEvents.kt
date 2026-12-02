@@ -42,6 +42,8 @@ internal class ThreadEvents(private val visit: ThreadVisit) : ThreadStateHolder.
             ThreadEvent.Dial -> if (people.participants.isNotEmpty()) visit.actions.dial()
             is ThreadEvent.Menu -> if (people.participants.isNotEmpty()) onMenuAction(event.action)
             is ThreadEvent.SearchSubmit -> visit.loader.searchNext(event.query)
+            ThreadEvent.SearchNext -> visit.loader.stepSearch(older = true)
+            ThreadEvent.SearchPrevious -> visit.loader.stepSearch(older = false)
             is ThreadEvent.Act -> onMessageAction(event.action, event.messages)
             // Until the provider shows it leave the failed state, a second tap would transmit it again.
             is ThreadEvent.Retry -> if (holder.startRetry(event.message)) {
