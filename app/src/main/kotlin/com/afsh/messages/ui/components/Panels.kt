@@ -34,6 +34,7 @@ import androidx.compose.ui.unit.dp
 import com.afsh.messages.ui.Afsh
 
 private val DestinationHeight = 76.dp
+private val EmptyIllustrationSize = 176.dp
 private val ProminentPanelPadding: PaddingValues
     @Composable get() = PaddingValues(horizontal = Afsh.spacing.md, vertical = Afsh.spacing.lg)
 private val CompactPanelPadding: PaddingValues
@@ -145,9 +146,18 @@ fun InfoPanel(body: String, modifier: Modifier = Modifier) {
     }
 }
 
-/** Component / empty state, on a Material 3 [Card]. [icon] is omitted when the card is only text. */
+/**
+ * Component / empty state, on a Material 3 [Card]. Displays [illustration] when supplied; otherwise falls back to
+ * [icon] or text only.
+ */
 @Composable
-fun EmptyState(icon: AfshIcon? = null, title: String, modifier: Modifier = Modifier, text: String? = null) {
+fun EmptyState(
+    icon: AfshIcon? = null,
+    title: String,
+    modifier: Modifier = Modifier,
+    text: String? = null,
+    illustration: AfshIllustration? = null,
+) {
     val colors = MaterialTheme.colorScheme
     PanelCard(
         colors.secondaryContainer,
@@ -156,8 +166,14 @@ fun EmptyState(icon: AfshIcon? = null, title: String, modifier: Modifier = Modif
         padding = PaddingValues(horizontal = Afsh.spacing.lg, vertical = Afsh.spacing.xl),
         spacing = Afsh.spacing.sm,
     ) {
-        if (icon != null) {
-            Icon(icon.painter(), contentDescription = null, tint = colors.primary, modifier = Modifier.size(34.dp))
+        when {
+            illustration != null -> AfshIllustrationImage(
+                illustration = illustration,
+                modifier = Modifier
+                    .size(EmptyIllustrationSize)
+                    .align(Alignment.CenterHorizontally),
+            )
+            icon != null -> Icon(icon.painter(), contentDescription = null, tint = colors.primary, modifier = Modifier.size(34.dp))
         }
         Text(title, style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.ExtraBold))
         if (text != null) {
