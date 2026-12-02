@@ -62,14 +62,14 @@ internal class ThreadEvents(private val visit: ThreadVisit) : ThreadStateHolder.
                 holder.scrollToBottom()
             }
             is ThreadEvent.OpenNextUnread -> {
+                // ThreadActivity is singleTop: delivering this intent hits onNewIntent, which swaps
+                // to the new thread with a single finish() + startActivity() and no duplicate finish race.
                 val intent = Intent(activity, ThreadActivity::class.java).apply {
                     putExtra(THREAD_ID, event.next.threadId)
                     putExtra(THREAD_TITLE, event.next.title)
                     if (event.next.phoneNumber.isNotEmpty()) putExtra(THREAD_NUMBER, event.next.phoneNumber)
                 }
                 activity.startActivity(intent)
-                // Replace this conversation on the back stack so Back returns straight to the inbox.
-                activity.finish()
             }
             ThreadEvent.LoadOlder -> visit.loader.loadOlder()
             // The rest is the holder's own.
