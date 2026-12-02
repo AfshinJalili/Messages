@@ -175,13 +175,7 @@ fun ThreadTimeline(
             }
             if (state.empty && shown.isEmpty()) EmptyConversation(state.firstName)
             StickyDate(stickyDate, Modifier.align(Alignment.TopCenter))
-            // Own composable so ColumnScope.AnimatedVisibility cannot win over the animation API.
-            SearchPillsSlot(
-                visible = showSearchPills,
-                search = state.search,
-                onEvent = stableOnEvent,
-                modifier = Modifier.align(Alignment.BottomCenter),
-            )
+            SearchResultPills(showSearchPills, state.search, stableOnEvent, Modifier.align(Alignment.BottomCenter))
             if (!showSearchPills) {
                 JumpToLatest(state, newestFirst, listState, stableOnEvent, Modifier.align(Alignment.BottomEnd))
             }
@@ -218,36 +212,12 @@ fun ThreadTimeline(
 }
 
 /**
- * Hosts [SearchResultPills] outside [ColumnScope] so [AnimatedVisibility] resolves to the
- * foundation animation API (same pattern as [JumpToLatest]).
- */
-@Composable
-private fun SearchPillsSlot(
-    visible: Boolean,
-    search: ThreadSearchState,
-    onEvent: (ThreadEvent) -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    AnimatedVisibility(
-        visible = visible,
-        modifier = modifier,
-        enter = fadeIn(),
-        exit = fadeOut(),
-    ) {
-        SearchResultPills(search, onEvent)
-    }
-}
-
-/**
  * Two floating pills above the composer while searching: a tabular match-counter pill (or "No matches"
  * on errorContainer) beside an up/down navigation pill for stepping older/newer through matches.
- *
- * Geometry matches [com.afsh.messages.ui.components.ActionPill] (40.dp CircleShape); counter colour
- * matches secondary [FloatingButton] / ActionPill (`secondaryContainer`); nav chrome matches
- * [com.afsh.messages.ui.components.DatePill] (`surfaceContainerHigh`).
  */
 @Composable
 private fun SearchResultPills(
+    visible: Boolean,
     search: ThreadSearchState,
     onEvent: (ThreadEvent) -> Unit,
     modifier: Modifier = Modifier,
@@ -264,65 +234,68 @@ private fun SearchResultPills(
     val olderLabel = stringResource(R.string.thread_search_next)
     val newerLabel = stringResource(R.string.thread_search_previous)
 
-    Row(
-        modifier = modifier
-            .padding(horizontal = Afsh.spacing.lg, vertical = Afsh.spacing.md)
-            .testTag(THREAD_SEARCH_PILLS_TAG),
-        horizontalArrangement = Arrangement.spacedBy(Afsh.spacing.sm),
-        verticalAlignment = Alignment.CenterVertically,
+    AnimatedVisibility(
+        visible = visible,
+        modifier = modifier,
+        enter = fadeIn(),
+        exit = fadeOut(),
     ) {
-        Surface(
-            shape = CircleShape,
-            color = counterBg,
-            contentColor = counterFg,
-            shadowElevation = SearchPillElevation,
+        Row(
+            modifier = Modifier
+                .padding(horizontal = Afsh.spacing.lg, vertical = Afsh.spacing.md)
+                .testTag(THREAD_SEARCH_PILLS_TAG),
+            horizontalArrangement = Arrangement.spacedBy(Afsh.spacing.sm),
+            verticalAlignment = Alignment.CenterVertically,
         ) {
-            Box(
-                Modifier
-                    .heightIn(min = SearchPillMinHeight)
-                    .padding(horizontal = Afsh.spacing.lg),
-                contentAlignment = Alignment.Center,
-            ) {
-                Text(
-                    countText,
-                    style = MaterialTheme.typography.labelMedium.tabular(),
-                    maxLines = 1,
-                )
-            }
-        }
-        if (hasMatches) {
-            val canStep = search.total > 1
             Surface(
                 shape = CircleShape,
-                color = colors.surfaceContainerHigh,
-                contentColor = colors.onSurface,
+                color = counterBg,
+                contentColor = counterFg,
                 shadowElevation = SearchPillElevation,
             ) {
-                Row(
-                    Modifier.heightIn(min = SearchPillMinHeight),
-                    verticalAlignment = Alignment.CenterVertically,
+                Box(
+                    Modifier
+                        .heightIn(min = SearchPillMinHeight)
+                        .padding(horizontal = Afsh.spacing.lg),
+                    contentAlignment = Alignment.Center,
                 ) {
-                    IconButton(
-                        onClick = { onEvent(ThreadEvent.SearchNext) },
-                        enabled = canStep,
-                        modifier = Modifier
-                            .size(SearchPillMinHeight)
-                            .semantics { contentDescription = olderLabel },
+                    Text(
+                        countText,
+                        style = MaterialTheme.typography.labelMedium.tabular(),
+                        maxLines = 1,
+                    )
+                }
+            }
+            if (hasMatches) {
+                val canStep = search.total > 1
+                Surface(
+                    shape = CircleShape,
+                    color = colors.surfaceContainerHigh,
+                    contentColor = colors.onSurface,
+                    shadowElevation = SearchPillElevation,
+                ) {
+                    Row(
+                        Modifier.padding(horizontal = Afsh.spacing.xs),
+                        verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        Icon(AfshIcon.ChevronUp.painter(), contentDescription = null)
-                    }
-                    IconButton(
-                        onClick = { onEvent(ThreadEvent.SearchPrevious) },
-                        enabled = canStep,
-                        modifier = Modifier
-                            .size(SearchPillMinHeight)
-                            .semantics { contentDescription = newerLabel },
-                    ) {
-                        Icon(
-                            AfshIcon.ChevronUp.painter(),
-                            contentDescription = null,
-                            modifier = Modifier.graphicsLayer { rotationZ = CHEVRON_DOWN_DEGREES },
-                        )
+                        IconButton(
+                            onClick = { onEvent(ThreadEvent.SearchNext) },
+                            enabled = canStep,
+                            modifier = Modifier.semantics { contentDescription = olderLabel },
+                        ) {
+                            Icon(AfshIcon.ChevronUp.painter(), contentDescription = null)
+                        }
+                        IconButton(
+                            onClick = { onEvent(ThreadEvent.SearchPrevious) },
+                            enabled = canStep,
+                            modifier = Modifier.semantics { contentDescription = newerLabel },
+                        ) {
+                            Icon(
+                                AfshIcon.ChevronUp.painter(),
+                                contentDescription = null,
+                                modifier = Modifier.graphicsLayer { rotationZ = CHEVRON_DOWN_DEGREES },
+                            )
+                        }
                     }
                 }
             }
