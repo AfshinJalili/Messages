@@ -1,10 +1,16 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="onboarding_spam_title">Ads step aside quietly.</string>
-    <string name="onboarding_spam_text">Marketing texts move silently to Spam without alerts, while one-time bank codes stay safe in your inbox.</string>
-    <string name="onboarding_calendar_title">Right on time, in your calendar.</string>
-    <string name="onboarding_calendar_text">Native Jalali and Gregorian dates across every thread, plus scheduled messages whenever you need them.</string>
-    <string name="onboarding_privacy_title">No internet. No account.</string>
-    <string name="onboarding_privacy_text">Your messages stay on this phone—backed up locally and protected with app lock.</string>
-    <string name="onboarding_slide_description">Slide %1$d of %2$d</string>
+    <string name="onboarding_skip">Skip</string>
+    <string name="onboarding_step_label">Step %1$d of %2$d</string>
+    <string name="onboarding_highlight_private">Everything stays on your device</string>
+    <string name="onboarding_highlight_spam">Recoverable spam &amp; phrase rules</string>
+    <string name="onboarding_highlight_calendar">Gregorian &amp; Jalali calendar support</string>
+    <string name="onboarding_privacy_title">Your messages never leave your phone.</string>
+    <string name="onboarding_spam_title">Keep junk out, stay in control.</string>
+    <string name="onboarding_calendar_title">Dates in your preferred calendar.</string>
+    <string name="onboarding_calendar_gregorian">Gregorian</string>
+    <string name="onboarding_calendar_jalali">Jalali</string>
+    <string name="onboarding_permissions_header">Permissions</string>
+    <string name="onboarding_permissions_title">Two permissions make it complete.</string>
+    <string name="back_to_inbox">Back to inbox</string>
 </resources>

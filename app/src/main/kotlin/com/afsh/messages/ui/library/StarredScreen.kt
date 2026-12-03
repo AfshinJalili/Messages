@@ -17,7 +17,6 @@ import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -49,6 +48,7 @@ fun StarredScreen(
     onBack: () -> Unit,
     onOpen: (StarredMessage) -> Unit,
     modifier: Modifier = Modifier,
+    onBackToInbox: () -> Unit = onBack,
 ) {
     PageScaffold(
         title = stringResource(R.string.starred_messages),
@@ -67,6 +67,8 @@ fun StarredScreen(
                         illustration = AfshIllustration.EmptyArchive,
                         title = stringResource(R.string.no_starred_messages),
                         text = stringResource(R.string.starred_empty_text),
+                        actionLabel = stringResource(R.string.back_to_inbox),
+                        onAction = onBackToInbox,
                     )
                 }
 

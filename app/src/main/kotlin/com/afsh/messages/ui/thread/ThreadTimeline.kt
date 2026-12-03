@@ -61,6 +61,7 @@ import androidx.compose.ui.unit.toSize
 import com.afsh.messages.R
 import com.afsh.messages.helpers.THREAD_DATE_TIME
 import com.afsh.messages.helpers.THREAD_UNREAD_SEPARATOR
+import com.afsh.messages.helpers.findSearchRanges
 import com.afsh.messages.helpers.generateStableId
 import com.afsh.messages.models.Message
 import com.afsh.messages.models.ThreadItem
@@ -408,8 +409,14 @@ private fun TimelineEffects(state: ThreadUiState, newestFirst: List<ThreadItem>,
                 try {
                     val index = newestFirst.indexOfFirst { it is Message && request.matches(it) }
                     if (index >= 0) {
+                        val targetMessage = newestFirst[index] as? Message
+                        val matchFraction = if (targetMessage != null && state.searching && state.search.query.isNotEmpty()) {
+                            searchMatchFraction(targetMessage.body, state.search.query)
+                        } else {
+                            null
+                        }
                         listState.animateScrollToItem(index)
-                        listState.scrollItemToPosition(index, centre = true)
+                        listState.scrollItemToPosition(index, centre = true, matchFraction = matchFraction)
                     }
                 } finally {
                     onEvent(ThreadEvent.JumpSettled(request.nonce))
@@ -417,6 +424,14 @@ private fun TimelineEffects(state: ThreadUiState, newestFirst: List<ThreadItem>,
             }
         }
     }
+}
+
+/** Approximate vertical fraction (0f = top, 1f = bottom) of the first [query] match inside [body]. */
+internal fun searchMatchFraction(body: String, query: String): Float? {
+    if (body.isEmpty() || query.isBlank()) return null
+    val range = findSearchRanges(body, query).firstOrNull() ?: return null
+    val midpoint = (range.first + range.last + 1) / 2f
+    return (midpoint / body.length.toFloat()).coerceIn(0f, 1f)
 }
 
 private suspend fun awaitFrame() = withFrameNanos { }
@@ -435,7 +450,9 @@ private fun LazyListState.isFullyVisible(index: Int): Boolean {
 /**
  * Pixels to scroll toward the newest end (a negative [scrollBy] in a reversed list) so an item at
  * [itemOffset] with [itemSize] lands with its top edge [topFraction] down from the top of the viewport,
- * or centred vertically when [centre] is true. Returns 0 when the item is already at or above that point.
+ * or centred vertically when [centre] is true. When [itemSize] exceeds the viewport height and
+ * [matchFraction] is provided (e.g. a long message matched in search), returns a signed shift that
+ * centres the highlighted match inside the viewport instead of pinning the bottom of the bubble.
  */
 internal fun reversedScrollShift(
     viewportStart: Int,
@@ -444,9 +461,16 @@ internal fun reversedScrollShift(
     itemSize: Int,
     topFraction: Float = 0f,
     centre: Boolean = false,
+    matchFraction: Float? = null,
 ): Int {
     val viewportHeight = viewportEnd - viewportStart
     if (viewportHeight <= 0) return 0
+    if (centre && itemSize > viewportHeight && matchFraction != null) {
+        val matchFromTop = (itemSize * matchFraction.coerceIn(0f, 1f)).toInt()
+        val currentMatchFromBottom = (itemOffset + itemSize) - matchFromTop
+        val desiredMatchFromBottom = viewportStart + viewportHeight / 2
+        return desiredMatchFromBottom - currentMatchFromBottom
+    }
     val desiredTopFromBottom = if (centre) {
         viewportEnd - ((viewportHeight - itemSize) / 2).coerceAtLeast(0)
     } else {
@@ -460,6 +484,7 @@ private suspend fun LazyListState.scrollItemToPosition(
     index: Int,
     topFraction: Float = 0f,
     centre: Boolean = false,
+    matchFraction: Float? = null,
 ) {
     scrollToItem(index)
     awaitFrame()
@@ -471,8 +496,9 @@ private suspend fun LazyListState.scrollItemToPosition(
         itemSize = info.size,
         topFraction = topFraction,
         centre = centre,
+        matchFraction = matchFraction,
     )
-    if (shift > 0) scrollBy(-shift.toFloat())
+    if (shift != 0) scrollBy(-shift.toFloat())
 }
 
 private fun ThreadItem.key(): Long = when (this) {

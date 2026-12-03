@@ -26,6 +26,8 @@ import com.afsh.messages.ui.Afsh
 
 private val ButtonPadding: PaddingValues
     @Composable get() = PaddingValues(Afsh.spacing.lg)
+private val PillButtonPadding: PaddingValues
+    @Composable get() = PaddingValues(horizontal = Afsh.spacing.xxl, vertical = Afsh.spacing.md)
 private val MinTarget = 48.dp
 private val ButtonIconSize = 24.dp
 
@@ -48,7 +50,8 @@ private fun ButtonKind.colors(): ButtonColors {
 
 /**
  * Component / Primary, Secondary, Quiet and Danger button. Primary and Danger are a Material 3 filled [Button],
- * Secondary and Quiet a [FilledTonalButton]; each reads its colours from its own theme role.
+ * Secondary and Quiet a [FilledTonalButton]; each reads its colours from its own theme role. Pass `pill = true`
+ * for Stitch full-rounded CTAs (onboarding, empty-state actions).
  */
 @Composable
 fun AfshButton(
@@ -57,8 +60,11 @@ fun AfshButton(
     modifier: Modifier = Modifier,
     kind: ButtonKind = ButtonKind.PRIMARY,
     enabled: Boolean = true,
+    pill: Boolean = false,
 ) {
     val sized = modifier.defaultMinSize(minHeight = MinTarget)
+    val shape = if (pill) CircleShape else MaterialTheme.shapes.medium
+    val padding = if (pill) PillButtonPadding else ButtonPadding
     val content: @Composable () -> Unit = {
         Text(label, style = MaterialTheme.typography.labelLarge, textAlign = TextAlign.Center)
     }
@@ -67,20 +73,20 @@ fun AfshButton(
             onClick = onClick,
             modifier = sized,
             enabled = enabled,
-            shape = MaterialTheme.shapes.medium,
+            shape = shape,
             colors = kind.colors(),
             elevation = null,
-            contentPadding = ButtonPadding,
+            contentPadding = padding,
         ) { content() }
 
         ButtonKind.SECONDARY, ButtonKind.QUIET -> FilledTonalButton(
             onClick = onClick,
             modifier = sized,
             enabled = enabled,
-            shape = MaterialTheme.shapes.medium,
+            shape = shape,
             colors = kind.colors(),
             elevation = null,
-            contentPadding = ButtonPadding,
+            contentPadding = padding,
         ) { content() }
     }
 }

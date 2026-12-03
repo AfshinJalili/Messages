@@ -14,6 +14,7 @@ import com.afsh.messages.helpers.SEARCHED_MESSAGE_IS_MMS
 import com.afsh.messages.helpers.THREAD_ID
 import com.afsh.messages.helpers.THREAD_TITLE
 import com.afsh.messages.models.Message
+import com.afsh.messages.ui.components.TopDestination
 import com.afsh.messages.ui.library.StarredMessage
 import com.afsh.messages.ui.library.StarredScreen
 import com.afsh.messages.ui.library.StarredUiState
@@ -24,7 +25,16 @@ class StarredMessagesActivity : ComposePageActivity() {
 
     @Composable
     override fun Page() {
-        StarredScreen(state, libraryNavigation(), onBack = ::finish, onOpen = ::openMessage)
+        StarredScreen(
+            state = state,
+            navigation = libraryNavigation(),
+            onBack = ::finish,
+            onOpen = ::openMessage,
+            onBackToInbox = {
+                startActivity(MainActivity.topLevelIntent(this, TopDestination.INBOX))
+                finish()
+            },
+        )
     }
 
     override fun onResume() {

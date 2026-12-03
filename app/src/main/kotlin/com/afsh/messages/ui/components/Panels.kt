@@ -2,7 +2,6 @@ package com.afsh.messages.ui.components
 
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
@@ -37,7 +36,7 @@ import androidx.compose.ui.unit.dp
 import com.afsh.messages.ui.Afsh
 
 private val DestinationHeight = 76.dp
-private val EmptyIllustrationSize = 192.dp
+private val EmptyIllustrationSize = 256.dp
 private val ProminentPanelPadding: PaddingValues
     @Composable get() = PaddingValues(horizontal = Afsh.spacing.md, vertical = Afsh.spacing.lg)
 private val CompactPanelPadding: PaddingValues
@@ -158,8 +157,9 @@ fun InfoPanel(body: String, modifier: Modifier = Modifier) {
 }
 
 /**
- * Component / empty state, on a Material 3 [Card]. Displays [illustration] on a calm centered `surfaceContainerLow`
- * card when supplied; otherwise falls back to the compact [icon] or text-only panel.
+ * Component / empty state. When [illustration] is supplied, renders directly on the page surface with no card
+ * background (256dp hero art + headline + body + optional secondary pill CTA), matching the Stitch illustrated
+ * empty states. Otherwise renders the compact icon/text panel.
  */
 @Composable
 fun EmptyState(
@@ -168,34 +168,48 @@ fun EmptyState(
     modifier: Modifier = Modifier,
     text: String? = null,
     illustration: AfshIllustration? = null,
+    actionLabel: String? = null,
+    onAction: (() -> Unit)? = null,
 ) {
     val colors = MaterialTheme.colorScheme
     if (illustration != null) {
-        PanelCard(
-            containerColor = colors.surfaceContainerLow,
-            contentColor = colors.onSurface,
-            modifier = modifier,
-            shape = MaterialTheme.shapes.large,
-            padding = PaddingValues(horizontal = Afsh.spacing.xxl, vertical = Afsh.spacing.xxxl),
-            spacing = Afsh.spacing.sm,
+        Column(
+            modifier = modifier
+                .fillMaxWidth()
+                .padding(horizontal = Afsh.spacing.xxl, vertical = Afsh.spacing.xxxl),
             horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(Afsh.spacing.lg),
         ) {
             AfshIllustrationImage(
                 illustration = illustration,
                 modifier = Modifier.size(EmptyIllustrationSize),
             )
-            Spacer(Modifier.height(Afsh.spacing.md))
-            Text(
-                title,
-                style = MaterialTheme.typography.headlineSmall,
-                textAlign = TextAlign.Center,
-            )
-            if (text != null) {
+            Column(
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(Afsh.spacing.sm),
+            ) {
                 Text(
-                    text,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = colors.onSurfaceVariant,
+                    title,
+                    style = MaterialTheme.typography.headlineSmall,
+                    color = colors.onSurface,
                     textAlign = TextAlign.Center,
+                )
+                if (text != null) {
+                    Text(
+                        text,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = colors.onSurfaceVariant,
+                        textAlign = TextAlign.Center,
+                    )
+                }
+            }
+            if (actionLabel != null && onAction != null) {
+                Spacer(Modifier.height(Afsh.spacing.xs))
+                AfshButton(
+                    label = actionLabel,
+                    onClick = onAction,
+                    kind = ButtonKind.SECONDARY,
+                    pill = true,
                 )
             }
         }
@@ -213,6 +227,15 @@ fun EmptyState(
             Text(title, style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.ExtraBold))
             if (text != null) {
                 Text(text, style = MaterialTheme.typography.bodyMedium, color = Afsh.colors.onSecondaryContainerVariant)
+            }
+            if (actionLabel != null && onAction != null) {
+                Spacer(Modifier.height(Afsh.spacing.xs))
+                AfshButton(
+                    label = actionLabel,
+                    onClick = onAction,
+                    kind = ButtonKind.PRIMARY,
+                    pill = true,
+                )
             }
         }
     }

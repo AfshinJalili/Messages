@@ -17,7 +17,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.tooling.preview.Preview
-import androidx.compose.ui.unit.dp
 import com.afsh.messages.R
 import com.afsh.messages.models.Conversation
 import com.afsh.messages.ui.AfshTheme
@@ -39,6 +38,7 @@ import com.afsh.messages.ui.inbox.InboxRow
 /** Everything 19 · Archive can ask its activity to do. */
 sealed interface ArchiveEvent {
     data object Back : ArchiveEvent
+    data object BackToInbox : ArchiveEvent
     data class Open(val row: InboxRow) : ArchiveEvent
     data class ToggleSelection(val row: InboxRow) : ArchiveEvent
     data object SelectAll : ArchiveEvent
@@ -97,13 +97,15 @@ fun ArchiveScreen(
             contentPadding = PaddingValues(top = Afsh.spacing.xl, bottom = Afsh.spacing.xxl),
             verticalArrangement = Arrangement.spacedBy(Afsh.spacing.md),
         ) {
-            item(key = "hint") {
-                Text(
-                    stringResource(R.string.archive_hint),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(horizontal = Afsh.spacing.xl),
-                )
+            if (state.rows.isNotEmpty()) {
+                item(key = "hint") {
+                    Text(
+                        stringResource(R.string.archive_hint),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(horizontal = Afsh.spacing.xl),
+                    )
+                }
             }
             when {
                 state.loading -> item(key = "loading") {
@@ -114,6 +116,9 @@ fun ArchiveScreen(
                     EmptyState(
                         illustration = AfshIllustration.EmptyArchive,
                         title = stringResource(R.string.no_archived_conversations),
+                        text = stringResource(R.string.archive_hint),
+                        actionLabel = stringResource(R.string.back_to_inbox),
+                        onAction = { onEvent(ArchiveEvent.BackToInbox) },
                         modifier = Modifier.padding(horizontal = Afsh.spacing.xl),
                     )
                 }

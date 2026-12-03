@@ -24,10 +24,17 @@ class FirstRunStepTest {
     }
 
     @Test
-    fun `onboarding tour defines four distinct illustrated slides`() {
-        assertEquals(4, OnboardingPages.size)
+    fun `onboarding tour defines four distinct illustrated slides in Stitch order`() {
+        assertEquals(
+            listOf(
+                OnboardingSlideKind.WELCOME,
+                OnboardingSlideKind.PRIVACY,
+                OnboardingSlideKind.SPAM,
+                OnboardingSlideKind.CALENDAR,
+            ),
+            OnboardingPages.map { it.kind },
+        )
         assertEquals(OnboardingPages.size, OnboardingPages.map { it.illustration }.toSet().size)
         assertEquals(OnboardingPages.size, OnboardingPages.map { it.titleRes }.toSet().size)
-        assertEquals(OnboardingPages.size, OnboardingPages.map { it.bodyRes }.toSet().size)
     }
 }

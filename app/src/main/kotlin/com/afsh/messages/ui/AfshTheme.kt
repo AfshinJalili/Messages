@@ -139,6 +139,9 @@ val LocalAfshColors = staticCompositionLocalOf {
     )
 }
 
+/** Whether the active [AfshTheme] is rendering in dark mode (follows the app setting, not only system). */
+val LocalAfshDark = staticCompositionLocalOf { false }
+
 /** The shared spacing scale for gaps and padding; see Spacing in DESIGN.md for when to use each step. */
 @Immutable
 data class AfshSpacing(
@@ -159,6 +162,8 @@ object Afsh {
         @Composable get() = LocalAfshColors.current
     val spacing: AfshSpacing
         @Composable get() = LocalAfshSpacing.current
+    val dark: Boolean
+        @Composable get() = LocalAfshDark.current
 }
 
 @OptIn(androidx.compose.ui.text.ExperimentalTextApi::class)
@@ -609,6 +614,7 @@ fun AfshTheme(dark: Boolean, textScale: Float = 1f, content: @Composable () -> U
     ) {
         CompositionLocalProvider(
             LocalAfshColors provides extras,
+            LocalAfshDark provides dark,
             LocalAfshSpacing provides AfshSpacing(),
             LocalDensity provides Density(density.density, density.fontScale * textScale),
             content = content,
