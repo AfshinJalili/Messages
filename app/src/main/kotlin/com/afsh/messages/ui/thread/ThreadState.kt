@@ -26,7 +26,6 @@ data class NextUnreadThread(
     val threadId: Long,
     val title: String,
     val phoneNumber: String,
-    val unreadCount: Int,
 )
 
 @Immutable

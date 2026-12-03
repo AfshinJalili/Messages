@@ -63,7 +63,7 @@ internal class ThreadEvents(private val visit: ThreadVisit) : ThreadStateHolder.
             }
             is ThreadEvent.OpenNextUnread -> {
                 // ThreadActivity is singleTop: delivering this intent hits onNewIntent, which swaps
-                // to the new thread with a single finish() + startActivity() and no duplicate finish race.
+                // the ThreadVisit in place via switchVisit(intent) without recreating the Activity.
                 val intent = Intent(activity, ThreadActivity::class.java).apply {
                     putExtra(THREAD_ID, event.next.threadId)
                     putExtra(THREAD_TITLE, event.next.title)

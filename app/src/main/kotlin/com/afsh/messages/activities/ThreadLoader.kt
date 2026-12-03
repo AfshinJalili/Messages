@@ -9,22 +9,22 @@ import com.afsh.commons.extensions.hideKeyboard
 import com.afsh.commons.extensions.toast
 import com.afsh.commons.helpers.ensureBackgroundThread
 import com.afsh.messages.R
-import com.afsh.messages.extensions.config
 import com.afsh.messages.extensions.conversationsDB
 import com.afsh.messages.helpers.ConversationSync
+import com.afsh.messages.helpers.InboxRepository
 import com.afsh.messages.helpers.MessagingEvent
 import com.afsh.messages.helpers.MessagingEvents
 import com.afsh.messages.helpers.THREAD_NUMBER
 import com.afsh.messages.helpers.THREAD_TITLE
-import com.afsh.messages.helpers.UndoDeletion
 import com.afsh.messages.helpers.affectsThread
-import com.afsh.messages.helpers.nextUnreadConversation
 import com.afsh.messages.models.Message
 import com.afsh.messages.ui.thread.InitialScroll
 import com.afsh.messages.ui.thread.NextUnreadThread
 import com.afsh.messages.ui.thread.landing
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.util.concurrent.Executor
 import java.util.concurrent.LinkedBlockingQueue
 import java.util.concurrent.ThreadPoolExecutor
@@ -45,6 +45,7 @@ internal class ThreadLoader(private val visit: ThreadVisit) {
 
     private var refreshPendingWhileStopped = false
     private val eventJobs = mutableListOf<Job>()
+    private var nextUnreadJob: Job? = null
 
     /**
      * Every load that replaces the messages: the cached ones, the provider's, and reloads. Older pages and
@@ -90,6 +91,8 @@ internal class ThreadLoader(private val visit: ThreadVisit) {
     }
 
     fun destroyed() {
+        nextUnreadJob?.cancel()
+        nextUnreadJob = null
         eventJobs.forEach { it.cancel() }
         eventJobs.clear()
         MessagingEvents.onConversationInactive(activity)
@@ -243,27 +246,24 @@ internal class ThreadLoader(private val visit: ThreadVisit) {
         holder.showSims(cards, index)
     }
 
-    /** Updates the pull-up target from Room's inbox rows so the user can jump straight to the next unread thread. */
+    /** Updates the pull-up target through [InboxRepository] on a visit-owned job cancelled in [destroyed]. */
     fun refreshNextUnread() {
+        nextUnreadJob?.cancel()
         if (visit.isRecycleBin) {
-            activity.runOnUiThread { holder.showNextUnread(null) }
+            holder.showNextUnread(null)
             return
         }
-        ensureBackgroundThread {
-            val next = activity.conversationsDB.getNonArchived()
-                .filter { it.threadId !in UndoDeletion.threads }
-                .nextUnreadConversation(visit.threadId, activity.config.pinnedConversations)
-                ?.let {
-                    NextUnreadThread(
-                        threadId = it.threadId,
-                        title = it.title.ifEmpty { it.phoneNumber },
-                        phoneNumber = it.phoneNumber,
-                        unreadCount = it.unreadCount.coerceAtLeast(1),
-                    )
-                }
-            activity.runOnUiThread {
-                if (!activity.isDestroyed) holder.showNextUnread(next)
+        nextUnreadJob = activity.lifecycleScope.launch {
+            val next = withContext(Dispatchers.IO) {
+                InboxRepository.nextUnreadConversation(activity, visit.threadId)
+            }?.let {
+                NextUnreadThread(
+                    threadId = it.threadId,
+                    title = it.title.ifEmpty { it.phoneNumber },
+                    phoneNumber = it.phoneNumber,
+                )
             }
+            holder.showNextUnread(next)
         }
     }
 

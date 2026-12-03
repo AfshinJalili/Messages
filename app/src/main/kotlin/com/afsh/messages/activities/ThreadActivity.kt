@@ -86,23 +86,17 @@ class ThreadActivity : SimpleActivity(), UndoDeletion.UndoHost {
     private fun switchVisit(newIntent: Intent) {
         val previous = visit
         val wasVisible = previous.isVisible
-        if (wasVisible) {
-            previous.composer.saveDraft()
-            previous.loader.paused()
-        }
-        previous.loader.destroyed()
+        if (wasVisible) previous.pause()
+        previous.destroy()
         setIntent(newIntent)
 
         val next = ThreadVisit(this)
         visitState = next
         backCallback.isEnabled = next.holder.handlesBack
         newIntent.getStringExtra(THREAD_TITLE)?.let { next.holder.showTitle(it) }
-        next.loader.observeMessagingEvents()
+        next.startObserving()
         next.showFacts()
-        if (wasVisible) {
-            next.loader.resumed()
-            next.composer.loadDraft()
-        }
+        if (wasVisible) next.resume()
         handlePermission(PERMISSION_READ_PHONE_STATE) { granted ->
             if (granted) open(savedInstanceState = null) else finish()
         }
@@ -135,7 +129,7 @@ class ThreadActivity : SimpleActivity(), UndoDeletion.UndoHost {
         }
         intent.getStringExtra(THREAD_TITLE)?.let { holder.showTitle(it) }
 
-        visit.loader.observeMessagingEvents()
+        visit.startObserving()
         handlePermission(PERMISSION_READ_PHONE_STATE) { granted ->
             if (granted) open(savedInstanceState) else finish()
         }
@@ -177,8 +171,7 @@ class ThreadActivity : SimpleActivity(), UndoDeletion.UndoHost {
         // mute and starring can change on other screens
         visit.showFacts()
         visit.publish()
-        visit.loader.resumed()
-        visit.composer.loadDraft()
+        visit.resume()
     }
 
     override fun onWindowFocusChanged(hasFocus: Boolean) {
@@ -188,8 +181,7 @@ class ThreadActivity : SimpleActivity(), UndoDeletion.UndoHost {
 
     override fun onPause() {
         super.onPause()
-        visit.composer.saveDraft()
-        visit.loader.paused()
+        visit.pause()
     }
 
     override fun onStop() {
@@ -199,7 +191,7 @@ class ThreadActivity : SimpleActivity(), UndoDeletion.UndoHost {
 
     override fun onDestroy() {
         super.onDestroy()
-        visit.loader.destroyed()
+        visit.destroy()
     }
 
     override fun onSaveInstanceState(outState: Bundle) {

@@ -50,7 +50,6 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 
-private const val PULL_RESISTANCE = 1f
 private const val ARMED_SCALE = 1.1f
 private const val CIRCLE_MIN_SCALE = 0.35f
 private const val CIRCLE_FADE_END = 0.25f
@@ -65,7 +64,7 @@ private val IconSize = 24.dp
 /** Rubber-band visual pull distance in px for a raw upward overscroll of [rawPullPx]. */
 internal fun dampedPullPx(rawPullPx: Float, maxPullPx: Float): Float {
     if (rawPullPx <= 0f || maxPullPx <= 0f) return 0f
-    return maxPullPx * (1f - 1f / (1f + (rawPullPx * PULL_RESISTANCE) / maxPullPx))
+    return maxPullPx * (1f - 1f / (1f + rawPullPx / maxPullPx))
 }
 
 /** Normalized progress in [0f, 1f] toward arming the next-unread jump. */
