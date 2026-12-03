@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="thread_search_previous">Previous match</string>
+    <string name="thread_search_position">%1$d of %2$d</string>
+</resources>

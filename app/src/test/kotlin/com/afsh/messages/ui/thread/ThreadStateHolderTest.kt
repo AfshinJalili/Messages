@@ -163,19 +163,19 @@ class ThreadStateHolderTest {
     @Test
     fun `search steps to the next older match and wraps`() {
         val matches = listOf(message(3), message(2), message(1))
-        assertEquals(3L, holder.stepSearch(matches)!!.id)
-        assertEquals(2L, holder.stepSearch(matches)!!.id)
-        assertEquals(1L, holder.stepSearch(matches)!!.id)
-        assertEquals(3L, holder.stepSearch(matches)!!.id)
+        assertEquals(3L, holder.applySearchResults("m", matches)!!.id)
+        assertEquals(2L, holder.applySearchResults("m", matches)!!.id)
+        assertEquals(1L, holder.applySearchResults("m", matches)!!.id)
+        assertEquals(3L, holder.applySearchResults("m", matches)!!.id)
     }
 
     @Test
     fun `a changed query starts from the newest match again`() {
         val matches = listOf(message(3), message(2))
-        holder.stepSearch(matches)
+        holder.applySearchResults("m", matches)
         holder.onEvent(ThreadEvent.SearchChanged)
-        assertEquals(3L, holder.stepSearch(matches)!!.id)
-        assertNull(holder.stepSearch(emptyList()))
+        assertEquals(3L, holder.applySearchResults("m", matches)!!.id)
+        assertNull(holder.applySearchResults("m", emptyList()))
     }
 
     // Landing, jumps and read state

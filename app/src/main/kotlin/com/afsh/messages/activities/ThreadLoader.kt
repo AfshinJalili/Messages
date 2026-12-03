@@ -8,7 +8,6 @@ import androidx.lifecycle.repeatOnLifecycle
 import com.afsh.commons.extensions.hideKeyboard
 import com.afsh.commons.extensions.toast
 import com.afsh.commons.helpers.ensureBackgroundThread
-import com.afsh.messages.R
 import com.afsh.messages.extensions.conversationsDB
 import com.afsh.messages.helpers.ConversationSync
 import com.afsh.messages.helpers.MessagingEvent
@@ -18,6 +17,7 @@ import com.afsh.messages.helpers.THREAD_TITLE
 import com.afsh.messages.helpers.affectsThread
 import com.afsh.messages.models.Message
 import com.afsh.messages.ui.thread.InitialScroll
+import com.afsh.messages.ui.thread.SearchDirection
 import com.afsh.messages.ui.thread.expectsLanding
 import com.afsh.messages.ui.thread.landing
 import kotlinx.coroutines.launch
@@ -317,14 +317,17 @@ internal class ThreadLoader(private val visit: ThreadVisit) {
             // the Room cache also holds messages older than the loaded page
             val matches = repository.search(query)
             activity.runOnUiThread {
-                val next = holder.stepSearch(matches)
-                if (next == null) {
-                    activity.toast(R.string.no_matching_messages)
-                } else {
+                val next = holder.applySearchResults(query, matches)
+                if (next != null) {
                     jumpTo(next.id, next.isMMS)
                 }
             }
         }
+    }
+
+    fun stepSearch(direction: SearchDirection) {
+        val next = holder.stepActiveSearch(direction) ?: return
+        jumpTo(next.id, next.isMMS)
     }
 
     // endregion
