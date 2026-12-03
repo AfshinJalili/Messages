@@ -2,15 +2,18 @@ package com.afsh.messages.ui.firstrun
 
 import androidx.activity.compose.BackHandler
 import androidx.annotation.StringRes
+import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
@@ -25,6 +28,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -36,6 +40,7 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.afsh.messages.R
 import com.afsh.messages.ui.Afsh
@@ -144,17 +149,17 @@ private fun DefaultAppPage(onEvent: (FirstRunEvent) -> Unit, modifier: Modifier)
         PageColumn {
             Card(
                 Modifier.fillMaxWidth(),
-                shape = MaterialTheme.shapes.medium,
+                shape = MaterialTheme.shapes.large,
                 colors = CardDefaults.cardColors(
-                    containerColor = colors.secondaryContainer,
-                    contentColor = colors.onSecondaryContainer,
+                    containerColor = colors.surfaceContainerLow,
+                    contentColor = colors.onSurface,
                 ),
             ) {
                 Column(
                     Modifier
                         .fillMaxWidth()
-                        .padding(top = Afsh.spacing.xl, bottom = Afsh.spacing.sm),
-                    verticalArrangement = Arrangement.spacedBy(Afsh.spacing.sm),
+                        .padding(top = Afsh.spacing.xxl, bottom = Afsh.spacing.sm),
+                    verticalArrangement = Arrangement.spacedBy(Afsh.spacing.md),
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
                     HorizontalPager(
@@ -166,20 +171,19 @@ private fun DefaultAppPage(onEvent: (FirstRunEvent) -> Unit, modifier: Modifier)
                             Modifier
                                 .fillMaxWidth()
                                 .padding(horizontal = Afsh.spacing.xl),
-                            verticalArrangement = Arrangement.spacedBy(Afsh.spacing.md),
+                            verticalArrangement = Arrangement.spacedBy(Afsh.spacing.sm),
                             horizontalAlignment = Alignment.CenterHorizontally,
                         ) {
                             AfshIllustrationImage(
                                 illustration = page.illustration,
                                 modifier = Modifier.size(OnboardingIllustrationSize),
                             )
+                            Spacer(Modifier.height(Afsh.spacing.md))
                             Text(
                                 stringResource(page.titleRes),
-                                style = MaterialTheme.typography.titleLarge.copy(
-                                    fontSize = MaterialTheme.typography.headlineSmall.fontSize,
-                                    fontWeight = FontWeight.ExtraBold,
-                                ),
-                                color = colors.onSecondaryContainer,
+                                style = MaterialTheme.typography.headlineSmall,
+                                color = colors.onSurface,
+                                textAlign = TextAlign.Center,
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .semantics { heading() },
@@ -187,7 +191,8 @@ private fun DefaultAppPage(onEvent: (FirstRunEvent) -> Unit, modifier: Modifier)
                             Text(
                                 stringResource(page.bodyRes),
                                 style = MaterialTheme.typography.bodyMedium,
-                                color = Afsh.colors.onSecondaryContainerVariant,
+                                color = colors.onSurfaceVariant,
+                                textAlign = TextAlign.Center,
                                 modifier = Modifier.fillMaxWidth(),
                             )
                         }
@@ -198,6 +203,10 @@ private fun DefaultAppPage(onEvent: (FirstRunEvent) -> Unit, modifier: Modifier)
                     ) {
                         OnboardingPages.indices.forEach { index ->
                             val isSelected = pagerState.currentPage == index
+                            val dotWidth by animateDpAsState(
+                                targetValue = if (isSelected) ActiveDotWidth else DotHeight,
+                                label = "onboarding_dot_width",
+                            )
                             val slideLabel = stringResource(
                                 R.string.onboarding_slide_description,
                                 index + 1,
@@ -218,10 +227,9 @@ private fun DefaultAppPage(onEvent: (FirstRunEvent) -> Unit, modifier: Modifier)
                                 contentAlignment = Alignment.Center,
                             ) {
                                 Surface(
-                                    modifier = Modifier.size(
-                                        width = if (isSelected) ActiveDotWidth else DotHeight,
-                                        height = DotHeight,
-                                    ),
+                                    modifier = Modifier
+                                        .height(DotHeight)
+                                        .width(dotWidth),
                                     shape = CircleShape,
                                     color = if (isSelected) colors.primary else colors.outlineVariant,
                                 ) {}
