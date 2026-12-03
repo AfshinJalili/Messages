@@ -21,6 +21,7 @@ import com.afsh.messages.helpers.THREAD_TITLE
 import com.afsh.messages.helpers.UndoDeletion
 import com.afsh.messages.models.SpamReviewMessage
 import com.afsh.messages.models.spamWhy
+import com.afsh.messages.ui.components.TopDestination
 import com.afsh.messages.ui.spam.SpamEvent
 import com.afsh.messages.ui.spam.SpamScreen
 import com.afsh.messages.ui.spam.SpamUiState
@@ -88,6 +89,10 @@ class BlockedMessagesActivity : ComposePageActivity() {
     private fun onEvent(event: SpamEvent) {
         when (event) {
             SpamEvent.Back -> finish()
+            SpamEvent.BackToInbox -> {
+                startActivity(MainActivity.topLevelIntent(this, TopDestination.INBOX))
+                finish()
+            }
             SpamEvent.OpenRules -> startActivity(Intent(this, BlockRulesActivity::class.java))
             is SpamEvent.Open -> openThread(event.message)
             is SpamEvent.NotSpam -> restore(event.messages)

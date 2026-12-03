@@ -24,6 +24,7 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import com.afsh.messages.ui.Afsh
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -33,35 +34,45 @@ private val FallbackMedallionSize = 96.dp
 
 /**
  * Single owner of editorial character illustrations (lineless soft matte-gouache style; see `docs/illustrations.md`).
- * Each entry maps to a transparent WebP in `app/src/main/assets/illustrations/<assetName>.webp` and provides a
- * Material Symbol [fallbackIcon] when the raster asset is not bundled (such as in previews or lightweight test builds).
+ * Each entry resolves `app/src/main/assets/illustrations/<assetName>_dark.webp` in dark mode when bundled, falling
+ * back to `<assetName>.webp` and finally to a clean Material Symbol [fallbackIcon] when the raster asset is absent.
  */
 enum class AfshIllustration(val assetName: String, val fallbackIcon: AfshIcon) {
     OnboardingWelcome("onboarding_welcome", AfshIcon.Conversations),
+    OnboardingPrivacy("onboarding_privacy", AfshIcon.Lock),
     OnboardingSpam("onboarding_spam", AfshIcon.SpamShield),
     OnboardingCalendar("onboarding_calendar", AfshIcon.Calendar),
-    OnboardingPrivacy("onboarding_privacy", AfshIcon.Lock),
+    OnboardingPermissions("onboarding_permissions", AfshIcon.Notifications),
+    EmptyInbox("empty_inbox", AfshIcon.Chat),
     EmptySearch("empty_search", AfshIcon.Search),
     EmptyArchive("empty_archive", AfshIcon.Archive),
     EmptyUnread("empty_unread", AfshIcon.CheckAll),
 }
 
-private val illustrationCache = object : LruCache<AfshIllustration, ImageBitmap>(AfshIllustration.entries.size) {}
+private data class IllustrationCacheKey(val illustration: AfshIllustration, val dark: Boolean)
 
-private fun decodeIllustration(context: Context, illustration: AfshIllustration): ImageBitmap? {
-    illustrationCache.get(illustration)?.let { return it }
-    val decoded = runCatching {
-        context.assets.open("$ASSET_DIR/${illustration.assetName}.webp").use { stream ->
-            BitmapFactory.decodeStream(stream)?.asImageBitmap()
-        }
-    }.getOrNull() ?: return null
-    illustrationCache.put(illustration, decoded)
+private val illustrationCache =
+    object : LruCache<IllustrationCacheKey, ImageBitmap>(AfshIllustration.entries.size * 2) {}
+
+private fun openAssetBitmap(context: Context, path: String): ImageBitmap? = runCatching {
+    context.assets.open(path).use { stream ->
+        BitmapFactory.decodeStream(stream)?.asImageBitmap()
+    }
+}.getOrNull()
+
+private fun decodeIllustration(context: Context, key: IllustrationCacheKey): ImageBitmap? {
+    illustrationCache.get(key)?.let { return it }
+    val name = key.illustration.assetName
+    val decoded = (if (key.dark) openAssetBitmap(context, "$ASSET_DIR/${name}_dark.webp") else null)
+        ?: openAssetBitmap(context, "$ASSET_DIR/$name.webp")
+        ?: return null
+    illustrationCache.put(key, decoded)
     return decoded
 }
 
 /**
- * Renders [illustration] from app assets when present (decoded off the main thread and cached in memory),
- * or a clean Material 3 circular icon medallion otherwise. Decorative illustrations pass `contentDescription = null`.
+ * Renders [illustration] from app assets when present (preferring the `_dark.webp` variant in dark theme, decoded off
+ * the main thread and cached in memory), or a clean Material 3 circular icon medallion otherwise.
  */
 @Composable
 fun AfshIllustrationImage(
@@ -70,10 +81,12 @@ fun AfshIllustrationImage(
     contentDescription: String? = null,
 ) {
     val context = LocalContext.current
-    var bitmap by remember(context, illustration) { mutableStateOf(illustrationCache.get(illustration)) }
-    LaunchedEffect(context, illustration) {
+    val dark = Afsh.dark
+    val key = remember(illustration, dark) { IllustrationCacheKey(illustration, dark) }
+    var bitmap by remember(context, key) { mutableStateOf(illustrationCache.get(key)) }
+    LaunchedEffect(context, key) {
         if (bitmap == null) {
-            bitmap = withContext(Dispatchers.IO) { decodeIllustration(context, illustration) }
+            bitmap = withContext(Dispatchers.IO) { decodeIllustration(context, key) }
         }
     }
     val loaded = bitmap

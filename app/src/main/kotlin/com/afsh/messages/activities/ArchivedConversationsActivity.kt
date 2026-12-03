@@ -23,6 +23,7 @@ import com.afsh.messages.helpers.affectsConversationList
 import com.afsh.messages.helpers.sortedForInbox
 import com.afsh.messages.models.Conversation
 import com.afsh.messages.ui.components.ConfirmationDialog
+import com.afsh.messages.ui.components.TopDestination
 import com.afsh.messages.ui.inbox.InboxRow
 import com.afsh.messages.ui.library.ArchiveEvent
 import com.afsh.messages.ui.library.ArchiveScreen
@@ -106,6 +107,10 @@ class ArchivedConversationsActivity : ComposePageActivity() {
     private fun onEvent(event: ArchiveEvent) {
         when (event) {
             ArchiveEvent.Back -> finish()
+            ArchiveEvent.BackToInbox -> {
+                startActivity(MainActivity.topLevelIntent(this, TopDestination.INBOX))
+                finish()
+            }
             is ArchiveEvent.Open -> openConversation(event.row.conversation)
             is ArchiveEvent.ToggleSelection -> toggle(event.row.threadId)
             ArchiveEvent.SelectAll -> state = state.copy(selected = state.rows.map { it.threadId }.toSet())

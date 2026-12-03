@@ -160,6 +160,7 @@ fun InboxScreen(
     onSearchBack: () -> Unit = {},
     onSearchRetry: () -> Unit = {},
     onRetryRefresh: () -> Unit = {},
+    onSpamRules: (() -> Unit)? = null,
 ) {
     val listState = rememberLazyListState()
     val configuration = LocalConfiguration.current
@@ -222,6 +223,7 @@ fun InboxScreen(
                         unreadSpam = state.unreadSpam,
                         onOpen = onLibrary,
                         modifier = Modifier.fillMaxSize(),
+                        onSpamRules = onSpamRules,
                     )
                     TopDestination.SETTINGS -> settingsContent()
                     TopDestination.INBOX -> Column(Modifier.fillMaxSize().nestedScroll(header.nestedScrollConnection)) {
@@ -299,9 +301,14 @@ private fun InboxList(
             // The import notice already shows progress, so a second bar would only repeat it.
             state.loading -> if (state.importProgress == null) item(key = "loading") { LoadingState() }
             state.rows.isEmpty() -> item(key = "empty") {
+                val emptyIllustration = when (state.filter) {
+                    InboxFilter.ALL -> AfshIllustration.EmptyInbox
+                    InboxFilter.UNREAD -> AfshIllustration.EmptyUnread
+                    else -> null
+                }
                 EmptyState(
                     icon = if (state.filter == InboxFilter.UNREAD) AfshIcon.CheckAll else AfshIcon.Chat,
-                    illustration = AfshIllustration.EmptyUnread.takeIf { state.filter == InboxFilter.UNREAD },
+                    illustration = emptyIllustration,
                     title = stringResource(state.filter.emptyTitle()),
                     text = stringResource(R.string.inbox_empty_text).takeIf { state.filter == InboxFilter.ALL },
                     modifier = Modifier.padding(Afsh.spacing.xl),

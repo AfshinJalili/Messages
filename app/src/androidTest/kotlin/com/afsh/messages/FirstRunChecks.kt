@@ -7,7 +7,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
-import androidx.compose.ui.test.performScrollTo
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.afsh.messages.ui.firstrun.FirstRunEvent
 import com.afsh.messages.ui.firstrun.FirstRunScreen
@@ -28,9 +27,11 @@ class FirstRunChecks {
         val events = mutableListOf<FirstRunEvent>()
         var step by mutableStateOf(FirstRunStep.DEFAULT_APP)
         compose.setContent { DesignVariantContent(DesignVariant.LIGHT) { FirstRunScreen(step, { events += it }) } }
-        compose.onNodeWithText(text(R.string.set_as_default_sms_app)).performScrollTo().performClick()
+        compose.onNodeWithText(text(R.string.onboarding_skip)).performClick()
+        compose.waitForIdle()
+        compose.onNodeWithText(text(R.string.set_as_default_sms_app)).performClick()
         step = FirstRunStep.PERMISSIONS
-        compose.onNodeWithText(text(R.string.continue_action)).performScrollTo().performClick()
+        compose.onNodeWithText(text(R.string.continue_action)).performClick()
         compose.activity.runOnUiThread { compose.activity.onBackPressedDispatcher.onBackPressed() }
         compose.waitForIdle()
         check(events == listOf(FirstRunEvent.BecomeDefault, FirstRunEvent.Continue, FirstRunEvent.Back)) { "Events $events" }

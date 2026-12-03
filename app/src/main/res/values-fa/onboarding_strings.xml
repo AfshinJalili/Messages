@@ -1,10 +1,16 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="onboarding_spam_title">تبلیغ‌ها بی‌اعلان کنار می‌روند.</string>
-    <string name="onboarding_spam_text">پیامک‌های تبلیغاتی فارسی و انگلیسی بی‌صدا به هرزنامه می‌روند و رمزهای بانکی همیشه امن در صندوق می‌مانند.</string>
-    <string name="onboarding_calendar_title">تقویم شمسی واقعی، درست سرِ وقت.</string>
-    <string name="onboarding_calendar_text">تاریخ‌های بومی جلالی در سراسر برنامه و ارسال زمان‌بندی‌شدهٔ پیامک در هر تاریخ و ساعتی که بخواهید.</string>
-    <string name="onboarding_privacy_title">بدون اینترنت. بدون حساب کاربری.</string>
-    <string name="onboarding_privacy_text">پیام‌های شما فقط روی گوشی خودتان می‌مانند؛ همراه با قفل برنامه و پشتیبان محلی.</string>
-    <string name="onboarding_slide_description">اسلاید %1$d از %2$d</string>
+    <string name="onboarding_skip">رد شدن</string>
+    <string name="onboarding_step_label">مرحله %1$d از %2$d</string>
+    <string name="onboarding_highlight_private">همه چیز روی دستگاه شما می‌ماند</string>
+    <string name="onboarding_highlight_spam">فیلتر هرزنامه و قواعد قابل بازگشت</string>
+    <string name="onboarding_highlight_calendar">پشتیبانی از تقویم خورشیدی و میلادی</string>
+    <string name="onboarding_privacy_title">پیام‌های شما از گوشی خارج نمی‌شوند.</string>
+    <string name="onboarding_spam_title">هرزنامه‌ها کنار می‌روند، کنترل با شماست.</string>
+    <string name="onboarding_calendar_title">تاریخ‌ها با تقویم دلخواه شما.</string>
+    <string name="onboarding_calendar_gregorian">میلادی</string>
+    <string name="onboarding_calendar_jalali">خورشیدی</string>
+    <string name="onboarding_permissions_header">اجازه‌های برنامه</string>
+    <string name="onboarding_permissions_title">دو اجازه برای تجربهٔ کامل.</string>
+    <string name="back_to_inbox">بازگشت به صندوق ورودی</string>
 </resources>

@@ -37,11 +37,9 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.dp
 import com.afsh.commons.extensions.getTimeFormat
 import com.afsh.messages.R
 import androidx.compose.runtime.saveable.Saver
@@ -73,6 +71,7 @@ import java.util.Calendar
 /** Everything 20 · Spam can ask its activity to do. */
 sealed interface SpamEvent {
     data object Back : SpamEvent
+    data object BackToInbox : SpamEvent
     data object OpenRules : SpamEvent
     data class Open(val message: SpamReviewMessage) : SpamEvent
     /** These messages, at once with Undo; the senders' rules stay. */
@@ -229,6 +228,8 @@ fun SpamScreen(
                         illustration = AfshIllustration.OnboardingSpam,
                         title = stringResource(R.string.no_blocked_messages),
                         text = stringResource(R.string.spam_empty_text),
+                        actionLabel = stringResource(R.string.back_to_inbox),
+                        onAction = { onEvent(SpamEvent.BackToInbox) },
                     )
                 }
 

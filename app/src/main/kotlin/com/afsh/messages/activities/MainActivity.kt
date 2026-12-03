@@ -32,6 +32,7 @@ import com.afsh.messages.ui.isolate
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
 import androidx.compose.ui.platform.ComposeView
+import com.afsh.messages.helpers.CalendarSystem
 import com.afsh.messages.helpers.ConversationRepository
 import com.afsh.messages.helpers.SearchRepository
 import com.afsh.messages.ui.search.SearchUiState
@@ -155,6 +156,8 @@ class MainActivity : SimpleActivity(), UndoDeletion.UndoHost {
     // 32 or 33 while the app cannot work yet; null once the inbox can load.
     private var firstRun by mutableStateOf<FirstRunStep?>(null)
     private var defaultSmsAttemptFailed by mutableStateOf(false)
+    private var onboardingSpamFilter by mutableStateOf(true)
+    private var onboardingCalendar by mutableStateOf(CalendarSystem.GREGORIAN)
     @VisibleForTesting
     internal val snackbarHost = SnackbarHostState()
     // Constructed here so Activity Result contracts register before onCreate finishes.
@@ -189,6 +192,8 @@ class MainActivity : SimpleActivity(), UndoDeletion.UndoHost {
         }
         super.onCreate(savedInstanceState)
         setContentView(root)
+        onboardingSpamFilter = config.ruleFilterEnabled
+        onboardingCalendar = config.calendarSystem
         inboxFilter = InboxFilter.entries.getOrNull(savedInstanceState?.getInt(INBOX_FILTER) ?: 0) ?: InboxFilter.ALL
         savedInstanceState?.getLongArray(INBOX_SELECTION)?.let { inbox = inbox.copy(selected = it.toSet()) }
         appLaunched(BuildConfig.APPLICATION_ID)
@@ -221,6 +226,8 @@ class MainActivity : SimpleActivity(), UndoDeletion.UndoHost {
                                 brand = Build.BRAND,
                                 attemptFailed = defaultSmsAttemptFailed,
                             ),
+                            spamFilterEnabled = onboardingSpamFilter,
+                            calendarSystem = onboardingCalendar,
                         )
                     } else InboxScreen(
                         state = inbox,
@@ -235,6 +242,7 @@ class MainActivity : SimpleActivity(), UndoDeletion.UndoHost {
                         onSearch = ::openSearch,
                         onNewMessage = ::launchNewConversation,
                         onLibrary = ::openLibrary,
+                        onSpamRules = { startActivity(Intent(applicationContext, BlockRulesActivity::class.java)) },
                         selectedTab = topDestination,
                         onSelectTab = ::selectTab,
                         settingsContent = { settings.Content() },
@@ -381,6 +389,14 @@ class MainActivity : SimpleActivity(), UndoDeletion.UndoHost {
         when (event) {
             FirstRunEvent.BecomeDefault -> requestDefaultSmsApp()
             FirstRunEvent.OpenAppInfo -> openAppInfoSettings()
+            is FirstRunEvent.SetSpamFilter -> {
+                onboardingSpamFilter = event.enabled
+                config.ruleFilterEnabled = event.enabled
+            }
+            is FirstRunEvent.SetCalendar -> {
+                onboardingCalendar = event.calendar
+                config.calendarSystem = event.calendar
+            }
             FirstRunEvent.Continue -> askPermissions()
             FirstRunEvent.Back -> if (firstRun == FirstRunStep.PERMISSIONS && !isDefaultSmsApp()) {
                 firstRun = FirstRunStep.DEFAULT_APP
