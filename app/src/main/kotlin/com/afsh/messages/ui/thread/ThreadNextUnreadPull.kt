@@ -14,8 +14,10 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
@@ -58,7 +60,7 @@ private const val LABEL_FADE_SPAN = 0.35f
 
 private val PullTriggerDistance = 88.dp
 private val PullMaxDistance = 180.dp
-private val CircleSize = 40.dp
+private val CircleSize = 44.dp
 private val IconSize = 24.dp
 
 /** Rubber-band visual pull distance in px for a raw upward overscroll of [rawPullPx]. */
@@ -206,7 +208,7 @@ internal fun rememberNextUnreadPullState(
 /**
  * Telegram-style reveal slot under the lifted timeline: bounded to [visualPullPx] so it never
  * overlaps the last message. A circle grows from below as you pull up, then blooms with the
- * primary accent color once armed.
+ * primary accent color once armed, paired with a pill label on `surfaceContainerHigh`.
  */
 @Composable
 internal fun NextUnreadPullIndicator(
@@ -232,7 +234,7 @@ internal fun NextUnreadPullIndicator(
         label = "next unread icon",
     )
     val labelColor by animateColorAsState(
-        if (armed) colors.primary else colors.onSurfaceVariant,
+        if (armed) colors.onSurface else colors.onSurfaceVariant,
         label = "next unread label",
     )
     val baseCircleColor = colors.surfaceContainerHigh
@@ -258,7 +260,7 @@ internal fun NextUnreadPullIndicator(
         Column(
             modifier = Modifier.padding(horizontal = Afsh.spacing.xl),
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(Afsh.spacing.xs),
+            verticalArrangement = Arrangement.spacedBy(Afsh.spacing.sm),
         ) {
             Box(
                 modifier = Modifier
@@ -285,14 +287,21 @@ internal fun NextUnreadPullIndicator(
                     modifier = Modifier.size(IconSize),
                 )
             }
-            MixedLocaleText(
-                label,
-                style = MaterialTheme.typography.labelMedium,
-                color = labelColor,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
+            Surface(
+                shape = CircleShape,
+                color = colors.surfaceContainerHigh,
+                contentColor = labelColor,
                 modifier = Modifier.graphicsLayer { alpha = labelAlpha },
-            )
+            ) {
+                MixedLocaleText(
+                    label,
+                    style = MaterialTheme.typography.labelMedium,
+                    color = labelColor,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.padding(horizontal = Afsh.spacing.md, vertical = Afsh.spacing.xs),
+                )
+            }
         }
     }
 }
