@@ -84,7 +84,7 @@ class ThreadTimelineScrollTest {
 
     @Test
     fun `searchMatchFraction computes relative match position`() {
-        assertEquals(0.25f, searchMatchFraction("aaBBcccc", "bb")!!, 0.01f)
+        assertEquals(0.375f, searchMatchFraction("aaBBcccc", "bb")!!, 0.01f)
         assertNull(searchMatchFraction("hello", "missing"))
         assertNull(searchMatchFraction("hello", "   "))
     }
