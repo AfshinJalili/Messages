@@ -18,6 +18,7 @@ import com.afsh.messages.helpers.THREAD_TITLE
 import com.afsh.messages.helpers.affectsThread
 import com.afsh.messages.models.Message
 import com.afsh.messages.ui.thread.InitialScroll
+import com.afsh.messages.ui.thread.expectsLanding
 import com.afsh.messages.ui.thread.landing
 import kotlinx.coroutines.launch
 import java.util.concurrent.Executor
@@ -95,14 +96,15 @@ internal class ThreadLoader(private val visit: ThreadVisit) {
 
     /** Opens the thread: the cached messages, then the provider's; [onLoaded] runs once those are shown. */
     fun load(onLoaded: () -> Unit) {
-        ensureBackgroundThread {
-            visit.conversation = activity.conversationsDB.getConversationWithThreadId(visit.threadId)
-        }
+        if (expectsLanding(visit.isRecycleBin, visit.openSpam)) holder.expectLanding(true)
         loadCached { loadFromProvider(onLoaded) }
     }
 
     fun loadCached(callback: () -> Unit) {
         loads.load {
+            if (visit.conversation == null) {
+                visit.conversation = activity.conversationsDB.getConversationWithThreadId(visit.threadId)
+            }
             repository.loadCached()
             resolveParticipants()
             visit.readBlockedOnPhone()
@@ -198,6 +200,16 @@ internal class ThreadLoader(private val visit: ThreadVisit) {
         visit.threadItems = items
         activity.runOnUiThread {
             visit.showFacts()
+            if (!data.providerReady) {
+                holder.expectLanding(
+                    expectsLanding(
+                        isRecycleBin = visit.isRecycleBin,
+                        openSpam = visit.openSpam,
+                        unreadCount = visit.conversation?.unreadCount ?: 0,
+                        items = items,
+                    ),
+                )
+            }
             // Inbound refresh preserves the viewport. Sending has its own explicit scroll.
             visit.publish(items)
             // Cached rows can be stale about read state, so the landing position waits for the provider.

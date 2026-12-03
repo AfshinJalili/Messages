@@ -34,6 +34,8 @@ data class ThreadUiState(
     val isGroup: Boolean = false,
     val isRecycleBin: Boolean = false,
     val searching: Boolean = false,
+    /** True while an opening scroll away from the bottom is still resolving, so the timeline stays hidden until it lands. */
+    val awaitingLanding: Boolean = false,
     val initialScroll: InitialScroll? = null,
     val scrollRequest: ScrollRequest? = null,
     /** Set once the provider confirms the thread has no messages (design 79). */
@@ -44,6 +46,7 @@ data class ThreadUiState(
     val sendSim: Int = 0,
 ) {
     val selecting get() = selected.isNotEmpty()
+    val hideForLanding get() = awaitingLanding || initialScroll != null
     val selectedMessages get() = items.filterIsInstance<Message>().filter { it.getStableId() in selected }
 
     fun isStarred(message: Message) = message.starKey() in starred
@@ -119,7 +122,7 @@ fun Message.starKey() = if (isMMS) -id else id
 
 /** Where the list lands once the provider's messages are in. Runs once per screen. */
 sealed interface InitialScroll {
-    /** Top of the first unread message, unless every unread message already fits on screen. */
+    /** The "New messages" divider in the upper viewport, unless every unread message already fits on screen. */
     data object FirstUnread : InitialScroll
 
     data class Message(val messageId: Long, val isMms: Boolean) : InitialScroll

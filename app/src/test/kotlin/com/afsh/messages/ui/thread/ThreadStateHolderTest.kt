@@ -183,28 +183,39 @@ class ThreadStateHolderTest {
     @Test
     fun `landing waits for the provider and runs once`() {
         var asked = 0
+        holder.expectLanding(true)
+        assertTrue(holder.ui.hideForLanding)
         holder.land(ready = false) { asked++; InitialScroll.FirstUnread }
         assertEquals(0, asked)
         holder.land(ready = true) { asked++; InitialScroll.FirstUnread }
         holder.land(ready = true) { asked++; null }
         assertEquals(1, asked)
         assertEquals(InitialScroll.FirstUnread, holder.ui.initialScroll)
+        assertTrue(holder.ui.hideForLanding)
         assertFalse(holder.newestSeen())
 
         holder.onEvent(ThreadEvent.InitialScrollSettled)
         assertNull(holder.ui.initialScroll)
+        assertFalse(holder.ui.hideForLanding)
         assertTrue(holder.newestSeen())
     }
 
     @Test
-    fun `nothing to land on settles at once`() {
+    fun `nothing to land on settles at once and reveals the timeline`() {
+        holder.expectLanding(true)
+        assertTrue(holder.ui.hideForLanding)
         holder.land(ready = true) { null }
+        assertFalse(holder.ui.hideForLanding)
         assertTrue(holder.newestSeen())
+        holder.expectLanding(true)
+        assertFalse(holder.ui.hideForLanding)
     }
 
     @Test
     fun `a jump cancels the landing and only its own scroll settles it`() {
+        holder.expectLanding(true)
         holder.startJump()
+        assertFalse(holder.ui.hideForLanding)
         holder.land(ready = true) { InitialScroll.FirstUnread }
         assertNull(holder.ui.initialScroll)
         assertTrue(holder.isJumping)
@@ -448,5 +459,21 @@ class ThreadHeaderRulesTest {
         val spam = setOf(3L, 4L)
         assertEquals(InitialScroll.Message(4, false), landing(false, true, listOf(spamRead, spamUnread)) { it.id in spam })
         assertEquals(InitialScroll.Message(3, false), landing(false, true, listOf(spamRead)) { it.id in spam })
+    }
+
+    @Test
+    fun `expectsLanding ignores Recycle Bin and manually-unread threads without a divider`() {
+        assertFalse(expectsLanding(isRecycleBin = false, openSpam = false, unreadCount = 0, items = listOf(message(1))))
+        assertTrue(expectsLanding(isRecycleBin = false, openSpam = false, unreadCount = 3, items = listOf(message(1))))
+        assertTrue(
+            expectsLanding(
+                isRecycleBin = false,
+                openSpam = false,
+                unreadCount = 0,
+                items = listOf(message(1), ThreadItem.ThreadUnreadSeparator),
+            ),
+        )
+        assertTrue(expectsLanding(isRecycleBin = false, openSpam = true))
+        assertFalse(expectsLanding(isRecycleBin = true, openSpam = true, unreadCount = 5))
     }
 }

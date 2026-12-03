@@ -69,6 +69,9 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 private const val JUMP_BUTTON_ITEM_LIMIT = 20
 private const val LOAD_OLDER_THRESHOLD = 45
 
+/** Share of the viewport kept above the "New messages" divider when unread messages overflow the screen. */
+internal const val UNREAD_TOP_FRACTION = 0.25f
+
 const val THREAD_LIST_TAG = "thread_list"
 const val THREAD_JUMP_TAG = "thread_jump_to_latest"
 
@@ -93,6 +96,7 @@ fun ThreadTimeline(
     val event by rememberUpdatedState(onEvent)
     val stableOnEvent = remember { { e: ThreadEvent -> event(e) } }
     val strings = rememberBubbleStrings()
+    val hideForLanding = state.hideForLanding
     TimelineEffects(state, newestFirst, listState, stableOnEvent)
     val stickyDate = rememberStickyDateState(newestFirst, listState)
     var lifted by remember { mutableStateOf<LiftedBubble?>(null) }
@@ -121,6 +125,8 @@ fun ThreadTimeline(
                 modifier = Modifier
                     .widthIn(max = 720.dp)
                     .fillMaxSize()
+                    // Keep layout running while landing positions the list so it reveals directly at the target.
+                    .graphicsLayer { alpha = if (hideForLanding) 0f else 1f }
                     .testTag(THREAD_LIST_TAG),
             ) {
                 items(newestFirst.size, key = { newestFirst[it].key() }, contentType = { newestFirst[it]::class }) { index ->
@@ -156,8 +162,10 @@ fun ThreadTimeline(
                 }
             }
             if (state.empty && shown.isEmpty()) EmptyConversation(state.firstName)
-            StickyDate(stickyDate, Modifier.align(Alignment.TopCenter))
-            JumpToLatest(state, newestFirst, listState, stableOnEvent, Modifier.align(Alignment.BottomEnd))
+            if (!hideForLanding) {
+                StickyDate(stickyDate, Modifier.align(Alignment.TopCenter))
+                JumpToLatest(state, newestFirst, listState, stableOnEvent, Modifier.align(Alignment.BottomEnd))
+            }
             AfshSnackbarHost(snackbarHostState, Modifier.align(Alignment.BottomCenter))
             lifted?.let { lift ->
                 val liftMsg = lift.message
@@ -230,7 +238,9 @@ private fun TimelineEffects(state: ThreadUiState, newestFirst: List<ThreadItem>,
     SideEffect {
         if (newestKey != null && newestKey != seenNewest[0]) {
             seenNewest[0] = newestKey
-            if (stickToBottom) listState.requestScrollToItem(0)
+            if (stickToBottom && !state.hideForLanding) {
+                listState.requestScrollToItem(0)
+            }
         }
     }
     // Read state is decided in the activity from the viewport; re-evaluate once new items are laid out.
@@ -253,12 +263,14 @@ private fun TimelineEffects(state: ThreadUiState, newestFirst: List<ThreadItem>,
             when (initial) {
                 InitialScroll.FirstUnread -> {
                     val index = newestFirst.indexOfFirst { it is ThreadItem.ThreadUnreadSeparator }
-                    if (index >= 0 && !listState.isFullyVisible(index)) listState.scrollItemToTop(index)
+                    if (index >= 0 && !listState.isFullyVisible(index)) {
+                        listState.scrollItemToPosition(index, topFraction = UNREAD_TOP_FRACTION)
+                    }
                 }
 
                 is InitialScroll.Message -> {
                     val index = newestFirst.indexOfFirst { it is Message && it.id == initial.messageId && it.isMMS == initial.isMms }
-                    if (index >= 0) listState.scrollItemToTop(index)
+                    if (index >= 0) listState.scrollItemToPosition(index)
                 }
             }
         } finally {
@@ -277,7 +289,7 @@ private fun TimelineEffects(state: ThreadUiState, newestFirst: List<ThreadItem>,
                     val index = newestFirst.indexOfFirst { it is Message && request.matches(it) }
                     if (index >= 0) {
                         listState.animateScrollToItem(index)
-                        listState.scrollItemToTop(index, centre = true)
+                        listState.scrollItemToPosition(index, centre = true)
                     }
                 } finally {
                     onEvent(ThreadEvent.JumpSettled(request.nonce))
@@ -300,12 +312,46 @@ private fun LazyListState.isFullyVisible(index: Int): Boolean {
     return info.offset >= layoutInfo.viewportStartOffset && info.offset + info.size <= layoutInfo.viewportEndOffset
 }
 
-private suspend fun LazyListState.scrollItemToTop(index: Int, centre: Boolean = false) {
+/**
+ * Pixels to scroll toward the newest end (a negative [scrollBy] in a reversed list) so an item at
+ * [itemOffset] with [itemSize] lands with its top edge [topFraction] down from the top of the viewport,
+ * or centred vertically when [centre] is true. Returns 0 when the item is already at or above that point.
+ */
+internal fun reversedScrollShift(
+    viewportStart: Int,
+    viewportEnd: Int,
+    itemOffset: Int,
+    itemSize: Int,
+    topFraction: Float = 0f,
+    centre: Boolean = false,
+): Int {
+    val viewportHeight = viewportEnd - viewportStart
+    if (viewportHeight <= 0) return 0
+    val desiredTopFromBottom = if (centre) {
+        viewportEnd - ((viewportHeight - itemSize) / 2).coerceAtLeast(0)
+    } else {
+        viewportEnd - (viewportHeight * topFraction).toInt()
+    }
+    val currentTopFromBottom = itemOffset + itemSize
+    return (desiredTopFromBottom - currentTopFromBottom).coerceAtLeast(0)
+}
+
+private suspend fun LazyListState.scrollItemToPosition(
+    index: Int,
+    topFraction: Float = 0f,
+    centre: Boolean = false,
+) {
     scrollToItem(index)
     awaitFrame()
     val info = layoutInfo.visibleItemsInfo.firstOrNull { it.index == index } ?: return
-    val viewport = layoutInfo.viewportEndOffset - info.offset
-    val shift = if (centre) (viewport - info.size) / 2 else viewport - info.size
+    val shift = reversedScrollShift(
+        viewportStart = layoutInfo.viewportStartOffset,
+        viewportEnd = layoutInfo.viewportEndOffset,
+        itemOffset = info.offset,
+        itemSize = info.size,
+        topFraction = topFraction,
+        centre = centre,
+    )
     if (shift > 0) scrollBy(-shift.toFloat())
 }
 
