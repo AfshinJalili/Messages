@@ -58,6 +58,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
@@ -143,13 +144,8 @@ fun ThreadComposer(
     onEvent: (ComposerEvent) -> Unit,
 ) {
     val colors = MaterialTheme.colorScheme
-    val focusManager = LocalFocusManager.current
-    val keyboard = LocalSoftwareKeyboardController.current
-    val density = LocalDensity.current
-    val ime = WindowInsets.ime
-    val scope = rememberCoroutineScope()
     var attaching by rememberSaveable { mutableStateOf(false) }
-    var openingAttach by remember { mutableStateOf(false) }
+    val openAttach = rememberImeSettledOpener(isOpen = attaching, onOpen = { attaching = true })
     // 67: Android blocks the sender. The composer stays, switched off, with Unblock just above it.
     if (composer.blocked) {
         ComposerPanel {
@@ -187,27 +183,7 @@ fun ThreadComposer(
             Row(verticalAlignment = Alignment.Bottom) {
                 val attachLabel = stringResource(R.string.attachment)
                 IconButton(
-                    onClick = {
-                        if (attaching || openingAttach) return@IconButton
-                        focusManager.clearFocus()
-                        keyboard?.hide()
-                        // Let an open IME finish collapsing before the sheet window measures its detents.
-                        if (ime.getBottom(density) > 0) {
-                            openingAttach = true
-                            scope.launch {
-                                try {
-                                    withTimeoutOrNull(ATTACH_IME_SETTLE_MS) {
-                                        snapshotFlow { ime.getBottom(density) }.first { it == 0 }
-                                    }
-                                    attaching = true
-                                } finally {
-                                    openingAttach = false
-                                }
-                            }
-                        } else {
-                            attaching = true
-                        }
-                    },
+                    onClick = openAttach,
                     modifier = Modifier.size(TargetSize, fieldMinHeight()),
                 ) {
                     Icon(AfshIcon.Add.painter(), contentDescription = attachLabel, tint = colors.primary)
@@ -235,6 +211,46 @@ fun ThreadComposer(
     }
     if (attaching) {
         AttachSheet(onDismiss = { attaching = false }) { onEvent(ComposerEvent.Attach(it)) }
+    }
+}
+
+/**
+ * Clears focus and hides the keyboard before invoking [onOpen], waiting for an open IME to finish
+ * collapsing (capped at [ATTACH_IME_SETTLE_MS]) so a modal sheet measures its detents without
+ * fighting the keyboard animation. Guards against rapid double-taps while waiting.
+ */
+@Composable
+private fun rememberImeSettledOpener(isOpen: Boolean, onOpen: () -> Unit): () -> Unit {
+    val focusManager = LocalFocusManager.current
+    val keyboard = LocalSoftwareKeyboardController.current
+    val density = LocalDensity.current
+    val ime = WindowInsets.ime
+    val scope = rememberCoroutineScope()
+    var pending by remember { mutableStateOf(false) }
+    val latestIsOpen by rememberUpdatedState(isOpen)
+    val latestOnOpen by rememberUpdatedState(onOpen)
+    return remember(focusManager, keyboard, density, ime, scope) {
+        {
+            if (!latestIsOpen && !pending) {
+                focusManager.clearFocus()
+                keyboard?.hide()
+                if (ime.getBottom(density) > 0) {
+                    pending = true
+                    scope.launch {
+                        try {
+                            withTimeoutOrNull(ATTACH_IME_SETTLE_MS) {
+                                snapshotFlow { ime.getBottom(density) }.first { it == 0 }
+                            }
+                            latestOnOpen()
+                        } finally {
+                            pending = false
+                        }
+                    }
+                } else {
+                    latestOnOpen()
+                }
+            }
+        }
     }
 }
 

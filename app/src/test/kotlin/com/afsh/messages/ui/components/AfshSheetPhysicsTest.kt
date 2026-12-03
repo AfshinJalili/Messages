@@ -36,6 +36,6 @@ class AfshSheetPhysicsTest {
     @Test
     fun `sheet thresholds stay stricter than Material 3 stock defaults`() {
         assertTrue(SheetPositionalThreshold > 56.dp)
-        assertTrue(SheetVelocityThreshold > 125.dp)
+        assertTrue(SheetVelocityThresholdPerSec > 125.dp)
     }
 }

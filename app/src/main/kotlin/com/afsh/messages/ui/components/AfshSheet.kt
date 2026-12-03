@@ -32,11 +32,14 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import com.afsh.messages.R
 import com.afsh.messages.ui.Afsh
 import com.afsh.messages.ui.AfshCorners
 import kotlinx.coroutines.CoroutineScope
@@ -50,7 +53,7 @@ import kotlinx.coroutines.launch
  * drags and flicks commit cleanly between detents.
  */
 internal val SheetPositionalThreshold = 112.dp
-internal val SheetVelocityThreshold = 400.dp
+internal val SheetVelocityThresholdPerSec = 400.dp
 
 private val DragHandleWidth = 32.dp
 private val DragHandleHeight = 4.dp
@@ -65,21 +68,16 @@ internal fun nextHandleTarget(current: SheetValue, hasPartiallyExpanded: Boolean
     else -> SheetValue.Hidden
 }
 
-/**
- * What a sheet's content can do with its sheet. [dismissThen] slides the sheet away first, then
- * dismisses it and runs the action, so a dialog, picker or page opened by the action never opens
- * under the sheet. When the hide is cancelled (the person drags the sheet back up) nothing runs.
- */
+/** Single home for guarded sheet hide-then-dismiss so handle taps and row actions cannot double-fire. */
 @OptIn(ExperimentalMaterial3Api::class)
-class AfshSheetScope internal constructor(
+internal class SheetDismissController(
     private val state: SheetState,
     private val scope: CoroutineScope,
     private val onDismiss: () -> Unit,
-    column: ColumnScope,
-) : ColumnScope by column {
+) {
     private var dismissing = false
 
-    fun dismissThen(action: () -> Unit) {
+    fun dismissThen(action: () -> Unit = {}) {
         if (dismissing) return
         dismissing = true
         scope.launch {
@@ -94,12 +92,24 @@ class AfshSheetScope internal constructor(
     }
 }
 
+/**
+ * What a sheet's content can do with its sheet. [dismissThen] slides the sheet away first, then
+ * dismisses it and runs the action, so a dialog, picker or page opened by the action never opens
+ * under the sheet. When the hide is cancelled (the person drags the sheet back up) nothing runs.
+ */
+class AfshSheetScope internal constructor(
+    private val dismissController: SheetDismissController,
+    column: ColumnScope,
+) : ColumnScope by column {
+    fun dismissThen(action: () -> Unit) = dismissController.dismissThen(action)
+}
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun rememberAfshSheetState(skipPartiallyExpanded: Boolean): SheetState {
     val density = LocalDensity.current
     val positionalThreshold = remember(density) { { with(density) { SheetPositionalThreshold.toPx() } } }
-    val velocityThreshold = remember(density) { { with(density) { SheetVelocityThreshold.toPx() } } }
+    val velocityThreshold = remember(density) { { with(density) { SheetVelocityThresholdPerSec.toPx() } } }
     return rememberSaveable(
         skipPartiallyExpanded,
         density,
@@ -171,6 +181,9 @@ fun AfshSheet(
         }
     }
     val scope = rememberCoroutineScope()
+    val dismissController = remember(state, scope, onDismiss) {
+        SheetDismissController(state, scope, onDismiss)
+    }
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         modifier = modifier,
@@ -188,18 +201,22 @@ fun AfshSheet(
                 // On the content, not the sheet: the stock sheet names its own surface "Bottom sheet".
                 .semantics { paneTitle = title },
         ) {
+            val nextTarget = nextHandleTarget(state.currentValue, state.hasPartiallyExpandedState)
+            val actionLabel = stringResource(
+                when (nextTarget) {
+                    SheetValue.Expanded -> R.string.sheet_expand
+                    SheetValue.PartiallyExpanded -> R.string.sheet_collapse
+                    SheetValue.Hidden -> R.string.sheet_dismiss
+                },
+            )
             SheetDragHandle(
+                description = stringResource(R.string.sheet_drag_handle),
+                actionLabel = actionLabel,
                 onClick = {
-                    val next = nextHandleTarget(state.currentValue, state.hasPartiallyExpandedState)
-                    scope.launch {
-                        when (next) {
-                            SheetValue.Expanded -> state.expand()
-                            SheetValue.PartiallyExpanded -> state.partialExpand()
-                            SheetValue.Hidden -> {
-                                state.hide()
-                                onDismiss()
-                            }
-                        }
+                    when (nextHandleTarget(state.currentValue, state.hasPartiallyExpandedState)) {
+                        SheetValue.Expanded -> scope.launch { state.expand() }
+                        SheetValue.PartiallyExpanded -> scope.launch { state.partialExpand() }
+                        SheetValue.Hidden -> dismissController.dismissThen()
                     }
                 },
             )
@@ -219,8 +236,8 @@ fun AfshSheet(
                             .semantics { heading() },
                     )
                 }
-                val sheetScope = remember(state, scope, onDismiss, this) {
-                    AfshSheetScope(state, scope, onDismiss, this)
+                val sheetScope = remember(dismissController, this) {
+                    AfshSheetScope(dismissController, this)
                 }
                 sheetScope.content()
             }
@@ -230,6 +247,8 @@ fun AfshSheet(
 
 @Composable
 private fun SheetDragHandle(
+    description: String,
+    actionLabel: String,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -244,7 +263,8 @@ private fun SheetDragHandle(
             modifier = Modifier
                 .size(DragHandleTouchWidth, DragHandleTouchHeight)
                 .clip(CircleShape)
-                .clickable(role = Role.Button, onClick = onClick),
+                .semantics { contentDescription = description }
+                .clickable(role = Role.Button, onClickLabel = actionLabel, onClick = onClick),
             contentAlignment = Alignment.Center,
         ) {
             Surface(
