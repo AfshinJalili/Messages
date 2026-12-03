@@ -1,8 +1,10 @@
 package com.afsh.messages.ui.firstrun
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -12,8 +14,14 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
@@ -22,11 +30,12 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.afsh.messages.R
 import com.afsh.messages.ui.Afsh
-import com.afsh.messages.ui.components.AfshIcon
 import com.afsh.messages.ui.components.AfshButton
+import com.afsh.messages.ui.components.AfshIcon
 import com.afsh.messages.ui.components.PageContentPadding
 import com.afsh.messages.ui.components.PageScaffold
 import com.afsh.messages.ui.components.ScreenStack
+import com.afsh.messages.ui.components.TextAction
 
 private val MotifIconSize = 46.dp
 private val PermissionIconSize = 25.dp
@@ -46,13 +55,19 @@ fun firstRunStep(isDefaultSmsApp: Boolean, smsPermissionsHeld: Boolean): FirstRu
 
 sealed interface FirstRunEvent {
     data object BecomeDefault : FirstRunEvent
+    data object OpenAppInfo : FirstRunEvent
     data object Continue : FirstRunEvent
     data object Back : FirstRunEvent
 }
 
 /** 32 · First run / default SMS and 33 · First run / permissions. Both lead into Android's own prompts. */
 @Composable
-fun FirstRunScreen(step: FirstRunStep, onEvent: (FirstRunEvent) -> Unit, modifier: Modifier = Modifier) {
+fun FirstRunScreen(
+    step: FirstRunStep,
+    onEvent: (FirstRunEvent) -> Unit,
+    modifier: Modifier = Modifier,
+    restrictedSettings: RestrictedSettingsUiState = RestrictedSettingsUiState(),
+) {
     BackHandler(enabled = step == FirstRunStep.DEFAULT_APP) { onEvent(FirstRunEvent.Back) }
     ScreenStack(
         screen = step,
@@ -71,15 +86,21 @@ fun FirstRunScreen(step: FirstRunStep, onEvent: (FirstRunEvent) -> Unit, modifie
         modifier = modifier,
     ) { current ->
         when (current) {
-            FirstRunStep.DEFAULT_APP -> DefaultAppPage(onEvent, Modifier)
+            FirstRunStep.DEFAULT_APP -> DefaultAppPage(restrictedSettings, onEvent, Modifier)
             FirstRunStep.PERMISSIONS -> PermissionsPage(onEvent, Modifier)
         }
     }
 }
 
 @Composable
-private fun DefaultAppPage(onEvent: (FirstRunEvent) -> Unit, modifier: Modifier) {
+private fun DefaultAppPage(
+    restrictedSettings: RestrictedSettingsUiState,
+    onEvent: (FirstRunEvent) -> Unit,
+    modifier: Modifier,
+) {
     val colors = MaterialTheme.colorScheme
+    var showGuideSheet by rememberSaveable { mutableStateOf(false) }
+
     PageScaffold(
         title = stringResource(R.string.welcome_title),
         modifier = modifier,
@@ -97,7 +118,12 @@ private fun DefaultAppPage(onEvent: (FirstRunEvent) -> Unit, modifier: Modifier)
                     Modifier.padding(horizontal = Afsh.spacing.xl, vertical = Afsh.spacing.xxl),
                     verticalArrangement = Arrangement.spacedBy(Afsh.spacing.lg),
                 ) {
-                    Icon(AfshIcon.Conversations.painter(), contentDescription = null, tint = colors.primary, modifier = Modifier.size(MotifIconSize))
+                    Icon(
+                        AfshIcon.Conversations.painter(),
+                        contentDescription = null,
+                        tint = colors.primary,
+                        modifier = Modifier.size(MotifIconSize),
+                    )
                     Text(
                         stringResource(R.string.welcome_statement),
                         style = MaterialTheme.typography.titleLarge.copy(
@@ -107,16 +133,70 @@ private fun DefaultAppPage(onEvent: (FirstRunEvent) -> Unit, modifier: Modifier)
                         color = colors.onSecondaryContainer,
                         modifier = Modifier.semantics { heading() },
                     )
-                    Text(stringResource(R.string.welcome_text), style = MaterialTheme.typography.bodyMedium, color = Afsh.colors.onSecondaryContainerVariant)
+                    Text(
+                        stringResource(R.string.welcome_text),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = Afsh.colors.onSecondaryContainerVariant,
+                    )
                 }
             }
+
+            AnimatedVisibility(visible = restrictedSettings.showGuide && restrictedSettings.attemptFailed) {
+                Surface(
+                    color = colors.surfaceContainer,
+                    shape = MaterialTheme.shapes.medium,
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = Afsh.spacing.lg, vertical = Afsh.spacing.sm),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text(
+                            text = stringResource(R.string.restricted_settings_blocked_nudge),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = colors.onSurface,
+                            modifier = Modifier.weight(1f),
+                        )
+                        TextAction(
+                            label = stringResource(R.string.restricted_settings_blocked_action),
+                            onClick = { showGuideSheet = true },
+                        )
+                    }
+                }
+            }
+
             AfshButton(
                 stringResource(R.string.set_as_default_sms_app),
                 onClick = { onEvent(FirstRunEvent.BecomeDefault) },
                 modifier = Modifier.fillMaxWidth(),
             )
-            Text(stringResource(R.string.why_default_sms_app), style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
+
+            if (restrictedSettings.showGuide) {
+                TextAction(
+                    label = stringResource(R.string.restricted_settings_help_link),
+                    onClick = { showGuideSheet = true },
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
+
+            Text(
+                stringResource(R.string.why_default_sms_app),
+                style = MaterialTheme.typography.bodySmall,
+                color = colors.onSurfaceVariant,
+            )
         }
+    }
+
+    if (showGuideSheet) {
+        RestrictedSettingsGuideSheet(
+            initialBrand = restrictedSettings.detectedBrand,
+            onOpenAppInfo = { onEvent(FirstRunEvent.OpenAppInfo) },
+            onBecomeDefault = { onEvent(FirstRunEvent.BecomeDefault) },
+            onDismiss = { showGuideSheet = false },
+        )
     }
 }
 
