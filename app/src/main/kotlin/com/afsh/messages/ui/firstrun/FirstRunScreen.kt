@@ -4,11 +4,14 @@ import androidx.activity.compose.BackHandler
 import androidx.annotation.StringRes
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.rememberScrollState
@@ -28,7 +31,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -46,6 +51,8 @@ import kotlinx.coroutines.launch
 private val OnboardingIllustrationSize = 216.dp
 private val ActiveDotWidth = 22.dp
 private val DotHeight = 8.dp
+private val DotTouchHeight = 48.dp
+private val DotTouchMinWidth = 28.dp
 private val PermissionIconSize = 25.dp
 
 /** One slide in the first-run onboarding tour (see `docs/illustrations.md`). */
@@ -146,8 +153,8 @@ private fun DefaultAppPage(onEvent: (FirstRunEvent) -> Unit, modifier: Modifier)
                 Column(
                     Modifier
                         .fillMaxWidth()
-                        .padding(vertical = Afsh.spacing.xl),
-                    verticalArrangement = Arrangement.spacedBy(Afsh.spacing.lg),
+                        .padding(top = Afsh.spacing.xl, bottom = Afsh.spacing.sm),
+                    verticalArrangement = Arrangement.spacedBy(Afsh.spacing.sm),
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
                     HorizontalPager(
@@ -186,21 +193,39 @@ private fun DefaultAppPage(onEvent: (FirstRunEvent) -> Unit, modifier: Modifier)
                         }
                     }
                     Row(
-                        horizontalArrangement = Arrangement.spacedBy(Afsh.spacing.sm),
+                        horizontalArrangement = Arrangement.spacedBy(Afsh.spacing.xxs),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         OnboardingPages.indices.forEach { index ->
-                            val selected = pagerState.currentPage == index
-                            Surface(
+                            val isSelected = pagerState.currentPage == index
+                            val slideLabel = stringResource(
+                                R.string.onboarding_slide_description,
+                                index + 1,
+                                OnboardingPages.size,
+                            )
+                            Box(
                                 modifier = Modifier
-                                    .size(width = if (selected) ActiveDotWidth else DotHeight, height = DotHeight)
+                                    .height(DotTouchHeight)
+                                    .widthIn(min = DotTouchMinWidth)
                                     .clip(CircleShape)
+                                    .semantics {
+                                        contentDescription = slideLabel
+                                        selected = isSelected
+                                    }
                                     .clickable(role = Role.Tab) {
                                         scope.launch { pagerState.animateScrollToPage(index) }
                                     },
-                                shape = CircleShape,
-                                color = if (selected) colors.primary else colors.outlineVariant,
-                            ) {}
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                Surface(
+                                    modifier = Modifier.size(
+                                        width = if (isSelected) ActiveDotWidth else DotHeight,
+                                        height = DotHeight,
+                                    ),
+                                    shape = CircleShape,
+                                    color = if (isSelected) colors.primary else colors.outlineVariant,
+                                ) {}
+                            }
                         }
                     }
                 }
