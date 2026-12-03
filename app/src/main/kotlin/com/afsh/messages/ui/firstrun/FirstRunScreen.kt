@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -54,6 +55,7 @@ import com.afsh.messages.ui.components.ScreenStack
 import kotlinx.coroutines.launch
 
 private val OnboardingIllustrationSize = 216.dp
+private val OnboardingSlideMinHeight = 368.dp
 private val ActiveDotWidth = 22.dp
 private val DotHeight = 8.dp
 private val DotTouchHeight = 48.dp
@@ -164,12 +166,14 @@ private fun DefaultAppPage(onEvent: (FirstRunEvent) -> Unit, modifier: Modifier)
                 ) {
                     HorizontalPager(
                         state = pagerState,
+                        verticalAlignment = Alignment.Top,
                         modifier = Modifier.fillMaxWidth(),
                     ) { index ->
                         val page = OnboardingPages[index]
                         Column(
                             Modifier
                                 .fillMaxWidth()
+                                .heightIn(min = OnboardingSlideMinHeight)
                                 .padding(horizontal = Afsh.spacing.xl),
                             verticalArrangement = Arrangement.spacedBy(Afsh.spacing.sm),
                             horizontalAlignment = Alignment.CenterHorizontally,
