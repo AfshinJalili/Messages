@@ -22,4 +22,12 @@ class FirstRunStepTest {
         // Android 10+ grants SMS access with the SMS role, so only the system prompts remain.
         assertNull(firstRunStep(isDefaultSmsApp = true, smsPermissionsHeld = true))
     }
+
+    @Test
+    fun `onboarding tour defines four distinct illustrated slides`() {
+        assertEquals(4, OnboardingPages.size)
+        assertEquals(OnboardingPages.size, OnboardingPages.map { it.illustration }.toSet().size)
+        assertEquals(OnboardingPages.size, OnboardingPages.map { it.titleRes }.toSet().size)
+        assertEquals(OnboardingPages.size, OnboardingPages.map { it.bodyRes }.toSet().size)
+    }
 }

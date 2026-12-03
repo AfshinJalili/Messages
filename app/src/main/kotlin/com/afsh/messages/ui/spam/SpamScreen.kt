@@ -58,6 +58,7 @@ import com.afsh.messages.ui.components.ConfirmationDialog
 import com.afsh.messages.ui.components.DatePill
 import com.afsh.messages.ui.components.EmptyState
 import com.afsh.messages.ui.components.AfshIcon
+import com.afsh.messages.ui.components.AfshIllustration
 import com.afsh.messages.ui.components.PageAppBarAction
 import com.afsh.messages.ui.components.PageNavigation
 import com.afsh.messages.ui.components.PageScaffold
@@ -225,7 +226,7 @@ fun SpamScreen(
                 state.loading -> item(key = "loading") { LinearProgressIndicator(Modifier.fillMaxWidth()) }
                 state.messages.isEmpty() -> item(key = "empty") {
                     EmptyState(
-                        icon = AfshIcon.SpamShield,
+                        illustration = AfshIllustration.OnboardingSpam,
                         title = stringResource(R.string.no_blocked_messages),
                         text = stringResource(R.string.spam_empty_text),
                     )

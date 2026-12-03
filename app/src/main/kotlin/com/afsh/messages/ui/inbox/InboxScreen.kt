@@ -106,6 +106,7 @@ import com.afsh.messages.ui.components.SwipeableRow
 import com.afsh.messages.ui.components.TopDestination
 import com.afsh.messages.ui.components.BottomBarSwitch
 import com.afsh.messages.ui.components.AfshIcon
+import com.afsh.messages.ui.components.AfshIllustration
 import com.afsh.messages.ui.components.AfshSnackbarHost
 import com.afsh.messages.ui.components.EmptyState
 import com.afsh.messages.ui.components.fieldMinHeight
@@ -300,6 +301,7 @@ private fun InboxList(
             state.rows.isEmpty() -> item(key = "empty") {
                 EmptyState(
                     icon = if (state.filter == InboxFilter.UNREAD) AfshIcon.CheckAll else AfshIcon.Chat,
+                    illustration = AfshIllustration.EmptyUnread.takeIf { state.filter == InboxFilter.UNREAD },
                     title = stringResource(state.filter.emptyTitle()),
                     text = stringResource(R.string.inbox_empty_text).takeIf { state.filter == InboxFilter.ALL },
                     modifier = Modifier.padding(Afsh.spacing.xl),

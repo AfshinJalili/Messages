@@ -30,6 +30,7 @@ object UndoDeletion {
     fun offer(activity: Activity, undo: () -> Unit, commit: () -> Unit, completed: () -> Unit = {}) {
         activity.runOnUiThread {
             version++
+            val durationMs = (testUndoDurationMs ?: SWIPE_UNDO_DURATION_MS).toLong()
             val previous = batches.remove(activity.taskId)
             previous?.let { handler.removeCallbacks(it.timer); it.dismiss?.invoke() }
             val actions = previous?.actions ?: mutableListOf()
@@ -60,8 +61,8 @@ object UndoDeletion {
                     }
                 }
             }
-            batches[taskId] = Batch(actions, timer, SystemClock.uptimeMillis() + 5000)
-            handler.postDelayed(timer, 5000)
+            batches[taskId] = Batch(actions, timer, SystemClock.uptimeMillis() + durationMs)
+            handler.postDelayed(timer, durationMs)
             attach(activity)
         }
     }
@@ -91,7 +92,7 @@ object UndoDeletion {
                 current.dismiss?.invoke()
                 version++
                 current.actions.asReversed().forEach { it.undo() }
-                (activity as? com.afsh.messages.activities.SimpleActivity)?.refreshAfterDeletion()
+                (current.activity?.get() as? com.afsh.messages.activities.SimpleActivity)?.refreshAfterDeletion()
                 MessagingEvents.publish(MessagingEvent.ConversationsChanged(reconcile = true))
             }
         }

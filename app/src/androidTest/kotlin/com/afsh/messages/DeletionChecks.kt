@@ -5,19 +5,13 @@ import android.os.SystemClock
 import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
-import androidx.compose.ui.test.junit4.createAndroidComposeRule
-import androidx.compose.ui.test.onNodeWithText
-import androidx.compose.ui.test.performTouchInput
-import androidx.compose.ui.test.swipeRight
 import com.afsh.messages.activities.MainActivity
 import com.afsh.messages.extensions.conversationsDB
 import com.afsh.messages.helpers.MessagingEvent
 import com.afsh.messages.helpers.MessagingEvents
-import com.afsh.messages.helpers.SwipeAction
 import com.afsh.messages.helpers.UndoDeletion
 import com.afsh.messages.helpers.testUndoDurationMs
 import org.junit.After
-import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import java.util.concurrent.CountDownLatch
@@ -31,9 +25,6 @@ import java.util.concurrent.atomic.AtomicInteger
 @RunWith(AndroidJUnit4::class)
 class DeletionChecks {
     private val instrumentation = InstrumentationRegistry.getInstrumentation()
-
-    @get:Rule
-    val composeRule = createAndroidComposeRule<MainActivity>()
 
     @After
     fun tearDown() {

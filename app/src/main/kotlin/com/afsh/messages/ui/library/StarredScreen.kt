@@ -30,6 +30,7 @@ import androidx.compose.ui.unit.dp
 import com.afsh.messages.R
 import com.afsh.messages.ui.AfshTheme
 import com.afsh.messages.ui.components.AfshIcon
+import com.afsh.messages.ui.components.AfshIllustration
 import com.afsh.messages.ui.components.ContentDirection
 import com.afsh.messages.ui.components.ContentText
 import com.afsh.messages.ui.components.EmptyState
@@ -63,7 +64,7 @@ fun StarredScreen(
                 state.loading -> item(key = "loading") { LinearProgressIndicator(Modifier.fillMaxWidth()) }
                 state.messages.isEmpty() -> item(key = "empty") {
                     EmptyState(
-                        icon = AfshIcon.Star,
+                        illustration = AfshIllustration.EmptyArchive,
                         title = stringResource(R.string.no_starred_messages),
                         text = stringResource(R.string.starred_empty_text),
                     )
