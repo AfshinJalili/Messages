@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="sheet_drag_handle">دستگیرهٔ کشیدن</string>
+    <string name="sheet_expand">باز کردن کامل</string>
+    <string name="sheet_collapse">جمع کردن</string>
+    <string name="sheet_dismiss">بستن</string>
+</resources>
