@@ -2,6 +2,7 @@ package com.afsh.messages.ui.firstrun
 
 import androidx.activity.compose.BackHandler
 import androidx.annotation.StringRes
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -30,7 +31,10 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -51,6 +55,7 @@ import com.afsh.messages.ui.components.AfshIllustrationImage
 import com.afsh.messages.ui.components.PageContentPadding
 import com.afsh.messages.ui.components.PageScaffold
 import com.afsh.messages.ui.components.ScreenStack
+import com.afsh.messages.ui.components.TextAction
 import kotlinx.coroutines.launch
 
 private val OnboardingIllustrationSize = 216.dp
@@ -109,13 +114,19 @@ fun firstRunStep(isDefaultSmsApp: Boolean, smsPermissionsHeld: Boolean): FirstRu
 
 sealed interface FirstRunEvent {
     data object BecomeDefault : FirstRunEvent
+    data object OpenAppInfo : FirstRunEvent
     data object Continue : FirstRunEvent
     data object Back : FirstRunEvent
 }
 
 /** 32 · First run / default SMS and 33 · First run / permissions. Both lead into Android's own prompts. */
 @Composable
-fun FirstRunScreen(step: FirstRunStep, onEvent: (FirstRunEvent) -> Unit, modifier: Modifier = Modifier) {
+fun FirstRunScreen(
+    step: FirstRunStep,
+    onEvent: (FirstRunEvent) -> Unit,
+    modifier: Modifier = Modifier,
+    restrictedSettings: RestrictedSettingsUiState = RestrictedSettingsUiState(),
+) {
     BackHandler(enabled = step == FirstRunStep.DEFAULT_APP) { onEvent(FirstRunEvent.Back) }
     ScreenStack(
         screen = step,
@@ -134,17 +145,23 @@ fun FirstRunScreen(step: FirstRunStep, onEvent: (FirstRunEvent) -> Unit, modifie
         modifier = modifier,
     ) { current ->
         when (current) {
-            FirstRunStep.DEFAULT_APP -> DefaultAppPage(onEvent, Modifier)
+            FirstRunStep.DEFAULT_APP -> DefaultAppPage(restrictedSettings, onEvent, Modifier)
             FirstRunStep.PERMISSIONS -> PermissionsPage(onEvent, Modifier)
         }
     }
 }
 
 @Composable
-private fun DefaultAppPage(onEvent: (FirstRunEvent) -> Unit, modifier: Modifier) {
+private fun DefaultAppPage(
+    restrictedSettings: RestrictedSettingsUiState,
+    onEvent: (FirstRunEvent) -> Unit,
+    modifier: Modifier,
+) {
     val colors = MaterialTheme.colorScheme
     val pagerState = rememberPagerState(pageCount = { OnboardingPages.size })
     val scope = rememberCoroutineScope()
+    var showGuideSheet by rememberSaveable { mutableStateOf(false) }
+
     PageScaffold(
         title = stringResource(R.string.welcome_title),
         modifier = modifier,
@@ -243,12 +260,68 @@ private fun DefaultAppPage(onEvent: (FirstRunEvent) -> Unit, modifier: Modifier)
                     }
                 }
             }
+
+            AnimatedVisibility(visible = restrictedSettings.showGuide && restrictedSettings.attemptFailed) {
+                RestrictedSettingsNudge(onOpenGuide = { showGuideSheet = true })
+            }
+
             AfshButton(
                 stringResource(R.string.set_as_default_sms_app),
                 onClick = { onEvent(FirstRunEvent.BecomeDefault) },
                 modifier = Modifier.fillMaxWidth(),
             )
-            Text(stringResource(R.string.why_default_sms_app), style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
+
+            if (restrictedSettings.showGuide) {
+                TextAction(
+                    label = stringResource(R.string.restricted_settings_help_link),
+                    onClick = { showGuideSheet = true },
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
+
+            Text(
+                stringResource(R.string.why_default_sms_app),
+                style = MaterialTheme.typography.bodySmall,
+                color = colors.onSurfaceVariant,
+            )
+        }
+    }
+
+    if (showGuideSheet) {
+        RestrictedSettingsGuideSheet(
+            initialBrand = restrictedSettings.detectedBrand,
+            onOpenAppInfo = { onEvent(FirstRunEvent.OpenAppInfo) },
+            onBecomeDefault = { onEvent(FirstRunEvent.BecomeDefault) },
+            onDismiss = { showGuideSheet = false },
+        )
+    }
+}
+
+@Composable
+private fun RestrictedSettingsNudge(onOpenGuide: () -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    Surface(
+        color = colors.surfaceContainer,
+        shape = MaterialTheme.shapes.medium,
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = Afsh.spacing.lg, vertical = Afsh.spacing.sm),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                text = stringResource(R.string.restricted_settings_blocked_nudge),
+                style = MaterialTheme.typography.bodySmall,
+                color = colors.onSurface,
+                modifier = Modifier.weight(1f),
+            )
+            TextAction(
+                label = stringResource(R.string.restricted_settings_blocked_action),
+                onClick = onOpenGuide,
+            )
         }
     }
 }

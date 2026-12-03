@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="restricted_settings_help_link">Android 13+ restricted settings guide</string>
+    <string name="restricted_settings_blocked_nudge">Couldn’t select Messages?</string>
+    <string name="restricted_settings_blocked_action">Unlock guide</string>
+    <string name="restricted_settings_sheet_title">Unlock restricted settings</string>
+    <string name="restricted_settings_brand_samsung">Samsung</string>
+    <string name="restricted_settings_brand_xiaomi">Xiaomi</string>
+    <string name="restricted_settings_brand_other">Other</string>
+    <string name="restricted_settings_open_app_info">Open App Info</string>
+    <string name="restricted_settings_prev_step">Previous step</string>
+    <string name="restricted_settings_next_step">Next step</string>
+    <string name="restricted_settings_step_description">Step %1$d of %2$d</string>
+    <string name="restricted_settings_missing_menu_link">Don’t see the ⋮ menu?</string>
+    <string name="restricted_settings_missing_menu_hint">Tap “Set as default SMS app” once first so Android reveals the menu in App Info.</string>
+    <string name="restricted_settings_visual_app_info">App info</string>
+    <string name="restricted_settings_visual_installed">Installed</string>
+    <string name="restricted_settings_visual_allow">Allow restricted settings</string>
+    <string name="restricted_settings_visual_biometric">Confirm with fingerprint or PIN</string>
+    <string name="restricted_settings_visual_other_sms">System Messages</string>
+    <string name="restricted_settings_step1_samsung_title">Open App Info and tap ⋮ in the corner</string>
+    <string name="restricted_settings_step1_samsung_body">Tap below to open App Info, then tap the three-dot icon (⋮) and choose “Allow restricted settings”.</string>
+    <string name="restricted_settings_step1_xiaomi_title">Enable “Allow restricted settings” in App Info</string>
+    <string name="restricted_settings_step1_xiaomi_body">Tap below to open App Info. On HyperOS and MIUI, find the toggle at the bottom or inside the top ⋮ menu.</string>
+    <string name="restricted_settings_step1_other_title">Open App Info and tap ⋮ in the top corner</string>
+    <string name="restricted_settings_step1_other_body">Tap below to open App Info directly, then choose “Allow restricted settings” from the ⋮ menu.</string>
+    <string name="restricted_settings_step2_title">Confirm with your fingerprint or PIN</string>
+    <string name="restricted_settings_step2_body">Android asks once to verify your screen lock. After that, the restriction stays unlocked.</string>
+    <string name="restricted_settings_step3_title">Return and choose Messages</string>
+    <string name="restricted_settings_step3_body">Tap below to open the default SMS picker and select Messages.</string>
+</resources>

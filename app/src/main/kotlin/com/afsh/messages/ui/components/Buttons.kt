@@ -96,7 +96,7 @@ fun TextAction(label: String, onClick: () -> Unit, modifier: Modifier = Modifier
         contentPadding = PaddingValues(horizontal = Afsh.spacing.sm, vertical = Afsh.spacing.xs),
         colors = ButtonDefaults.textButtonColors(contentColor = color),
     ) {
-        Text(label, style = MaterialTheme.typography.labelMedium)
+        Text(label, style = MaterialTheme.typography.labelMedium, textAlign = TextAlign.Center)
     }
 }
 

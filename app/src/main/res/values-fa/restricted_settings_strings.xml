@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="restricted_settings_help_link">راهنمای تنظیمات محدودشده اندروید ۱۳+</string>
+    <string name="restricted_settings_blocked_nudge">اندروید اجازهٔ انتخاب نداد؟</string>
+    <string name="restricted_settings_blocked_action">باز کردن قفل</string>
+    <string name="restricted_settings_sheet_title">باز کردن قفل تنظیمات محدودشده</string>
+    <string name="restricted_settings_brand_samsung">سامسونگ</string>
+    <string name="restricted_settings_brand_xiaomi">شیائومی</string>
+    <string name="restricted_settings_brand_other">سایر گوشی‌ها</string>
+    <string name="restricted_settings_open_app_info">باز کردن اطلاعات برنامه</string>
+    <string name="restricted_settings_prev_step">مرحلهٔ قبل</string>
+    <string name="restricted_settings_next_step">مرحلهٔ بعد</string>
+    <string name="restricted_settings_step_description">مرحلهٔ %1$d از %2$d</string>
+    <string name="restricted_settings_missing_menu_link">گزینهٔ سه‌نقطه را نمی‌بینید؟</string>
+    <string name="restricted_settings_missing_menu_hint">اگر هنوز یک‌بار دکمهٔ «انتخاب به‌عنوان برنامهٔ پیامک» را نزده‌اید، ابتدا یک‌بار آن را بزنید تا منوی سه‌نقطه در اطلاعات برنامه ظاهر شود.</string>
+    <string name="restricted_settings_visual_app_info">اطلاعات برنامه</string>
+    <string name="restricted_settings_visual_installed">نصب‌شده</string>
+    <string name="restricted_settings_visual_allow">مجاز کردن تنظیمات محدودشده</string>
+    <string name="restricted_settings_visual_biometric">تأیید با اثرانگشت یا رمز گوشی</string>
+    <string name="restricted_settings_visual_other_sms">پیام‌رسان گوشی</string>
+    <string name="restricted_settings_step1_samsung_title">اطلاعات برنامه را باز کنید و سه‌نقطه (⋮) را بزنید</string>
+    <string name="restricted_settings_step1_samsung_body">دکمهٔ پایین را بزنید تا مستقیم وارد اطلاعات برنامه شوید، سپس سه‌نقطهٔ گوشهٔ بالا را لمس کنید و «مجاز کردن تنظیمات محدودشده» را بزنید.</string>
+    <string name="restricted_settings_step1_xiaomi_title">در اطلاعات برنامه، «تنظیمات محدودشده» را فعال کنید</string>
+    <string name="restricted_settings_step1_xiaomi_body">دکمهٔ پایین را بزنید؛ در شیائومی (HyperOS و MIUI) این گزینه معمولاً در پایین صفحهٔ اطلاعات برنامه یا داخل منوی سه‌نقطه (⋮) قرار دارد.</string>
+    <string name="restricted_settings_step1_other_title">در اطلاعات برنامه، سه‌نقطه (⋮) گوشهٔ بالا را بزنید</string>
+    <string name="restricted_settings_step1_other_body">دکمهٔ پایین را بزنید تا مستقیم وارد اطلاعات برنامه شوید، سپس از منوی سه‌نقطه «مجاز کردن تنظیمات محدودشده» را انتخاب کنید.</string>
+    <string name="restricted_settings_step2_title">با اثرانگشت یا رمز گوشی تأیید کنید</string>
+    <string name="restricted_settings_step2_body">اندروید فقط یک‌بار برای اطمینان از شما می‌خواهد قفل گوشی را تأیید کنید. بعد از آن محدودیت برداشته می‌شود.</string>
+    <string name="restricted_settings_step3_title">برگردید و «پیام‌ها» را پیش‌فرض کنید</string>
+    <string name="restricted_settings_step3_body">دکمهٔ پایین را بزنید تا پنجرهٔ انتخاب باز شود و «پیام‌ها» را به‌عنوان برنامهٔ پیش‌فرض انتخاب کنید.</string>
+</resources>
