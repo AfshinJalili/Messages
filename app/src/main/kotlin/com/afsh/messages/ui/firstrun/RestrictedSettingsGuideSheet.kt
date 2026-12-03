@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -62,8 +63,11 @@ import kotlinx.coroutines.launch
 
 private const val MENU_REVEAL_MS = 450
 
-private val StageHeight = 196.dp
-private val MacroCardWidth = 256.dp
+private val StageHeight = 212.dp
+private val StepPageMinHeight = 328.dp
+private val FooterHintSlotMinHeight = 48.dp
+private val MacroCardWidth = 280.dp
+private val MacroVisualMinHeight = 148.dp
 private val MacroDotsSize = 32.dp
 private val MacroIconSize = 18.dp
 private val MacroAvatarSize = 34.dp
@@ -131,6 +135,7 @@ fun RestrictedSettingsGuideSheet(
 
         HorizontalPager(
             state = pagerState,
+            verticalAlignment = Alignment.Top,
             modifier = Modifier.fillMaxWidth(),
         ) { page ->
             GuideStepPage(
@@ -138,6 +143,7 @@ fun RestrictedSettingsGuideSheet(
                 step = steps[page],
                 modifier = Modifier
                     .fillMaxWidth()
+                    .heightIn(min = StepPageMinHeight)
                     .padding(horizontal = spacing.xxl),
             )
         }
@@ -178,19 +184,28 @@ fun RestrictedSettingsGuideSheet(
                 modifier = Modifier.fillMaxWidth(),
             )
 
-            if (currentStep == GuideStep.APP_INFO) {
-                TextAction(
-                    label = stringResource(R.string.restricted_settings_missing_menu_link),
-                    onClick = { showMissingMenuHint = !showMissingMenuHint },
-                )
-                AnimatedVisibility(visible = showMissingMenuHint) {
-                    Text(
-                        text = stringResource(R.string.restricted_settings_missing_menu_hint),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = colors.onSurfaceVariant,
-                        textAlign = TextAlign.Center,
-                        modifier = Modifier.padding(horizontal = spacing.sm, vertical = spacing.xs),
-                    )
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = FooterHintSlotMinHeight),
+                contentAlignment = Alignment.TopCenter,
+            ) {
+                if (currentStep == GuideStep.APP_INFO) {
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        TextAction(
+                            label = stringResource(R.string.restricted_settings_missing_menu_link),
+                            onClick = { showMissingMenuHint = !showMissingMenuHint },
+                        )
+                        AnimatedVisibility(visible = showMissingMenuHint) {
+                            Text(
+                                text = stringResource(R.string.restricted_settings_missing_menu_hint),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = colors.onSurfaceVariant,
+                                textAlign = TextAlign.Center,
+                                modifier = Modifier.padding(horizontal = spacing.sm, vertical = spacing.xs),
+                            )
+                        }
+                    }
                 }
             }
         }
@@ -284,7 +299,15 @@ private fun AppInfoMacroVisual(brand: RestrictedSettingsBrand) {
         reveal.animateTo(1f, tween(durationMillis = MENU_REVEAL_MS))
     }
 
-    Box(modifier = Modifier.width(MacroCardWidth)) {
+    val boxModifier = if (brand == RestrictedSettingsBrand.XIAOMI) {
+        Modifier.width(MacroCardWidth)
+    } else {
+        Modifier
+            .width(MacroCardWidth)
+            .heightIn(min = MacroVisualMinHeight)
+    }
+
+    Box(modifier = boxModifier, contentAlignment = Alignment.TopCenter) {
         Surface(
             color = colors.surface,
             shape = MaterialTheme.shapes.medium,
@@ -347,7 +370,7 @@ private fun AppInfoMacroVisual(brand: RestrictedSettingsBrand) {
                                 text = stringResource(R.string.restricted_settings_visual_allow),
                                 style = MaterialTheme.typography.labelSmall,
                                 fontWeight = FontWeight.Bold,
-                                maxLines = 1,
+                                maxLines = 2,
                                 overflow = TextOverflow.Ellipsis,
                                 modifier = Modifier.weight(1f),
                             )
@@ -411,7 +434,7 @@ private fun AppInfoMacroVisual(brand: RestrictedSettingsBrand) {
                 border = BorderStroke(BorderThin, colors.outlineVariant),
                 modifier = Modifier
                     .align(Alignment.BottomEnd)
-                    .padding(top = spacing.xxxl, end = spacing.sm)
+                    .padding(end = spacing.sm)
                     .graphicsLayer {
                         val settled = reveal.value
                         alpha = settled
@@ -429,6 +452,7 @@ private fun AppInfoMacroVisual(brand: RestrictedSettingsBrand) {
                         text = stringResource(R.string.restricted_settings_visual_allow),
                         style = MaterialTheme.typography.labelSmall,
                         fontWeight = FontWeight.Bold,
+                        maxLines = 2,
                         modifier = Modifier.padding(horizontal = spacing.md, vertical = spacing.sm),
                     )
                 }
