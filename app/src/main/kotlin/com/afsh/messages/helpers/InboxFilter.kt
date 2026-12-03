@@ -50,3 +50,14 @@ fun List<Conversation>.sortedForInbox(pinned: Set<String>): ArrayList<Conversati
             .thenByDescending { it.date }
     ).toCollection(ArrayList())
 }
+
+/**
+ * The next unread inbox conversation excluding [currentThreadId], in inbox order (pinned first, then
+ * newest first). Skips archived and all-spam threads.
+ */
+fun List<Conversation>.nextUnreadConversation(
+    currentThreadId: Long,
+    pinned: Set<String>,
+): Conversation? = filter {
+    it.threadId != currentThreadId && !it.isArchived && !it.allSpam && (!it.read || it.unreadCount > 0)
+}.sortedForInbox(pinned).firstOrNull()

@@ -182,6 +182,8 @@
     <!-- AFSH conversation (Compose) -->
     <string name="thread_retry">Retry</string>
     <string name="thread_search_next">Next match</string>
+    <string name="thread_pull_next_unread">Pull up for %s</string>
+    <string name="thread_release_next_unread">Release for %s</string>
     <plurals name="thread_new_count">
         <item quantity="one">%d new</item>
         <item quantity="other">%d new</item>
