@@ -1,14 +1,13 @@
 package com.afsh.messages.ui.firstrun
 
+import androidx.annotation.StringRes
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateDpAsState
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -20,6 +19,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.CircleShape
@@ -32,8 +32,10 @@ import androidx.compose.material3.Tab
 import androidx.compose.material3.TabRow
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -43,6 +45,9 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -55,10 +60,7 @@ import com.afsh.messages.ui.components.AfshSheet
 import com.afsh.messages.ui.components.TextAction
 import kotlinx.coroutines.launch
 
-private const val STEP_COUNT = 3
-private const val STEP_APP_INFO = 0
-private const val STEP_CONFIRM = 1
-private const val STEP_SELECT_DEFAULT = 2
+private const val MENU_REVEAL_MS = 450
 
 private val StageHeight = 196.dp
 private val MacroCardWidth = 256.dp
@@ -77,9 +79,18 @@ private val RadioOuterSize = 18.dp
 private val RadioInnerSize = 9.dp
 private val DotActiveWidth = 22.dp
 private val DotInactiveSize = 7.dp
+private val DotTouchHeight = 48.dp
+private val DotTouchMinWidth = 28.dp
 private val BorderThin = 1.dp
 private val RadioBorderWidth = 2.dp
 private val CardElevation = 4.dp
+
+/** Ordered steps in the Android 13+ Restricted Settings unlock walkthrough. */
+private enum class GuideStep {
+    APP_INFO,
+    CONFIRM,
+    SELECT_DEFAULT,
+}
 
 /**
  * Minimal 3-step bottom sheet helping Android 13+ users unlock Restricted Settings for sideloaded
@@ -95,10 +106,12 @@ fun RestrictedSettingsGuideSheet(
 ) {
     val colors = MaterialTheme.colorScheme
     val spacing = Afsh.spacing
+    val steps = GuideStep.entries
     var selectedBrand by rememberSaveable(initialBrand) { mutableStateOf(initialBrand) }
     var showMissingMenuHint by rememberSaveable { mutableStateOf(false) }
-    val pagerState = rememberPagerState(pageCount = { STEP_COUNT })
+    val pagerState = rememberPagerState(pageCount = { steps.size })
     val scope = rememberCoroutineScope()
+    val currentStep = steps[pagerState.currentPage]
 
     AfshSheet(
         title = stringResource(R.string.restricted_settings_sheet_title),
@@ -122,7 +135,7 @@ fun RestrictedSettingsGuideSheet(
         ) { page ->
             GuideStepPage(
                 brand = selectedBrand,
-                step = page,
+                step = steps[page],
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(horizontal = spacing.xxl),
@@ -133,6 +146,7 @@ fun RestrictedSettingsGuideSheet(
 
         PagerControls(
             currentPage = pagerState.currentPage,
+            pageCount = steps.size,
             onSelectPage = { target -> scope.launch { pagerState.animateScrollToPage(target) } },
             modifier = Modifier
                 .fillMaxWidth()
@@ -147,7 +161,7 @@ fun RestrictedSettingsGuideSheet(
                 .padding(horizontal = spacing.xxl),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            val isFinalStep = pagerState.currentPage == STEP_SELECT_DEFAULT
+            val isFinalStep = currentStep == GuideStep.SELECT_DEFAULT
             AfshButton(
                 label = stringResource(
                     if (isFinalStep) R.string.set_as_default_sms_app else R.string.restricted_settings_open_app_info,
@@ -157,14 +171,14 @@ fun RestrictedSettingsGuideSheet(
                         sheet.dismissThen(onBecomeDefault)
                     } else {
                         onOpenAppInfo()
-                        val next = (pagerState.currentPage + 1).coerceAtMost(STEP_SELECT_DEFAULT)
+                        val next = (pagerState.currentPage + 1).coerceAtMost(steps.lastIndex)
                         scope.launch { pagerState.animateScrollToPage(next) }
                     }
                 },
                 modifier = Modifier.fillMaxWidth(),
             )
 
-            if (pagerState.currentPage == STEP_APP_INFO) {
+            if (currentStep == GuideStep.APP_INFO) {
                 TextAction(
                     label = stringResource(R.string.restricted_settings_missing_menu_link),
                     onClick = { showMissingMenuHint = !showMissingMenuHint },
@@ -218,7 +232,7 @@ private fun BrandTabs(
 @Composable
 private fun GuideStepPage(
     brand: RestrictedSettingsBrand,
-    step: Int,
+    step: GuideStep,
     modifier: Modifier = Modifier,
 ) {
     val colors = MaterialTheme.colorScheme
@@ -237,22 +251,22 @@ private fun GuideStepPage(
         ) {
             Box(contentAlignment = Alignment.Center, modifier = Modifier.padding(spacing.lg)) {
                 when (step) {
-                    STEP_APP_INFO -> AppInfoMacroVisual(brand)
-                    STEP_CONFIRM -> BiometricConfirmVisual()
-                    else -> DefaultSmsPickerVisual()
+                    GuideStep.APP_INFO -> AppInfoMacroVisual(brand)
+                    GuideStep.CONFIRM -> BiometricConfirmVisual()
+                    GuideStep.SELECT_DEFAULT -> DefaultSmsPickerVisual()
                 }
             }
         }
 
         Text(
-            text = stringResource(stepHeadingRes(brand, step)),
+            text = stringResource(step.headingRes(brand)),
             style = MaterialTheme.typography.titleMedium,
             color = colors.onSurface,
             textAlign = TextAlign.Center,
         )
 
         Text(
-            text = stringResource(stepBodyRes(brand, step)),
+            text = stringResource(step.bodyRes(brand)),
             style = MaterialTheme.typography.bodyMedium,
             color = colors.onSurfaceVariant,
             textAlign = TextAlign.Center,
@@ -264,25 +278,11 @@ private fun GuideStepPage(
 private fun AppInfoMacroVisual(brand: RestrictedSettingsBrand) {
     val colors = MaterialTheme.colorScheme
     val spacing = Afsh.spacing
-    val transition = rememberInfiniteTransition(label = "app_info_visual")
-    val pulseScale by transition.animateFloat(
-        initialValue = 1f,
-        targetValue = 1.38f,
-        animationSpec = infiniteRepeatable(tween(durationMillis = 1400), RepeatMode.Restart),
-        label = "pulse_scale",
-    )
-    val pulseAlpha by transition.animateFloat(
-        initialValue = 1f,
-        targetValue = 0f,
-        animationSpec = infiniteRepeatable(tween(durationMillis = 1400), RepeatMode.Restart),
-        label = "pulse_alpha",
-    )
-    val menuProgress by transition.animateFloat(
-        initialValue = 0f,
-        targetValue = 1f,
-        animationSpec = infiniteRepeatable(tween(durationMillis = 1800), RepeatMode.Reverse),
-        label = "menu_progress",
-    )
+    // Finite one-shot reveal so the visual settles with zero ongoing frame clock (check_battery.py).
+    val reveal = remember(brand) { Animatable(0f) }
+    LaunchedEffect(brand) {
+        reveal.animateTo(1f, tween(durationMillis = MENU_REVEAL_MS))
+    }
 
     Box(modifier = Modifier.width(MacroCardWidth)) {
         Surface(
@@ -313,32 +313,19 @@ private fun AppInfoMacroVisual(brand: RestrictedSettingsBrand) {
                             modifier = Modifier.size(MacroIconSize),
                         )
                     } else {
-                        Box(contentAlignment = Alignment.Center) {
-                            Surface(
-                                shape = CircleShape,
-                                color = Afsh.colors.transparent,
-                                border = BorderStroke(RadioBorderWidth, colors.primary),
-                                modifier = Modifier
-                                    .size(MacroDotsSize)
-                                    .graphicsLayer {
-                                        scaleX = pulseScale
-                                        scaleY = pulseScale
-                                        alpha = pulseAlpha
-                                    },
-                            ) {}
-                            Surface(
-                                shape = CircleShape,
-                                color = Afsh.colors.selected.container,
-                                contentColor = Afsh.colors.selected.content,
-                                modifier = Modifier.size(MacroDotsSize),
-                            ) {
-                                Box(contentAlignment = Alignment.Center) {
-                                    Icon(
-                                        painter = AfshIcon.More.painter(),
-                                        contentDescription = null,
-                                        modifier = Modifier.size(MacroIconSize),
-                                    )
-                                }
+                        Surface(
+                            shape = CircleShape,
+                            color = Afsh.colors.selected.container,
+                            contentColor = Afsh.colors.selected.content,
+                            border = BorderStroke(RadioBorderWidth, colors.primary),
+                            modifier = Modifier.size(MacroDotsSize),
+                        ) {
+                            Box(contentAlignment = Alignment.Center) {
+                                Icon(
+                                    painter = AfshIcon.More.painter(),
+                                    contentDescription = null,
+                                    modifier = Modifier.size(MacroIconSize),
+                                )
                             }
                         }
                     }
@@ -396,20 +383,20 @@ private fun AppInfoMacroVisual(brand: RestrictedSettingsBrand) {
                             modifier = Modifier.size(MacroAvatarSize),
                         ) {}
                         Column(verticalArrangement = Arrangement.spacedBy(spacing.xs)) {
-                            Box(
+                            Surface(
+                                color = colors.outlineVariant,
+                                shape = CircleShape,
                                 modifier = Modifier
                                     .width(GhostLineLong)
-                                    .height(GhostLineHeight)
-                                    .clip(CircleShape)
-                                    .background(colors.outlineVariant),
-                            )
-                            Box(
+                                    .height(GhostLineHeight),
+                            ) {}
+                            Surface(
+                                color = colors.surfaceContainerHigh,
+                                shape = CircleShape,
                                 modifier = Modifier
                                     .width(GhostLineShort)
-                                    .height(GhostLineHeight)
-                                    .clip(CircleShape)
-                                    .background(colors.surfaceContainerHigh),
-                            )
+                                    .height(GhostLineHeight),
+                            ) {}
                         }
                     }
                 }
@@ -426,7 +413,7 @@ private fun AppInfoMacroVisual(brand: RestrictedSettingsBrand) {
                     .align(Alignment.BottomEnd)
                     .padding(top = spacing.xxxl, end = spacing.sm)
                     .graphicsLayer {
-                        val settled = (menuProgress * 2f).coerceIn(0f, 1f)
+                        val settled = reveal.value
                         alpha = settled
                         scaleX = 0.94f + (0.06f * settled)
                         scaleY = 0.94f + (0.06f * settled)
@@ -454,13 +441,13 @@ private fun AppInfoMacroVisual(brand: RestrictedSettingsBrand) {
 private fun BiometricConfirmVisual() {
     val colors = MaterialTheme.colorScheme
     val spacing = Afsh.spacing
-    val transition = rememberInfiniteTransition(label = "unlock_visual")
-    val scale by transition.animateFloat(
-        initialValue = 1f,
-        targetValue = 1.08f,
-        animationSpec = infiniteRepeatable(tween(durationMillis = 1200), RepeatMode.Reverse),
-        label = "unlock_scale",
-    )
+    val scale = remember { Animatable(0.92f) }
+    LaunchedEffect(Unit) {
+        scale.animateTo(
+            1f,
+            spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessMediumLow),
+        )
+    }
 
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -473,8 +460,8 @@ private fun BiometricConfirmVisual() {
             modifier = Modifier
                 .size(UnlockCircleSize)
                 .graphicsLayer {
-                    scaleX = scale
-                    scaleY = scale
+                    scaleX = scale.value
+                    scaleY = scale.value
                 },
         ) {
             Box(contentAlignment = Alignment.Center) {
@@ -498,13 +485,13 @@ private fun BiometricConfirmVisual() {
 private fun DefaultSmsPickerVisual() {
     val colors = MaterialTheme.colorScheme
     val spacing = Afsh.spacing
-    val transition = rememberInfiniteTransition(label = "picker_visual")
-    val dotScale by transition.animateFloat(
-        initialValue = 0.65f,
-        targetValue = 1f,
-        animationSpec = infiniteRepeatable(tween(durationMillis = 1000), RepeatMode.Reverse),
-        label = "radio_scale",
-    )
+    val dotScale = remember { Animatable(0.5f) }
+    LaunchedEffect(Unit) {
+        dotScale.animateTo(
+            1f,
+            spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessMedium),
+        )
+    }
 
     Surface(
         color = colors.surface,
@@ -544,8 +531,8 @@ private fun DefaultSmsPickerVisual() {
                                 modifier = Modifier
                                     .size(RadioInnerSize)
                                     .graphicsLayer {
-                                        scaleX = dotScale
-                                        scaleY = dotScale
+                                        scaleX = dotScale.value
+                                        scaleY = dotScale.value
                                     },
                             ) {}
                         }
@@ -579,6 +566,7 @@ private fun DefaultSmsPickerVisual() {
 @Composable
 private fun PagerControls(
     currentPage: Int,
+    pageCount: Int,
     onSelectPage: (Int) -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -600,30 +588,47 @@ private fun PagerControls(
         }
 
         Row(
-            modifier = Modifier.padding(horizontal = spacing.md),
-            horizontalArrangement = Arrangement.spacedBy(spacing.sm),
+            modifier = Modifier.padding(horizontal = spacing.sm),
+            horizontalArrangement = Arrangement.spacedBy(spacing.xxs),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            repeat(STEP_COUNT) { index ->
-                val selected = index == currentPage
+            repeat(pageCount) { index ->
+                val isSelected = index == currentPage
                 val width by animateDpAsState(
-                    targetValue = if (selected) DotActiveWidth else DotInactiveSize,
+                    targetValue = if (isSelected) DotActiveWidth else DotInactiveSize,
                     label = "pager_dot_width",
+                )
+                val stepLabel = stringResource(
+                    R.string.restricted_settings_step_description,
+                    index + 1,
+                    pageCount,
                 )
                 Box(
                     modifier = Modifier
-                        .height(DotInactiveSize)
-                        .width(width)
+                        .height(DotTouchHeight)
+                        .widthIn(min = DotTouchMinWidth)
                         .clip(CircleShape)
-                        .background(if (selected) colors.primary else colors.outlineVariant)
+                        .semantics {
+                            contentDescription = stepLabel
+                            selected = isSelected
+                        }
                         .clickable(role = Role.Tab) { onSelectPage(index) },
-                )
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Surface(
+                        modifier = Modifier
+                            .height(DotInactiveSize)
+                            .width(width),
+                        shape = CircleShape,
+                        color = if (isSelected) colors.primary else colors.outlineVariant,
+                    ) {}
+                }
             }
         }
 
         IconButton(
             onClick = { onSelectPage(currentPage + 1) },
-            enabled = currentPage < STEP_COUNT - 1,
+            enabled = currentPage < pageCount - 1,
         ) {
             Icon(
                 painter = AfshIcon.ChevronForward.painter(),
@@ -633,28 +638,31 @@ private fun PagerControls(
     }
 }
 
+@StringRes
 private fun RestrictedSettingsBrand.labelRes(): Int = when (this) {
     RestrictedSettingsBrand.SAMSUNG -> R.string.restricted_settings_brand_samsung
     RestrictedSettingsBrand.XIAOMI -> R.string.restricted_settings_brand_xiaomi
     RestrictedSettingsBrand.OTHER -> R.string.restricted_settings_brand_other
 }
 
-private fun stepHeadingRes(brand: RestrictedSettingsBrand, step: Int): Int = when (step) {
-    STEP_APP_INFO -> when (brand) {
+@StringRes
+private fun GuideStep.headingRes(brand: RestrictedSettingsBrand): Int = when (this) {
+    GuideStep.APP_INFO -> when (brand) {
         RestrictedSettingsBrand.SAMSUNG -> R.string.restricted_settings_step1_samsung_title
         RestrictedSettingsBrand.XIAOMI -> R.string.restricted_settings_step1_xiaomi_title
         RestrictedSettingsBrand.OTHER -> R.string.restricted_settings_step1_other_title
     }
-    STEP_CONFIRM -> R.string.restricted_settings_step2_title
-    else -> R.string.restricted_settings_step3_title
+    GuideStep.CONFIRM -> R.string.restricted_settings_step2_title
+    GuideStep.SELECT_DEFAULT -> R.string.restricted_settings_step3_title
 }
 
-private fun stepBodyRes(brand: RestrictedSettingsBrand, step: Int): Int = when (step) {
-    STEP_APP_INFO -> when (brand) {
+@StringRes
+private fun GuideStep.bodyRes(brand: RestrictedSettingsBrand): Int = when (this) {
+    GuideStep.APP_INFO -> when (brand) {
         RestrictedSettingsBrand.SAMSUNG -> R.string.restricted_settings_step1_samsung_body
         RestrictedSettingsBrand.XIAOMI -> R.string.restricted_settings_step1_xiaomi_body
         RestrictedSettingsBrand.OTHER -> R.string.restricted_settings_step1_other_body
     }
-    STEP_CONFIRM -> R.string.restricted_settings_step2_body
-    else -> R.string.restricted_settings_step3_body
+    GuideStep.CONFIRM -> R.string.restricted_settings_step2_body
+    GuideStep.SELECT_DEFAULT -> R.string.restricted_settings_step3_body
 }

@@ -142,30 +142,7 @@ private fun DefaultAppPage(
             }
 
             AnimatedVisibility(visible = restrictedSettings.showGuide && restrictedSettings.attemptFailed) {
-                Surface(
-                    color = colors.surfaceContainer,
-                    shape = MaterialTheme.shapes.medium,
-                    modifier = Modifier.fillMaxWidth(),
-                ) {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = Afsh.spacing.lg, vertical = Afsh.spacing.sm),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Text(
-                            text = stringResource(R.string.restricted_settings_blocked_nudge),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = colors.onSurface,
-                            modifier = Modifier.weight(1f),
-                        )
-                        TextAction(
-                            label = stringResource(R.string.restricted_settings_blocked_action),
-                            onClick = { showGuideSheet = true },
-                        )
-                    }
-                }
+                RestrictedSettingsNudge(onOpenGuide = { showGuideSheet = true })
             }
 
             AfshButton(
@@ -197,6 +174,35 @@ private fun DefaultAppPage(
             onBecomeDefault = { onEvent(FirstRunEvent.BecomeDefault) },
             onDismiss = { showGuideSheet = false },
         )
+    }
+}
+
+@Composable
+private fun RestrictedSettingsNudge(onOpenGuide: () -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    Surface(
+        color = colors.surfaceContainer,
+        shape = MaterialTheme.shapes.medium,
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = Afsh.spacing.lg, vertical = Afsh.spacing.sm),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                text = stringResource(R.string.restricted_settings_blocked_nudge),
+                style = MaterialTheme.typography.bodySmall,
+                color = colors.onSurface,
+                modifier = Modifier.weight(1f),
+            )
+            TextAction(
+                label = stringResource(R.string.restricted_settings_blocked_action),
+                onClick = onOpenGuide,
+            )
+        }
     }
 }
 

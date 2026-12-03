@@ -1,5 +1,6 @@
 package com.afsh.messages.ui.firstrun
 
+import androidx.compose.runtime.Immutable
 import java.util.Locale
 
 internal const val RESTRICTED_SETTINGS_MIN_SDK = 33
@@ -8,6 +9,7 @@ internal const val RESTRICTED_SETTINGS_MIN_SDK = 33
 enum class RestrictedSettingsBrand { SAMSUNG, XIAOMI, OTHER }
 
 /** UI state for the Android 13+ Restricted Settings help entry on [FirstRunScreen]. */
+@Immutable
 data class RestrictedSettingsUiState(
     val showGuide: Boolean = false,
     val detectedBrand: RestrictedSettingsBrand = RestrictedSettingsBrand.OTHER,
