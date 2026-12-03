@@ -7,7 +7,9 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -28,12 +30,14 @@ import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import com.afsh.messages.ui.Afsh
 
 private val DestinationHeight = 76.dp
+private val EmptyIllustrationSize = 192.dp
 private val ProminentPanelPadding: PaddingValues
     @Composable get() = PaddingValues(horizontal = Afsh.spacing.md, vertical = Afsh.spacing.lg)
 private val CompactPanelPadding: PaddingValues
@@ -87,6 +91,7 @@ internal fun PanelCard(
     shape: Shape = MaterialTheme.shapes.medium,
     padding: PaddingValues = PaddingValues(Afsh.spacing.lg),
     spacing: Dp = Afsh.spacing.xs,
+    horizontalAlignment: Alignment.Horizontal = Alignment.Start,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     Card(
@@ -94,7 +99,14 @@ internal fun PanelCard(
         shape = shape,
         colors = CardDefaults.cardColors(containerColor = containerColor, contentColor = contentColor),
     ) {
-        Column(Modifier.padding(padding), verticalArrangement = Arrangement.spacedBy(spacing), content = content)
+        Column(
+            Modifier
+                .fillMaxWidth()
+                .padding(padding),
+            verticalArrangement = Arrangement.spacedBy(spacing),
+            horizontalAlignment = horizontalAlignment,
+            content = content,
+        )
     }
 }
 
@@ -145,23 +157,63 @@ fun InfoPanel(body: String, modifier: Modifier = Modifier) {
     }
 }
 
-/** Component / empty state, on a Material 3 [Card]. [icon] is omitted when the card is only text. */
+/**
+ * Component / empty state, on a Material 3 [Card]. Displays [illustration] on a calm centered `surfaceContainerLow`
+ * card when supplied; otherwise falls back to the compact [icon] or text-only panel.
+ */
 @Composable
-fun EmptyState(icon: AfshIcon? = null, title: String, modifier: Modifier = Modifier, text: String? = null) {
+fun EmptyState(
+    icon: AfshIcon? = null,
+    title: String,
+    modifier: Modifier = Modifier,
+    text: String? = null,
+    illustration: AfshIllustration? = null,
+) {
     val colors = MaterialTheme.colorScheme
-    PanelCard(
-        colors.secondaryContainer,
-        colors.onSecondaryContainer,
-        modifier,
-        padding = PaddingValues(horizontal = Afsh.spacing.lg, vertical = Afsh.spacing.xl),
-        spacing = Afsh.spacing.sm,
-    ) {
-        if (icon != null) {
-            Icon(icon.painter(), contentDescription = null, tint = colors.primary, modifier = Modifier.size(34.dp))
+    if (illustration != null) {
+        PanelCard(
+            containerColor = colors.surfaceContainerLow,
+            contentColor = colors.onSurface,
+            modifier = modifier,
+            shape = MaterialTheme.shapes.large,
+            padding = PaddingValues(horizontal = Afsh.spacing.xxl, vertical = Afsh.spacing.xxxl),
+            spacing = Afsh.spacing.sm,
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            AfshIllustrationImage(
+                illustration = illustration,
+                modifier = Modifier.size(EmptyIllustrationSize),
+            )
+            Spacer(Modifier.height(Afsh.spacing.md))
+            Text(
+                title,
+                style = MaterialTheme.typography.headlineSmall,
+                textAlign = TextAlign.Center,
+            )
+            if (text != null) {
+                Text(
+                    text,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = colors.onSurfaceVariant,
+                    textAlign = TextAlign.Center,
+                )
+            }
         }
-        Text(title, style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.ExtraBold))
-        if (text != null) {
-            Text(text, style = MaterialTheme.typography.bodyMedium, color = Afsh.colors.onSecondaryContainerVariant)
+    } else {
+        PanelCard(
+            colors.secondaryContainer,
+            colors.onSecondaryContainer,
+            modifier,
+            padding = PaddingValues(horizontal = Afsh.spacing.lg, vertical = Afsh.spacing.xl),
+            spacing = Afsh.spacing.sm,
+        ) {
+            if (icon != null) {
+                Icon(icon.painter(), contentDescription = null, tint = colors.primary, modifier = Modifier.size(34.dp))
+            }
+            Text(title, style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.ExtraBold))
+            if (text != null) {
+                Text(text, style = MaterialTheme.typography.bodyMedium, color = Afsh.colors.onSecondaryContainerVariant)
+            }
         }
     }
 }

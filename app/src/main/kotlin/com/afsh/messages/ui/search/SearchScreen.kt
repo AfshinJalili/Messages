@@ -4,6 +4,7 @@ import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.text.style.TextAlign
 import com.afsh.messages.ui.isolate
 import com.afsh.messages.ui.components.AfshIcon
+import com.afsh.messages.ui.components.AfshIllustration
 import com.afsh.messages.ui.components.EmptyState
 import com.afsh.messages.ui.components.fadingScrollEdges
 import com.afsh.messages.ui.Afsh
@@ -238,6 +239,7 @@ private fun SearchEmpty(query: String) {
         EmptyState(
             title = title,
             text = stringResource(R.string.search_empty_hint),
+            illustration = AfshIllustration.EmptySearch,
             modifier = Modifier.fillMaxWidth(),
         )
     }

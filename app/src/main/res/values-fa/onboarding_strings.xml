@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="onboarding_spam_title">تبلیغ‌ها بی‌اعلان کنار می‌روند.</string>
+    <string name="onboarding_spam_text">پیامک‌های تبلیغاتی فارسی و انگلیسی بی‌صدا به هرزنامه می‌روند و رمزهای بانکی همیشه امن در صندوق می‌مانند.</string>
+    <string name="onboarding_calendar_title">تقویم شمسی واقعی، درست سرِ وقت.</string>
+    <string name="onboarding_calendar_text">تاریخ‌های بومی جلالی در سراسر برنامه و ارسال زمان‌بندی‌شدهٔ پیامک در هر تاریخ و ساعتی که بخواهید.</string>
+    <string name="onboarding_privacy_title">بدون اینترنت. بدون حساب کاربری.</string>
+    <string name="onboarding_privacy_text">پیام‌های شما فقط روی گوشی خودتان می‌مانند؛ همراه با قفل برنامه و پشتیبان محلی.</string>
+    <string name="onboarding_slide_description">اسلاید %1$d از %2$d</string>
+</resources>

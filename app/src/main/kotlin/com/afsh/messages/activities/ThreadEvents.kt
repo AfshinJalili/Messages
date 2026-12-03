@@ -15,12 +15,16 @@ import com.afsh.messages.extensions.launchConversationDetails
 import com.afsh.messages.extensions.launchViewIntent
 import com.afsh.messages.extensions.removeDiacriticsIfNeeded
 import com.afsh.messages.helpers.EXTRA_VCARD_URI
+import com.afsh.messages.helpers.THREAD_ID
+import com.afsh.messages.helpers.THREAD_NUMBER
+import com.afsh.messages.helpers.THREAD_TITLE
 import com.afsh.messages.models.Attachment
 import com.afsh.messages.models.Message
 import com.afsh.messages.ui.components.inform
 import com.afsh.messages.ui.thread.ComposerEvent
 import com.afsh.messages.ui.thread.MessageAction
 import com.afsh.messages.ui.thread.PeopleEvent
+import com.afsh.messages.ui.thread.SearchDirection
 import com.afsh.messages.ui.thread.ThreadEvent
 import com.afsh.messages.ui.thread.ThreadMenuAction
 import com.afsh.messages.ui.thread.ThreadStateHolder
@@ -42,6 +46,8 @@ internal class ThreadEvents(private val visit: ThreadVisit) : ThreadStateHolder.
             ThreadEvent.Dial -> if (people.participants.isNotEmpty()) visit.actions.dial()
             is ThreadEvent.Menu -> if (people.participants.isNotEmpty()) onMenuAction(event.action)
             is ThreadEvent.SearchSubmit -> visit.loader.searchNext(event.query)
+            ThreadEvent.SearchOlder -> visit.loader.stepSearch(SearchDirection.OLDER)
+            ThreadEvent.SearchNewer -> visit.loader.stepSearch(SearchDirection.NEWER)
             is ThreadEvent.Act -> onMessageAction(event.action, event.messages)
             // Until the provider shows it leave the failed state, a second tap would transmit it again.
             is ThreadEvent.Retry -> if (holder.startRetry(event.message)) {
@@ -57,6 +63,16 @@ internal class ThreadEvents(private val visit: ThreadVisit) : ThreadStateHolder.
             ThreadEvent.JumpToLatest -> {
                 activity.notificationManager.cancel(visit.threadId.hashCode())
                 holder.scrollToBottom()
+            }
+            is ThreadEvent.OpenNextUnread -> {
+                // ThreadActivity is singleTop: delivering this intent hits onNewIntent, which swaps
+                // the ThreadVisit in place via switchVisit(intent) without recreating the Activity.
+                val intent = Intent(activity, ThreadActivity::class.java).apply {
+                    putExtra(THREAD_ID, event.next.threadId)
+                    putExtra(THREAD_TITLE, event.next.title)
+                    if (event.next.phoneNumber.isNotEmpty()) putExtra(THREAD_NUMBER, event.next.phoneNumber)
+                }
+                activity.startActivity(intent)
             }
             ThreadEvent.LoadOlder -> visit.loader.loadOlder()
             // The rest is the holder's own.

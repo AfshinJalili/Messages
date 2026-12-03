@@ -8,9 +8,9 @@ import androidx.lifecycle.repeatOnLifecycle
 import com.afsh.commons.extensions.hideKeyboard
 import com.afsh.commons.extensions.toast
 import com.afsh.commons.helpers.ensureBackgroundThread
-import com.afsh.messages.R
 import com.afsh.messages.extensions.conversationsDB
 import com.afsh.messages.helpers.ConversationSync
+import com.afsh.messages.helpers.InboxRepository
 import com.afsh.messages.helpers.MessagingEvent
 import com.afsh.messages.helpers.MessagingEvents
 import com.afsh.messages.helpers.THREAD_NUMBER
@@ -18,8 +18,14 @@ import com.afsh.messages.helpers.THREAD_TITLE
 import com.afsh.messages.helpers.affectsThread
 import com.afsh.messages.models.Message
 import com.afsh.messages.ui.thread.InitialScroll
+import com.afsh.messages.ui.thread.NextUnreadThread
+import com.afsh.messages.ui.thread.SearchDirection
+import com.afsh.messages.ui.thread.expectsLanding
 import com.afsh.messages.ui.thread.landing
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.util.concurrent.Executor
 import java.util.concurrent.LinkedBlockingQueue
 import java.util.concurrent.ThreadPoolExecutor
@@ -39,6 +45,8 @@ internal class ThreadLoader(private val visit: ThreadVisit) {
     private val people get() = visit.people
 
     private var refreshPendingWhileStopped = false
+    private val eventJobs = mutableListOf<Job>()
+    private var nextUnreadJob: Job? = null
 
     /**
      * Every load that replaces the messages: the cached ones, the provider's, and reloads. Older pages and
@@ -65,6 +73,7 @@ internal class ThreadLoader(private val visit: ThreadVisit) {
         // (unless locked or viewing Recycle Bin).
         MessagingEvents.onConversationActive(activity, visit.threadId, visit.isRecycleBin)
         activity.root.post(readCheck)
+        refreshNextUnread()
         ensureBackgroundThread {
             val conversation = activity.conversationsDB.getConversationWithThreadId(visit.threadId)
             if (conversation != null) visit.conversation = conversation
@@ -83,6 +92,10 @@ internal class ThreadLoader(private val visit: ThreadVisit) {
     }
 
     fun destroyed() {
+        nextUnreadJob?.cancel()
+        nextUnreadJob = null
+        eventJobs.forEach { it.cancel() }
+        eventJobs.clear()
         MessagingEvents.onConversationInactive(activity)
         // Clear any pending page load completion to prevent awaits that never resume
         data.pageLoadCompletion?.complete(Unit)
@@ -95,14 +108,15 @@ internal class ThreadLoader(private val visit: ThreadVisit) {
 
     /** Opens the thread: the cached messages, then the provider's; [onLoaded] runs once those are shown. */
     fun load(onLoaded: () -> Unit) {
-        ensureBackgroundThread {
-            visit.conversation = activity.conversationsDB.getConversationWithThreadId(visit.threadId)
-        }
+        if (expectsLanding(visit.isRecycleBin, visit.openSpam)) holder.expectLanding(true)
         loadCached { loadFromProvider(onLoaded) }
     }
 
     fun loadCached(callback: () -> Unit) {
         loads.load {
+            if (visit.conversation == null) {
+                visit.conversation = activity.conversationsDB.getConversationWithThreadId(visit.threadId)
+            }
             repository.loadCached()
             resolveParticipants()
             visit.readBlockedOnPhone()
@@ -198,6 +212,16 @@ internal class ThreadLoader(private val visit: ThreadVisit) {
         visit.threadItems = items
         activity.runOnUiThread {
             visit.showFacts()
+            if (!data.providerReady) {
+                holder.expectLanding(
+                    expectsLanding(
+                        isRecycleBin = visit.isRecycleBin,
+                        openSpam = visit.openSpam,
+                        unreadCount = visit.conversation?.unreadCount ?: 0,
+                        items = items,
+                    ),
+                )
+            }
             // Inbound refresh preserves the viewport. Sending has its own explicit scroll.
             visit.publish(items)
             // Cached rows can be stale about read state, so the landing position waits for the provider.
@@ -234,6 +258,27 @@ internal class ThreadLoader(private val visit: ThreadVisit) {
         holder.showSims(cards, index)
     }
 
+    /** Updates the pull-up target through [InboxRepository] on a visit-owned job cancelled in [destroyed]. */
+    fun refreshNextUnread() {
+        nextUnreadJob?.cancel()
+        if (visit.isRecycleBin) {
+            holder.showNextUnread(null)
+            return
+        }
+        nextUnreadJob = activity.lifecycleScope.launch {
+            val next = withContext(Dispatchers.IO) {
+                InboxRepository.nextUnreadConversation(activity, visit.threadId)
+            }?.let {
+                NextUnreadThread(
+                    threadId = it.threadId,
+                    title = it.title.ifEmpty { it.phoneNumber },
+                    phoneNumber = it.phoneNumber,
+                )
+            }
+            holder.showNextUnread(next)
+        }
+    }
+
     /** The thread moved (see [ThreadRepository.reload]); the notifications follow it. */
     fun syncActiveThread() {
         activity.runOnUiThread {
@@ -245,8 +290,11 @@ internal class ThreadLoader(private val visit: ThreadVisit) {
 
     /** Reloads on messaging events for this thread, and shows its send failures. */
     fun observeMessagingEvents() {
-        activity.lifecycleScope.launch {
+        eventJobs += activity.lifecycleScope.launch {
             MessagingEvents.events.collect { event ->
+                if (!visit.isRecycleBin && activity.lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)) {
+                    refreshNextUnread()
+                }
                 if (!event.affectsThread(visit.threadId)) return@collect
                 // Our own markReadIfSeen already updated local read state.
                 if (event is MessagingEvent.ReadStateChanged && visit.isVisible && event.read && !data.hasUnread()) {
@@ -259,7 +307,7 @@ internal class ThreadLoader(private val visit: ThreadVisit) {
                 }
             }
         }
-        activity.lifecycleScope.launch {
+        eventJobs += activity.lifecycleScope.launch {
             activity.repeatOnLifecycle(Lifecycle.State.STARTED) {
                 MessagingEvents.inThreadFailures.collect { failure ->
                     if (failure.threadId == visit.threadId && failure.reason.isNotEmpty()) {
@@ -305,14 +353,17 @@ internal class ThreadLoader(private val visit: ThreadVisit) {
             // the Room cache also holds messages older than the loaded page
             val matches = repository.search(query)
             activity.runOnUiThread {
-                val next = holder.stepSearch(matches)
-                if (next == null) {
-                    activity.toast(R.string.no_matching_messages)
-                } else {
+                val next = holder.applySearchResults(query, matches)
+                if (next != null) {
                     jumpTo(next.id, next.isMMS)
                 }
             }
         }
+    }
+
+    fun stepSearch(direction: SearchDirection) {
+        val next = holder.stepActiveSearch(direction) ?: return
+        jumpTo(next.id, next.isMMS)
     }
 
     // endregion

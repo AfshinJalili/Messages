@@ -9,10 +9,12 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
@@ -22,9 +24,12 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -42,11 +47,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.positionOnScreen
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.toSize
@@ -63,14 +70,23 @@ import com.afsh.messages.ui.components.FloatingButton
 import com.afsh.messages.ui.components.MixedLocaleText
 import com.afsh.messages.ui.components.UnreadDivider
 import com.afsh.messages.ui.isolate
+import com.afsh.messages.ui.tabular
 import kotlinx.coroutines.flow.distinctUntilChanged
 
 // Same limits the View timeline used.
 private const val JUMP_BUTTON_ITEM_LIMIT = 20
 private const val LOAD_OLDER_THRESHOLD = 45
+private const val CHEVRON_DOWN_DEGREES = 180f
+
+/** Share of the viewport kept above the "New messages" divider when unread messages overflow the screen. */
+internal const val UNREAD_TOP_FRACTION = 0.25f
+
+private val SearchPillMinHeight = 40.dp
+private val SearchPillElevation = 2.dp
 
 const val THREAD_LIST_TAG = "thread_list"
 const val THREAD_JUMP_TAG = "thread_jump_to_latest"
+const val THREAD_SEARCH_PILLS_TAG = "thread_search_pills"
 
 /**
  * The list is laid out newest-first from the bottom (reverseLayout), so it opens at the latest
@@ -93,8 +109,18 @@ fun ThreadTimeline(
     val event by rememberUpdatedState(onEvent)
     val stableOnEvent = remember { { e: ThreadEvent -> event(e) } }
     val strings = rememberBubbleStrings()
+    val hideForLanding = state.hideForLanding
+    val searchActive = state.searching && !state.selecting
+    val searchQuery = if (searchActive) state.search.query else ""
+    val searchActiveKey = if (searchActive) state.search.activeKey else null
+    val showSearchPills = searchActive && state.search.searched
     TimelineEffects(state, newestFirst, listState, stableOnEvent)
     val stickyDate = rememberStickyDateState(newestFirst, listState)
+    val nextUnreadPull = rememberNextUnreadPullState(
+        nextUnread = state.nextUnread,
+        enabled = !state.selecting && !state.isRecycleBin && !hideForLanding && !showSearchPills,
+        onOpenNext = { stableOnEvent(ThreadEvent.OpenNextUnread(it)) },
+    )
     var lifted by remember { mutableStateOf<LiftedBubble?>(null) }
     // The sheet's own message: the lift can land and clear before the sheet's dismissal settles, and the sheet
     // must stay composed until then or a dismissThen action (Delete, Forward) is cancelled with its scope.
@@ -113,7 +139,14 @@ fun ThreadTimeline(
     val liftedId = lifted?.message?.getStableId()
 
     Column(modifier.background(MaterialTheme.colorScheme.surface)) {
-        Box(Modifier.weight(1f).fillMaxWidth().windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal)), contentAlignment = Alignment.Center) {
+        Box(
+            Modifier
+                .weight(1f)
+                .fillMaxWidth()
+                .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal))
+                .nestedScroll(nextUnreadPull.nestedScrollConnection),
+            contentAlignment = Alignment.Center,
+        ) {
             LazyColumn(
                 state = listState,
                 reverseLayout = true,
@@ -121,6 +154,11 @@ fun ThreadTimeline(
                 modifier = Modifier
                     .widthIn(max = 720.dp)
                     .fillMaxSize()
+                    // Keep layout running while landing positions the list so it reveals directly at the target.
+                    .graphicsLayer {
+                        alpha = if (hideForLanding) 0f else 1f
+                        translationY = -nextUnreadPull.listLiftPx
+                    }
                     .testTag(THREAD_LIST_TAG),
             ) {
                 items(newestFirst.size, key = { newestFirst[it].key() }, contentType = { newestFirst[it]::class }) { index ->
@@ -131,6 +169,11 @@ fun ThreadTimeline(
                     when (item) {
                         is Message -> {
                             val stableId = item.getStableId()
+                            val searchHighlight = if (searchQuery.isEmpty()) {
+                                BubbleSearchHighlight.None
+                            } else {
+                                BubbleSearchHighlight(query = searchQuery, focused = searchActiveKey == stableId)
+                            }
                             MessageRow(
                                 message = item,
                                 older = older,
@@ -147,6 +190,7 @@ fun ThreadTimeline(
                                 strings = strings,
                                 onEvent = stableOnEvent,
                                 onOpen = openSheet,
+                                searchHighlight = searchHighlight,
                             )
                         }
                         is ThreadItem.ThreadDateTime -> DayRow(item.date, Modifier.graphicsLayer { alpha = stickyDate.rowAlpha(index) })
@@ -156,8 +200,23 @@ fun ThreadTimeline(
                 }
             }
             if (state.empty && shown.isEmpty()) EmptyConversation(state.firstName)
-            StickyDate(stickyDate, Modifier.align(Alignment.TopCenter))
-            JumpToLatest(state, newestFirst, listState, stableOnEvent, Modifier.align(Alignment.BottomEnd))
+            if (!hideForLanding) {
+                StickyDate(stickyDate, Modifier.align(Alignment.TopCenter))
+                val nextUnread = state.nextUnread
+                if (nextUnread != null && nextUnreadPull.visualPullPx > 0f) {
+                    NextUnreadPullIndicator(
+                        next = nextUnread,
+                        progress = nextUnreadPull.progress,
+                        armed = nextUnreadPull.armed,
+                        visualPullPx = nextUnreadPull.visualPullPx,
+                        modifier = Modifier.align(Alignment.BottomCenter),
+                    )
+                }
+                SearchResultPills(showSearchPills, state.search, stableOnEvent, Modifier.align(Alignment.BottomCenter))
+                if (!showSearchPills) {
+                    JumpToLatest(state, newestFirst, listState, stableOnEvent, Modifier.align(Alignment.BottomEnd))
+                }
+            }
             AfshSnackbarHost(snackbarHostState, Modifier.align(Alignment.BottomCenter))
             lifted?.let { lift ->
                 val liftMsg = lift.message
@@ -187,6 +246,98 @@ fun ThreadTimeline(
             onEvent = stableOnEvent,
             onDismiss = { sheetFor = null },
         )
+    }
+}
+
+/**
+ * Two floating pills above the composer while searching: a tabular match-counter pill (or "No matches"
+ * on errorContainer) beside an up/down navigation pill for stepping older/newer through matches.
+ */
+@Composable
+private fun SearchResultPills(
+    visible: Boolean,
+    search: ThreadSearchState,
+    onEvent: (ThreadEvent) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val colors = MaterialTheme.colorScheme
+    val hasMatches = search.total > 0
+    val counterBg = if (hasMatches) Afsh.colors.secondaryButton.container else colors.errorContainer
+    val counterFg = if (hasMatches) Afsh.colors.secondaryButton.content else colors.onErrorContainer
+    val countText = if (hasMatches) {
+        stringResource(R.string.thread_search_position, search.currentIndex + 1, search.total)
+    } else {
+        stringResource(R.string.search_no_matches)
+    }
+    val olderLabel = stringResource(R.string.thread_search_next)
+    val newerLabel = stringResource(R.string.thread_search_previous)
+
+    AnimatedVisibility(
+        visible = visible,
+        modifier = modifier,
+        enter = fadeIn(),
+        exit = fadeOut(),
+    ) {
+        Row(
+            modifier = Modifier
+                .padding(horizontal = Afsh.spacing.lg, vertical = Afsh.spacing.md)
+                .testTag(THREAD_SEARCH_PILLS_TAG),
+            horizontalArrangement = Arrangement.spacedBy(Afsh.spacing.sm),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Surface(
+                shape = CircleShape,
+                color = counterBg,
+                contentColor = counterFg,
+                shadowElevation = SearchPillElevation,
+            ) {
+                Box(
+                    Modifier
+                        .heightIn(min = SearchPillMinHeight)
+                        .padding(horizontal = Afsh.spacing.lg),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text(
+                        countText,
+                        style = MaterialTheme.typography.labelMedium.tabular(),
+                        maxLines = 1,
+                    )
+                }
+            }
+            if (hasMatches) {
+                val canStep = search.total > 1
+                Surface(
+                    shape = CircleShape,
+                    color = colors.surfaceContainerHigh,
+                    contentColor = colors.onSurface,
+                    shadowElevation = SearchPillElevation,
+                ) {
+                    Row(
+                        Modifier.padding(horizontal = Afsh.spacing.xs),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        IconButton(
+                            onClick = { onEvent(ThreadEvent.SearchOlder) },
+                            enabled = canStep,
+                            modifier = Modifier.semantics { contentDescription = olderLabel },
+                        ) {
+                            Icon(AfshIcon.ChevronUp.painter(), contentDescription = null)
+                        }
+                        IconButton(
+                            onClick = { onEvent(ThreadEvent.SearchNewer) },
+                            enabled = canStep,
+                            modifier = Modifier.semantics { contentDescription = newerLabel },
+                        ) {
+                            Icon(
+                                AfshIcon.ChevronUp.painter(),
+                                contentDescription = null,
+                                modifier = Modifier.graphicsLayer { rotationZ = CHEVRON_DOWN_DEGREES },
+                            )
+                        }
+                    }
+                }
+            }
+        }
     }
 }
 
@@ -230,7 +381,9 @@ private fun TimelineEffects(state: ThreadUiState, newestFirst: List<ThreadItem>,
     SideEffect {
         if (newestKey != null && newestKey != seenNewest[0]) {
             seenNewest[0] = newestKey
-            if (stickToBottom) listState.requestScrollToItem(0)
+            if (stickToBottom && !state.hideForLanding) {
+                listState.requestScrollToItem(0)
+            }
         }
     }
     // Read state is decided in the activity from the viewport; re-evaluate once new items are laid out.
@@ -253,12 +406,14 @@ private fun TimelineEffects(state: ThreadUiState, newestFirst: List<ThreadItem>,
             when (initial) {
                 InitialScroll.FirstUnread -> {
                     val index = newestFirst.indexOfFirst { it is ThreadItem.ThreadUnreadSeparator }
-                    if (index >= 0 && !listState.isFullyVisible(index)) listState.scrollItemToTop(index)
+                    if (index >= 0 && !listState.isFullyVisible(index)) {
+                        listState.scrollItemToPosition(index, topFraction = UNREAD_TOP_FRACTION)
+                    }
                 }
 
                 is InitialScroll.Message -> {
                     val index = newestFirst.indexOfFirst { it is Message && it.id == initial.messageId && it.isMMS == initial.isMms }
-                    if (index >= 0) listState.scrollItemToTop(index)
+                    if (index >= 0) listState.scrollItemToPosition(index)
                 }
             }
         } finally {
@@ -277,7 +432,7 @@ private fun TimelineEffects(state: ThreadUiState, newestFirst: List<ThreadItem>,
                     val index = newestFirst.indexOfFirst { it is Message && request.matches(it) }
                     if (index >= 0) {
                         listState.animateScrollToItem(index)
-                        listState.scrollItemToTop(index, centre = true)
+                        listState.scrollItemToPosition(index, centre = true)
                     }
                 } finally {
                     onEvent(ThreadEvent.JumpSettled(request.nonce))
@@ -300,12 +455,46 @@ private fun LazyListState.isFullyVisible(index: Int): Boolean {
     return info.offset >= layoutInfo.viewportStartOffset && info.offset + info.size <= layoutInfo.viewportEndOffset
 }
 
-private suspend fun LazyListState.scrollItemToTop(index: Int, centre: Boolean = false) {
+/**
+ * Pixels to scroll toward the newest end (a negative [scrollBy] in a reversed list) so an item at
+ * [itemOffset] with [itemSize] lands with its top edge [topFraction] down from the top of the viewport,
+ * or centred vertically when [centre] is true. Returns 0 when the item is already at or above that point.
+ */
+internal fun reversedScrollShift(
+    viewportStart: Int,
+    viewportEnd: Int,
+    itemOffset: Int,
+    itemSize: Int,
+    topFraction: Float = 0f,
+    centre: Boolean = false,
+): Int {
+    val viewportHeight = viewportEnd - viewportStart
+    if (viewportHeight <= 0) return 0
+    val desiredTopFromBottom = if (centre) {
+        viewportEnd - ((viewportHeight - itemSize) / 2).coerceAtLeast(0)
+    } else {
+        viewportEnd - (viewportHeight * topFraction).toInt()
+    }
+    val currentTopFromBottom = itemOffset + itemSize
+    return (desiredTopFromBottom - currentTopFromBottom).coerceAtLeast(0)
+}
+
+private suspend fun LazyListState.scrollItemToPosition(
+    index: Int,
+    topFraction: Float = 0f,
+    centre: Boolean = false,
+) {
     scrollToItem(index)
     awaitFrame()
     val info = layoutInfo.visibleItemsInfo.firstOrNull { it.index == index } ?: return
-    val viewport = layoutInfo.viewportEndOffset - info.offset
-    val shift = if (centre) (viewport - info.size) / 2 else viewport - info.size
+    val shift = reversedScrollShift(
+        viewportStart = layoutInfo.viewportStartOffset,
+        viewportEnd = layoutInfo.viewportEndOffset,
+        itemOffset = info.offset,
+        itemSize = info.size,
+        topFraction = topFraction,
+        centre = centre,
+    )
     if (shift > 0) scrollBy(-shift.toFloat())
 }
 

@@ -336,7 +336,7 @@ class ThreadRepository(
 
     /** Blocking. Loaded and older cached messages of this thread containing [query], newest first. */
     fun search(query: String): List<Message> {
-        val loaded = messages.list.filter { it.body.contains(query, ignoreCase = true) }
+        val loaded = messages.list.filter { it.body.containsSearchQuery(query) }
         val cached = platform.search(query).filter { it.threadId == threadId }
         return (loaded + cached).distinctBy { it.getStableId() }.sortedByDescending { it.date }
     }

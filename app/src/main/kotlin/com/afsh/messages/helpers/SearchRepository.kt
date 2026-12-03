@@ -66,8 +66,8 @@ class SearchRepository(
 
     private fun messageMatch(message: Message, text: String): SearchMatch? {
         val attachments = message.attachment?.attachments.orEmpty()
-        val filename = attachments.firstOrNull { it.filename.contains(text, ignoreCase = true) }?.filename
-        val bodyMatches = message.body.contains(text, ignoreCase = true)
+        val filename = attachments.firstOrNull { text.isEmpty() || it.filename.containsSearchQuery(text) }?.filename
+        val bodyMatches = text.isEmpty() || message.body.containsSearchQuery(text)
         if (!bodyMatches && filename == null) return null
 
         val snippet = if (bodyMatches && message.body.isNotBlank()) message.body else filename.orEmpty()

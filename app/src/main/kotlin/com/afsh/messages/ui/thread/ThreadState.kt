@@ -20,6 +20,33 @@ data class ThreadHeaderState(
     val actions: List<ThreadMenuAction> = emptyList(),
 )
 
+/** Next unread inbox conversation reachable by pulling up at the bottom of the timeline. */
+@Immutable
+data class NextUnreadThread(
+    val threadId: Long,
+    val title: String,
+    val phoneNumber: String,
+)
+
+/** Direction for stepping through in-conversation search matches (newest-first list). */
+enum class SearchDirection { OLDER, NEWER }
+
+/** In-conversation search results shown by the floating pills and bubble highlights. */
+@Immutable
+data class ThreadSearchState(
+    val query: String = "",
+    /** [Message.getStableId]s of matching messages, newest first (SMS and MMS ids can collide). */
+    val matchKeys: List<Long> = emptyList(),
+    /** 0-based index into [matchKeys] for the focused match, or -1 when empty. */
+    val currentIndex: Int = -1,
+    /** True once a search for [query] has finished (so 0 matches shows "No matches"). */
+    val searched: Boolean = false,
+) {
+    /** [Message.getStableId] of the currently focused match, or null when none. */
+    val activeKey: Long? get() = matchKeys.getOrNull(currentIndex)
+    val total: Int get() = matchKeys.size
+}
+
 @Immutable
 data class ThreadUiState(
     val header: ThreadHeaderState = ThreadHeaderState(),
@@ -34,6 +61,9 @@ data class ThreadUiState(
     val isGroup: Boolean = false,
     val isRecycleBin: Boolean = false,
     val searching: Boolean = false,
+    val search: ThreadSearchState = ThreadSearchState(),
+    /** True while an opening scroll away from the bottom is still resolving, so the timeline stays hidden until it lands. */
+    val awaitingLanding: Boolean = false,
     val initialScroll: InitialScroll? = null,
     val scrollRequest: ScrollRequest? = null,
     /** Set once the provider confirms the thread has no messages (design 79). */
@@ -42,8 +72,11 @@ data class ThreadUiState(
     val firstName: String = "",
     /** Slot of the SIM that sends and retries ("1", "2"); 0 on single-SIM phones, which show no switcher. */
     val sendSim: Int = 0,
+    /** The next unread inbox conversation to jump to when pulling up at the bottom; null when none. */
+    val nextUnread: NextUnreadThread? = null,
 ) {
     val selecting get() = selected.isNotEmpty()
+    val hideForLanding get() = awaitingLanding || initialScroll != null
     val selectedMessages get() = items.filterIsInstance<Message>().filter { it.getStableId() in selected }
 
     fun isStarred(message: Message) = message.starKey() in starred
@@ -119,7 +152,7 @@ fun Message.starKey() = if (isMMS) -id else id
 
 /** Where the list lands once the provider's messages are in. Runs once per screen. */
 sealed interface InitialScroll {
-    /** Top of the first unread message, unless every unread message already fits on screen. */
+    /** The "New messages" divider in the upper viewport, unless every unread message already fits on screen. */
     data object FirstUnread : InitialScroll
 
     data class Message(val messageId: Long, val isMms: Boolean) : InitialScroll
@@ -143,6 +176,8 @@ sealed interface ThreadEvent {
     data object Dial : ThreadEvent
     data class Menu(val action: ThreadMenuAction) : ThreadEvent
     data class SearchSubmit(val query: String) : ThreadEvent
+    data object SearchOlder : ThreadEvent
+    data object SearchNewer : ThreadEvent
     data object SearchChanged : ThreadEvent
     data object SearchClose : ThreadEvent
 
@@ -155,6 +190,7 @@ sealed interface ThreadEvent {
     data class CopyText(val text: String) : ThreadEvent
 
     data object JumpToLatest : ThreadEvent
+    data class OpenNextUnread(val next: NextUnreadThread) : ThreadEvent
     data object LoadOlder : ThreadEvent
     data class Viewport(val atBottom: Boolean, val newestVisible: Boolean, val scrolling: Boolean) : ThreadEvent
     data object InitialScrollSettled : ThreadEvent

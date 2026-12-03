@@ -113,6 +113,10 @@ data class AfshColors(
     val selected: ColorRole = ColorRole.Unspecified,
     /** The unread count and attachment type icons (`primary`). */
     val badge: ColorRole = ColorRole.Unspecified,
+    /** Non-active in-thread search match highlight (`tertiaryContainer` / `onTertiaryContainer`). */
+    val searchMatch: ColorRole = ColorRole.Unspecified,
+    /** Currently focused in-thread search match highlight (`primary` / `onPrimary`). */
+    val searchMatchActive: ColorRole = ColorRole.Unspecified,
     /** The theme picker's pictures of each theme: a page ([ColorRole.container]) and its line. */
     val themePreview: ThemePreview = ThemePreview.Unspecified,
 )
@@ -591,6 +595,8 @@ fun AfshTheme(dark: Boolean, textScale: Float = 1f, content: @Composable () -> U
         swipeAction = primaryContainer,
         selected = ColorRole(scheme.secondaryContainer, scheme.onSecondaryContainer),
         badge = ColorRole(scheme.primary, scheme.onPrimary),
+        searchMatch = ColorRole(scheme.tertiaryContainer, scheme.onTertiaryContainer),
+        searchMatchActive = ColorRole(scheme.primary, scheme.onPrimary),
         themePreview = ThemePreview(
             light = ColorRole(colorResource(com.afsh.commons.R.color.m3_surface), colorResource(com.afsh.commons.R.color.m3_primary)),
             dark = ColorRole(colorResource(com.afsh.commons.R.color.m3_surface_dark), colorResource(com.afsh.commons.R.color.m3_primary_dark)),

@@ -1,35 +1,102 @@
 package com.afsh.messages.ui.firstrun
 
 import androidx.activity.compose.BackHandler
+import androidx.annotation.StringRes
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.afsh.messages.R
 import com.afsh.messages.ui.Afsh
-import com.afsh.messages.ui.components.AfshIcon
 import com.afsh.messages.ui.components.AfshButton
+import com.afsh.messages.ui.components.AfshIcon
+import com.afsh.messages.ui.components.AfshIllustration
+import com.afsh.messages.ui.components.AfshIllustrationImage
 import com.afsh.messages.ui.components.PageContentPadding
 import com.afsh.messages.ui.components.PageScaffold
 import com.afsh.messages.ui.components.ScreenStack
+import com.afsh.messages.ui.components.TextAction
+import kotlinx.coroutines.launch
 
-private val MotifIconSize = 46.dp
+private val OnboardingIllustrationSize = 216.dp
+private val OnboardingSlideMinHeight = 368.dp
+private val ActiveDotWidth = 22.dp
+private val DotHeight = 8.dp
+private val DotTouchHeight = 48.dp
+private val DotTouchMinWidth = 28.dp
 private val PermissionIconSize = 25.dp
+
+/** One slide in the first-run onboarding tour (see `docs/illustrations.md`). */
+@Immutable
+internal data class OnboardingPage(
+    val illustration: AfshIllustration,
+    @StringRes val titleRes: Int,
+    @StringRes val bodyRes: Int,
+)
+
+internal val OnboardingPages = listOf(
+    OnboardingPage(
+        illustration = AfshIllustration.OnboardingWelcome,
+        titleRes = R.string.welcome_statement,
+        bodyRes = R.string.welcome_text,
+    ),
+    OnboardingPage(
+        illustration = AfshIllustration.OnboardingSpam,
+        titleRes = R.string.onboarding_spam_title,
+        bodyRes = R.string.onboarding_spam_text,
+    ),
+    OnboardingPage(
+        illustration = AfshIllustration.OnboardingCalendar,
+        titleRes = R.string.onboarding_calendar_title,
+        bodyRes = R.string.onboarding_calendar_text,
+    ),
+    OnboardingPage(
+        illustration = AfshIllustration.OnboardingPrivacy,
+        titleRes = R.string.onboarding_privacy_title,
+        bodyRes = R.string.onboarding_privacy_text,
+    ),
+)
 
 /** 32, then 33: becoming the SMS app, then the optional permissions. */
 enum class FirstRunStep { DEFAULT_APP, PERMISSIONS }
@@ -46,13 +113,19 @@ fun firstRunStep(isDefaultSmsApp: Boolean, smsPermissionsHeld: Boolean): FirstRu
 
 sealed interface FirstRunEvent {
     data object BecomeDefault : FirstRunEvent
+    data object OpenAppInfo : FirstRunEvent
     data object Continue : FirstRunEvent
     data object Back : FirstRunEvent
 }
 
 /** 32 · First run / default SMS and 33 · First run / permissions. Both lead into Android's own prompts. */
 @Composable
-fun FirstRunScreen(step: FirstRunStep, onEvent: (FirstRunEvent) -> Unit, modifier: Modifier = Modifier) {
+fun FirstRunScreen(
+    step: FirstRunStep,
+    onEvent: (FirstRunEvent) -> Unit,
+    modifier: Modifier = Modifier,
+    restrictedSettings: RestrictedSettingsUiState = RestrictedSettingsUiState(),
+) {
     BackHandler(enabled = step == FirstRunStep.DEFAULT_APP) { onEvent(FirstRunEvent.Back) }
     ScreenStack(
         screen = step,
@@ -71,15 +144,22 @@ fun FirstRunScreen(step: FirstRunStep, onEvent: (FirstRunEvent) -> Unit, modifie
         modifier = modifier,
     ) { current ->
         when (current) {
-            FirstRunStep.DEFAULT_APP -> DefaultAppPage(onEvent, Modifier)
+            FirstRunStep.DEFAULT_APP -> DefaultAppPage(restrictedSettings, onEvent, Modifier)
             FirstRunStep.PERMISSIONS -> PermissionsPage(onEvent, Modifier)
         }
     }
 }
 
 @Composable
-private fun DefaultAppPage(onEvent: (FirstRunEvent) -> Unit, modifier: Modifier) {
+private fun DefaultAppPage(
+    restrictedSettings: RestrictedSettingsUiState,
+    onEvent: (FirstRunEvent) -> Unit,
+    modifier: Modifier,
+) {
     val colors = MaterialTheme.colorScheme
+    val pagerState = rememberPagerState(pageCount = { OnboardingPages.size })
+    val scope = rememberCoroutineScope()
+    var showGuideSheet by rememberSaveable { mutableStateOf(false) }
     PageScaffold(
         title = stringResource(R.string.welcome_title),
         modifier = modifier,
@@ -87,35 +167,159 @@ private fun DefaultAppPage(onEvent: (FirstRunEvent) -> Unit, modifier: Modifier)
         PageColumn {
             Card(
                 Modifier.fillMaxWidth(),
-                shape = MaterialTheme.shapes.medium,
+                shape = MaterialTheme.shapes.large,
                 colors = CardDefaults.cardColors(
-                    containerColor = colors.secondaryContainer,
-                    contentColor = colors.onSecondaryContainer,
+                    containerColor = colors.surfaceContainerLow,
+                    contentColor = colors.onSurface,
                 ),
             ) {
                 Column(
-                    Modifier.padding(horizontal = Afsh.spacing.xl, vertical = Afsh.spacing.xxl),
-                    verticalArrangement = Arrangement.spacedBy(Afsh.spacing.lg),
+                    Modifier
+                        .fillMaxWidth()
+                        .padding(top = Afsh.spacing.xxl, bottom = Afsh.spacing.sm),
+                    verticalArrangement = Arrangement.spacedBy(Afsh.spacing.md),
+                    horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
-                    Icon(AfshIcon.Conversations.painter(), contentDescription = null, tint = colors.primary, modifier = Modifier.size(MotifIconSize))
-                    Text(
-                        stringResource(R.string.welcome_statement),
-                        style = MaterialTheme.typography.titleLarge.copy(
-                            fontSize = MaterialTheme.typography.headlineSmall.fontSize,
-                            fontWeight = FontWeight.ExtraBold,
-                        ),
-                        color = colors.onSecondaryContainer,
-                        modifier = Modifier.semantics { heading() },
-                    )
-                    Text(stringResource(R.string.welcome_text), style = MaterialTheme.typography.bodyMedium, color = Afsh.colors.onSecondaryContainerVariant)
+                    HorizontalPager(
+                        state = pagerState,
+                        verticalAlignment = Alignment.Top,
+                        modifier = Modifier.fillMaxWidth(),
+                    ) { index ->
+                        val page = OnboardingPages[index]
+                        Column(
+                            Modifier
+                                .fillMaxWidth()
+                                .heightIn(min = OnboardingSlideMinHeight)
+                                .padding(horizontal = Afsh.spacing.xl),
+                            verticalArrangement = Arrangement.spacedBy(Afsh.spacing.sm),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                        ) {
+                            AfshIllustrationImage(
+                                illustration = page.illustration,
+                                modifier = Modifier.size(OnboardingIllustrationSize),
+                            )
+                            Spacer(Modifier.height(Afsh.spacing.md))
+                            Text(
+                                stringResource(page.titleRes),
+                                style = MaterialTheme.typography.headlineSmall,
+                                color = colors.onSurface,
+                                textAlign = TextAlign.Center,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .semantics { heading() },
+                            )
+                            Text(
+                                stringResource(page.bodyRes),
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = colors.onSurfaceVariant,
+                                textAlign = TextAlign.Center,
+                                modifier = Modifier.fillMaxWidth(),
+                            )
+                        }
+                    }
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(Afsh.spacing.xxs),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        OnboardingPages.indices.forEach { index ->
+                            val isSelected = pagerState.currentPage == index
+                            val dotWidth by animateDpAsState(
+                                targetValue = if (isSelected) ActiveDotWidth else DotHeight,
+                                label = "onboarding_dot_width",
+                            )
+                            val slideLabel = stringResource(
+                                R.string.onboarding_slide_description,
+                                index + 1,
+                                OnboardingPages.size,
+                            )
+                            Box(
+                                modifier = Modifier
+                                    .height(DotTouchHeight)
+                                    .widthIn(min = DotTouchMinWidth)
+                                    .clip(CircleShape)
+                                    .semantics {
+                                        contentDescription = slideLabel
+                                        selected = isSelected
+                                    }
+                                    .clickable(role = Role.Tab) {
+                                        scope.launch { pagerState.animateScrollToPage(index) }
+                                    },
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                Surface(
+                                    modifier = Modifier
+                                        .height(DotHeight)
+                                        .width(dotWidth),
+                                    shape = CircleShape,
+                                    color = if (isSelected) colors.primary else colors.outlineVariant,
+                                ) {}
+                            }
+                        }
+                    }
                 }
             }
+
+            AnimatedVisibility(visible = restrictedSettings.showGuide && restrictedSettings.attemptFailed) {
+                RestrictedSettingsNudge(onOpenGuide = { showGuideSheet = true })
+            }
+
             AfshButton(
                 stringResource(R.string.set_as_default_sms_app),
                 onClick = { onEvent(FirstRunEvent.BecomeDefault) },
                 modifier = Modifier.fillMaxWidth(),
             )
-            Text(stringResource(R.string.why_default_sms_app), style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
+
+            if (restrictedSettings.showGuide) {
+                TextAction(
+                    label = stringResource(R.string.restricted_settings_help_link),
+                    onClick = { showGuideSheet = true },
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
+
+            Text(
+                stringResource(R.string.why_default_sms_app),
+                style = MaterialTheme.typography.bodySmall,
+                color = colors.onSurfaceVariant,
+            )
+        }
+    }
+
+    if (showGuideSheet) {
+        RestrictedSettingsGuideSheet(
+            initialBrand = restrictedSettings.detectedBrand,
+            onOpenAppInfo = { onEvent(FirstRunEvent.OpenAppInfo) },
+            onBecomeDefault = { onEvent(FirstRunEvent.BecomeDefault) },
+            onDismiss = { showGuideSheet = false },
+        )
+    }
+}
+
+@Composable
+private fun RestrictedSettingsNudge(onOpenGuide: () -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    Surface(
+        color = colors.surfaceContainer,
+        shape = MaterialTheme.shapes.medium,
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = Afsh.spacing.lg, vertical = Afsh.spacing.sm),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                text = stringResource(R.string.restricted_settings_blocked_nudge),
+                style = MaterialTheme.typography.bodySmall,
+                color = colors.onSurface,
+                modifier = Modifier.weight(1f),
+            )
+            TextAction(
+                label = stringResource(R.string.restricted_settings_blocked_action),
+                onClick = onOpenGuide,
+            )
         }
     }
 }

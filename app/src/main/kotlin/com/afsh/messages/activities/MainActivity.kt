@@ -8,7 +8,10 @@ import android.content.pm.ShortcutInfo
 import android.content.pm.ShortcutManager
 import android.graphics.drawable.Icon
 import android.graphics.drawable.LayerDrawable
+import android.net.Uri
+import android.os.Build
 import android.os.Bundle
+import android.provider.Settings
 import android.provider.Telephony
 import android.view.HapticFeedbackConstants
 import android.view.accessibility.AccessibilityManager
@@ -110,6 +113,7 @@ import com.afsh.messages.ui.firstrun.FirstRunEvent
 import com.afsh.messages.ui.firstrun.FirstRunScreen
 import com.afsh.messages.ui.firstrun.FirstRunStep
 import com.afsh.messages.ui.firstrun.firstRunStep
+import com.afsh.messages.ui.firstrun.restrictedSettingsUiState
 import com.afsh.messages.ui.inbox.InboxScreen
 import com.afsh.messages.ui.inbox.InboxUiState
 import com.afsh.messages.ui.components.TopDestination
@@ -150,6 +154,7 @@ class MainActivity : SimpleActivity(), UndoDeletion.UndoHost {
     private var topDestination by mutableStateOf(TopDestination.INBOX)
     // 32 or 33 while the app cannot work yet; null once the inbox can load.
     private var firstRun by mutableStateOf<FirstRunStep?>(null)
+    private var defaultSmsAttemptFailed by mutableStateOf(false)
     @VisibleForTesting
     internal val snackbarHost = SnackbarHostState()
     // Constructed here so Activity Result contracts register before onCreate finishes.
@@ -206,7 +211,18 @@ class MainActivity : SimpleActivity(), UndoDeletion.UndoHost {
                 AfshTheme(dark = darkTheme, textScale = textScale) {
                     AfshSystemBars(window)
                     val step = firstRun
-                    if (step != null) FirstRunScreen(step, ::onFirstRun) else InboxScreen(
+                    if (step != null) {
+                        FirstRunScreen(
+                            step = step,
+                            onEvent = ::onFirstRun,
+                            restrictedSettings = restrictedSettingsUiState(
+                                sdkInt = Build.VERSION.SDK_INT,
+                                manufacturer = Build.MANUFACTURER,
+                                brand = Build.BRAND,
+                                attemptFailed = defaultSmsAttemptFailed,
+                            ),
+                        )
+                    } else InboxScreen(
                         state = inbox,
                         snackbarHostState = snackbarHost,
                         onOpen = { openConversation(it.conversation) },
@@ -327,12 +343,17 @@ class MainActivity : SimpleActivity(), UndoDeletion.UndoHost {
     override fun onActivityResult(requestCode: Int, resultCode: Int, resultData: Intent?) {
         super.onActivityResult(requestCode, resultCode, resultData)
         // Declining Android's prompt leaves 32 up, so the person can read why and try again.
-        if (requestCode == MAKE_DEFAULT_APP_REQUEST && isDefaultSmsApp()) {
-            // DefaultSmsChangedReceiver records this too, but its broadcast can land after a
-            // reconcile has read the flag. The next reconcile from here runs forced.
-            InboxRepository.requestForceReconcile(this)
-            val step = firstRunStep(isDefaultSmsApp = true, smsPermissionsHeld = hasSmsPermissions())
-            if (step == null) askPermissions() else firstRun = step
+        if (requestCode == MAKE_DEFAULT_APP_REQUEST) {
+            if (isDefaultSmsApp()) {
+                defaultSmsAttemptFailed = false
+                // DefaultSmsChangedReceiver records this too, but its broadcast can land after a
+                // reconcile has read the flag. The next reconcile from here runs forced.
+                InboxRepository.requestForceReconcile(this)
+                val step = firstRunStep(isDefaultSmsApp = true, smsPermissionsHeld = hasSmsPermissions())
+                if (step == null) askPermissions() else firstRun = step
+            } else {
+                defaultSmsAttemptFailed = true
+            }
         }
     }
 
@@ -359,6 +380,7 @@ class MainActivity : SimpleActivity(), UndoDeletion.UndoHost {
     private fun onFirstRun(event: FirstRunEvent) {
         when (event) {
             FirstRunEvent.BecomeDefault -> requestDefaultSmsApp()
+            FirstRunEvent.OpenAppInfo -> openAppInfoSettings()
             FirstRunEvent.Continue -> askPermissions()
             FirstRunEvent.Back -> if (firstRun == FirstRunStep.PERMISSIONS && !isDefaultSmsApp()) {
                 firstRun = FirstRunStep.DEFAULT_APP
@@ -366,6 +388,14 @@ class MainActivity : SimpleActivity(), UndoDeletion.UndoHost {
                 finish()
             }
         }
+    }
+
+    private fun openAppInfoSettings() {
+        val intent = Intent(
+            Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+            Uri.fromParts("package", packageName, null),
+        )
+        launchActivityIntent(intent)
     }
 
     private fun requestDefaultSmsApp() {

@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="onboarding_spam_title">Ads step aside quietly.</string>
+    <string name="onboarding_spam_text">Marketing texts move silently to Spam without alerts, while one-time bank codes stay safe in your inbox.</string>
+    <string name="onboarding_calendar_title">Right on time, in your calendar.</string>
+    <string name="onboarding_calendar_text">Native Jalali and Gregorian dates across every thread, plus scheduled messages whenever you need them.</string>
+    <string name="onboarding_privacy_title">No internet. No account.</string>
+    <string name="onboarding_privacy_text">Your messages stay on this phone—backed up locally and protected with app lock.</string>
+    <string name="onboarding_slide_description">Slide %1$d of %2$d</string>
+</resources>

@@ -26,6 +26,7 @@ import com.afsh.messages.ui.components.ConversationRow
 import com.afsh.messages.ui.components.EmptyState
 import com.afsh.messages.ui.components.InfoPanel
 import com.afsh.messages.ui.components.AfshIcon
+import com.afsh.messages.ui.components.AfshIllustration
 import com.afsh.messages.ui.components.PageAppBarAction
 import com.afsh.messages.ui.components.PageNavigation
 import com.afsh.messages.ui.components.PageScaffold
@@ -111,7 +112,7 @@ fun ArchiveScreen(
 
                 state.rows.isEmpty() -> item(key = "empty") {
                     EmptyState(
-                        icon = AfshIcon.Archive,
+                        illustration = AfshIllustration.EmptyArchive,
                         title = stringResource(R.string.no_archived_conversations),
                         modifier = Modifier.padding(horizontal = Afsh.spacing.xl),
                     )

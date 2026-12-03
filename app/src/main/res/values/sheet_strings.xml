@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="sheet_drag_handle">Drag handle</string>
+    <string name="sheet_expand">Expand sheet</string>
+    <string name="sheet_collapse">Collapse sheet</string>
+    <string name="sheet_dismiss">Dismiss sheet</string>
+</resources>
