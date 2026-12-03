@@ -40,7 +40,6 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.afsh.messages.R
@@ -56,11 +55,13 @@ import kotlinx.coroutines.launch
 
 private val OnboardingIllustrationSize = 216.dp
 private val OnboardingSlideMinHeight = 368.dp
-private val ActiveDotWidth = 22.dp
-private val DotHeight = 8.dp
+private val ActiveDotWidth = 24.dp
+private val InactiveDotWidth = 8.dp
+private val DotHeight = 6.dp
 private val DotTouchHeight = 48.dp
 private val DotTouchMinWidth = 28.dp
-private val PermissionIconSize = 25.dp
+private val PermissionTileSize = 48.dp
+private val PermissionIconSize = 24.dp
 
 /** One slide in the first-run onboarding tour (see `docs/illustrations.md`). */
 @Immutable
@@ -208,7 +209,7 @@ private fun DefaultAppPage(onEvent: (FirstRunEvent) -> Unit, modifier: Modifier)
                         OnboardingPages.indices.forEach { index ->
                             val isSelected = pagerState.currentPage == index
                             val dotWidth by animateDpAsState(
-                                targetValue = if (isSelected) ActiveDotWidth else DotHeight,
+                                targetValue = if (isSelected) ActiveDotWidth else InactiveDotWidth,
                                 label = "onboarding_dot_width",
                             )
                             val slideLabel = stringResource(
@@ -262,18 +263,33 @@ private fun PermissionsPage(onEvent: (FirstRunEvent) -> Unit, modifier: Modifier
         modifier = modifier,
     ) {
         PageColumn {
-            PermissionCard(AfshIcon.Contact, stringResource(R.string.contacts), stringResource(R.string.contacts_permission_text))
-            PermissionCard(
-                AfshIcon.Notifications,
-                stringResource(com.afsh.commons.R.string.notifications),
-                stringResource(R.string.notifications_permission_text),
-            )
+            Column(
+                modifier = Modifier.fillMaxWidth(),
+                verticalArrangement = Arrangement.spacedBy(Afsh.spacing.xxs),
+            ) {
+                PermissionCard(
+                    AfshIcon.Contact,
+                    stringResource(R.string.contacts),
+                    stringResource(R.string.contacts_permission_text),
+                )
+                PermissionCard(
+                    AfshIcon.Notifications,
+                    stringResource(com.afsh.commons.R.string.notifications),
+                    stringResource(R.string.notifications_permission_text),
+                )
+            }
             AfshButton(
                 stringResource(R.string.continue_action),
                 onClick = { onEvent(FirstRunEvent.Continue) },
                 modifier = Modifier.fillMaxWidth(),
             )
-            Text(stringResource(R.string.permissions_later), style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
+            Text(
+                stringResource(R.string.permissions_later),
+                style = MaterialTheme.typography.bodySmall,
+                color = colors.onSurfaceVariant,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.fillMaxWidth(),
+            )
         }
     }
 }
@@ -286,15 +302,36 @@ private fun PermissionCard(icon: AfshIcon, title: String, detail: String) {
             .fillMaxWidth()
             .semantics(mergeDescendants = true) {},
         shape = MaterialTheme.shapes.medium,
-        colors = CardDefaults.cardColors(containerColor = colors.surfaceContainer, contentColor = colors.onSurface),
+        colors = CardDefaults.cardColors(containerColor = colors.surfaceContainerLow, contentColor = colors.onSurface),
     ) {
-        Column(
-            Modifier.padding(Afsh.spacing.lg),
-            verticalArrangement = Arrangement.spacedBy(Afsh.spacing.sm),
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .padding(horizontal = Afsh.spacing.lg, vertical = Afsh.spacing.md),
+            horizontalArrangement = Arrangement.spacedBy(Afsh.spacing.md),
+            verticalAlignment = Alignment.CenterVertically,
         ) {
-            Icon(icon.painter(), contentDescription = null, tint = colors.primary, modifier = Modifier.size(PermissionIconSize))
-            Text(title, style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.ExtraBold), color = colors.onSurface)
-            Text(detail, style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant)
+            Surface(
+                shape = MaterialTheme.shapes.medium,
+                color = colors.secondaryContainer,
+                contentColor = colors.onSecondaryContainer,
+                modifier = Modifier.size(PermissionTileSize),
+            ) {
+                Box(contentAlignment = Alignment.Center) {
+                    Icon(
+                        icon.painter(),
+                        contentDescription = null,
+                        modifier = Modifier.size(PermissionIconSize),
+                    )
+                }
+            }
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(Afsh.spacing.xxs),
+            ) {
+                Text(title, style = MaterialTheme.typography.titleSmall, color = colors.onSurface)
+                Text(detail, style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
+            }
         }
     }
 }
