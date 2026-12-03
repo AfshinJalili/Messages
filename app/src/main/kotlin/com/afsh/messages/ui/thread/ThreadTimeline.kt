@@ -147,6 +147,11 @@ fun ThreadTimeline(
                     when (item) {
                         is Message -> {
                             val stableId = item.getStableId()
+                            val searchHighlight = if (searchQuery.isEmpty()) {
+                                BubbleSearchHighlight.None
+                            } else {
+                                BubbleSearchHighlight(query = searchQuery, focused = searchActiveKey == stableId)
+                            }
                             MessageRow(
                                 message = item,
                                 older = older,
@@ -163,8 +168,7 @@ fun ThreadTimeline(
                                 strings = strings,
                                 onEvent = stableOnEvent,
                                 onOpen = openSheet,
-                                searchQuery = searchQuery,
-                                searchFocused = searchActiveKey == stableId,
+                                searchHighlight = searchHighlight,
                             )
                         }
                         is ThreadItem.ThreadDateTime -> DayRow(item.date, Modifier.graphicsLayer { alpha = stickyDate.rowAlpha(index) })
@@ -279,14 +283,14 @@ private fun SearchResultPills(
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         IconButton(
-                            onClick = { onEvent(ThreadEvent.SearchNext) },
+                            onClick = { onEvent(ThreadEvent.SearchOlder) },
                             enabled = canStep,
                             modifier = Modifier.semantics { contentDescription = olderLabel },
                         ) {
                             Icon(AfshIcon.ChevronUp.painter(), contentDescription = null)
                         }
                         IconButton(
-                            onClick = { onEvent(ThreadEvent.SearchPrevious) },
+                            onClick = { onEvent(ThreadEvent.SearchNewer) },
                             enabled = canStep,
                             modifier = Modifier.semantics { contentDescription = newerLabel },
                         ) {

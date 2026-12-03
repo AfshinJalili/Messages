@@ -173,7 +173,7 @@
     <string name="inbox_empty_text">Start a message with someone you know.</string>
     <plurals name="inbox_new_messages">
         <item quantity="one">%d new message</item>
-        <item quantity="other">%d new message</item>
+        <item quantity="other">%d new messages</item>
     </plurals>
     <plurals name="inbox_selected">
         <item quantity="one">%d selected</item>

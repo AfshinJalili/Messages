@@ -134,13 +134,13 @@ fun landing(isRecycleBin: Boolean, openSpam: Boolean, items: List<ThreadItem>, i
     return null
 }
 
-/** Each submit steps to the next older match (or previous newer match when [older] is false) and wraps. [matches] are newest first. */
-fun nextMatch(matches: List<Message>, lastKey: Long?, older: Boolean = true): Message? {
+/** Steps through [matches] (newest first) in [direction] with wrap-around. */
+fun nextMatch(matches: List<Message>, lastKey: Long?, direction: SearchDirection = SearchDirection.OLDER): Message? {
     if (matches.isEmpty()) return null
     val current = matches.indexOfFirst { it.getStableId() == lastKey }
     val nextIndex = when {
-        current < 0 -> if (older) 0 else matches.lastIndex
-        older -> (current + 1) % matches.size
+        current < 0 -> if (direction == SearchDirection.OLDER) 0 else matches.lastIndex
+        direction == SearchDirection.OLDER -> (current + 1) % matches.size
         else -> (current - 1 + matches.size) % matches.size
     }
     return matches[nextIndex]
@@ -392,18 +392,13 @@ class ThreadStateHolder(private val host: Host) : ThreadScreenModel {
         setUi(ui.copy(searching = false, search = ThreadSearchState()))
     }
 
-    /** The next match to jump to, newest first and wrapping; null when nothing matches. */
-    fun stepSearch(matches: List<Message>): Message? = nextMatch(matches, lastSearchMatchKey)?.also {
-        lastSearchMatchKey = it.getStableId()
-    }
-
     /**
      * Records [matches] (newest first) for [query], steps to the next older match, and publishes the
      * match list and active index for bubble highlights and the floating counter pills.
      */
     fun applySearchResults(query: String, matches: List<Message>): Message? {
         lastSearchMatches = matches
-        val next = nextMatch(matches, lastSearchMatchKey, older = true)
+        val next = nextMatch(matches, lastSearchMatchKey, SearchDirection.OLDER)
         lastSearchMatchKey = next?.getStableId()
         val keys = matches.map { it.getStableId() }
         val index = if (next == null) -1 else keys.indexOf(next.getStableId())
@@ -420,10 +415,10 @@ class ThreadStateHolder(private val host: Host) : ThreadScreenModel {
         return next
     }
 
-    /** Steps through the active search results ([older] = ↑ older, false = ↓ newer) without re-querying Room. */
-    fun stepActiveSearch(older: Boolean): Message? {
+    /** Steps through the active search results in [direction] without re-querying Room. */
+    fun stepActiveSearch(direction: SearchDirection): Message? {
         val matches = lastSearchMatches
-        val next = nextMatch(matches, lastSearchMatchKey, older = older) ?: return null
+        val next = nextMatch(matches, lastSearchMatchKey, direction) ?: return null
         lastSearchMatchKey = next.getStableId()
         val keys = ui.search.matchKeys
         val index = keys.indexOf(next.getStableId())

@@ -20,17 +20,21 @@ data class ThreadHeaderState(
     val actions: List<ThreadMenuAction> = emptyList(),
 )
 
+/** Direction for stepping through in-conversation search matches (newest-first list). */
+enum class SearchDirection { OLDER, NEWER }
+
 /** In-conversation search results shown by the floating pills and bubble highlights. */
 @Immutable
 data class ThreadSearchState(
     val query: String = "",
-    /** Stable ids of matching messages, newest first. */
+    /** [Message.getStableId]s of matching messages, newest first (SMS and MMS ids can collide). */
     val matchKeys: List<Long> = emptyList(),
     /** 0-based index into [matchKeys] for the focused match, or -1 when empty. */
     val currentIndex: Int = -1,
     /** True once a search for [query] has finished (so 0 matches shows "No matches"). */
     val searched: Boolean = false,
 ) {
+    /** [Message.getStableId] of the currently focused match, or null when none. */
     val activeKey: Long? get() = matchKeys.getOrNull(currentIndex)
     val total: Int get() = matchKeys.size
 }
@@ -159,8 +163,8 @@ sealed interface ThreadEvent {
     data object Dial : ThreadEvent
     data class Menu(val action: ThreadMenuAction) : ThreadEvent
     data class SearchSubmit(val query: String) : ThreadEvent
-    data object SearchNext : ThreadEvent
-    data object SearchPrevious : ThreadEvent
+    data object SearchOlder : ThreadEvent
+    data object SearchNewer : ThreadEvent
     data object SearchChanged : ThreadEvent
     data object SearchClose : ThreadEvent
 

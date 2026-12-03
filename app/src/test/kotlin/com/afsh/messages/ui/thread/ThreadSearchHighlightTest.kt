@@ -3,7 +3,10 @@ package com.afsh.messages.ui.thread
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
+import com.afsh.messages.helpers.containsSearchQuery
+import com.afsh.messages.helpers.findSearchRanges
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -18,6 +21,8 @@ class ThreadSearchHighlightTest {
         assertEquals(listOf(0..3, 5..8), findSearchRanges("كتاب کتاب", "کتاب"))
         assertEquals(listOf(0..2), findSearchRanges("علي!", "علی"))
         assertTrue(findSearchRanges("Hello", "   ").isEmpty())
+        assertTrue("كتاب".containsSearchQuery("کتاب"))
+        assertFalse("Hello".containsSearchQuery("   "))
     }
 
     @Test
@@ -57,13 +62,13 @@ class ThreadSearchHighlightTest {
         assertEquals(3, holder.ui.search.total)
         assertTrue(holder.ui.search.searched)
 
-        assertEquals(2L, holder.stepActiveSearch(older = true)?.id)
+        assertEquals(2L, holder.stepActiveSearch(SearchDirection.OLDER)?.id)
         assertEquals(1, holder.ui.search.currentIndex)
 
-        assertEquals(3L, holder.stepActiveSearch(older = false)?.id)
+        assertEquals(3L, holder.stepActiveSearch(SearchDirection.NEWER)?.id)
         assertEquals(0, holder.ui.search.currentIndex)
 
-        assertEquals(1L, holder.stepActiveSearch(older = false)?.id)
+        assertEquals(1L, holder.stepActiveSearch(SearchDirection.NEWER)?.id)
         assertEquals(2, holder.ui.search.currentIndex)
 
         holder.onEvent(ThreadEvent.SearchChanged)

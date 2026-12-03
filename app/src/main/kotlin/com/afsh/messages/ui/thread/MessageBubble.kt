@@ -45,6 +45,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.afsh.commons.extensions.formatTime
 import com.afsh.messages.R
+import com.afsh.messages.helpers.findSearchRanges
 import com.afsh.messages.models.Message
 import com.afsh.messages.models.ThreadItem
 import com.afsh.messages.models.spamReasonLabel
@@ -63,31 +64,14 @@ private const val GROUPING_WINDOW_SECS = 60
 private val TargetSize = 48.dp
 private val SearchFocusRingWidth = 2.dp
 
-/** Case-insensitive match ranges for [query] in [text], normalizing Arabic/Persian ي/ی and ك/ک. */
-internal fun findSearchRanges(text: CharSequence, query: String): List<IntRange> {
-    val needle = normalizeSearchText(query.trim())
-    if (needle.isEmpty() || text.length < needle.length) return emptyList()
-    val haystack = normalizeSearchText(text)
-    val ranges = ArrayList<IntRange>()
-    var from = 0
-    while (from <= haystack.length - needle.length) {
-        val hit = haystack.indexOf(needle, startIndex = from)
-        if (hit < 0) break
-        ranges += hit until (hit + needle.length)
-        from = hit + needle.length
-    }
-    return ranges
-}
-
-private fun normalizeSearchText(text: CharSequence): String = buildString(text.length) {
-    for (i in text.indices) {
-        append(
-            when (val c = text[i]) {
-                '\u064A' -> '\u06CC'
-                '\u0643' -> '\u06A9'
-                else -> c.lowercaseChar()
-            },
-        )
+/** Search highlight configuration for one bubble row. */
+@Immutable
+internal data class BubbleSearchHighlight(
+    val query: String = "",
+    val focused: Boolean = false,
+) {
+    companion object {
+        val None = BubbleSearchHighlight()
     }
 }
 
@@ -197,8 +181,7 @@ internal fun MessageRow(
     strings: BubbleStrings,
     onEvent: (ThreadEvent) -> Unit,
     onOpen: (Message, Boolean, LayoutCoordinates) -> Unit,
-    searchQuery: String = "",
-    searchFocused: Boolean = false,
+    searchHighlight: BubbleSearchHighlight = BubbleSearchHighlight.None,
 ) {
     val incoming = message.isReceivedMessage()
     val groupedAbove = groupedWith(message, older)
@@ -246,8 +229,7 @@ internal fun MessageRow(
             onEvent = onEvent,
             groupedBelow = groupedBelow,
             hidden = hidden,
-            searchQuery = searchQuery,
-            searchFocused = searchFocused,
+            searchHighlight = searchHighlight,
             onOpen = openBubble,
         )
     }
@@ -278,8 +260,7 @@ internal fun Bubble(
     onEvent: (ThreadEvent) -> Unit,
     groupedBelow: Boolean,
     hidden: Boolean = false,
-    searchQuery: String = "",
-    searchFocused: Boolean = false,
+    searchHighlight: BubbleSearchHighlight = BubbleSearchHighlight.None,
     onOpen: ((LayoutCoordinates) -> Unit)? = null,
 ) {
     val colors = MaterialTheme.colorScheme
@@ -314,7 +295,7 @@ internal fun Bubble(
             shape,
             Modifier
                 .then(if (fullWidth) Modifier.fillMaxWidth() else Modifier)
-                .then(if (searchFocused) Modifier.border(SearchFocusRingWidth, Afsh.colors.focusRing, shape) else Modifier)
+                .then(if (searchHighlight.focused) Modifier.border(SearchFocusRingWidth, Afsh.colors.focusRing, shape) else Modifier)
                 .onGloballyPositioned { coordinates[0] = it }
                 .clip(shape)
                 .longPressToSelect(strings.selectLabel) { onEvent(ThreadEvent.ToggleSelection(message)) }
@@ -347,8 +328,7 @@ internal fun Bubble(
                     linkColor = colors.primary,
                     links = !selecting,
                     modifier = textModifier,
-                    searchQuery = searchQuery,
-                    searchFocused = searchFocused,
+                    searchHighlight = searchHighlight,
                     onCopy = onCopy,
                 )
             }
@@ -401,8 +381,7 @@ internal fun MessageText(
     linkColor: Color,
     links: Boolean,
     modifier: Modifier = Modifier,
-    searchQuery: String = "",
-    searchFocused: Boolean = false,
+    searchHighlight: BubbleSearchHighlight = BubbleSearchHighlight.None,
     onCopy: (String) -> Unit,
 ) {
     val currentOnCopy by rememberUpdatedState(onCopy)
@@ -411,21 +390,21 @@ internal fun MessageText(
     val activeRole = Afsh.colors.searchMatchActive
     // Each paragraph takes its direction from its first letter, whatever the app language, and one
     // with no letters (a number, emoji) reads left to right, as in Telegram and WhatsApp.
-    if (detected.isEmpty() && searchQuery.isEmpty()) {
+    if (detected.isEmpty() && searchHighlight.query.isEmpty()) {
         ContentText(body, style = MaterialTheme.typography.bodyLarge, color = color, modifier = modifier, direction = ContentDirection.Text)
     } else {
-        val text = remember(body, detected, linkColor, searchQuery, searchFocused, matchRole, activeRole) {
+        val text = remember(body, detected, linkColor, searchHighlight, matchRole, activeRole) {
             val base = if (detected.isEmpty()) {
                 AnnotatedString(body)
             } else {
                 buildLinkifiedText(body, detected, linkColor) { currentOnCopy(it) }
             }
-            if (searchQuery.isEmpty()) {
+            if (searchHighlight.query.isEmpty()) {
                 base
             } else {
                 highlightSearchMatches(
                     base = base,
-                    query = searchQuery,
+                    query = searchHighlight.query,
                     matchStyle = SpanStyle(
                         background = matchRole.container,
                         color = matchRole.content,
@@ -436,7 +415,7 @@ internal fun MessageText(
                         color = activeRole.content,
                         fontWeight = FontWeight.Bold,
                     ),
-                    activeBubble = searchFocused,
+                    activeBubble = searchHighlight.focused,
                 )
             }
         }
