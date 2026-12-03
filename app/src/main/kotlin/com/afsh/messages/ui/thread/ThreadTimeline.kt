@@ -9,10 +9,12 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
@@ -22,9 +24,12 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -47,6 +52,9 @@ import androidx.compose.ui.layout.positionOnScreen
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.toSize
@@ -63,17 +71,23 @@ import com.afsh.messages.ui.components.FloatingButton
 import com.afsh.messages.ui.components.MixedLocaleText
 import com.afsh.messages.ui.components.UnreadDivider
 import com.afsh.messages.ui.isolate
+import com.afsh.messages.ui.tabular
 import kotlinx.coroutines.flow.distinctUntilChanged
 
 // Same limits the View timeline used.
 private const val JUMP_BUTTON_ITEM_LIMIT = 20
 private const val LOAD_OLDER_THRESHOLD = 45
+private const val CHEVRON_DOWN_DEGREES = 180f
+
+private val SearchPillMinHeight = 40.dp
+private val SearchPillElevation = 2.dp
 
 /** Share of the viewport kept above the "New messages" divider when unread messages overflow the screen. */
 internal const val UNREAD_TOP_FRACTION = 0.25f
 
 const val THREAD_LIST_TAG = "thread_list"
 const val THREAD_JUMP_TAG = "thread_jump_to_latest"
+const val THREAD_SEARCH_PILLS_TAG = "thread_search_pills"
 
 /**
  * The list is laid out newest-first from the bottom (reverseLayout), so it opens at the latest
@@ -97,6 +111,10 @@ fun ThreadTimeline(
     val stableOnEvent = remember { { e: ThreadEvent -> event(e) } }
     val strings = rememberBubbleStrings()
     val hideForLanding = state.hideForLanding
+    val searchActive = state.searching && !state.selecting
+    val searchQuery = if (searchActive) state.search.query else ""
+    val searchActiveKey = if (searchActive) state.search.activeKey else null
+    val showSearchPills = searchActive && state.search.searched
     TimelineEffects(state, newestFirst, listState, stableOnEvent)
     val stickyDate = rememberStickyDateState(newestFirst, listState)
     var lifted by remember { mutableStateOf<LiftedBubble?>(null) }
@@ -137,6 +155,11 @@ fun ThreadTimeline(
                     when (item) {
                         is Message -> {
                             val stableId = item.getStableId()
+                            val searchHighlight = if (searchQuery.isEmpty()) {
+                                BubbleSearchHighlight.None
+                            } else {
+                                BubbleSearchHighlight(query = searchQuery, focused = searchActiveKey == stableId)
+                            }
                             MessageRow(
                                 message = item,
                                 older = older,
@@ -153,6 +176,7 @@ fun ThreadTimeline(
                                 strings = strings,
                                 onEvent = stableOnEvent,
                                 onOpen = openSheet,
+                                searchHighlight = searchHighlight,
                             )
                         }
                         is ThreadItem.ThreadDateTime -> DayRow(item.date, Modifier.graphicsLayer { alpha = stickyDate.rowAlpha(index) })
@@ -164,7 +188,10 @@ fun ThreadTimeline(
             if (state.empty && shown.isEmpty()) EmptyConversation(state.firstName)
             if (!hideForLanding) {
                 StickyDate(stickyDate, Modifier.align(Alignment.TopCenter))
-                JumpToLatest(state, newestFirst, listState, stableOnEvent, Modifier.align(Alignment.BottomEnd))
+                SearchResultPills(showSearchPills, state.search, stableOnEvent, Modifier.align(Alignment.BottomCenter))
+                if (!showSearchPills) {
+                    JumpToLatest(state, newestFirst, listState, stableOnEvent, Modifier.align(Alignment.BottomEnd))
+                }
             }
             AfshSnackbarHost(snackbarHostState, Modifier.align(Alignment.BottomCenter))
             lifted?.let { lift ->
@@ -195,6 +222,99 @@ fun ThreadTimeline(
             onEvent = stableOnEvent,
             onDismiss = { sheetFor = null },
         )
+    }
+}
+
+/**
+ * Two floating pills above the composer while searching: a tabular match-counter pill (or "No matches"
+ * on errorContainer) beside an up/down navigation pill for stepping older/newer through matches.
+ */
+@Composable
+private fun SearchResultPills(
+    visible: Boolean,
+    search: ThreadSearchState,
+    onEvent: (ThreadEvent) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val colors = MaterialTheme.colorScheme
+    val hasMatches = search.total > 0
+    val counterBg = if (hasMatches) Afsh.colors.secondaryButton.container else colors.errorContainer
+    val counterFg = if (hasMatches) Afsh.colors.secondaryButton.content else colors.onErrorContainer
+    val countText = if (hasMatches) {
+        stringResource(R.string.thread_search_position, search.currentIndex + 1, search.total)
+    } else {
+        stringResource(R.string.search_no_matches)
+    }
+    val olderLabel = stringResource(R.string.thread_search_next)
+    val newerLabel = stringResource(R.string.thread_search_previous)
+
+    AnimatedVisibility(
+        visible = visible,
+        modifier = modifier,
+        enter = fadeIn(),
+        exit = fadeOut(),
+    ) {
+        Row(
+            modifier = Modifier
+                .padding(horizontal = Afsh.spacing.lg, vertical = Afsh.spacing.md)
+                .testTag(THREAD_SEARCH_PILLS_TAG),
+            horizontalArrangement = Arrangement.spacedBy(Afsh.spacing.sm),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Surface(
+                shape = CircleShape,
+                color = counterBg,
+                contentColor = counterFg,
+                shadowElevation = SearchPillElevation,
+                modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+            ) {
+                Box(
+                    Modifier
+                        .heightIn(min = SearchPillMinHeight)
+                        .padding(horizontal = Afsh.spacing.lg),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text(
+                        countText,
+                        style = MaterialTheme.typography.labelMedium.tabular(),
+                        maxLines = 1,
+                    )
+                }
+            }
+            if (hasMatches) {
+                val canStep = search.total > 1
+                Surface(
+                    shape = CircleShape,
+                    color = colors.surfaceContainerHigh,
+                    contentColor = colors.onSurface,
+                    shadowElevation = SearchPillElevation,
+                ) {
+                    Row(
+                        Modifier.padding(horizontal = Afsh.spacing.xs),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        IconButton(
+                            onClick = { onEvent(ThreadEvent.SearchOlder) },
+                            enabled = canStep,
+                            modifier = Modifier.semantics { contentDescription = olderLabel },
+                        ) {
+                            Icon(AfshIcon.ChevronUp.painter(), contentDescription = null)
+                        }
+                        IconButton(
+                            onClick = { onEvent(ThreadEvent.SearchNewer) },
+                            enabled = canStep,
+                            modifier = Modifier.semantics { contentDescription = newerLabel },
+                        ) {
+                            Icon(
+                                AfshIcon.ChevronUp.painter(),
+                                contentDescription = null,
+                                modifier = Modifier.graphicsLayer { rotationZ = CHEVRON_DOWN_DEGREES },
+                            )
+                        }
+                    }
+                }
+            }
+        }
     }
 }
 

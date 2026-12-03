@@ -150,11 +150,16 @@ fun landing(isRecycleBin: Boolean, openSpam: Boolean, items: List<ThreadItem>, i
     return null
 }
 
-/** Each submit steps to the next older match and wraps around. [matches] are newest first. */
-fun nextMatch(matches: List<Message>, lastKey: Long?): Message? {
+/** Steps through [matches] (newest first) in [direction] with wrap-around. */
+fun nextMatch(matches: List<Message>, lastKey: Long?, direction: SearchDirection = SearchDirection.OLDER): Message? {
     if (matches.isEmpty()) return null
     val current = matches.indexOfFirst { it.getStableId() == lastKey }
-    return matches[(current + 1) % matches.size]
+    val nextIndex = when {
+        current < 0 -> if (direction == SearchDirection.OLDER) 0 else matches.lastIndex
+        direction == SearchDirection.OLDER -> (current + 1) % matches.size
+        else -> (current - 1 + matches.size) % matches.size
+    }
+    return matches[nextIndex]
 }
 
 /**
@@ -223,6 +228,7 @@ class ThreadStateHolder(private val host: Host) : ThreadScreenModel {
     var isJumping = false
         private set
     private var lastSearchMatchKey: Long? = null
+    private var lastSearchMatches: List<Message> = emptyList()
 
     // Send SIM.
     private var sims: List<SIMCard> = emptyList()
@@ -270,7 +276,11 @@ class ThreadStateHolder(private val host: Host) : ThreadScreenModel {
                 event.action == MessageAction.SELECT -> setUi(ui.copy(selected = ui.selected + event.messages.map { it.getStableId() }))
                 else -> host.onEvent(event)
             }
-            ThreadEvent.SearchChanged -> lastSearchMatchKey = null
+            ThreadEvent.SearchChanged -> {
+                lastSearchMatchKey = null
+                lastSearchMatches = emptyList()
+                if (ui.search != ThreadSearchState()) setUi(ui.copy(search = ThreadSearchState()))
+            }
             ThreadEvent.SearchClose -> closeSearch()
             ThreadEvent.NextSim -> nextSim()
             ThreadEvent.LoadOlder -> if (!isJumping) host.onEvent(event)
@@ -394,12 +404,42 @@ class ThreadStateHolder(private val host: Host) : ThreadScreenModel {
     fun closeSearch() {
         host.hideKeyboard()
         lastSearchMatchKey = null
-        setUi(ui.copy(searching = false))
+        lastSearchMatches = emptyList()
+        setUi(ui.copy(searching = false, search = ThreadSearchState()))
     }
 
-    /** The next match to jump to, newest first and wrapping; null when nothing matches. */
-    fun stepSearch(matches: List<Message>): Message? = nextMatch(matches, lastSearchMatchKey)?.also {
-        lastSearchMatchKey = it.getStableId()
+    /**
+     * Records [matches] (newest first) for [query], steps to the next older match, and publishes the
+     * match list and active index for bubble highlights and the floating counter pills.
+     */
+    fun applySearchResults(query: String, matches: List<Message>): Message? {
+        lastSearchMatches = matches
+        val next = nextMatch(matches, lastSearchMatchKey, SearchDirection.OLDER)
+        lastSearchMatchKey = next?.getStableId()
+        val keys = matches.map { it.getStableId() }
+        val index = if (next == null) -1 else keys.indexOf(next.getStableId())
+        setUi(
+            ui.copy(
+                search = ThreadSearchState(
+                    query = query.trim(),
+                    matchKeys = keys,
+                    currentIndex = index,
+                    searched = true,
+                ),
+            ),
+        )
+        return next
+    }
+
+    /** Steps through the active search results in [direction] without re-querying Room. */
+    fun stepActiveSearch(direction: SearchDirection): Message? {
+        val matches = lastSearchMatches
+        val next = nextMatch(matches, lastSearchMatchKey, direction) ?: return null
+        lastSearchMatchKey = next.getStableId()
+        val keys = ui.search.matchKeys
+        val index = keys.indexOf(next.getStableId())
+        setUi(ui.copy(search = ui.search.copy(currentIndex = index)))
+        return next
     }
 
     // endregion

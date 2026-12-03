@@ -129,7 +129,11 @@ fun ThreadTopBar(state: ThreadUiState, onEvent: (ThreadEvent) -> Unit, modifier:
     TopAppBar(
         title = {
             when (mode) {
-                ThreadTopBarMode.SEARCH -> SearchField(onEvent, Modifier.fillMaxWidth().padding(end = spacing.md))
+                ThreadTopBarMode.SEARCH -> SearchField(
+                    searched = state.search.searched,
+                    onEvent = onEvent,
+                    modifier = Modifier.fillMaxWidth().padding(end = spacing.md),
+                )
                 ThreadTopBarMode.SELECTION -> Identity(header.title, subtitle)
                 ThreadTopBarMode.CONVERSATION -> Row(
                     Modifier
@@ -227,7 +231,11 @@ private fun OverflowMenu(actions: List<ThreadMenuAction>, onEvent: (ThreadEvent)
 }
 
 @Composable
-private fun SearchField(onEvent: (ThreadEvent) -> Unit, modifier: Modifier = Modifier) {
+private fun SearchField(
+    searched: Boolean,
+    onEvent: (ThreadEvent) -> Unit,
+    modifier: Modifier = Modifier,
+) {
     var query by rememberSaveable { mutableStateOf("") }
     val focus = remember { FocusRequester() }
     LaunchedEffect(Unit) { focus.requestFocus() }
@@ -264,8 +272,19 @@ private fun SearchField(onEvent: (ThreadEvent) -> Unit, modifier: Modifier = Mod
         },
         trailingIcon = if (query.isNotEmpty()) {
             {
-                TopBarAction(AfshIcon.ChevronUp, stringResource(R.string.thread_search_next)) {
-                    onEvent(ThreadEvent.SearchSubmit(query))
+                if (searched) {
+                    TopBarAction(
+                        AfshIcon.Close,
+                        stringResource(R.string.search_clear),
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    ) {
+                        query = ""
+                        onEvent(ThreadEvent.SearchChanged)
+                    }
+                } else {
+                    TopBarAction(AfshIcon.ChevronUp, stringResource(R.string.thread_search_next)) {
+                        onEvent(ThreadEvent.SearchSubmit(query))
+                    }
                 }
             }
         } else {
