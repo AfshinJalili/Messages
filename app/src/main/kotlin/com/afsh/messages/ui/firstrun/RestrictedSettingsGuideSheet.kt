@@ -105,6 +105,7 @@ fun RestrictedSettingsGuideSheet(
         onDismiss = onDismiss,
         modifier = modifier,
     ) {
+        val sheet = this
         BrandTabs(
             selected = selectedBrand,
             onSelect = {
@@ -153,7 +154,7 @@ fun RestrictedSettingsGuideSheet(
                 ),
                 onClick = {
                     if (isFinalStep) {
-                        dismissThen(onBecomeDefault)
+                        sheet.dismissThen(onBecomeDefault)
                     } else {
                         onOpenAppInfo()
                         val next = (pagerState.currentPage + 1).coerceAtMost(STEP_SELECT_DEFAULT)
