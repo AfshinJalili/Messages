@@ -12,7 +12,11 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.ImageBitmap
@@ -20,8 +24,9 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
-private const val ILLUSTRATION_CACHE_ENTRIES = 12
 private const val ASSET_DIR = "illustrations"
 private val FallbackIconSize = 44.dp
 private val FallbackMedallionSize = 96.dp
@@ -40,9 +45,9 @@ enum class AfshIllustration(val assetName: String, val fallbackIcon: AfshIcon) {
     EmptyArchive("empty_archive", AfshIcon.Archive),
 }
 
-private val illustrationCache = object : LruCache<AfshIllustration, ImageBitmap>(ILLUSTRATION_CACHE_ENTRIES) {}
+private val illustrationCache = object : LruCache<AfshIllustration, ImageBitmap>(AfshIllustration.entries.size) {}
 
-private fun loadIllustration(context: Context, illustration: AfshIllustration): ImageBitmap? {
+private fun decodeIllustration(context: Context, illustration: AfshIllustration): ImageBitmap? {
     illustrationCache.get(illustration)?.let { return it }
     val decoded = runCatching {
         context.assets.open("$ASSET_DIR/${illustration.assetName}.webp").use { stream ->
@@ -54,8 +59,8 @@ private fun loadIllustration(context: Context, illustration: AfshIllustration): 
 }
 
 /**
- * Renders [illustration] from app assets when present, or a clean Material 3 circular icon medallion otherwise.
- * Decorative illustrations pass `contentDescription = null`.
+ * Renders [illustration] from app assets when present (decoded off the main thread and cached in memory),
+ * or a clean Material 3 circular icon medallion otherwise. Decorative illustrations pass `contentDescription = null`.
  */
 @Composable
 fun AfshIllustrationImage(
@@ -64,10 +69,16 @@ fun AfshIllustrationImage(
     contentDescription: String? = null,
 ) {
     val context = LocalContext.current
-    val bitmap = remember(context, illustration) { loadIllustration(context, illustration) }
-    if (bitmap != null) {
+    var bitmap by remember(context, illustration) { mutableStateOf(illustrationCache.get(illustration)) }
+    LaunchedEffect(context, illustration) {
+        if (bitmap == null) {
+            bitmap = withContext(Dispatchers.IO) { decodeIllustration(context, illustration) }
+        }
+    }
+    val loaded = bitmap
+    if (loaded != null) {
         Image(
-            bitmap = bitmap,
+            bitmap = loaded,
             contentDescription = contentDescription,
             contentScale = ContentScale.Fit,
             modifier = modifier,

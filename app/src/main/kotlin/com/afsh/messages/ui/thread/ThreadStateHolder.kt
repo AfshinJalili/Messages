@@ -121,6 +121,22 @@ fun greetingName(facts: ThreadFacts, title: String): String =
         ""
     }
 
+/**
+ * Whether the coming provider load is expected to land away from the bottom (opening a spam
+ * message, or unread messages with a "New messages" divider). Manually-unread threads have
+ * [unreadCount] == 0 and no divider (see DESIGN.md), so they stay visible at the bottom.
+ */
+fun expectsLanding(
+    isRecycleBin: Boolean,
+    openSpam: Boolean,
+    unreadCount: Int = 0,
+    items: List<ThreadItem> = emptyList(),
+): Boolean = !isRecycleBin && (
+    openSpam ||
+        unreadCount > 0 ||
+        items.any { it is ThreadItem.ThreadUnreadSeparator }
+    )
+
 /** Where the list lands when the provider's messages first arrive; null means it is already settled. */
 fun landing(isRecycleBin: Boolean, openSpam: Boolean, items: List<ThreadItem>, isSpam: (Message) -> Boolean): InitialScroll? {
     if (isRecycleBin) return null
@@ -134,11 +150,16 @@ fun landing(isRecycleBin: Boolean, openSpam: Boolean, items: List<ThreadItem>, i
     return null
 }
 
-/** Each submit steps to the next older match and wraps around. [matches] are newest first. */
-fun nextMatch(matches: List<Message>, lastKey: Long?): Message? {
+/** Steps through [matches] (newest first) in [direction] with wrap-around. */
+fun nextMatch(matches: List<Message>, lastKey: Long?, direction: SearchDirection = SearchDirection.OLDER): Message? {
     if (matches.isEmpty()) return null
     val current = matches.indexOfFirst { it.getStableId() == lastKey }
-    return matches[(current + 1) % matches.size]
+    val nextIndex = when {
+        current < 0 -> if (direction == SearchDirection.OLDER) 0 else matches.lastIndex
+        direction == SearchDirection.OLDER -> (current + 1) % matches.size
+        else -> (current - 1 + matches.size) % matches.size
+    }
+    return matches[nextIndex]
 }
 
 /**
@@ -207,6 +228,7 @@ class ThreadStateHolder(private val host: Host) : ThreadScreenModel {
     var isJumping = false
         private set
     private var lastSearchMatchKey: Long? = null
+    private var lastSearchMatches: List<Message> = emptyList()
 
     // Send SIM.
     private var sims: List<SIMCard> = emptyList()
@@ -254,7 +276,11 @@ class ThreadStateHolder(private val host: Host) : ThreadScreenModel {
                 event.action == MessageAction.SELECT -> setUi(ui.copy(selected = ui.selected + event.messages.map { it.getStableId() }))
                 else -> host.onEvent(event)
             }
-            ThreadEvent.SearchChanged -> lastSearchMatchKey = null
+            ThreadEvent.SearchChanged -> {
+                lastSearchMatchKey = null
+                lastSearchMatches = emptyList()
+                if (ui.search != ThreadSearchState()) setUi(ui.copy(search = ThreadSearchState()))
+            }
             ThreadEvent.SearchClose -> closeSearch()
             ThreadEvent.NextSim -> nextSim()
             ThreadEvent.LoadOlder -> if (!isJumping) host.onEvent(event)
@@ -272,7 +298,7 @@ class ThreadStateHolder(private val host: Host) : ThreadScreenModel {
             }
             ThreadEvent.InitialScrollSettled -> {
                 initialPositionSettled = true
-                setUi(ui.copy(initialScroll = null))
+                setUi(ui.copy(initialScroll = null, awaitingLanding = false))
                 host.viewportChanged()
             }
             else -> host.onEvent(event)
@@ -363,6 +389,10 @@ class ThreadStateHolder(private val host: Host) : ThreadScreenModel {
         )
     }
 
+    fun showNextUnread(next: NextUnreadThread?) {
+        if (ui.nextUnread != next) setUi(ui.copy(nextUnread = next))
+    }
+
     fun clearSelection() {
         setUi(ui.copy(selected = emptySet()))
     }
@@ -378,12 +408,42 @@ class ThreadStateHolder(private val host: Host) : ThreadScreenModel {
     fun closeSearch() {
         host.hideKeyboard()
         lastSearchMatchKey = null
-        setUi(ui.copy(searching = false))
+        lastSearchMatches = emptyList()
+        setUi(ui.copy(searching = false, search = ThreadSearchState()))
     }
 
-    /** The next match to jump to, newest first and wrapping; null when nothing matches. */
-    fun stepSearch(matches: List<Message>): Message? = nextMatch(matches, lastSearchMatchKey)?.also {
-        lastSearchMatchKey = it.getStableId()
+    /**
+     * Records [matches] (newest first) for [query], steps to the next older match, and publishes the
+     * match list and active index for bubble highlights and the floating counter pills.
+     */
+    fun applySearchResults(query: String, matches: List<Message>): Message? {
+        lastSearchMatches = matches
+        val next = nextMatch(matches, lastSearchMatchKey, SearchDirection.OLDER)
+        lastSearchMatchKey = next?.getStableId()
+        val keys = matches.map { it.getStableId() }
+        val index = if (next == null) -1 else keys.indexOf(next.getStableId())
+        setUi(
+            ui.copy(
+                search = ThreadSearchState(
+                    query = query.trim(),
+                    matchKeys = keys,
+                    currentIndex = index,
+                    searched = true,
+                ),
+            ),
+        )
+        return next
+    }
+
+    /** Steps through the active search results in [direction] without re-querying Room. */
+    fun stepActiveSearch(direction: SearchDirection): Message? {
+        val matches = lastSearchMatches
+        val next = nextMatch(matches, lastSearchMatchKey, direction) ?: return null
+        lastSearchMatchKey = next.getStableId()
+        val keys = ui.search.matchKeys
+        val index = keys.indexOf(next.getStableId())
+        setUi(ui.copy(search = ui.search.copy(currentIndex = index)))
+        return next
     }
 
     // endregion
@@ -392,6 +452,15 @@ class ThreadStateHolder(private val host: Host) : ThreadScreenModel {
 
     fun scrollToBottom() {
         setUi(ui.copy(scrollRequest = ScrollRequest.Bottom(++scrollNonce, smooth = true)))
+    }
+
+    /**
+     * Tells the timeline whether the coming provider load is expected to land away from the bottom, so it
+     * stays hidden instead of flashing the latest message first. Ignored once landing has started or settled.
+     */
+    fun expectLanding(expected: Boolean) {
+        if (!pendingLanding) return
+        if (ui.awaitingLanding != expected) setUi(ui.copy(awaitingLanding = expected))
     }
 
     /**
@@ -404,8 +473,9 @@ class ThreadStateHolder(private val host: Host) : ThreadScreenModel {
         val scroll = target()
         if (scroll == null) {
             initialPositionSettled = true
+            if (ui.awaitingLanding) setUi(ui.copy(awaitingLanding = false))
         } else {
-            setUi(ui.copy(initialScroll = scroll))
+            setUi(ui.copy(initialScroll = scroll, awaitingLanding = true))
         }
     }
 
@@ -417,7 +487,7 @@ class ThreadStateHolder(private val host: Host) : ThreadScreenModel {
         pendingLanding = false
         isJumping = true
         activeJump = NO_JUMP
-        setUi(ui.copy(initialScroll = null))
+        setUi(ui.copy(initialScroll = null, awaitingLanding = false))
     }
 
     /** The jump's message is loaded: scroll to it. */
