@@ -121,6 +121,22 @@ fun greetingName(facts: ThreadFacts, title: String): String =
         ""
     }
 
+/**
+ * Whether the coming provider load is expected to land away from the bottom (opening a spam
+ * message, or unread messages with a "New messages" divider). Manually-unread threads have
+ * [unreadCount] == 0 and no divider (see DESIGN.md), so they stay visible at the bottom.
+ */
+fun expectsLanding(
+    isRecycleBin: Boolean,
+    openSpam: Boolean,
+    unreadCount: Int = 0,
+    items: List<ThreadItem> = emptyList(),
+): Boolean = !isRecycleBin && (
+    openSpam ||
+        unreadCount > 0 ||
+        items.any { it is ThreadItem.ThreadUnreadSeparator }
+    )
+
 /** Where the list lands when the provider's messages first arrive; null means it is already settled. */
 fun landing(isRecycleBin: Boolean, openSpam: Boolean, items: List<ThreadItem>, isSpam: (Message) -> Boolean): InitialScroll? {
     if (isRecycleBin) return null

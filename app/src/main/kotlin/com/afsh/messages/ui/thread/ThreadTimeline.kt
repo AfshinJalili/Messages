@@ -96,7 +96,7 @@ fun ThreadTimeline(
     val event by rememberUpdatedState(onEvent)
     val stableOnEvent = remember { { e: ThreadEvent -> event(e) } }
     val strings = rememberBubbleStrings()
-    val hideForLanding = state.awaitingLanding || state.initialScroll != null
+    val hideForLanding = state.hideForLanding
     TimelineEffects(state, newestFirst, listState, stableOnEvent)
     val stickyDate = rememberStickyDateState(newestFirst, listState)
     var lifted by remember { mutableStateOf<LiftedBubble?>(null) }
@@ -238,7 +238,7 @@ private fun TimelineEffects(state: ThreadUiState, newestFirst: List<ThreadItem>,
     SideEffect {
         if (newestKey != null && newestKey != seenNewest[0]) {
             seenNewest[0] = newestKey
-            if (stickToBottom && !state.awaitingLanding && state.initialScroll == null) {
+            if (stickToBottom && !state.hideForLanding) {
                 listState.requestScrollToItem(0)
             }
         }

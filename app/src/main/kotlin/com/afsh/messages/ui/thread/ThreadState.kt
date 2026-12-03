@@ -46,6 +46,7 @@ data class ThreadUiState(
     val sendSim: Int = 0,
 ) {
     val selecting get() = selected.isNotEmpty()
+    val hideForLanding get() = awaitingLanding || initialScroll != null
     val selectedMessages get() = items.filterIsInstance<Message>().filter { it.getStableId() in selected }
 
     fun isStarred(message: Message) = message.starKey() in starred
