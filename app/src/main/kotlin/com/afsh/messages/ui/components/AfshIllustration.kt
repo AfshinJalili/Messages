@@ -43,6 +43,7 @@ enum class AfshIllustration(val assetName: String, val fallbackIcon: AfshIcon) {
     OnboardingPrivacy("onboarding_privacy", AfshIcon.Lock),
     EmptySearch("empty_search", AfshIcon.Search),
     EmptyArchive("empty_archive", AfshIcon.Archive),
+    EmptyUnread("empty_unread", AfshIcon.CheckAll),
 }
 
 private val illustrationCache = object : LruCache<AfshIllustration, ImageBitmap>(AfshIllustration.entries.size) {}
