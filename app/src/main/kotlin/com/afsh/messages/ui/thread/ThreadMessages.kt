@@ -18,7 +18,7 @@ class ThreadMessages(
     /** Waiting for a deletion's Undo. */
     private val isHidden: (Message) -> Boolean,
 ) {
-    /** Oldest first once [items] has run. */
+    /** Snapshot of loaded messages; replaced as a new list rather than mutated in place. */
     @Volatile
     var list: ArrayList<Message> = ArrayList()
 
@@ -75,8 +75,8 @@ class ThreadMessages(
 
     /** The timeline: messages sorted oldest first, with day headers, statuses and the "New messages" divider. */
     fun items(): ArrayList<ThreadItem> {
-        val messages = list
-        messages.sortBy { it.date }
+        // Sort a fresh copy so concurrent readers/writers never hit ConcurrentModificationException.
+        val messages = list.sortedBy { it.date }
         // Taken from the first provider load, before this visit marks anything read.
         val manual = manuallyUnreadOnOpen ?: messages.filter(isManuallyUnread)
             .mapTo(HashSet()) { it.getStableId() }
@@ -95,8 +95,10 @@ class ThreadMessages(
 
     /** Replaces the message with [message]'s id, or adds it. */
     fun upsert(message: Message) {
-        val index = list.indexOfFirst { it.id == message.id }
-        if (index >= 0) list[index] = message else list.add(message)
+        val updated = ArrayList(list)
+        val index = updated.indexOfFirst { it.id == message.id }
+        if (index >= 0) updated[index] = message else updated.add(message)
+        list = updated
     }
 
     /** Puts an older page in front; an empty page means everything is loaded. Returns the page. */
@@ -104,7 +106,11 @@ class ThreadMessages(
         if (older.isEmpty()) {
             allFetched = true
         } else {
-            list.addAll(0, older)
+            val current = list
+            val updated = ArrayList<Message>(older.size + current.size)
+            updated.addAll(older)
+            updated.addAll(current)
+            list = updated
         }
         return older
     }

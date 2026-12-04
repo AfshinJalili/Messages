@@ -143,7 +143,7 @@ class ThreadRepository(
             if (platform.useRecycleBin) {
                 loaded = loaded.filterNotInByKey(platform.recycledMessages(threadId)) { it.getStableId() }
             }
-            messages.list = ArrayList(loaded)
+            messages.list = ArrayList(loaded).apply { sortBy { it.date } }
         }
         return try {
             messages.list.hashCode() == cachedCode
@@ -282,6 +282,7 @@ class ThreadRepository(
             // By identity: the provider's copy of a binned message may differ from Room's (read, status, name).
             loaded = loaded.filterNotInByKey(platform.recycledMessages(threadId)) { it.getStableId() }
         }
+        loaded.sortBy { it.date }
         messages.list = loaded
 
         loaded.filter { !it.isScheduled && !it.isReceivedMessage() && it.id > (lastMaxIds[it.isMMS] ?: 0L) }
@@ -295,7 +296,8 @@ class ThreadRepository(
      * true when they did.
      */
     fun delete(toRemove: List<Message>, toRecycleBin: Boolean, fromRecycleBin: Boolean, conversation: Conversation?): Boolean {
-        messages.list.removeAll(toRemove.toSet())
+        val removed = toRemove.toSet()
+        messages.list = ArrayList(messages.list.filterNot { it in removed })
         toRemove.forEach { message ->
             when {
                 message.isScheduled -> platform.dropScheduled(message.id)
