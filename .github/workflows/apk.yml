@@ -4,6 +4,7 @@ name: APK
 # The R8 release check runs in parallel so the debug APK can publish as soon as it is ready.
 # Docs-only PRs (see .github/path-filters.yml) skip both builds.
 # Pushes to redesign-groundwork seed the Gradle cache for that long-lived branch.
+# Pushes to main save release build outputs for pr-r8 (see .github/actions/build-outputs).
 # Main publishes nightlies (release-nightly.yml); official releases are release.yml.
 # Signing secrets are described under "CI" in AGENTS.md.
 
@@ -11,7 +12,7 @@ on:
   pull_request:
     types: [opened, synchronize, reopened, closed]
   push:
-    branches: [redesign-groundwork]
+    branches: [main, redesign-groundwork]
 
 # A closed PR reports the base branch as its ref, so group PR runs by number,
 # or the cleanup run would cancel a cache seed on the base branch.
@@ -71,6 +72,11 @@ jobs:
         if: env.DEBUG_KEYSTORE_BASE64 != ''
         run: mkdir -p ~/.android && echo "$DEBUG_KEYSTORE_BASE64" | base64 -d > ~/.android/debug.keystore
 
+      - name: Restore build outputs
+        uses: ./.github/actions/build-outputs
+        with:
+          build: debug
+
       - name: Build debug APK
         run: ./gradlew :app:assembleDebug --stacktrace
 
@@ -126,8 +132,45 @@ jobs:
         with:
           cache-read-only: false
 
+      - name: Restore build outputs
+        uses: ./.github/actions/build-outputs
+        with:
+          build: release
+
       - name: Check release build
         run: ./gradlew :app:assembleRelease --stacktrace
+
+  # Release build outputs from main, so pr-r8 compiles only what a PR changed. R8 itself always
+  # runs in full. testing-build.yml saves the debug outputs the same way.
+  release-outputs:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      actions: write
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - uses: gradle/actions/setup-gradle@v6
+
+      - name: Restore build outputs
+        uses: ./.github/actions/build-outputs
+        with:
+          build: release
+
+      - name: Build release
+        run: ./gradlew :app:assembleRelease --stacktrace
+
+      - name: Save build outputs
+        uses: ./.github/actions/build-outputs
+        with:
+          build: release
+          save: 'true'
 
   # Seed Gradle User Home cache for the long-lived integration branch (PRs target it often).
   cache-seed:

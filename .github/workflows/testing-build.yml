@@ -90,7 +90,7 @@ jobs:
     timeout-minutes: 30
     permissions:
       contents: read
-      actions: write # pushes prune their branch's older build-output caches
+      actions: write # pushes prune their branch's older build outputs
     strategy:
       fail-fast: false
       matrix:
@@ -111,18 +111,10 @@ jobs:
         with:
           cache-read-only: ${{ env.SAVES_CACHE != 'true' }}
 
-      # The base branch's build outputs and Gradle execution history, so Kotlin compiles,
-      # KSP and dexing work incrementally on only what this change touched.
       - name: Restore build outputs
-        uses: actions/cache/restore@v6
+        uses: ./.github/actions/build-outputs
         with:
-          path: |
-            .gradle
-            build
-            app/build
-            commons/build
-          key: build-outputs-v1-${{ github.sha }}
-          restore-keys: build-outputs-v1-
+          build: debug
 
       # Unit tests run in fast-checks; VERIFY_SKIP_BUILD=1 below skips them here.
       - name: Start building app and tests
@@ -185,20 +177,7 @@ jobs:
 
       - name: Save build outputs
         if: env.SAVES_CACHE == 'true'
-        uses: actions/cache/save@v6
+        uses: ./.github/actions/build-outputs
         with:
-          path: |
-            .gradle
-            build
-            app/build
-            commons/build
-          key: build-outputs-v1-${{ github.sha }}
-
-      - name: Prune older build outputs
-        if: env.SAVES_CACHE == 'true'
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          gh cache list --ref "$GITHUB_REF" --key build-outputs-v1- --limit 100 --json id,key \
-            --jq '.[] | select(.key != "build-outputs-v1-${{ github.sha }}") | .id' \
-            | xargs -r -n1 gh cache delete
+          build: debug
+          save: 'true'
