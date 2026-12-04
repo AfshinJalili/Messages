@@ -242,7 +242,6 @@ class MainActivity : SimpleActivity(), UndoDeletion.UndoHost {
                         onSearch = ::openSearch,
                         onNewMessage = ::launchNewConversation,
                         onLibrary = ::openLibrary,
-                        onSpamRules = { startActivity(Intent(applicationContext, BlockRulesActivity::class.java)) },
                         selectedTab = topDestination,
                         onSelectTab = ::selectTab,
                         settingsContent = { settings.Content() },

@@ -277,8 +277,9 @@ class SearchChecks {
             }
         }
 
-        compose.onNodeWithText(text(R.string.search_no_matches).uppercase()).assertExists()
+        compose.onNodeWithText(text(R.string.search_no_matches).uppercase()).assertDoesNotExist()
         compose.onNodeWithText("synthetic absent term", substring = true).assertExists()
+        compose.onNodeWithText(text(R.string.search_empty_hint)).assertExists()
     }
 
     @Test

@@ -226,23 +226,17 @@ private fun SearchHeading(text: String) {
 
 @Composable
 private fun SearchEmpty(query: String) {
-    Column(
-        Modifier.widthIn(max = ContentWidth).fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(Afsh.spacing.md),
-    ) {
-        SearchHeading(stringResource(R.string.search_no_matches))
-        val title = if (query.isBlank()) {
-            stringResource(R.string.search_nothing_yet)
-        } else {
-            stringResource(R.string.search_nothing_for, isolate(query))
-        }
-        EmptyState(
-            title = title,
-            text = stringResource(R.string.search_empty_hint),
-            illustration = AfshIllustration.EmptySearch,
-            modifier = Modifier.fillMaxWidth(),
-        )
+    val title = if (query.isBlank()) {
+        stringResource(R.string.search_nothing_yet)
+    } else {
+        stringResource(R.string.search_nothing_for, isolate(query))
     }
+    EmptyState(
+        title = title,
+        text = stringResource(R.string.search_empty_hint),
+        illustration = AfshIllustration.EmptySearch,
+        modifier = Modifier.widthIn(max = ContentWidth).fillMaxWidth(),
+    )
 }
 
 @Composable

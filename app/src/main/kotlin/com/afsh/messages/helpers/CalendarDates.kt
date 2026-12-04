@@ -14,6 +14,8 @@ import java.util.Locale
 const val MONTHS_PER_YEAR = 12
 const val DAYS_PER_WEEK = 7
 private const val NOON_HOUR = 12
+private val EraPatternTokens = Regex("\\s*G+\\s*")
+private val MultipleSpaces = Regex("\\s{2,}")
 
 /**
  * The calendar dates are written in, chosen in Settings independently of the app language: a Persian reader
@@ -86,6 +88,21 @@ fun formatDate(pattern: String, millis: Long, calendar: CalendarSystem, locale: 
 /** The locale's own pattern for [skeleton] ("MMMd", "yyMd") in [calendar], whose month and year order can differ. */
 fun bestDatePattern(skeleton: String, calendar: CalendarSystem, locale: Locale = Locale.getDefault()): String =
     DateTimePatternGenerator.getInstance(calendar.locale(locale)).getBestPattern(skeleton)
+
+/** Strips ICU era designators (`G`, e.g. "AP" / "ه‍.ش.") from a localized date pattern. */
+internal fun stripEraFromPattern(pattern: String): String =
+    pattern
+        .replace(EraPatternTokens, " ")
+        .replace(MultipleSpaces, " ")
+        .trim()
+        .trimEnd(',', '،')
+
+/** Short localized date with year and no era suffix ("Dec 2, 2026", "Azar 11, 1405", "۱۱ آذر ۱۴۰۵"). */
+fun formatShortDateWithYear(
+    millis: Long,
+    calendar: CalendarSystem,
+    locale: Locale = Locale.getDefault(),
+): String = formatDate(stripEraFromPattern(bestDatePattern("yMMMd", calendar, locale)), millis, calendar, locale)
 
 private fun yearCalendar(calendar: CalendarSystem): Calendar = Calendar.getInstance(calendar.locale(Locale.ROOT))
 

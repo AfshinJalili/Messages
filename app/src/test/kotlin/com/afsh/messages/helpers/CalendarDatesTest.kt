@@ -29,4 +29,12 @@ class CalendarDatesTest {
         assertTrue(CalendarDate(1405, 11, 29) < CalendarDate(1406, 0, 1))
         assertEquals(CalendarMonth(1405, 8), CalendarDate(1405, 8, 9).calendarMonth)
     }
+
+    @Test
+    fun `era tokens are stripped from ICU date patterns`() {
+        assertEquals("MMM d, y", stripEraFromPattern("MMM d, y G"))
+        assertEquals("d MMM y", stripEraFromPattern("d MMM y G"))
+        assertEquals("y MMM d", stripEraFromPattern("G y MMM d"))
+        assertEquals("MMM d, y", stripEraFromPattern("MMM d, y"))
+    }
 }

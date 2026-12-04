@@ -2,6 +2,10 @@ package com.afsh.messages.activities
 
 import android.app.Activity
 import android.content.Intent
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import com.afsh.commons.helpers.ensureBackgroundThread
 import com.afsh.messages.R
 import com.afsh.messages.helpers.MessagingEvents
@@ -40,18 +44,46 @@ fun Activity.openSpamAndBlocking(
         runOnUiThread {
             if (isFinishing || isDestroyed) return@runOnUiThread
             showAfshDialog { dismiss ->
+                var currentStanding by remember { mutableStateOf(standing) }
                 SpamAndBlockingSheet(
                     who = who,
-                    standing = standing,
+                    standing = currentStanding,
                     canBlock = senders.canBlock,
                     onFilter = { filter ->
-                        if (filter != standing.filter) setFilter(numbers, senders.threadIds, filter, offerUndo, onChanged)
+                        if (filter != currentStanding.filter) {
+                            val previousFilter = currentStanding.filter
+                            currentStanding = currentStanding.copy(filter = filter)
+                            setFilter(
+                                numbers = numbers,
+                                threadIds = senders.threadIds,
+                                filter = filter,
+                                offerUndo = offerUndo,
+                                onChanged = onChanged,
+                                onUndone = { currentStanding = currentStanding.copy(filter = previousFilter) },
+                            )
+                        }
                     },
                     onBlock = { blocked ->
                         if (blocked) {
-                            confirmBlock(numbers, senders.threadIds, senders.name, offerUndo, onChanged)
+                            confirmBlock(
+                                numbers = numbers,
+                                threadIds = senders.threadIds,
+                                name = senders.name,
+                                offerUndo = offerUndo,
+                                onChanged = onChanged,
+                                onStandingChanged = { isBlocked ->
+                                    currentStanding = currentStanding.copy(blockedOnPhone = isBlocked)
+                                },
+                            )
                         } else {
-                            unblock(numbers, offerUndo, onChanged)
+                            unblock(
+                                numbers = numbers,
+                                offerUndo = offerUndo,
+                                onChanged = onChanged,
+                                onStandingChanged = { isBlocked ->
+                                    currentStanding = currentStanding.copy(blockedOnPhone = isBlocked)
+                                },
+                            )
                         }
                     },
                     onOpenRules = { startActivity(Intent(this, BlockRulesActivity::class.java)) },
@@ -63,8 +95,11 @@ fun Activity.openSpamAndBlocking(
 }
 
 /** Unblock from the blocked conversation's composer: the switch in the sheet, without the sheet. */
-fun Activity.unblockOnPhone(numbers: List<String>, offerUndo: (message: String, undo: () -> Unit) -> Unit, onChanged: () -> Unit) =
-    unblock(numbers, offerUndo, onChanged)
+fun Activity.unblockOnPhone(
+    numbers: List<String>,
+    offerUndo: (message: String, undo: () -> Unit) -> Unit,
+    onChanged: () -> Unit,
+) = unblock(numbers, offerUndo, onChanged)
 
 private fun Activity.setFilter(
     numbers: List<String>,
@@ -72,6 +107,7 @@ private fun Activity.setFilter(
     filter: SenderFilter,
     offerUndo: (String, () -> Unit) -> Unit,
     onChanged: () -> Unit,
+    onUndone: () -> Unit = {},
 ) = ensureBackgroundThread {
     val undo = setSenderFilter(numbers, threadIds, filter)
     runOnUiThread {
@@ -86,7 +122,10 @@ private fun Activity.setFilter(
         offerUndo(message) {
             ensureBackgroundThread {
                 undo()
-                runOnUiThread(onChanged)
+                runOnUiThread {
+                    onUndone()
+                    onChanged()
+                }
             }
         }
     }
@@ -98,6 +137,7 @@ private fun Activity.confirmBlock(
     name: String?,
     offerUndo: (String, () -> Unit) -> Unit,
     onChanged: () -> Unit,
+    onStandingChanged: (Boolean) -> Unit = {},
 ) {
     val count = numbers.size
     confirm(
@@ -112,18 +152,31 @@ private fun Activity.confirmBlock(
     ) {
         if (blockNumbersOnPhone(numbers)) {
             threadIds.forEach(MessagingEvents::clearConversationNotification)
+            onStandingChanged(true)
             onChanged()
             offerUndo(getString(R.string.sender_blocked_on_phone)) {
-                if (unblockNumbersOnPhone(numbers)) onChanged()
+                if (unblockNumbersOnPhone(numbers)) {
+                    onStandingChanged(false)
+                    onChanged()
+                }
             }
         }
     }
 }
 
-private fun Activity.unblock(numbers: List<String>, offerUndo: (String, () -> Unit) -> Unit, onChanged: () -> Unit) {
+private fun Activity.unblock(
+    numbers: List<String>,
+    offerUndo: (String, () -> Unit) -> Unit,
+    onChanged: () -> Unit,
+    onStandingChanged: (Boolean) -> Unit = {},
+) {
     if (!unblockNumbersOnPhone(numbers)) return
+    onStandingChanged(false)
     onChanged()
     offerUndo(getString(R.string.sender_unblocked_on_phone)) {
-        if (blockNumbersOnPhone(numbers)) onChanged()
+        if (blockNumbersOnPhone(numbers)) {
+            onStandingChanged(true)
+            onChanged()
+        }
     }
 }

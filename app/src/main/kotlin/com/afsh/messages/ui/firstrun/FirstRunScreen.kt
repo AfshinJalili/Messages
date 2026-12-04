@@ -62,8 +62,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.afsh.messages.R
 import com.afsh.messages.helpers.CalendarSystem
-import com.afsh.messages.helpers.bestDatePattern
-import com.afsh.messages.helpers.formatDate
+import com.afsh.messages.helpers.formatShortDateWithYear
 import com.afsh.messages.ui.Afsh
 import com.afsh.messages.ui.components.AfshButton
 import com.afsh.messages.ui.components.AfshIcon
@@ -492,7 +491,7 @@ private fun CalendarPickerRow(
                 R.string.onboarding_calendar_gregorian
             }
             val sample = remember(system, locale, nowMillis) {
-                formatDate(bestDatePattern("yMMMd", system, locale), nowMillis, system, locale)
+                formatShortDateWithYear(nowMillis, system, locale)
             }
             CalendarOptionCard(
                 title = stringResource(labelRes),
