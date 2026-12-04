@@ -31,26 +31,28 @@ export ANDROID_AVD_HOME=$HOME/.android/avd
 export PATH="$SDK/emulator:$SDK/platform-tools:$PATH"
 flags=(-no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none -cores 4)
 
-# Downloads, checks and unzips one archive from Google's SDK repository into a directory.
+# Downloads, checks and extracts one archive from Google's SDK repository: get ZIP SHA1 DIR UNZIP.
+# aria2c (eight connections) and 7z (a faster inflater than unzip) both come with the runner.
+# The emulator keeps unzip, which restores its executable bits.
 get() {
-  local zip
-  zip=$(mktemp)
-  local start=$SECONDS
-  curl -fsSL --retry 3 -o "$zip" "$REPO/$1"
-  echo "$2  $zip" | sha1sum -c --quiet
+  local tmp start=$SECONDS
+  tmp=$(mktemp -d)
+  aria2c -q -x 8 -s 8 -k 16M --checksum="sha-1=$2" -d "$tmp" -o archive.zip "$REPO/$1"
   local fetched=$SECONDS
-  unzip -q "$zip" -d "$3"
-  rm "$zip"
-  echo "== $1: downloaded in $((fetched - start))s, unzipped in $((SECONDS - fetched))s"
+  case $4 in
+    7z) 7z x -y -bd -o"$3" "$tmp/archive.zip" >/dev/null ;;
+    unzip) unzip -q "$tmp/archive.zip" -d "$3" ;;
+  esac
+  rm -r "$tmp"
+  echo "== $1: downloaded in $((fetched - start))s, extracted in $((SECONDS - fetched))s"
 }
 
 fetch() {
-  command -v bsdtar aria2c pigz 7z || true
   rm -rf "$SDK/emulator" "$IMAGE_DIR"
   mkdir -p "$(dirname "$IMAGE_DIR")"
-  get "$EMULATOR_ZIP" "$EMULATOR_SHA1" "$SDK" &
+  get "$EMULATOR_ZIP" "$EMULATOR_SHA1" "$SDK" unzip &
   local emulator=$!
-  get "$IMAGE_ZIP" "$IMAGE_SHA1" "$(dirname "$IMAGE_DIR")" &
+  get "$IMAGE_ZIP" "$IMAGE_SHA1" "$(dirname "$IMAGE_DIR")" 7z &
   local image=$!
   wait $emulator && wait $image
   echo "== emulator and image ready after ${SECONDS}s"
