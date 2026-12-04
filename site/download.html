@@ -20,15 +20,23 @@
       <nav aria-label="اصلی">
         <a class="hide-sm" href="./#questions">پرسش‌ها</a>
         <a class="hide-sm" href="https://github.com/AfshinJalili/Messages">گیت‌هاب</a>
-        <a href="download.html" aria-current="page">دریافت</a>
+        <a class="btn btn-filled" href="download.html" aria-current="page">دریافت</a>
       </nav>
     </div>
   </header>
 
   <main id="main" class="dl">
     <div class="wrap">
-      <h1>دریافت پیام‌ها</h1>
-      <p class="intro">برنامه از گوگل‌پلی نصب نمی‌شود؛ فایل نصبی را همین‌جا بگیرید. برای به‌روزرسانی هم دوباره به همین صفحه بیایید.</p>
+      <div class="dl-hero">
+        <div>
+          <h1>دریافت پیام‌ها</h1>
+          <p class="intro">برنامه از گوگل‌پلی نصب نمی‌شود؛ فایل نصبی را همین‌جا بگیرید. برای به‌روزرسانی هم دوباره به همین صفحه بیایید.</p>
+        </div>
+        <picture aria-hidden="true">
+          <source srcset="assets/cast/empty_inbox_dark.webp" media="(prefers-color-scheme: dark)">
+          <img src="assets/cast/empty_inbox.webp" alt="" width="448" height="448">
+        </picture>
+      </div>
 
       <p class="status" id="update-status" role="status" hidden>
         <svg class="icon" aria-hidden="true"><use href="assets/icons.svg#i-info"/></svg>
