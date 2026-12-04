@@ -13,6 +13,10 @@
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
   <link rel="preload" href="assets/fonts/vazirmatn.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="assets/site.css">
+  <script>
+    // Scroll choreography only when motion is welcome; without it every chapter is a plain, readable section.
+    if (!matchMedia("(prefers-reduced-motion: reduce)").matches) document.documentElement.classList.add("story");
+  </script>
 </head>
 <body>
   <a class="skip" href="#main">رفتن به محتوا</a>
@@ -21,163 +25,216 @@
     <div class="wrap">
       <a class="brand" href="./"><img src="favicon.svg" alt="" width="40" height="40">پیام‌ها</a>
       <nav aria-label="اصلی">
-        <a class="hide-sm" href="#spam">هرزنامه</a>
+        <a class="hide-sm" href="#how">چطور کار می‌کند</a>
+        <a class="hide-sm" href="#cast">قابلیت‌ها</a>
         <a class="hide-sm" href="#questions">پرسش‌ها</a>
-        <a class="btn btn-tonal" href="download.html">دریافت</a>
+        <a class="btn btn-filled" href="download.html">دریافت</a>
       </nav>
     </div>
   </header>
 
   <main id="main">
-    <section class="hero" aria-labelledby="hero-title">
-      <div class="wrap">
-        <div class="hero-copy">
-          <h1 id="hero-title">پیامک تبلیغاتی؟ <em>دیگه نمی‌بینیش.</em></h1>
-          <p class="lede">پیامک‌های تبلیغاتی، فارسی یا انگلیسی، بی‌سروصدا به پوشهٔ هرزنامه می‌روند و صندوق فقط برای پیام آدم‌ها و کدهای لازم می‌ماند. نه ثبت‌نام می‌خواهد، نه اینترنت.</p>
-          <div class="hero-actions">
-            <a class="btn btn-filled btn-large" href="download.html">
-              <svg class="icon" aria-hidden="true"><use href="assets/icons.svg#i-download"/></svg>
-              <span>دریافت برنامه</span>
-              <span class="btn-meta" data-when-loaded="stable" hidden>نسخهٔ <bdi data-release="stable.version"></bdi></span>
-            </a>
+    <!-- 1. The noise: ad texts circle a calm reader and scroll sweeps them into Spam. -->
+    <section class="hero" data-scrub aria-labelledby="hero-title">
+      <div class="stage">
+        <div class="wrap hero-grid">
+          <div class="hero-copy">
+            <h1 id="hero-title"><span>پیامک تبلیغاتی؟</span> <em>دیگه نمی‌بینیش.</em></h1>
+            <p class="lede">پیامک‌های تبلیغاتی، فارسی یا انگلیسی، بی‌سروصدا به پوشهٔ هرزنامه می‌روند و صندوق فقط برای پیام آدم‌ها و کدهای لازم می‌ماند. نه ثبت‌نام می‌خواهد، نه اینترنت.</p>
+            <div class="hero-actions">
+              <a class="btn btn-filled btn-large" href="download.html">
+                <svg class="icon" aria-hidden="true"><use href="assets/icons.svg#i-download"/></svg>
+                <span>دریافت برنامه</span>
+                <span class="btn-meta" data-when-loaded="stable" hidden>نسخهٔ <bdi data-release="stable.version"></bdi></span>
+              </a>
+              <span class="hero-note">رایگان، متن‌باز، اندروید ۸ به بالا</span>
+            </div>
           </div>
-          <ul class="facts">
-            <li><svg class="icon sm" aria-hidden="true"><use href="assets/icons.svg#i-gpp_bad"/></svg>فیلتر هرزنامهٔ فارسی</li>
-            <li><svg class="icon sm" aria-hidden="true"><use href="assets/icons.svg#i-cloud_off"/></svg>بدون اینترنت</li>
-            <li><svg class="icon sm" aria-hidden="true"><use href="assets/icons.svg#i-volunteer_activism"/></svg>رایگان و متن‌باز</li>
-            <li><svg class="icon sm" aria-hidden="true"><use href="assets/icons.svg#i-info"/></svg>اندروید ۸ به بالا</li>
-          </ul>
-        </div>
 
-        <div>
-          <figure class="phone" aria-label="نمونهٔ صندوق برنامه">
-            <div class="screen" data-demo>
-              <div class="statusbar"></div>
-              <div class="screen-body">
-                <div class="band-title">پیام‌ها</div>
-                <div class="band-status">۲ پیام تازه</div>
-                <div class="search"><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#i-search"/></svg>جست‌وجوی پیام‌ها</div>
-                <div class="chips" role="toolbar" aria-label="دسته‌ها">
-                  <button class="chip" type="button" data-filter="all" aria-pressed="true">همه</button>
-                  <button class="chip" type="button" data-filter="unread" aria-pressed="false">خوانده‌نشده</button>
-                  <button class="chip" type="button" data-filter="personal" aria-pressed="false">افراد</button>
-                  <button class="chip" type="button" data-filter="business" aria-pressed="false">خدمات</button>
-                  <button class="chip" type="button" data-filter="unknown" aria-pressed="false">ناشناس</button>
+          <div class="hero-art" aria-hidden="true">
+            <span class="aura"></span>
+            <picture class="hero-figure">
+              <source srcset="assets/cast/onboarding_spam_dark.webp" media="(prefers-color-scheme: dark)">
+              <img src="assets/cast/onboarding_spam.webp" alt="" width="448" height="448" fetchpriority="high">
+            </picture>
+            <span class="ad" style="--x:2%;--y:6%;--d:.02;--r:-7deg">حراج بزرگ! ۷۰٪ تخفیف فقط تا امشب</span>
+            <span class="ad" style="--x:58%;--y:0%;--d:.08;--r:5deg">وام فوری بدون ضامن، همین حالا</span>
+            <span class="ad" style="--x:68%;--y:30%;--d:.14;--r:-4deg">شما برندهٔ شارژ هدیه شدید!</span>
+            <span class="ad" style="--x:-4%;--y:36%;--d:.2;--r:6deg">بستهٔ اینترنت نیم‌بها، فقط امروز</span>
+            <span class="ad" style="--x:62%;--y:60%;--d:.26;--r:7deg">ثبت‌نام با تخفیف ویژهٔ یلدا</span>
+            <span class="ad" style="--x:0%;--y:66%;--d:.32;--r:-5deg">یکی بخر، دو تا ببر</span>
+            <span class="ad" style="--x:30%;--y:-6%;--d:.38;--r:3deg">برای لغو عدد ۱۱ را بفرستید</span>
+            <span class="bin" data-bin>
+              <svg class="icon" aria-hidden="true"><use href="assets/icons.svg#i-gpp_bad"/></svg>
+              هرزنامه
+              <b data-bin-count>۰</b>
+            </span>
+          </div>
+        </div>
+        <span class="scroll-cue" aria-hidden="true">پایین بیایید</span>
+      </div>
+    </section>
+
+    <!-- 2. The phone: pinned while three short steps play on the real inbox demo. -->
+    <section class="chapter" id="how" data-scrub data-steps="3" aria-labelledby="how-title">
+      <div class="stage">
+        <div class="wrap chapter-grid">
+          <div class="steps-copy">
+            <h2 id="how-title" class="sr-only">چطور کار می‌کند</h2>
+            <div class="step-copy on" data-i="0">
+              <h3>صندوق، فقط برای آدم‌ها.</h3>
+              <p>مامان، دوستان، خانواده و رمزهای یک‌بارمصرف بانک. همان پیامک‌های همیشگی، بدون شلوغی.</p>
+            </div>
+            <div class="step-copy" data-i="1">
+              <h3>تبلیغ رسید. <em>صدایش درنیامد.</em></h3>
+              <p>نه اعلانی، نه ردیفی در صندوق. فقط عدد کوچکی روی کتابخانه بزرگ‌تر می‌شود، برای وقتی که خواستید نگاهی بیندازید.</p>
+            </div>
+            <div class="step-copy" data-i="2">
+              <h3>افراد، خدمات، ناشناس.</h3>
+              <p>با یک لمس فقط پیام آدم‌ها را ببینید، یا فقط بانک و پست را. روی دسته‌های گوشی کنار هم بزنید.</p>
+            </div>
+            <ol class="step-dots" aria-hidden="true"><li class="on"></li><li></li><li></li></ol>
+          </div>
+
+          <div class="phone-stage">
+            <div class="step-art" aria-hidden="true">
+              <picture class="on" data-i="0"><source srcset="assets/cast/onboarding_welcome_dark.webp" media="(prefers-color-scheme: dark)"><img src="assets/cast/onboarding_welcome.webp" alt="" width="448" height="448" loading="lazy"></picture>
+              <picture data-i="1"><source srcset="assets/cast/empty_unread_dark.webp" media="(prefers-color-scheme: dark)"><img src="assets/cast/empty_unread.webp" alt="" width="448" height="448" loading="lazy"></picture>
+              <picture data-i="2"><source srcset="assets/cast/empty_search_dark.webp" media="(prefers-color-scheme: dark)"><img src="assets/cast/empty_search.webp" alt="" width="448" height="448" loading="lazy"></picture>
+            </div>
+            <figure class="phone" aria-label="نمونهٔ صندوق برنامه">
+              <div class="screen" data-demo>
+                <div class="statusbar"></div>
+                <div class="screen-body">
+                  <div class="band-title">پیام‌ها</div>
+                  <div class="band-status">۲ پیام تازه</div>
+                  <div class="search"><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#i-search"/></svg>جست‌وجوی پیام‌ها</div>
+                  <div class="chips" role="toolbar" aria-label="دسته‌ها">
+                    <button class="chip" type="button" data-filter="all" aria-pressed="true">همه</button>
+                    <button class="chip" type="button" data-filter="unread" aria-pressed="false">خوانده‌نشده</button>
+                    <button class="chip" type="button" data-filter="personal" aria-pressed="false">افراد</button>
+                    <button class="chip" type="button" data-filter="business" aria-pressed="false">خدمات</button>
+                    <button class="chip" type="button" data-filter="unknown" aria-pressed="false">ناشناس</button>
+                  </div>
+                  <ul class="rows" data-rows>
+                    <li class="section-label">سنجاق‌شده</li>
+                    <li class="row unread" data-cat="personal unread">
+                      <span class="avatar">م</span>
+                      <span class="row-text"><span class="name">مامان</span><span class="snippet">شام ساعت هشت آماده‌ست، دیر نکنی</span></span>
+                      <span class="row-meta"><span class="time">۲۱:۰۴</span><span class="signals"><svg class="icon xs" aria-hidden="true"><use href="assets/icons.svg#i-keep_fill"/></svg><span class="dot"></span></span></span>
+                    </li>
+                    <li class="section-label">امروز</li>
+                    <li class="row unread" data-cat="personal unread">
+                      <span class="avatar a2">سر</span>
+                      <span class="row-text"><span class="name">سارا رحیمی</span><span class="snippet">عکس‌های تولد رو دیدی؟</span></span>
+                      <span class="row-meta"><span class="time">۲۰:۳۲</span><span class="signals"><span class="dot"></span></span></span>
+                    </li>
+                    <li class="row" data-cat="business">
+                      <span class="avatar a3">ب</span>
+                      <span class="row-text"><span class="name">بانک</span><span class="snippet">رمز یکبار مصرف: ۴۸۲۱۹۰</span></span>
+                      <span class="row-meta"><span class="time">۱۹:۱۰</span><span class="signals"></span></span>
+                    </li>
+                    <li class="row" data-cat="personal">
+                      <span class="avatar a2"><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#i-group"/></svg></span>
+                      <span class="row-text"><span class="name">خانواده</span><span class="snippet">علی: فردا ساعت ۱۰ پارک؟</span></span>
+                      <span class="row-meta"><span class="time">۱۸:۴۷</span><span class="signals"></span></span>
+                    </li>
+                    <li class="row" data-cat="business">
+                      <span class="avatar">پ</span>
+                      <span class="row-text"><span class="name">پست</span><span class="snippet">مرسولهٔ شما تحویل مأمور توزیع شد.</span></span>
+                      <span class="row-meta"><span class="time">۱۶:۲۰</span><span class="signals"></span></span>
+                    </li>
+                    <li class="section-label">دیروز</li>
+                    <li class="row" data-cat="unknown">
+                      <span class="avatar a3"><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#i-person"/></svg></span>
+                      <span class="row-text"><span class="name"><bdi>۰۹۱۲ ۳۴۵ ۶۷۸۹</bdi></span><span class="snippet">سلام، شما آقای کریمی هستید؟</span></span>
+                      <span class="row-meta"><span class="time">دیروز</span><span class="signals"></span></span>
+                    </li>
+                  </ul>
+                  <p class="empty-note" data-empty hidden>گفت‌وگویی در این دسته نیست.</p>
+                  <span class="fab" aria-hidden="true"><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#i-chat"/></svg>پیام تازه</span>
                 </div>
-                <ul class="rows" data-rows>
-                  <li class="section-label">سنجاق‌شده</li>
-                  <li class="row unread" data-cat="personal unread">
-                    <span class="avatar">م</span>
-                    <span class="row-text"><span class="name">مامان</span><span class="snippet">شام ساعت هشت آماده‌ست، دیر نکنی</span></span>
-                    <span class="row-meta"><span class="time">۲۱:۰۴</span><span class="signals"><svg class="icon xs" aria-hidden="true"><use href="assets/icons.svg#i-keep_fill"/></svg><span class="dot"></span></span></span>
-                  </li>
-                  <li class="section-label">امروز</li>
-                  <li class="row unread" data-cat="personal unread">
-                    <span class="avatar a2">سر</span>
-                    <span class="row-text"><span class="name">سارا رحیمی</span><span class="snippet">عکس‌های تولد رو دیدی؟</span></span>
-                    <span class="row-meta"><span class="time">۲۰:۳۲</span><span class="signals"><span class="dot"></span></span></span>
-                  </li>
-                  <li class="row" data-cat="business">
-                    <span class="avatar a3">ب</span>
-                    <span class="row-text"><span class="name">بانک</span><span class="snippet">رمز یکبار مصرف: ۴۸۲۱۹۰</span></span>
-                    <span class="row-meta"><span class="time">۱۹:۱۰</span><span class="signals"></span></span>
-                  </li>
-                  <li class="row" data-cat="personal">
-                    <span class="avatar a2"><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#i-group"/></svg></span>
-                    <span class="row-text"><span class="name">خانواده</span><span class="snippet">علی: فردا ساعت ۱۰ پارک؟</span></span>
-                    <span class="row-meta"><span class="time">۱۸:۴۷</span><span class="signals"></span></span>
-                  </li>
-                  <li class="row" data-cat="business">
-                    <span class="avatar">پ</span>
-                    <span class="row-text"><span class="name">پست</span><span class="snippet">مرسولهٔ شما تحویل مأمور توزیع شد.</span></span>
-                    <span class="row-meta"><span class="time">۱۶:۲۰</span><span class="signals"></span></span>
-                  </li>
-                  <li class="section-label">دیروز</li>
-                  <li class="row" data-cat="unknown">
-                    <span class="avatar a3"><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#i-person"/></svg></span>
-                    <span class="row-text"><span class="name"><bdi>۰۹۱۲ ۳۴۵ ۶۷۸۹</bdi></span><span class="snippet">سلام، شما آقای کریمی هستید؟</span></span>
-                    <span class="row-meta"><span class="time">دیروز</span><span class="signals"></span></span>
-                  </li>
-                </ul>
-                <p class="empty-note" data-empty hidden>گفت‌وگویی در این دسته نیست.</p>
-                <span class="fab" aria-hidden="true"><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#i-chat"/></svg>پیام تازه</span>
+                <div class="navbar" aria-hidden="true">
+                  <span class="nav-item on"><span class="pill"><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#i-forum_fill"/></svg></span>صندوق</span>
+                  <span class="nav-item"><span class="pill"><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#i-layers"/></svg><span class="nav-badge" data-spam-badge>۲</span></span>کتابخانه</span>
+                  <span class="nav-item"><span class="pill"><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#i-settings"/></svg></span>تنظیمات</span>
+                </div>
               </div>
-              <div class="navbar" aria-hidden="true">
-                <span class="nav-item on"><span class="pill"><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#i-forum_fill"/></svg></span>صندوق</span>
-                <span class="nav-item"><span class="pill"><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#i-layers"/></svg><span class="nav-badge" data-spam-badge>۲</span></span>کتابخانه</span>
-                <span class="nav-item"><span class="pill"><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#i-settings"/></svg></span>تنظیمات</span>
-              </div>
-            </div>
-          </figure>
-          <p class="demo-note">نام‌ها و پیام‌ها نمونه‌اند. روی دسته‌ها بزنید.</p>
+            </figure>
+            <p class="demo-note">نام‌ها و پیام‌ها نمونه‌اند. روی دسته‌ها بزنید.</p>
+          </div>
         </div>
       </div>
     </section>
 
-    <section class="section spam" id="spam" aria-labelledby="spam-title">
-      <div class="wrap">
-        <div>
-          <div class="section-head">
-            <h2 id="spam-title">هرزنامه سر جای خودش</h2>
-            <p>تبلیغ‌ها اعلان نمی‌دهند و در صندوق نمی‌مانند. در کتابخانه جمع می‌شوند تا هر وقت خواستید نگاهی بیندازید.</p>
-          </div>
-          <ul class="ways">
-            <li class="way">
-              <span class="way-icon"><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#i-gpp_bad"/></svg></span>
-              <div>
-                <h3>خودش تبلیغ را می‌شناسد</h3>
-                <p>الگوهای هرزنامه پیامک‌های تبلیغاتی رایج فارسی و انگلیسی را تشخیص می‌دهند. لازم نیست کاری بکنید.</p>
-              </div>
-            </li>
-            <li class="way">
-              <span class="way-icon"><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#i-block"/></svg></span>
-              <div>
-                <h3>هر فرستنده یا عبارتی که نخواهید</h3>
-                <p>شماره‌ها و کلمه‌هایی را که نمی‌خواهید ببینید اضافه کنید. پیام‌هایی که آن‌ها را دارند به هرزنامه می‌روند.</p>
-              </div>
-            </li>
-            <li class="way">
-              <span class="way-icon"><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#i-person"/></svg></span>
-              <div>
-                <h3>شماره‌های ناشناس، اگر بخواهید</h3>
-                <p>با یک کلید، پیام شماره‌هایی که در مخاطبانتان نیستند هم به هرزنامه می‌رود.</p>
-              </div>
-            </li>
-            <li class="way">
-              <span class="way-icon"><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#i-rotate_left"/></svg></span>
-              <div>
-                <h3>چیزی گم نمی‌شود</h3>
-                <p>پیامی اشتباهی به هرزنامه رفت؟ با یک لمس به صندوق برش گردانید.</p>
-              </div>
-            </li>
-          </ul>
+    <!-- 3. One sentence that fills in as you read it. -->
+    <section class="statement" data-scrub aria-labelledby="statement-title">
+      <div class="stage">
+        <div class="wrap statement-grid">
+          <picture class="statement-art" aria-hidden="true">
+            <source srcset="assets/cast/onboarding_privacy_dark.webp" media="(prefers-color-scheme: dark)">
+            <img src="assets/cast/onboarding_privacy.webp" alt="" width="448" height="448" loading="lazy">
+          </picture>
+          <h2 id="statement-title" data-words>این برنامه اصلاً اجازهٔ دسترسی به اینترنت ندارد. پیام‌هایتان روی گوشی خودتان می‌مانند و هیچ‌جای دیگری نمی‌روند.</h2>
         </div>
-
-        <figure class="phone" aria-label="صفحهٔ هرزنامه و مسدودسازی در برنامه">
-          <div class="screen">
-            <div class="statusbar"></div>
-            <div class="screen-body">
-              <div class="appbar">
-                <svg class="icon" aria-hidden="true"><use href="assets/icons.svg#i-arrow_forward"/></svg>
-                <h4>هرزنامه و مسدودسازی</h4>
-              </div>
-              <p class="info-panel">پیام‌های تبلیغاتی، فرستنده‌های مسدود و عبارت‌هایی که انتخاب می‌کنید در هرزنامه می‌مانند، نه در صندوق.</p>
-              <div class="setting"><div><span class="title">فیلتر هرزنامه‌های آشکار</span></div><span class="switch on"></span></div>
-              <div class="setting"><div><span class="title">شماره‌های ناشناس</span><span class="sub">پیام شماره‌هایی که در مخاطبان نیستند به هرزنامه می‌رود.</span></div><span class="switch"></span></div>
-              <div class="setting"><div><span class="title">فرستنده‌ها</span></div><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#i-chevron_left"/></svg></div>
-              <div class="setting"><div><span class="title">عبارت‌های مسدود</span></div><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#i-chevron_left"/></svg></div>
-              <div class="setting"><div><span class="title">الگوهای هرزنامه</span><span class="sub">دیدن، آزمودن و ویرایش الگوهای قوانین</span></div><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#i-chevron_left"/></svg></div>
-            </div>
-            <div class="navbar" aria-hidden="true">
-              <span class="nav-item"><span class="pill"><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#i-forum_fill"/></svg></span>صندوق</span>
-              <span class="nav-item"><span class="pill"><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#i-layers"/></svg></span>کتابخانه</span>
-              <span class="nav-item on"><span class="pill"><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#i-settings"/></svg></span>تنظیمات</span>
-            </div>
-          </div>
-        </figure>
       </div>
     </section>
 
+    <!-- 4. The cast: a pinned track, one character per promise. -->
+    <section class="cast" id="cast" data-scrub data-track aria-labelledby="cast-title">
+      <div class="stage">
+        <div class="wrap cast-head">
+          <h2 id="cast-title">بقیه‌اش هم همین‌قدر ساده است.</h2>
+          <div class="rail" aria-hidden="true"><i></i></div>
+        </div>
+        <ul class="track">
+          <li class="panel sky">
+            <picture><source srcset="assets/cast/onboarding_permissions_dark.webp" media="(prefers-color-scheme: dark)"><img src="assets/cast/onboarding_permissions.webp" alt="" width="448" height="448"></picture>
+            <div>
+              <h3>شماره‌های ناشناس، اگر بخواهید.</h3>
+              <p>با یک کلید، پیام شماره‌هایی که در مخاطبانتان نیستند هم به هرزنامه می‌رود. هر فرستنده یا عبارتی را هم می‌توانید مسدود کنید.</p>
+            </div>
+          </li>
+          <li class="panel mint">
+            <picture><source srcset="assets/cast/onboarding_calendar_dark.webp" media="(prefers-color-scheme: dark)"><img src="assets/cast/onboarding_calendar.webp" alt="" width="448" height="448"></picture>
+            <div>
+              <h3>شمسی یا میلادی، به انتخاب شما.</h3>
+              <p>تاریخ پیام‌ها با تقویمی که دوست دارید نمایش داده می‌شود، جدا از زبان گوشی. گوشی فارسی از همان اول شمسی است.</p>
+            </div>
+          </li>
+          <li class="panel cyan">
+            <picture><source srcset="assets/cast/empty_search_dark.webp" media="(prefers-color-scheme: dark)"><img src="assets/cast/empty_search.webp" alt="" width="448" height="448"></picture>
+            <div>
+              <h3>هر پیامی را پیدا کنید.</h3>
+              <p>جست‌وجو «ی» و «ک» عربی و فارسی را یکی می‌بیند، پس پیامی که با کیبورد دیگری نوشته شده هم پیدا می‌شود.</p>
+            </div>
+          </li>
+          <li class="panel sky">
+            <picture><source srcset="assets/cast/empty_archive_dark.webp" media="(prefers-color-scheme: dark)"><img src="assets/cast/empty_archive.webp" alt="" width="448" height="448"></picture>
+            <div>
+              <h3>ستاره بزنید، بایگانی کنید.</h3>
+              <p>گفت‌وگوهای مهم را ستاره‌دار کنید و بقیه را از جلوی چشم بردارید، بی‌آنکه پاک شوند.</p>
+            </div>
+          </li>
+          <li class="panel mint">
+            <picture><source srcset="assets/cast/onboarding_privacy_dark.webp" media="(prefers-color-scheme: dark)"><img src="assets/cast/onboarding_privacy.webp" alt="" width="448" height="448"></picture>
+            <div>
+              <h3>قفل، با رمز یا اثر انگشت.</h3>
+              <p>کسی گوشی‌تان را برداشت؟ پیام‌ها فقط با رمز یا اثر انگشت شما باز می‌شوند.</p>
+            </div>
+          </li>
+          <li class="panel cyan">
+            <picture><source srcset="assets/cast/empty_inbox_dark.webp" media="(prefers-color-scheme: dark)"><img src="assets/cast/empty_inbox.webp" alt="" width="448" height="448"></picture>
+            <div>
+              <h3>پشتیبان، روی خود گوشی.</h3>
+              <p>از همهٔ گفت‌وگوها یک فایل بسازید و در گوشی تازه بازش کنید. هیچ فضای ابری‌ای در کار نیست.</p>
+            </div>
+          </li>
+        </ul>
+      </div>
+    </section>
+
+    <!-- 5. The questions, told as a conversation. -->
     <section class="section" id="questions" aria-labelledby="questions-title">
       <div class="wrap">
         <div class="section-head">
@@ -185,7 +242,7 @@
           <p>جواب‌ها کوتاه‌اند، چون برنامه کار پیچیده‌ای از شما نمی‌خواهد.</p>
         </div>
 
-        <div class="thread">
+        <div class="thread" data-thread>
           <span class="day">امروز</span>
 
           <p class="bubble in">برای استفاده باید ثبت‌نام کنم؟</p>
@@ -200,11 +257,8 @@
             <div class="snackbar" aria-hidden="true"><span>گفت‌وگو حذف شد</span><b>برگرداندن</b></div>
           </div>
 
-          <p class="bubble in">کسی گوشی‌ام را بردارد، پیام‌ها را می‌بیند؟</p>
-          <p class="bubble out">می‌توانید قفل برنامه را روشن کنید تا فقط با رمز یا اثر انگشت باز شود.</p>
-
-          <p class="bubble in">گوشی را عوض کنم، پیام‌ها چه می‌شوند؟</p>
-          <p class="bubble out">از همهٔ گفت‌وگوها یک فایل پشتیبان روی خود گوشی بسازید و در گوشی تازه بازش کنید. هیچ فضای ابری‌ای در کار نیست.</p>
+          <p class="bubble in">پیامی اشتباهی به هرزنامه رفت؟</p>
+          <p class="bubble out">با یک لمس به صندوق برش گردانید. چیزی گم نمی‌شود.</p>
 
           <p class="bubble in">پولی است؟ تبلیغ دارد؟</p>
           <p class="bubble out">نه و نه. رایگان و متن‌باز است، با مجوز GPL-3.0.</p>
@@ -212,14 +266,21 @@
       </div>
     </section>
 
-    <section class="wrap closing" aria-labelledby="get-title">
-      <div class="band">
-        <h2 id="get-title">صندوقی که فقط پیام آدم‌ها را دارد.</h2>
-        <p>فایل را بگیرید، نصب کنید و پیام‌ها را برنامهٔ پیامک گوشی کنید. پیامک‌های قبلی‌تان همه سر جایشان می‌مانند.</p>
-        <a class="btn btn-large" href="download.html">
-          <svg class="icon" aria-hidden="true"><use href="assets/icons.svg#i-download"/></svg>
-          <span>دریافت و راهنمای نصب</span>
-        </a>
+    <!-- 6. The close: the one region drenched in colour. -->
+    <section class="closing" data-scrub aria-labelledby="get-title">
+      <div class="wrap closing-grid">
+        <div class="closing-copy">
+          <h2 id="get-title">صندوقی که فقط پیام آدم‌ها را دارد.</h2>
+          <p>فایل را بگیرید، نصب کنید و پیام‌ها را برنامهٔ پیامک گوشی کنید. پیامک‌های قبلی‌تان همه سر جایشان می‌مانند.</p>
+          <a class="btn btn-large btn-inverse" href="download.html">
+            <svg class="icon" aria-hidden="true"><use href="assets/icons.svg#i-download"/></svg>
+            <span>دریافت و راهنمای نصب</span>
+          </a>
+        </div>
+        <picture class="closing-art" aria-hidden="true">
+          <source srcset="assets/cast/onboarding_welcome_dark.webp" media="(prefers-color-scheme: dark)">
+          <img src="assets/cast/onboarding_welcome.webp" alt="" width="448" height="448" loading="lazy">
+        </picture>
       </div>
     </section>
   </main>
@@ -234,5 +295,6 @@
 
   <script src="assets/release.js" defer></script>
   <script src="assets/inbox.js" defer></script>
+  <script src="assets/story.js" defer></script>
 </body>
 </html>

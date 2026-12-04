@@ -13,6 +13,7 @@ on:
     paths:
       - 'site/**'
       - 'graphics/icon.svg'
+      - 'app/src/main/assets/illustrations/**'
       - 'tools/site_release_json.sh'
       - '.github/workflows/pages.yml'
   workflow_run:
@@ -34,13 +35,15 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
-      - name: Write release data and icon
+      - name: Write release data, icon and character art
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           tools/site_release_json.sh "$GITHUB_REPOSITORY" > site/release.json
           cat site/release.json
           cp graphics/icon.svg site/favicon.svg
+          mkdir -p site/assets/cast
+          cp app/src/main/assets/illustrations/*.webp site/assets/cast/
       - uses: actions/configure-pages@v6
       - uses: actions/upload-pages-artifact@v5
         with:
