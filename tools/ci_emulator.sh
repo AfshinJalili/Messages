@@ -34,6 +34,21 @@ wait_for_boot() {
   done
 }
 
+# Google apps keep the first boot busy for minutes. A snapshot saved before that work ends would
+# replay it in every test run, so wait (up to 10 minutes) until the guest's 1-minute load average
+# stays under 1 for three samples in a row.
+settle() {
+  local quiet=0 load
+  for _ in $(seq 60); do
+    load=$(adb shell cat /proc/loadavg | cut -d' ' -f1)
+    echo "   load $load at ${SECONDS}s"
+    if awk -v l="$load" 'BEGIN { exit !(l < 1) }'; then quiet=$((quiet + 1)); else quiet=0; fi
+    [ $quiet -lt 3 ] || { echo "== settled at load $load after ${SECONDS}s"; return; }
+    sleep 10
+  done
+  echo "== still at load $load after ${SECONDS}s; saving the snapshot anyway"
+}
+
 mkdir -p "$ANDROID_AVD_HOME" "$(dirname "$IMAGE_DIR")"
 if [ -d "$CACHE/avd" ]; then
   echo "== using the cached emulator, image and AVD"
@@ -55,6 +70,7 @@ else
   echo no | avdmanager create avd -n "$AVD" -k "$IMAGE" -d pixel_7 >/dev/null
   emulator -avd "$AVD" "${flags[@]}" >>"$LOG" 2>&1 &
   wait_for_boot
+  settle
   # A clean exit writes the default_boot snapshot that later boots load.
   adb emu kill >/dev/null
   wait
