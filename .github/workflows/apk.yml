@@ -120,6 +120,9 @@ jobs:
     needs: changes
     if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-latest
+    permissions: # TEMP
+      contents: read
+      actions: write
     steps:
       - uses: actions/checkout@v7
 
@@ -139,6 +142,12 @@ jobs:
 
       - name: Check release build
         run: ./gradlew :app:assembleRelease --stacktrace
+
+      - name: TEMP save release outputs
+        uses: ./.github/actions/build-outputs
+        with:
+          build: release
+          save: 'true'
 
   # Release build outputs from main, so pr-r8 compiles only what a PR changed. R8 itself always
   # runs in full. testing-build.yml saves the debug outputs the same way.

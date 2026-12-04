@@ -73,6 +73,12 @@ jobs:
           path: ~/.cache/afsh-messages/spam-corpora
           key: spam-corpora-${{ hashFiles('app/src/test/kotlin/com/afsh/messages/helpers/SpamCorpusDownloader.kt') }}
 
+      - name: Restore build outputs
+        if: needs.changes.outputs.code == 'true'
+        uses: ./.github/actions/build-outputs
+        with:
+          build: debug
+
       - name: Unit tests
         if: needs.changes.outputs.code == 'true'
         run: ./gradlew :app:testDebugUnitTest --stacktrace
@@ -81,7 +87,7 @@ jobs:
   # builds the APKs in the background while its emulator boots, then runs one hash-based shard
   # of every instrumented test (AndroidJUnitRunner numShards/shardIndex). Every test runs once.
   # Only shard 0 of a push writes caches: a PR's entries are visible to that PR alone, and the
-  # 4 GB emulator cache must come from main for every PR to reuse it.
+  # 2.3 GB emulator cache must come from main for every PR to reuse it.
   emulator:
     needs: changes
     if: needs.changes.outputs.code == 'true'
