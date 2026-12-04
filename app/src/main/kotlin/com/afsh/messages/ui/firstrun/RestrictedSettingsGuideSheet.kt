@@ -30,6 +30,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -41,6 +42,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -49,6 +51,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import com.afsh.messages.R
 import com.afsh.messages.ui.Afsh
@@ -267,22 +270,27 @@ private fun GuideStepPage(
 ) {
     val colors = MaterialTheme.colorScheme
     val spacing = Afsh.spacing
+    val fixedDiagramDensity = Density(density = LocalDensity.current.density, fontScale = 1f)
     Column(
         modifier = modifier,
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(spacing.xxl),
     ) {
-        Surface(
-            color = colors.surfaceContainerLow,
-            shape = MaterialTheme.shapes.extraLarge,
-            modifier = Modifier
-                .fillMaxWidth()
-                .heightIn(min = DiagramMinHeight),
-        ) {
-            when (step) {
-                GuideStep.APP_INFO -> AppInfoFlatDiagram(brand)
-                GuideStep.CONFIRM -> BiometricFlatDiagram()
-                GuideStep.SELECT_DEFAULT -> DefaultSmsFlatDiagram()
+        // Lock fontScale to 1f inside the visual mockups so they hold exact illustration
+        // proportions at every user font-size setting while still respecting theme and RTL.
+        CompositionLocalProvider(LocalDensity provides fixedDiagramDensity) {
+            Surface(
+                color = colors.surfaceContainerLow,
+                shape = MaterialTheme.shapes.extraLarge,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = DiagramMinHeight),
+            ) {
+                when (step) {
+                    GuideStep.APP_INFO -> AppInfoFlatDiagram(brand)
+                    GuideStep.CONFIRM -> BiometricFlatDiagram()
+                    GuideStep.SELECT_DEFAULT -> DefaultSmsFlatDiagram()
+                }
             }
         }
 
@@ -323,7 +331,7 @@ private fun AppInfoFlatDiagram(brand: RestrictedSettingsBrand) {
         modifier = Modifier
             .fillMaxWidth()
             .padding(spacing.xl),
-        verticalArrangement = Arrangement.spacedBy(spacing.lg),
+        verticalArrangement = Arrangement.spacedBy(spacing.md),
     ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -331,6 +339,7 @@ private fun AppInfoFlatDiagram(brand: RestrictedSettingsBrand) {
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Row(
+                modifier = Modifier.weight(1f),
                 horizontalArrangement = Arrangement.spacedBy(spacing.sm),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
@@ -344,8 +353,11 @@ private fun AppInfoFlatDiagram(brand: RestrictedSettingsBrand) {
                     text = stringResource(R.string.restricted_settings_visual_app_info),
                     style = MaterialTheme.typography.titleSmall,
                     color = colors.onSurface,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
                 )
             }
+            Spacer(Modifier.width(spacing.sm))
             if (brand == RestrictedSettingsBrand.XIAOMI) {
                 Icon(
                     painter = AfshIcon.More.painter(),
@@ -417,14 +429,38 @@ private fun AppInfoFlatDiagram(brand: RestrictedSettingsBrand) {
                 }
             }
         } else {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(top = spacing.xs),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically,
+            Column(
+                modifier = Modifier.fillMaxWidth(),
+                verticalArrangement = Arrangement.spacedBy(spacing.md),
             ) {
+                // Place the 3-dot popup menu aligned under the overflow icon above the app row
+                // so long app titles ("Messages Nightly") and the menu item never crowd each other.
+                Surface(
+                    color = colors.surfaceContainerHighest,
+                    shape = MaterialTheme.shapes.small,
+                    border = BorderStroke(BorderThin, colors.outlineVariant),
+                    modifier = Modifier
+                        .align(Alignment.End)
+                        .graphicsLayer {
+                            val settled = reveal.value
+                            alpha = settled
+                            scaleX = 0.94f + (0.06f * settled)
+                            scaleY = 0.94f + (0.06f * settled)
+                        },
+                ) {
+                    Text(
+                        text = stringResource(R.string.restricted_settings_visual_allow),
+                        style = MaterialTheme.typography.labelSmall,
+                        fontWeight = FontWeight.Bold,
+                        color = colors.primary,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.padding(horizontal = spacing.md, vertical = spacing.sm),
+                    )
+                }
+
                 Row(
+                    modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(spacing.md),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
@@ -442,40 +478,22 @@ private fun AppInfoFlatDiagram(brand: RestrictedSettingsBrand) {
                             )
                         }
                     }
-                    Column {
+                    Column(modifier = Modifier.weight(1f)) {
                         Text(
                             text = stringResource(R.string.app_launcher_name),
                             style = MaterialTheme.typography.titleSmall,
                             color = colors.onSurface,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
                         )
                         Text(
                             text = stringResource(R.string.restricted_settings_visual_installed),
                             style = MaterialTheme.typography.bodySmall,
                             color = colors.onSurfaceVariant,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
                         )
                     }
-                }
-                Spacer(Modifier.width(spacing.sm))
-                Surface(
-                    color = colors.surfaceContainerHighest,
-                    shape = MaterialTheme.shapes.small,
-                    border = BorderStroke(BorderThin, colors.outlineVariant),
-                    modifier = Modifier.graphicsLayer {
-                        val settled = reveal.value
-                        alpha = settled
-                        scaleX = 0.94f + (0.06f * settled)
-                        scaleY = 0.94f + (0.06f * settled)
-                    },
-                ) {
-                    Text(
-                        text = stringResource(R.string.restricted_settings_visual_allow),
-                        style = MaterialTheme.typography.labelSmall,
-                        fontWeight = FontWeight.Bold,
-                        color = colors.primary,
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.padding(horizontal = spacing.md, vertical = spacing.sm),
-                    )
                 }
             }
         }
@@ -525,6 +543,8 @@ private fun BiometricFlatDiagram() {
             style = MaterialTheme.typography.titleSmall,
             color = colors.onSurface,
             textAlign = TextAlign.Center,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
         )
         Row(
             modifier = Modifier.padding(top = spacing.xs),
@@ -570,10 +590,11 @@ private fun DefaultSmsFlatDiagram() {
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(horizontal = spacing.lg, vertical = spacing.md),
-                horizontalArrangement = Arrangement.SpaceBetween,
+                horizontalArrangement = Arrangement.spacedBy(spacing.md),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Row(
+                    modifier = Modifier.weight(1f),
                     horizontalArrangement = Arrangement.spacedBy(spacing.md),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
@@ -595,6 +616,8 @@ private fun DefaultSmsFlatDiagram() {
                         text = stringResource(R.string.app_launcher_name),
                         style = MaterialTheme.typography.titleSmall,
                         color = colors.onSurface,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
                     )
                 }
                 Surface(
@@ -623,10 +646,11 @@ private fun DefaultSmsFlatDiagram() {
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(horizontal = spacing.lg, vertical = spacing.md),
-            horizontalArrangement = Arrangement.SpaceBetween,
+            horizontalArrangement = Arrangement.spacedBy(spacing.md),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Row(
+                modifier = Modifier.weight(1f),
                 horizontalArrangement = Arrangement.spacedBy(spacing.md),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
@@ -648,6 +672,8 @@ private fun DefaultSmsFlatDiagram() {
                     text = stringResource(R.string.restricted_settings_visual_other_sms),
                     style = MaterialTheme.typography.titleSmall,
                     color = colors.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
                 )
             }
             Surface(

@@ -24,7 +24,8 @@ import com.afsh.messages.ui.withLabelDirection
 /**
  * The one place a sender's spam rule and Android block are changed, opened from the conversation menu,
  * conversation details, inbox selection and Spam review. A radio group for where their messages go, a switch
- * for Block on this phone, and a way to every spam rule. Choosing closes the sheet; the caller offers Undo.
+ * for Block on this phone, and a way to every spam rule. Filter and block changes apply immediately without
+ * closing the sheet so the user can adjust multiple controls and dismiss when ready.
  *
  * [who] is the sender's name or "3 senders". [canBlock] is false when a group is among them: Android blocks
  * numbers, not conversations.
@@ -66,7 +67,7 @@ fun SpamAndBlockingSheet(
                     label = stringResource(filter.label),
                     selected = standing.filter == filter,
                     value = stringResource(filter.text),
-                    onClick = { sheet.dismissThen { onFilter(filter) } },
+                    onClick = { onFilter(filter) },
                 )
             }
             if (canBlock) {
@@ -74,7 +75,7 @@ fun SpamAndBlockingSheet(
                 SwitchSetting(
                     label = stringResource(R.string.block_on_phone_switch),
                     checked = standing.blockedOnPhone,
-                    onCheckedChange = { blocked -> sheet.dismissThen { onBlock(blocked) } },
+                    onCheckedChange = onBlock,
                     value = stringResource(R.string.block_on_phone_switch_text),
                 )
             }

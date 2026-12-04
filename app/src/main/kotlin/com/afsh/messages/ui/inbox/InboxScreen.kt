@@ -160,7 +160,6 @@ fun InboxScreen(
     onSearchBack: () -> Unit = {},
     onSearchRetry: () -> Unit = {},
     onRetryRefresh: () -> Unit = {},
-    onSpamRules: (() -> Unit)? = null,
 ) {
     val listState = rememberLazyListState()
     val configuration = LocalConfiguration.current
@@ -223,7 +222,6 @@ fun InboxScreen(
                         unreadSpam = state.unreadSpam,
                         onOpen = onLibrary,
                         modifier = Modifier.fillMaxSize(),
-                        onSpamRules = onSpamRules,
                     )
                     TopDestination.SETTINGS -> settingsContent()
                     TopDestination.INBOX -> Column(Modifier.fillMaxSize().nestedScroll(header.nestedScrollConnection)) {
