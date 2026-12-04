@@ -1,29 +1,56 @@
 #!/usr/bin/env bash
-# CI: boot the test emulator while Gradle builds, so tools/verify.sh finds it ready.
+# CI: the test emulator for testing-build.yml, in two background steps so neither waits on Gradle.
 #
-# testing-build.yml restores the emulator cache directory: the emulator, the system image, the AVD
-# with its quick-boot snapshot, and the adb key the snapshot trusts. The runner has none of them.
-# Without the cache, this installs the emulator and image, creates the AVD, cold boots once to save
-# the snapshot, and copies all of it into that directory before the test boot changes the AVD, so
-# the workflow can save a clean copy. A snapshot only loads in the emulator that wrote it, so the
-# two are cached together.
-# Returns once the emulator has finished booting; the emulator keeps running.
+#   tools/ci_emulator.sh fetch   Downloads the pinned emulator and system image from Google and
+#                                checks their SHA-1. The runner has neither.
+#   tools/ci_emulator.sh boot    Boots the AVD from its quick-boot snapshot and returns once the
+#                                emulator has finished booting; the emulator keeps running.
+#
+# The workflow caches the AVD, its snapshot and the adb key the snapshot trusts in the emulator
+# cache directory. Without them, boot creates the AVD from tools/ci_emulator_config.ini, cold
+# boots, waits for the first-boot work to finish, saves the snapshot, and copies the AVD into that
+# directory before the test boot changes it, so the workflow can save a clean copy. A snapshot
+# only loads in the emulator build and image that wrote it, so both are pinned here and the cache
+# key hashes this file.
 set -euo pipefail
 
 SDK=${ANDROID_HOME:-${ANDROID_SDK_ROOT:-$HOME/Android/Sdk}}
-API=${API:-35}
-AVD=ci-api$API
-IMAGE="system-images;android-$API;google_apis;x86_64"
-IMAGE_DIR=$SDK/system-images/android-$API/google_apis/x86_64
+export ANDROID_HOME=$SDK ANDROID_SDK_ROOT=$SDK
+REPO=https://dl.google.com/android/repository
+EMULATOR_ZIP=emulator-linux_x64-16970787.zip # emulator 37.3.10, stable channel
+EMULATOR_SHA1=5f7314368fc6c05c937f6991bb4106214dc389e7
+IMAGE_ZIP=sys-img/google_apis/x86_64-35_r09.zip # system-images;android-35;google_apis;x86_64 r09
+IMAGE_SHA1=0103e6dab21290c4b9d16550a3ce99476f884eef
+IMAGE_DIR=$SDK/system-images/android-35/google_apis/x86_64
+AVD=ci-api35
 # testing-build.yml caches this directory as ~/.cache/afsh-emulator.
 CACHE=${EMULATOR_CACHE:-$HOME/.cache/afsh-emulator}
 LOG=${EMULATOR_LOG:-emulator.log}
-# Pinned so the AVD lands in one known place; newer avdmanager defaults elsewhere.
+# Pinned so the AVD lands in one known place.
 export ANDROID_AVD_HOME=$HOME/.android/avd
-export PATH="$SDK/emulator:$SDK/platform-tools:$SDK/cmdline-tools/latest/bin:$PATH"
-trap 'status=$?; [ $status = 0 ] || { echo "== failed after ${SECONDS}s; emulator log:"; tail -40 "$LOG" 2>/dev/null; }' EXIT
-# The runner has 4 vCPUs. The emulator gets all of them: once it boots, the build is done.
+export PATH="$SDK/emulator:$SDK/platform-tools:$PATH"
 flags=(-no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none -cores 4)
+
+# Downloads, checks and unzips one archive from Google's SDK repository into a directory.
+get() {
+  local zip
+  zip=$(mktemp)
+  curl -fsSL --retry 3 -o "$zip" "$REPO/$1"
+  echo "$2  $zip" | sha1sum -c --quiet
+  unzip -q "$zip" -d "$3"
+  rm "$zip"
+}
+
+fetch() {
+  rm -rf "$SDK/emulator" "$IMAGE_DIR"
+  mkdir -p "$(dirname "$IMAGE_DIR")"
+  get "$EMULATOR_ZIP" "$EMULATOR_SHA1" "$SDK" &
+  local emulator=$!
+  get "$IMAGE_ZIP" "$IMAGE_SHA1" "$(dirname "$IMAGE_DIR")" &
+  local image=$!
+  wait $emulator && wait $image
+  echo "== emulator and image ready after ${SECONDS}s"
+}
 
 wait_for_boot() {
   timeout 300 adb wait-for-device || { echo "emulator did not connect to adb"; exit 1; }
@@ -49,41 +76,41 @@ settle() {
   echo "== still at load $load after ${SECONDS}s; saving the snapshot anyway"
 }
 
-mkdir -p "$ANDROID_AVD_HOME" "$(dirname "$IMAGE_DIR")"
-if [ -d "$CACHE/avd" ]; then
-  echo "== using the cached emulator, image and AVD"
-  # Same filesystem, so these moves are instant. The emulator and image are only read, so they stay links.
-  rm -rf "$SDK/emulator" "$IMAGE_DIR"
-  ln -s "$CACHE/emulator" "$SDK/emulator"
-  ln -s "$CACHE/image" "$IMAGE_DIR"
-  mv "$CACHE/avd/"* "$ANDROID_AVD_HOME/"
-  cp "$CACHE"/adbkey* "$HOME/.android/"
-  adb start-server >/dev/null
-else
-  if [ ! -d "$IMAGE_DIR" ] || [ ! -x "$SDK/emulator/emulator" ]; then
-    echo "== installing $IMAGE"
-    { yes 2>/dev/null || true; } | sdkmanager --sdk_root="$SDK" emulator "$IMAGE" >/dev/null
-    echo "== installed after ${SECONDS}s"
+boot() {
+  trap 'status=$?; [ $status = 0 ] || { echo "== failed after ${SECONDS}s; emulator log:"; tail -40 "$LOG" 2>/dev/null; }' EXIT
+  mkdir -p "$ANDROID_AVD_HOME"
+  if [ -d "$CACHE/avd" ]; then
+    echo "== using the cached AVD"
+    mv "$CACHE/avd/"* "$ANDROID_AVD_HOME/"
+    cp "$CACHE"/adbkey* "$HOME/.android/"
+    adb start-server >/dev/null
+  else
+    adb start-server >/dev/null
+    echo "== creating $AVD and its quick-boot snapshot"
+    mkdir -p "$ANDROID_AVD_HOME/$AVD.avd"
+    printf 'avd.ini.encoding=UTF-8\npath=%s\ntarget=android-35\n' "$ANDROID_AVD_HOME/$AVD.avd" > "$ANDROID_AVD_HOME/$AVD.ini"
+    grep -v '^#' "$(dirname "$0")/ci_emulator_config.ini" > "$ANDROID_AVD_HOME/$AVD.avd/config.ini"
+    emulator -avd "$AVD" "${flags[@]}" >>"$LOG" 2>&1 &
+    wait_for_boot
+    settle
+    # A clean exit writes the default_boot snapshot that later boots load.
+    adb emu kill >/dev/null
+    wait
+    echo "== snapshot saved after ${SECONDS}s"
+    rm -rf "$CACHE" && mkdir -p "$CACHE/avd"
+    cp -a "$ANDROID_AVD_HOME/$AVD.ini" "$ANDROID_AVD_HOME/$AVD.avd" "$CACHE/avd/"
+    cp "$HOME/.android"/adbkey* "$CACHE/"
+    echo "== cache prepared after ${SECONDS}s"
   fi
-  adb start-server >/dev/null
-  echo "== creating $AVD and its quick-boot snapshot"
-  echo no | avdmanager create avd -n "$AVD" -k "$IMAGE" -d pixel_7 >/dev/null
-  emulator -avd "$AVD" "${flags[@]}" >>"$LOG" 2>&1 &
-  wait_for_boot
-  settle
-  # A clean exit writes the default_boot snapshot that later boots load.
-  adb emu kill >/dev/null
-  wait
-  echo "== snapshot saved after ${SECONDS}s"
-  rm -rf "$CACHE" && mkdir -p "$CACHE/avd"
-  cp -a "$SDK/emulator/." "$CACHE/emulator"
-  cp -a "$IMAGE_DIR/." "$CACHE/image"
-  cp -a "$ANDROID_AVD_HOME/$AVD.ini" "$ANDROID_AVD_HOME/$AVD.avd" "$CACHE/avd/"
-  cp "$HOME/.android"/adbkey* "$CACHE/"
-  echo "== cache prepared after ${SECONDS}s"
-fi
 
-echo "== booting $AVD"
-emulator -avd "$AVD" -no-snapshot-save "${flags[@]}" >>"$LOG" 2>&1 &
-wait_for_boot
-echo "== $AVD booted after ${SECONDS}s"
+  echo "== booting $AVD"
+  emulator -avd "$AVD" -no-snapshot-save "${flags[@]}" >>"$LOG" 2>&1 &
+  wait_for_boot
+  echo "== $AVD booted after ${SECONDS}s"
+}
+
+case ${1:-} in
+  fetch) fetch ;;
+  boot) boot ;;
+  *) echo "usage: $0 fetch|boot"; exit 2 ;;
+esac
