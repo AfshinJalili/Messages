@@ -13,13 +13,14 @@ IMAGE="system-images;android-$API;google_apis;x86_64"
 LOG=${EMULATOR_LOG:-emulator.log}
 export PATH="$SDK/emulator:$SDK/platform-tools:$SDK/cmdline-tools/latest/bin:$PATH"
 # The runner has 4 vCPUs. The emulator gets all of them: once it boots, the build is done.
+trap 'status=$?; [ $status = 0 ] || { echo "== failed after ${SECONDS}s; emulator log:"; tail -40 "$LOG" 2>/dev/null; }' EXIT
 flags=(-no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none -cores 4)
 
 wait_for_boot() {
-  timeout 300 adb wait-for-device
+  timeout 300 adb wait-for-device || { echo "emulator did not connect to adb"; exit 1; }
   local deadline=$((SECONDS + 600))
   until [ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = 1 ]; do
-    [ $SECONDS -lt $deadline ] || { echo "emulator did not finish booting"; tail -30 "$LOG"; exit 1; }
+    [ $SECONDS -lt $deadline ] || { echo "emulator did not finish booting"; exit 1; }
     sleep 2
   done
 }
@@ -27,12 +28,14 @@ wait_for_boot() {
 if [ ! -d "$SDK/system-images/android-$API/google_apis/x86_64" ] || [ ! -x "$SDK/emulator/emulator" ]; then
   echo "== installing $IMAGE"
   { yes || true; } | sdkmanager --sdk_root="$SDK" emulator "$IMAGE" >/dev/null
+  echo "== installed in ${SECONDS}s"
 fi
 adb start-server >/dev/null
 
 if [ ! -f "$AVD_HOME/$AVD.ini" ]; then
   echo "== creating $AVD and its quick-boot snapshot"
-  echo no | avdmanager create avd -n "$AVD" -k "$IMAGE" -d pixel_7 >/dev/null
+  echo no | avdmanager create avd -n "$AVD" -k "$IMAGE" -d pixel_7
+  ls "$AVD_HOME"
   emulator -avd "$AVD" "${flags[@]}" >>"$LOG" 2>&1 &
   wait_for_boot
   # A clean exit writes the default_boot snapshot that later boots load.
