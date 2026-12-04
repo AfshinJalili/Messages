@@ -18,11 +18,16 @@ out=.scratch/qa/${branch//\//-}
 rm -rf "$out" && mkdir -p "$out/screenshots"
 
 failed=()
-echo "== host checks"
-for check in tests/check_*.py; do
-  name=$(basename "$check" .py); name=${name#check_}; name=${name//_/-}
-  python3 "$check" > "$out/$name.txt" 2>&1 || { failed+=("$name"); tail -1 "$out/$name.txt"; }
-done
+# CI's fast-checks job runs the host checks, so the emulator shards skip them.
+if [ "${VERIFY_SKIP_HOST_CHECKS:-}" = 1 ]; then
+  echo "== host checks (skipped; VERIFY_SKIP_HOST_CHECKS=1)"
+else
+  echo "== host checks"
+  for check in tests/check_*.py; do
+    name=$(basename "$check" .py); name=${name#check_}; name=${name//_/-}
+    python3 "$check" > "$out/$name.txt" 2>&1 || { failed+=("$name"); tail -1 "$out/$name.txt"; }
+  done
+fi
 
 # CI builds assembleDebug, assembleDebugAndroidTest and testDebugUnitTest before this
 # script so the emulator step does not pay for Gradle twice. Local runs still build here.
