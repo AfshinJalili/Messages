@@ -16,7 +16,7 @@ permissions:
 # The debug APK publish lives in apk.yml. Two parallel jobs:
 # - fast-checks: host checks and the icon export check on every run (they read DESIGN.md),
 #   plus JVM unit tests unless the change is docs-only. About two minutes.
-# - emulator: ten shards. Each builds debug + androidTest while its emulator boots, then
+# - emulator: twelve shards. Each builds debug + androidTest while its emulator boots, then
 #   tools/verify.sh runs one shard of the instrumentation without rebuilding.
 #   Skipped for docs-only changes.
 jobs:
@@ -94,9 +94,9 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        shard: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]
+        shard: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]
     env:
-      SHARD_COUNT: 10
+      SHARD_COUNT: 12
       SHARD_INDEX: ${{ matrix.shard }}
       SAVES_CACHE: ${{ (github.event_name == 'push' || github.head_ref == 'ci/shard-emulator-tests') && matrix.shard == 0 }} # TEMP: head_ref
     steps:
