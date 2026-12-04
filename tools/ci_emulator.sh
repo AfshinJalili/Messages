@@ -1,10 +1,12 @@
 #!/usr/bin/env bash
 # CI: boot the test emulator while Gradle builds, so tools/verify.sh finds it ready.
 #
-# testing-build.yml restores the emulator cache directory: the system image, the AVD with its quick-boot
-# snapshot, and the adb key the snapshot trusts. Without it, this installs the image, creates the
-# AVD, cold boots once to save the snapshot, and copies the result into that directory before the
-# test boot changes it, so the workflow can save a clean copy.
+# testing-build.yml restores the emulator cache directory: the emulator, the system image, the AVD
+# with its quick-boot snapshot, and the adb key the snapshot trusts. The runner has none of them.
+# Without the cache, this installs the emulator and image, creates the AVD, cold boots once to save
+# the snapshot, and copies all of it into that directory before the test boot changes the AVD, so
+# the workflow can save a clean copy. A snapshot only loads in the emulator that wrote it, so the
+# two are cached together.
 # Returns once the emulator has finished booting; the emulator keeps running.
 set -euo pipefail
 
@@ -34,9 +36,11 @@ wait_for_boot() {
 
 mkdir -p "$ANDROID_AVD_HOME" "$(dirname "$IMAGE_DIR")"
 if [ -d "$CACHE/avd" ]; then
-  echo "== using the cached image and AVD"
-  # Same filesystem, so these moves are instant. The image is only read, so it can stay a link.
-  rm -rf "$IMAGE_DIR" && ln -s "$CACHE/image" "$IMAGE_DIR"
+  echo "== using the cached emulator, image and AVD"
+  # Same filesystem, so these moves are instant. The emulator and image are only read, so they stay links.
+  rm -rf "$SDK/emulator" "$IMAGE_DIR"
+  ln -s "$CACHE/emulator" "$SDK/emulator"
+  ln -s "$CACHE/image" "$IMAGE_DIR"
   mv "$CACHE/avd/"* "$ANDROID_AVD_HOME/"
   cp "$CACHE"/adbkey* "$HOME/.android/"
   adb start-server >/dev/null
@@ -56,6 +60,7 @@ else
   wait
   echo "== snapshot saved after ${SECONDS}s"
   rm -rf "$CACHE" && mkdir -p "$CACHE/avd"
+  cp -a "$SDK/emulator/." "$CACHE/emulator"
   cp -a "$IMAGE_DIR/." "$CACHE/image"
   cp -a "$ANDROID_AVD_HOME/$AVD.ini" "$ANDROID_AVD_HOME/$AVD.avd" "$CACHE/avd/"
   cp "$HOME/.android"/adbkey* "$CACHE/"

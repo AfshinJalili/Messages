@@ -136,20 +136,14 @@ jobs:
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
 
-      # A new runner emulator can refuse an older snapshot, so its version is part of the key.
-      - name: Emulator cache key
-        id: emulator-key
-        run: |
-          rev=$(sed -n 's/^Pkg.Revision=//p' "$ANDROID_HOME/emulator/source.properties" 2>/dev/null || true)
-          echo "key=emulator-35-google_apis-x86_64-pixel_7-${rev:-none}-${{ hashFiles('tools/ci_emulator.sh') }}" >> "$GITHUB_OUTPUT"
-
-      # System image, AVD, quick-boot snapshot and adb key. tools/ci_emulator.sh recreates them on a miss.
+      # Emulator, system image, AVD, quick-boot snapshot and adb key. tools/ci_emulator.sh
+      # recreates them on a miss; a change to it changes the key.
       - name: Restore emulator
         id: emulator-cache
         uses: actions/cache/restore@v6
         with:
           path: ~/.cache/afsh-emulator
-          key: ${{ steps.emulator-key.outputs.key }}
+          key: emulator-35-google_apis-x86_64-pixel_7-${{ hashFiles('tools/ci_emulator.sh') }}
 
       - name: Start emulator
         run: |
@@ -187,7 +181,7 @@ jobs:
         uses: actions/cache/save@v6
         with:
           path: ~/.cache/afsh-emulator
-          key: ${{ steps.emulator-key.outputs.key }}
+          key: emulator-35-google_apis-x86_64-pixel_7-${{ hashFiles('tools/ci_emulator.sh') }}
 
       - name: Save build outputs
         if: env.SAVES_CACHE == 'true'
