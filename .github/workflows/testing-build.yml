@@ -98,7 +98,7 @@ jobs:
     env:
       SHARD_COUNT: 12
       SHARD_INDEX: ${{ matrix.shard }}
-      SAVES_CACHE: ${{ (github.event_name == 'push' || github.head_ref == 'ci/shard-emulator-tests') && matrix.shard == 0 }} # TEMP: head_ref
+      SAVES_CACHE: ${{ github.event_name == 'push' && matrix.shard == 0 }}
     steps:
       - uses: actions/checkout@v7
 
