@@ -8,12 +8,13 @@ set -euo pipefail
 SDK=${ANDROID_HOME:-${ANDROID_SDK_ROOT:-$HOME/Android/Sdk}}
 API=${API:-35}
 AVD=ci-api$API
-AVD_HOME=${ANDROID_AVD_HOME:-$HOME/.android/avd}
+# Pinned so the AVD lands where testing-build.yml caches it; newer avdmanager defaults elsewhere.
+export ANDROID_AVD_HOME=${ANDROID_AVD_HOME:-$HOME/.android/avd}
 IMAGE="system-images;android-$API;google_apis;x86_64"
 LOG=${EMULATOR_LOG:-emulator.log}
 export PATH="$SDK/emulator:$SDK/platform-tools:$SDK/cmdline-tools/latest/bin:$PATH"
-# The runner has 4 vCPUs. The emulator gets all of them: once it boots, the build is done.
 trap 'status=$?; [ $status = 0 ] || { echo "== failed after ${SECONDS}s; emulator log:"; tail -40 "$LOG" 2>/dev/null; }' EXIT
+# The runner has 4 vCPUs. The emulator gets all of them: once it boots, the build is done.
 flags=(-no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none -cores 4)
 
 wait_for_boot() {
@@ -27,20 +28,21 @@ wait_for_boot() {
 
 if [ ! -d "$SDK/system-images/android-$API/google_apis/x86_64" ] || [ ! -x "$SDK/emulator/emulator" ]; then
   echo "== installing $IMAGE"
-  { yes || true; } | sdkmanager --sdk_root="$SDK" emulator "$IMAGE" >/dev/null
+  { yes 2>/dev/null || true; } | sdkmanager --sdk_root="$SDK" emulator "$IMAGE" >/dev/null
   echo "== installed in ${SECONDS}s"
 fi
 adb start-server >/dev/null
 
-if [ ! -f "$AVD_HOME/$AVD.ini" ]; then
+if [ ! -f "$ANDROID_AVD_HOME/$AVD.ini" ]; then
   echo "== creating $AVD and its quick-boot snapshot"
-  echo no | avdmanager create avd -n "$AVD" -k "$IMAGE" -d pixel_7
-  ls "$AVD_HOME"
+  mkdir -p "$ANDROID_AVD_HOME"
+  echo no | avdmanager create avd -n "$AVD" -k "$IMAGE" -d pixel_7 >/dev/null
   emulator -avd "$AVD" "${flags[@]}" >>"$LOG" 2>&1 &
   wait_for_boot
   # A clean exit writes the default_boot snapshot that later boots load.
   adb emu kill >/dev/null
   wait
+  echo "== snapshot saved after ${SECONDS}s"
 fi
 
 echo "== booting $AVD"
