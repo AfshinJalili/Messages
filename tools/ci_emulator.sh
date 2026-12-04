@@ -35,13 +35,17 @@ flags=(-no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back 
 get() {
   local zip
   zip=$(mktemp)
+  local start=$SECONDS
   curl -fsSL --retry 3 -o "$zip" "$REPO/$1"
   echo "$2  $zip" | sha1sum -c --quiet
+  local fetched=$SECONDS
   unzip -q "$zip" -d "$3"
   rm "$zip"
+  echo "== $1: downloaded in $((fetched - start))s, unzipped in $((SECONDS - fetched))s"
 }
 
 fetch() {
+  command -v bsdtar aria2c pigz 7z || true
   rm -rf "$SDK/emulator" "$IMAGE_DIR"
   mkdir -p "$(dirname "$IMAGE_DIR")"
   get "$EMULATOR_ZIP" "$EMULATOR_SHA1" "$SDK" &
