@@ -8,6 +8,8 @@ Fails on:
   NotificationHelper.kt and MessagingEvents.kt
 - DirectReplyReceiver touching the tray itself instead of marking the thread read (the
   ReadStateChanged that publishes is what clears the notification and its reply spinner)
+- A message-path receiver that stops publishing its typed MessagingEvent (the inbox, badge and
+  open thread refresh from it, not from a full reconcile)
 - Ad-hoc ProcessLifecycleOwner checks inside receivers/
 - Android framework imports leaking into pure AppPresence.kt or AttentionPolicy.kt
 - Missing MessagingEvents.init(this) in App.kt
@@ -118,6 +120,21 @@ if DIRECT_REPLY_FILE.is_file():
             f"{rel(DIRECT_REPLY_FILE)}: must mark the thread read, which clears its notification "
             "and ends the reply spinner"
         )
+
+# --- Message-path receivers publish their typed event -------------------------
+RECEIVER_EVENTS = {
+    "SmsReceiver.kt": ("MessagingEvent.IncomingMessage",),
+    "MmsReceiver.kt": ("MessagingEvent.IncomingMessage",),
+    "SmsStatusSentReceiver.kt": ("MessagingEvent.MessageSent", "MessagingEvent.SendFailed"),
+    "MmsSentReceiver.kt": ("MessagingEvent.MessageSent", "MessagingEvent.SendFailed"),
+    "DeleteSmsReceiver.kt": ("MessagingEvent.MessageDeleted",),
+}
+for name, events in RECEIVER_EVENTS.items():
+    path = RECEIVERS / name
+    text = path.read_text() if path.is_file() else ""
+    for event in events:
+        if event not in text:
+            violations.append(f"{rel(path)}: must publish {event} after its targeted Room write")
 
 # --- No ad-hoc ProcessLifecycleOwner foreground checks in receivers -----------
 for path in kotlin_files(RECEIVERS):

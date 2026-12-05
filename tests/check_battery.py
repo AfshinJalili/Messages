@@ -80,9 +80,10 @@ if not SYNC_FILE.is_file():
     violations.append(f"missing {rel(SYNC_FILE)}: receivers need a single-thread Room sync helper")
 else:
     sync_text = SYNC_FILE.read_text()
-    if "fun syncThread(" not in sync_text or "conversations.insertOrUpdate(" not in sync_text:
+    if "fun syncThread(" not in sync_text or "conversations.insertOrUpdate(" not in sync_text \
+            or "conversations.conversation(threadId)" not in sync_text:
         violations.append(
-            f"{rel(SYNC_FILE)}: must expose syncThread that writes via ConversationRepository.insertOrUpdate"
+            f"{rel(SYNC_FILE)}: must expose syncThread that reads and writes the thread through ConversationRepository"
         )
 
 # --- Receivers must not full-reconcile on every wake --------------------------
@@ -99,10 +100,10 @@ ROOM_WRITES = {
         "conversations.insertOrUpdate(",
         "messagesDB.insertOrUpdate",
     ),
-    "MmsReceiver.kt": ("conversations.insertOrUpdate(",),
+    "MmsReceiver.kt": ("conversations.insertOrUpdate(", "refreshUnreadCounts"),
     "MarkAsReadReceiver.kt": ("markThreadRead",),
-    "SmsStatusSentReceiver.kt": ("updateType", "ConversationSync"),
-    "MmsSentReceiver.kt": ("ConversationSync", "syncThread"),
+    "SmsStatusSentReceiver.kt": ("updateType", "messagesDB.insertOrUpdate", "ConversationSync.syncThread("),
+    "MmsSentReceiver.kt": ("ConversationSync", "syncThreadForMmsUri"),
     "DeleteSmsReceiver.kt": ("refreshFromTelephony", "deleteMessage"),
 }
 

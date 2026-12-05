@@ -75,6 +75,9 @@ for receiver in application.iter("receiver"):
             "SYSTEM_RECEIVERS with the permission its system sender holds"
         )
         continue
+    actions = {a.get(f"{ANDROID}name") for a in receiver.iter("action")}
+    if name.endswith(".DefaultSmsChangedReceiver") and "android.provider.action.DEFAULT_SMS_PACKAGE_CHANGED" not in actions:
+        violations.append(f"{rel(MANIFEST)}: {name} must listen for DEFAULT_SMS_PACKAGE_CHANGED")
     expected, _ = SYSTEM_RECEIVERS[name]
     if permission != expected:
         violations.append(

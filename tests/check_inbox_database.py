@@ -66,11 +66,24 @@ def dao_query(method):
             return resolve_query_constants(match[1] or match[2])
     raise AssertionError(f"MessagesDao.{method} missing")
 
-queries = re.findall(r'@Query\("(SELECT .*?)"\)', dao_source)
-query = resolve_query_constants(next(q for q in queries if "FROM conversations WHERE archived = 0" in q))
-assert "FROM messages" not in query.upper().replace("FROM CONVERSATIONS", ""), "Inbox must not subquery messages"
-assert "spam_messages" not in query, "Inbox must not subquery spam_messages"
-assert "recycle_bin_messages" not in query, "Inbox must not subquery recycle_bin_messages"
+def conversations_query(method):
+    """The SQL of ConversationsDao.[method] (one-line @Query), with its constants expanded."""
+    match = re.search(rf'@Query\("([^"\n]+)"\)\s+fun {method}\(', dao_source)
+    assert match, f"ConversationsDao.{method} missing"
+    return resolve_query_constants(match[1])
+
+# Every inbox and archive list query reads the denormalized preview_* / all_spam columns: no
+# correlated per-row subquery over messages, spam_messages or recycle_bin_messages.
+list_methods = ("getNonArchivedWithLatestSnippet", "observeNonArchivedWithLatestSnippet", "getAllArchivedWithLatestSnippet")
+for method in list_methods:
+    sql = conversations_query(method)
+    assert "FROM MESSAGES" not in sql.upper(), f"{method} must not subquery messages"
+    assert "spam_messages" not in sql, f"{method} must not subquery spam_messages"
+    assert "recycle_bin_messages" not in sql, f"{method} must not subquery recycle_bin_messages"
+    assert "all_spam = 0" in sql, f"{method} must hide all-spam threads through all_spam"
+    steps = [row[3] for row in db.execute("EXPLAIN QUERY PLAN " + sql)]
+    assert not any("CORRELATED" in step or "SCAN messages" in step for step in steps), f"{method}: {steps}"
+query = conversations_query("getNonArchivedWithLatestSnippet")
 start = time.perf_counter()
 cursor = db.execute(query)
 columns = [column[0] for column in cursor.description]
