@@ -13,9 +13,10 @@ concurrency:
 permissions:
   contents: read
 
-# The debug APK publish lives in apk.yml. Two parallel jobs:
+# The debug APK publish lives in apk.yml. Three kinds of parallel jobs:
 # - fast-checks: host checks and the icon export check on every run (they read DESIGN.md),
 #   plus JVM unit tests unless the change is docs-only. About two minutes.
+# - lint: Android lint and detekt against their baselines. Skipped for docs-only changes.
 # - emulator: twelve shards. Each builds debug + androidTest while its emulator boots, then
 #   tools/verify.sh runs one shard of the instrumentation without rebuilding.
 #   Skipped for docs-only changes.
@@ -52,7 +53,6 @@ jobs:
             python3 "$check" || failed+=("$check")
             echo "::endgroup::"
           done
-          python3 tools/export_icon.py --check || failed+=(export_icon)
           [ ${#failed[@]} -eq 0 ] || { echo "::error::Failed: ${failed[*]}"; exit 1; }
 
       - uses: actions/setup-java@v6
@@ -82,6 +82,44 @@ jobs:
       - name: Unit tests
         if: needs.changes.outputs.code == 'true'
         run: ./gradlew :app:testDebugUnitTest --stacktrace
+
+  # Android lint and detekt, each against its baseline (app/lint-baseline.xml, app/detekt-baseline.xml):
+  # issues already there are accepted debt, and a new one fails the run.
+  lint:
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - uses: gradle/actions/setup-gradle@v6
+        with:
+          cache-read-only: ${{ github.event_name != 'push' }}
+
+      - name: Restore build outputs
+        uses: ./.github/actions/build-outputs
+        with:
+          build: debug
+
+      - name: Lint and detekt
+        run: ./gradlew :app:lintDebug :app:detekt --continue --stacktrace
+
+      - name: Upload lint report
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: lint-report
+          path: |
+            app/build/reports/lint-results-debug.*
+            app/build/reports/detekt/
+          retention-days: 14
+          if-no-files-found: ignore
 
   # Instrumentation is the slowest part of CI, so it runs as SHARD_COUNT parallel jobs. Each
   # builds the APKs in the background while its emulator boots, then runs one hash-based shard

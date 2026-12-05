@@ -694,7 +694,7 @@
     <string name="spam_patterns_marketing">Promo words</string>
     <string name="spam_patterns_marketing_text">A promo word sends a message to Spam only together with a link, a promo emoji or another promo word. A word on its own, like “garage sale”, stays in your inbox.</string>
     <string name="spam_patterns_promo_strong">Sales and events</string>
-    <string name="spam_patterns_promo_strong_text">Discount words and shopping events, such as Black Friday or 50% off. One match sends the message to Spam on its own.</string>
+    <string name="spam_patterns_promo_strong_text" formatted="false">Discount words and shopping events, such as Black Friday or 50% off. One match sends the message to Spam on its own.</string>
     <string name="spam_patterns_promo_emoji">Promo emojis</string>
     <string name="spam_patterns_promo_emoji_text">Promo and layout emojis (🎉, ✅, 📍, …). Like a promo word, one sends a message to Spam together with a link or another promo signal.</string>
     <string name="spam_patterns_promo_emoji_weak">Weak smileys</string>

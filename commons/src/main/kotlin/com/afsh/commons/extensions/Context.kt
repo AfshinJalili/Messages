@@ -1058,7 +1058,7 @@ fun Context.openDeviceSettings() {
     }
 }
 
-@RequiresApi(Build.VERSION_CODES.S)
+/** Does nothing below Android 12, where apps need no permission for exact alarms. */
 fun Context.openRequestExactAlarmSettings(appId: String) {
     if (isSPlus()) {
         val uri = Uri.fromParts("package", appId, null)
