@@ -62,7 +62,6 @@ import com.afsh.messages.ui.components.AfshDropdownMenu
 import com.afsh.messages.ui.components.AfshIcon
 import com.afsh.messages.ui.components.AfshMenuItem
 import com.afsh.messages.ui.components.ContentText
-import com.afsh.messages.ui.components.actionLabel
 import com.afsh.messages.ui.components.afshFieldColors
 import com.afsh.messages.ui.components.fieldMinHeight
 import com.afsh.messages.ui.components.selectionTitle
@@ -217,7 +216,7 @@ private fun OverflowMenu(actions: List<ThreadMenuAction>, onEvent: (ThreadEvent)
         AfshDropdownMenu(expanded = open, onDismissRequest = { open = false }) {
             actions.forEach { action ->
                 AfshMenuItem(
-                    label = actionLabel(action.label, count = 1, quantity = action.labelIsQuantity),
+                    label = stringResource(action.label),
                     icon = action.icon,
                     destructive = action.destructive,
                     onClick = {

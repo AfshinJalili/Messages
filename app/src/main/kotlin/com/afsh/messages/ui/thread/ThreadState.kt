@@ -1,6 +1,5 @@
 package com.afsh.messages.ui.thread
 
-import androidx.annotation.AnyRes
 import androidx.annotation.StringRes
 import androidx.compose.runtime.Immutable
 import com.afsh.messages.R
@@ -187,7 +186,7 @@ sealed interface ThreadEvent {
 }
 
 /** Declaration order is the overflow menu order (design view 40). */
-enum class ThreadMenuAction(@AnyRes val label: Int, val icon: AfshIcon, val labelIsQuantity: Boolean = false) {
+enum class ThreadMenuAction(@StringRes val label: Int, val icon: AfshIcon) {
     SEARCH(R.string.search_in_conversation, AfshIcon.Search),
     DETAILS(R.string.conversation_details, AfshIcon.Info),
     MUTE(R.string.mute_conversation, AfshIcon.NotificationsOff),

@@ -1,33 +1,13 @@
 package com.afsh.messages.ui
 
-import com.afsh.messages.ui.inbox.InboxAction
 import com.afsh.messages.ui.thread.ThreadMenuAction
 import com.afsh.messages.ui.thread.ThreadFacts
 import com.afsh.messages.ui.thread.threadMenuActions
-import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/**
- * Count-sensitive multi-select / menu actions must resolve through `<plurals>` so English and
- * Persian labels agree with the selection size. Verb-only actions stay plain strings.
- */
-class ActionLabelQuantityTest {
-    @Test
-    fun `verb-only inbox actions stay plain strings`() {
-        assertFalse(InboxAction.MUTE.labelIsQuantity)
-        assertFalse(InboxAction.ARCHIVE.labelIsQuantity)
-        assertFalse(InboxAction.DELETE.labelIsQuantity)
-        assertFalse(InboxAction.MARK_READ.labelIsQuantity)
-        assertFalse(InboxAction.PIN.labelIsQuantity)
-    }
-
-    @Test
-    fun `spam and blocking is one plain label in both menus`() {
-        assertFalse(InboxAction.SPAM_AND_BLOCKING.labelIsQuantity)
-        assertFalse(ThreadMenuAction.SPAM_AND_BLOCKING.labelIsQuantity)
-    }
-
+/** The Spam and blocking entry in the conversation menu does not depend on the sender. */
+class ThreadMenuSpamAndBlockingTest {
     @Test
     fun `spam and blocking is offered on one-to-one and group threads alike`() {
         val single = threadMenuActions(ThreadFacts(participantCount = 1, hasConversation = true, hasItems = true, firstNumber = "0912"))
