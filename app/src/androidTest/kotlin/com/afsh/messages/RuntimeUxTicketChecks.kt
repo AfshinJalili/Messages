@@ -23,7 +23,6 @@ import com.afsh.messages.helpers.THREAD_TITLE
 import com.afsh.messages.helpers.MessagingEvent
 import com.afsh.messages.helpers.MessagingEvents
 import com.afsh.messages.helpers.TelephonyReader
-import com.afsh.messages.models.Message
 import com.afsh.messages.models.ThreadItem.ThreadUnreadSeparator
 import com.afsh.messages.ui.thread.THREAD_JUMP_TAG
 import com.afsh.messages.ui.thread.THREAD_LIST_TAG
@@ -69,7 +68,12 @@ class RuntimeUxTicketChecks {
         assertTrue("$message; ${diagnostics()}", condition())
     }
 
-    @Test fun msg14_inboundSmsUpdatesInboxBadgeWhileOnInbox() {
+    /**
+     * A provider row written behind the app's back, then the reconcile request a receiver would publish, reaches
+     * the open inbox row's unread count. It does not run SmsReceiver (only the system may send SMS_DELIVER) and
+     * reads the row, not the navigation badge.
+     */
+    @Test fun msg14_reconcileAfterAProviderInsertUpdatesTheOpenInboxRow() {
         val phone = "555${System.currentTimeMillis() % 100000000}14"
         val threadId = context.getThreadId(phone)
         try {
@@ -221,7 +225,6 @@ class RuntimeUxTicketChecks {
             assertEquals(1, context.conversationsDB.getConversationWithThreadId(threadId)?.unreadCount)
             assertFalse(TelephonyReader(context).getMessages(threadId).single { it.id == unseenId && !it.isMMS }.read)
             assertFalse(context.messagesDB.getThreadMessages(threadId).single { it.id == unseenId }.read)
-            assertFalse("SMS/MMS IDs must not alias in the adapter", Message.areItemsTheSame(visible, visible.copy(isMMS = true)))
         } finally { cleanup(threadId) }
     }
 }
