@@ -167,6 +167,16 @@ class ParticipantResolver(
         return cards to properSimIndex(sims, numbers.first(), lastMessage)
     }
 
+    /**
+     * The subscription that sends to [numbers] where no switcher is shown, such as a notification's inline reply:
+     * the one [sendSims] would start on. Null on a one-SIM phone or for no numbers, where the system default sends.
+     */
+    fun sendSubscriptionId(numbers: List<String>, lastMessage: Message?): Int? {
+        val sims = source.activeSubscriptions()
+        if (sims.size < 2 || numbers.isEmpty()) return null
+        return sims[properSimIndex(sims, numbers.first(), lastMessage)].subscriptionId
+    }
+
     private fun properSimIndex(sims: List<SimSubscription>, firstNumber: String, lastMessage: Message?): Int {
         val userPreferredSimId = source.preferredSimId(firstNumber)
         val userPreferredSimIdx = sims.indexOfFirstOrNull { it.subscriptionId == userPreferredSimId }
