@@ -5,6 +5,7 @@ import com.afsh.messages.models.ThreadItem.ThreadDateTime
 import com.afsh.messages.models.ThreadItem.ThreadUnreadSeparator
 import com.afsh.messages.models.buildThreadItems
 import org.junit.Assert.assertEquals
+import org.joda.time.DateTime
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -44,5 +45,20 @@ class ThreadItemsTest {
     @Test
     fun `a read thread has no divider`() {
         assertTrue(build(listOf(message(1), message(6))).none { it == ThreadUnreadSeparator })
+    }
+
+    @Test
+    fun `one date divider per day across gaps and SIM switches`() {
+        val firstDay = DateTime(2025, 9, 11, 0, 0)
+        fun at(time: DateTime, id: Long) = message(id, date = (time.millis / 1000).toInt())
+        val messages = listOf(
+            at(firstDay.plusMinutes(1), 1),
+            at(firstDay.plusHours(15), 2).copy(subscriptionId = 2),
+            at(firstDay.plusDays(1).minusSeconds(1), 3),
+            at(firstDay.plusDays(1), 4),
+            at(firstDay.plusDays(1).plusHours(9), 5).copy(subscriptionId = 2),
+        )
+        val dividers = buildThreadItems(messages, isSpam = { false }, isHidden = { false }).filterIsInstance<ThreadDateTime>()
+        assertEquals(listOf(firstDay, firstDay.plusDays(1)).map { (it.millis / 1000).toInt() }, dividers.map { it.date })
     }
 }
