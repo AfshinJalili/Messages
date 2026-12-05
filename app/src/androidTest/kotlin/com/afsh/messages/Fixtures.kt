@@ -6,6 +6,7 @@ import com.afsh.messages.models.Conversation
 import com.afsh.messages.models.Message
 import com.afsh.messages.models.MessageAttachment
 import com.afsh.messages.ui.inbox.InboxRow
+import java.util.Calendar
 import java.util.Locale
 
 /**
@@ -66,3 +67,16 @@ fun Context.localizedNumber(count: Int): String = String.format(resources.config
 
 /** The plural [id] for [count], with the count filled in. */
 fun Context.quantity(id: Int, count: Int): String = resources.getQuantityString(id, count, count)
+
+/**
+ * [hour]:[minute] today, or [daysAgo] calendar days back, in milliseconds. Screens label days by the calendar, so a
+ * fixture that must land on "yesterday" steps back a calendar day: now minus 24 hours is two days back, or still
+ * today, next to a daylight-saving change.
+ */
+fun localTime(hour: Int, minute: Int = 0, daysAgo: Int = 0): Long = Calendar.getInstance().apply {
+    add(Calendar.DAY_OF_YEAR, -daysAgo)
+    set(Calendar.HOUR_OF_DAY, hour)
+    set(Calendar.MINUTE, minute)
+    set(Calendar.SECOND, 0)
+    set(Calendar.MILLISECOND, 0)
+}.timeInMillis

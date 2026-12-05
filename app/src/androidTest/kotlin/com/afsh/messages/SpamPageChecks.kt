@@ -60,7 +60,6 @@ import com.afsh.messages.ui.spam.SpamUiState
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
-import java.util.Calendar
 
 /** 20, 21, 38, 50 and 51 on sample data: behavior, and captures of each variant. */
 @RunWith(AndroidJUnit4::class)
@@ -72,11 +71,7 @@ class SpamPageChecks {
     private val library = PageNavigation(TopDestination.LIBRARY, {})
     private val settings = PageNavigation(TopDestination.SETTINGS, {})
     /** A time on today (or [daysAgo] days back), so the day pills never depend on when the test runs. */
-    private fun at(hour: Int, minute: Int, daysAgo: Int = 0) = Calendar.getInstance().apply {
-        add(Calendar.DAY_OF_YEAR, -daysAgo)
-        set(Calendar.HOUR_OF_DAY, hour)
-        set(Calendar.MINUTE, minute)
-    }.timeInMillis
+    private fun at(hour: Int, minute: Int, daysAgo: Int = 0) = localTime(hour, minute, daysAgo)
 
     private fun spam(id: Long, thread: Long, sender: String, body: String, date: Long) =
         SpamReviewMessage(id, thread, sender, sender, "", body, date, read = true, reason = 0)

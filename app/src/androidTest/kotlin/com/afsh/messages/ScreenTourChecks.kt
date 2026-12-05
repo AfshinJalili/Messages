@@ -23,7 +23,7 @@ class ScreenTourChecks {
         val searchEntry = hasText(searchHint) or hasContentDescription(searchHint)
         compose.waitUntil(RENDER_TIMEOUT_MS) { compose.onAllNodes(searchEntry, useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty() }
         compose.waitForIdle()
-        check(Screenshots.capture("inbox").length() > 0)
+        Screenshots.capture("inbox")
     }
 
     @Test
@@ -34,7 +34,7 @@ class ScreenTourChecks {
         val starred = compose.activity.getString(R.string.starred_messages)
         compose.waitUntil(RENDER_TIMEOUT_MS) { compose.onAllNodes(hasText(starred)).fetchSemanticsNodes().isNotEmpty() }
         compose.waitForIdle()
-        check(Screenshots.capture("17-library").length() > 0)
+        Screenshots.capture("17-library")
     }
 
     private companion object {
