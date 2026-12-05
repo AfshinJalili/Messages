@@ -2,38 +2,81 @@
 <SmellBaseline>
   <ManuallySuppressedIssues/>
   <CurrentIssues>
-    <ID>ComplexCondition:Activity.kt$contact.rawId &gt; 1000000 &amp;&amp; contact.contactId &gt; 1000000 &amp;&amp; contact.rawId == contact.contactId &amp;&amp; (isPackageInstalled(simpleContacts) || isPackageInstalled(simpleContactsDebug))</ID>
-    <ID>ComplexCondition:NewConversationActivity.kt$NewConversationActivity$contact.phoneNumbers.any { it.normalizedNumber.contains(searchString, true) } || contact.name.contains(searchString, true) || contact.name.contains(searchString.normalizeString(), true) || contact.name.normalizeString().contains(searchString, true)</ID>
-    <ID>CyclomaticComplexMethod:Context.kt$fun Context.getConversations( threadId: Long? = null, privateContacts: ArrayList&lt;SimpleContact&gt; = ArrayList(), ): ArrayList&lt;Conversation&gt;</ID>
-    <ID>CyclomaticComplexMethod:ConversationsAdapter.kt$ConversationsAdapter$override fun actionItemPressed(id: Int)</ID>
-    <ID>CyclomaticComplexMethod:MainActivity.kt$MainActivity$private fun getNewConversations(cachedConversations: ArrayList&lt;Conversation&gt;)</ID>
-    <ID>CyclomaticComplexMethod:MessagesImporter.kt$MessagesImporter$private fun InputStream.importXml()</ID>
-    <ID>CyclomaticComplexMethod:NotificationHelper.kt$NotificationHelper$@SuppressLint("NewApi") fun showMessageNotification( messageId: Long, address: String, body: String, threadId: Long, bitmap: Bitmap?, sender: String?, alertOnlyOnce: Boolean = false )</ID>
-    <ID>CyclomaticComplexMethod:ThreadActivity.kt$ThreadActivity$@SuppressLint("MissingPermission") private fun getThreadItems(): ArrayList&lt;ThreadItem&gt;</ID>
-    <ID>CyclomaticComplexMethod:ThreadActivity.kt$ThreadActivity$private fun refreshMenuItems()</ID>
-    <ID>CyclomaticComplexMethod:ThreadActivity.kt$ThreadActivity$private fun setupButtons()</ID>
-    <ID>CyclomaticComplexMethod:ThreadActivity.kt$ThreadActivity$private fun setupThread(callback: () -&gt; Unit)</ID>
+    <ID>ComplexCondition:ConversationRepository.kt$ConversationRepository$temporary != null &amp;&amp; temporary.usesCustomTitle &amp;&amp; real != null &amp;&amp; !real.usesCustomTitle</ID>
+    <ID>ComplexCondition:ConversationRepository.kt$readBefore == null || current.date != readBefore.date || current.snippet != readBefore.snippet || current.messageCount != readBefore.messageCount</ID>
+    <ID>ComplexCondition:ConversationRepository.kt$trustLocal &amp;&amp; cached.read &amp;&amp; cached.unreadCount == 0 &amp;&amp; !updated.read &amp;&amp; !hasNewerMessage</ID>
+    <ID>ComplexCondition:MessageBubble.kt$!groupedBelow || failed || message.isScheduled || message.type == Telephony.Sms.MESSAGE_TYPE_OUTBOX || starred || spamReason != null</ID>
+    <ID>ComplexCondition:MessageBubble.kt$incoming &amp;&amp; isGroup &amp;&amp; !groupedAbove &amp;&amp; message.senderName.isNotEmpty()</ID>
+    <ID>ComplexCondition:MoveBlockRulesActivity.kt$MoveBlockRulesActivity$rules == null || rules.numbers.isEmpty() &amp;&amp; rules.phrases.isEmpty() &amp;&amp; rules.allowed.isEmpty()</ID>
+    <ID>ComplexCondition:ThreadItems.kt$isNew(message) &amp;&amp; message.isReceivedMessage() &amp;&amp; !message.isScheduled &amp;&amp; !isSpam(message)</ID>
+    <ID>ComplexCondition:ThreadLoader.kt$ThreadLoader$event is MessagingEvent.ReadStateChanged &amp;&amp; visit.isVisible &amp;&amp; event.read &amp;&amp; !data.hasUnread()</ID>
+    <ID>ComplexCondition:ThreadRepository.kt$ThreadRepository$!messages.providerReady || isRecycleBin || markReadInProgress || !seen || !messages.hasUnread()</ID>
+    <ID>ComplexCondition:ThreadStateHolder.kt$facts.participantCount == 1 &amp;&amp; title != facts.firstNumber &amp;&amp; !facts.specialNumber &amp;&amp; title.any { it.isLetter() }</ID>
+    <ID>CyclomaticComplexMethod:AttentionPolicy.kt$AttentionPolicy$fun decide( event: MessagingEvent, presence: AppPresence, flags: ConversationAttentionFlags = ConversationAttentionFlags(), ): AttentionDecision</ID>
+    <ID>CyclomaticComplexMethod:Conversation.kt$Conversation.Companion$fun areContentsTheSame(old: Conversation, new: Conversation): Boolean</ID>
+    <ID>CyclomaticComplexMethod:ConversationDetailsActivity.kt$ConversationDetailsActivity$private fun onEvent(event: DetailsEvent)</ID>
+    <ID>CyclomaticComplexMethod:ConversationTelephony.kt$TelephonyConversations$override fun conversations( threadId: Long?, privateContacts: List&lt;SimpleContact&gt;, unreadCounts: Map&lt;Long, Int&gt;, draftDates: Map&lt;Long, Long&gt;, failOnError: Boolean, onProgress: ((done: Int, total: Int) -&gt; Unit)?, limit: Int?, ): ArrayList&lt;Conversation&gt;</ID>
+    <ID>CyclomaticComplexMethod:InboxImport.kt$InboxImport$fun importMessagesIfNeeded(context: Context)</ID>
+    <ID>CyclomaticComplexMethod:InboxScreen.kt$@Composable private fun InboxList( state: InboxUiState, listState: LazyListState, onOpen: (InboxRow) -&gt; Unit, onToggleSelection: (InboxRow) -&gt; Unit, onSwipe: (InboxRow, SwipeAction) -&gt; Unit, onFilter: (InboxFilter) -&gt; Unit, onRetryRefresh: () -&gt; Unit, modifier: Modifier = Modifier, )</ID>
+    <ID>CyclomaticComplexMethod:InboxScreen.kt$@OptIn(ExperimentalMaterial3Api::class) @Composable fun InboxScreen( state: InboxUiState, snackbarHostState: SnackbarHostState, onOpen: (InboxRow) -&gt; Unit, onToggleSelection: (InboxRow) -&gt; Unit, onSelectAll: () -&gt; Unit, onClearSelection: () -&gt; Unit, onAction: (InboxAction) -&gt; Unit, onSwipe: (InboxRow, SwipeAction) -&gt; Unit, onFilter: (InboxFilter) -&gt; Unit, onSearch: () -&gt; Unit, onNewMessage: () -&gt; Unit, onLibrary: (LibraryDestination) -&gt; Unit, selectedTab: TopDestination = TopDestination.INBOX, onSelectTab: (TopDestination) -&gt; Unit = {}, settingsContent: @Composable () -&gt; Unit = {}, modifier: Modifier = Modifier, search: SearchUiState = SearchUiState(), onSearchQuery: (String) -&gt; Unit = {}, onSearchFilter: (SearchFilter) -&gt; Unit = {}, onSearchResult: (SearchResult) -&gt; Unit = {}, onSearchBack: () -&gt; Unit = {}, onSearchRetry: () -&gt; Unit = {}, onRetryRefresh: () -&gt; Unit = {}, )</ID>
+    <ID>CyclomaticComplexMethod:InboxScreen.kt$@OptIn(ExperimentalMaterial3Api::class) @Composable private fun IdentityBand( state: InboxUiState, compactHeight: Boolean, forcedCollapsed: Boolean, header: TopAppBarScrollBehavior, onSearch: () -&gt; Unit, onSelectAll: () -&gt; Unit, onClearSelection: () -&gt; Unit, search: SearchUiState, onSearchQuery: (String) -&gt; Unit, onSearchBack: () -&gt; Unit, )</ID>
+    <ID>CyclomaticComplexMethod:InboxState.kt$fun availableActions( selected: List&lt;InboxRow&gt;, archiveAvailable: Boolean, ): List&lt;InboxAction&gt;</ID>
+    <ID>CyclomaticComplexMethod:ListRow.kt$@Composable fun AfshListRow( headline: @Composable () -&gt; Unit, modifier: Modifier = Modifier, supporting: (@Composable () -&gt; Unit)? = null, leading: (@Composable () -&gt; Unit)? = null, trailing: (@Composable () -&gt; Unit)? = null, headlineStyle: TextStyle = MaterialTheme.typography.titleMedium, supportingStyle: TextStyle = MaterialTheme.typography.bodySmall, headlineColor: Color = MaterialTheme.colorScheme.onSurface, supportingColor: Color = MaterialTheme.colorScheme.onSurfaceVariant, leadingColor: Color = MaterialTheme.colorScheme.primary, trailingColor: Color = MaterialTheme.colorScheme.onSurfaceVariant, minHeight: Dp = ListRowTokens.MinHeight, contentPadding: PaddingValues = PaddingValues(horizontal = Afsh.spacing.lg, vertical = Afsh.spacing.md), )</ID>
+    <ID>CyclomaticComplexMethod:MainActivity.kt$MainActivity$@SuppressLint("InlinedApi") override fun onCreate(savedInstanceState: Bundle?)</ID>
+    <ID>CyclomaticComplexMethod:MainActivity.kt$MainActivity$private fun handleAction(action: InboxAction)</ID>
+    <ID>CyclomaticComplexMethod:MessageBubble.kt$@Composable internal fun Bubble( message: Message, selecting: Boolean, selected: Boolean, starred: Boolean, spamReason: Int?, simLabel: String?, sendSim: Int, isRecycleBin: Boolean, strings: BubbleStrings, onEvent: (ThreadEvent) -&gt; Unit, groupedBelow: Boolean, hidden: Boolean = false, searchHighlight: BubbleSearchHighlight = BubbleSearchHighlight.None, onOpen: ((LayoutCoordinates) -&gt; Unit)? = null, )</ID>
+    <ID>CyclomaticComplexMethod:MessageBubble.kt$@Composable private fun Metadata( message: Message, selected: Boolean, starred: Boolean, spamReason: Int?, simLabel: String?, strings: BubbleStrings, content: Color, modifier: Modifier = Modifier, )</ID>
+    <ID>CyclomaticComplexMethod:MessageLinkifier.kt$internal fun detectLinks(body: String, findUrls: (String) -&gt; List&lt;DetectedLink&gt;): List&lt;DetectedLink&gt;</ID>
+    <ID>CyclomaticComplexMethod:MessageText.kt$fun Context.messageFacts(message: Message, simLabels: Map&lt;Int, String&gt;): MessageFacts</ID>
+    <ID>CyclomaticComplexMethod:NewMessageScreen.kt$@Composable fun NewMessageScreen(state: NewMessageUiState, onEvent: (NewMessageEvent) -&gt; Unit, modifier: Modifier = Modifier)</ID>
+    <ID>CyclomaticComplexMethod:NotificationHelper.kt$NotificationHelper$@SuppressLint("NewApi") fun showMessageNotification( messageId: Long, isMms: Boolean, address: String, body: String, threadId: Long, bitmap: Bitmap?, sender: String, continuing: Boolean, stillAlerts: () -&gt; Boolean, ): Boolean</ID>
+    <ID>CyclomaticComplexMethod:PageScaffold.kt$@OptIn(ExperimentalMaterial3Api::class) @Composable fun PageScaffold( title: String, modifier: Modifier = Modifier, subtitle: String? = null, onBack: (() -&gt; Unit)? = null, upAction: UpAction = UpAction.BACK, canvas: PageCanvas = PageCanvas.SURFACE, navigation: PageNavigation? = null, snackbarHostState: SnackbarHostState? = null, selection: PageSelection? = null, actions: @Composable RowScope.() -&gt; Unit = {}, bottomBar: (@Composable () -&gt; Unit)? = null, /** When set, replaces the default inset rule (use zero insets when a parent scaffold already cleared the nav bar). */ contentWindowInsets: WindowInsets? = null, content: @Composable () -&gt; Unit, )</ID>
+    <ID>CyclomaticComplexMethod:PatternInput.kt$@Composable fun PatternInput( onPatternComplete: (hash: String) -&gt; Unit, state: PatternState, enabled: Boolean, modifier: Modifier = Modifier, )</ID>
+    <ID>CyclomaticComplexMethod:SettingsController.kt$SettingsController$private fun onEvent(event: SettingsEvent)</ID>
+    <ID>CyclomaticComplexMethod:SpamTextScorer.kt$SpamTextScorer$fun matchIfSpam( rawBody: String, text: SpamText, hasKnownLink: Boolean, ): List&lt;FilterMatch&gt;?</ID>
+    <ID>CyclomaticComplexMethod:ThreadEvents.kt$ThreadEvents$override fun onEvent(event: ThreadEvent)</ID>
+    <ID>CyclomaticComplexMethod:ThreadEvents.kt$ThreadEvents$private fun onMenuAction(action: ThreadMenuAction)</ID>
+    <ID>CyclomaticComplexMethod:ThreadEvents.kt$ThreadEvents$private fun onMessageAction(action: MessageAction, selected: List&lt;Message&gt;)</ID>
+    <ID>CyclomaticComplexMethod:ThreadState.kt$fun selectionActions(state: ThreadUiState): List&lt;MessageAction&gt;</ID>
+    <ID>CyclomaticComplexMethod:ThreadStateHolder.kt$ThreadStateHolder$override fun onEvent(event: ThreadEvent)</ID>
+    <ID>CyclomaticComplexMethod:ThreadStateHolder.kt$fun threadMenuActions(facts: ThreadFacts): List&lt;ThreadMenuAction&gt;</ID>
+    <ID>CyclomaticComplexMethod:ThreadTimeline.kt$@Composable fun ThreadTimeline( state: ThreadUiState, snackbarHostState: SnackbarHostState, onEvent: (ThreadEvent) -&gt; Unit, modifier: Modifier = Modifier, listState: LazyListState = rememberLazyListState(), onDim: (Float) -&gt; Unit = {}, )</ID>
+    <ID>CyclomaticComplexMethod:ThreadTimeline.kt$@Composable private fun TimelineEffects(state: ThreadUiState, newestFirst: List&lt;ThreadItem&gt;, listState: LazyListState, onEvent: (ThreadEvent) -&gt; Unit)</ID>
+    <ID>CyclomaticComplexMethod:ThreadTopBar.kt$@OptIn(ExperimentalMaterial3Api::class) @Composable fun ThreadTopBar(state: ThreadUiState, onEvent: (ThreadEvent) -&gt; Unit, modifier: Modifier = Modifier)</ID>
+    <ID>DestructuringDeclarationWithTooManyEntries:MessageLinkifier.kt$(start, end, value, isUrl)</ID>
     <ID>EmptyCatchBlock:MessagesWriter.kt$MessagesWriter${ }</ID>
-    <ID>EmptyFunctionBlock:ArchivedConversationsAdapter.kt$ArchivedConversationsAdapter${}</ID>
-    <ID>EmptyFunctionBlock:BaseConversationsAdapter.kt$BaseConversationsAdapter${}</ID>
-    <ID>EmptyFunctionBlock:ContactsAdapter.kt$ContactsAdapter${}</ID>
-    <ID>EmptyFunctionBlock:ManageBlockedKeywordsAdapter.kt$ManageBlockedKeywordsAdapter${}</ID>
-    <ID>EmptyFunctionBlock:RecycleBinConversationsAdapter.kt$RecycleBinConversationsAdapter${}</ID>
-    <ID>EmptyFunctionBlock:SearchResultsAdapter.kt$SearchResultsAdapter${}</ID>
-    <ID>EmptyFunctionBlock:ThreadAdapter.kt$ThreadAdapter${}</ID>
-    <ID>ForbiddenComment:MainActivity.kt$MainActivity$// FIXME: Scheduled message date is being reset here. Conversations with</ID>
-    <ID>ForbiddenComment:ShortcutHelper.kt$ShortcutHelper$// TODO: verify that thread isn't in recycle bin</ID>
-    <ID>ForbiddenComment:SmsStatusDeliveredReceiver.kt$SmsStatusDeliveredReceiver$// TODO: Need to check whether SC still trying to deliver the SMS to destination and will send the report again?</ID>
+    <ID>EmptyElseBlock:PinInput.kt$if (pin.isNotEmpty()) onPinChange(pin.dropLast(1))</ID>
+    <ID>EmptyFunctionBlock:App.kt$App.&lt;no name provided&gt;${}</ID>
+    <ID>EmptyFunctionBlock:MessagingEvents.kt$MessagingEvents.PresenceLifecycleCallbacks${}</ID>
+    <ID>EmptyFunctionBlock:SecuritySetupDialog.kt$&lt;no name provided&gt;${}</ID>
     <ID>FunctionParameterNaming:Config.kt$Config$SIMId: Int</ID>
-    <ID>LargeClass:ThreadActivity.kt$ThreadActivity : SimpleActivity</ID>
-    <ID>LongMethod:NotificationHelper.kt$NotificationHelper$@SuppressLint("NewApi") fun showMessageNotification( messageId: Long, address: String, body: String, threadId: Long, bitmap: Bitmap?, sender: String?, alertOnlyOnce: Boolean = false )</ID>
-    <ID>MagicNumber:Activity.kt$1000000</ID>
-    <ID>MagicNumber:BaseConversationsAdapter.kt$BaseConversationsAdapter$0.7f</ID>
-    <ID>MagicNumber:BaseConversationsAdapter.kt$BaseConversationsAdapter$0.8f</ID>
-    <ID>MagicNumber:BaseConversationsAdapter.kt$BaseConversationsAdapter$0.9f</ID>
-    <ID>MagicNumber:BaseConversationsAdapter.kt$BaseConversationsAdapter$1.2f</ID>
-    <ID>MagicNumber:ContactsAdapter.kt$ContactsAdapter$1.2f</ID>
-    <ID>MagicNumber:Context.kt$10</ID>
+    <ID>ImplicitDefaultLocale:PatternInput.kt$String.format("%0${digest.size * 2}x", bigInt)</ID>
+    <ID>ImplicitDefaultLocale:SecuritySetupDialog.kt$String.format("%0${digest.size * 2}x", bigInt)</ID>
+    <ID>LargeClass:ConversationRepositoryTest.kt$ConversationRepositoryTest</ID>
+    <ID>LargeClass:MainActivity.kt$MainActivity : SimpleActivityUndoHost</ID>
+    <ID>LongMethod:NotificationHelper.kt$NotificationHelper$@SuppressLint("NewApi") fun showMessageNotification( messageId: Long, isMms: Boolean, address: String, body: String, threadId: Long, bitmap: Bitmap?, sender: String, continuing: Boolean, stillAlerts: () -&gt; Boolean, ): Boolean</ID>
+    <ID>LoopWithTooManyJumpStatements:RuleBasedFilter.kt$RuleBasedFilter$for</ID>
+    <ID>LoopWithTooManyJumpStatements:RuleBasedFilter.kt$RuleBasedFilter.CompiledPatterns$for</ID>
+    <ID>LoopWithTooManyJumpStatements:SelectableBubbleRow.kt$while</ID>
+    <ID>LoopWithTooManyJumpStatements:SpamFilterAccuracyTest.kt$SpamFilterAccuracyTest.Companion$while</ID>
+    <ID>MagicNumber:AfshTheme.kt$100</ID>
+    <ID>MagicNumber:AfshTheme.kt$14</ID>
+    <ID>MagicNumber:AfshTheme.kt$16</ID>
+    <ID>MagicNumber:AfshTheme.kt$18</ID>
+    <ID>MagicNumber:AfshTheme.kt$20</ID>
+    <ID>MagicNumber:AfshTheme.kt$25</ID>
+    <ID>MagicNumber:AfshTheme.kt$31</ID>
+    <ID>MagicNumber:AfshTheme.kt$32</ID>
+    <ID>MagicNumber:AfshTheme.kt$36</ID>
+    <ID>MagicNumber:AfshTheme.kt$400</ID>
+    <ID>MagicNumber:AfshTheme.kt$45</ID>
+    <ID>MagicNumber:AfshTheme.kt$57</ID>
+    <ID>MagicNumber:AfshTheme.kt$800</ID>
+    <ID>MagicNumber:AfshTheme.kt$&lt;no name provided&gt;$512</ID>
+    <ID>MagicNumber:Avatar.kt$&lt;no name provided&gt;$1024</ID>
+    <ID>MagicNumber:Avatar.kt$&lt;no name provided&gt;$4</ID>
+    <ID>MagicNumber:Avatar.kt$&lt;no name provided&gt;$8</ID>
+    <ID>MagicNumber:ConversationTelephony.kt$10</ID>
     <ID>MagicNumber:ImageCompressor.kt$ImageCompressor$0.6f</ID>
     <ID>MagicNumber:ImageCompressor.kt$ImageCompressor$100</ID>
     <ID>MagicNumber:ImageCompressor.kt$ImageCompressor$180f</ID>
@@ -44,175 +87,819 @@
     <ID>MagicNumber:ImageCompressor.kt$ImageCompressor$6</ID>
     <ID>MagicNumber:ImageCompressor.kt$ImageCompressor$8</ID>
     <ID>MagicNumber:ImageCompressor.kt$ImageCompressor$90f</ID>
-    <ID>MagicNumber:MainActivity.kt$MainActivity$30</ID>
-    <ID>MagicNumber:ScheduleMessageDialog.kt$ScheduleMessageDialog$23</ID>
-    <ID>MagicNumber:ScheduleMessageDialog.kt$ScheduleMessageDialog$5</ID>
-    <ID>MagicNumber:ScheduleMessageDialog.kt$ScheduleMessageDialog$59</ID>
-    <ID>MagicNumber:SearchResultsAdapter.kt$SearchResultsAdapter$0.8f</ID>
-    <ID>MagicNumber:SearchResultsAdapter.kt$SearchResultsAdapter$0.9f</ID>
-    <ID>MagicNumber:SearchResultsAdapter.kt$SearchResultsAdapter$1.2f</ID>
+    <ID>MagicNumber:InboxImport.kt$ImportProgress$100</ID>
+    <ID>MagicNumber:InboxImport.kt$ImportProgress$100f</ID>
+    <ID>MagicNumber:InboxImport.kt$ImportProgressMath$100</ID>
+    <ID>MagicNumber:InboxImport.kt$InboxImport$100</ID>
+    <ID>MagicNumber:InboxScreen.kt$24</ID>
+    <ID>MagicNumber:InboxScreen.kt$3</ID>
+    <ID>MagicNumber:InboxScreen.kt$4</ID>
+    <ID>MagicNumber:InboxScreen.kt$5</ID>
+    <ID>MagicNumber:InboxScreen.kt$60</ID>
+    <ID>MagicNumber:ListDetail.kt$0.1f</ID>
+    <ID>MagicNumber:ListDetail.kt$0.9f</ID>
+    <ID>MagicNumber:MessageLinkifier.kt$&lt;no name provided&gt;$512</ID>
+    <ID>MagicNumber:Motion.kt$0.05f</ID>
+    <ID>MagicNumber:Motion.kt$0.1f</ID>
+    <ID>MagicNumber:Motion.kt$0.7f</ID>
+    <ID>MagicNumber:PatternInput.kt$3</ID>
+    <ID>MagicNumber:PatternInput.kt$4f</ID>
+    <ID>MagicNumber:PatternInput.kt$8</ID>
+    <ID>MagicNumber:PatternInput.kt$8f</ID>
     <ID>MagicNumber:ShortcutHelper.kt$ShortcutHelper$99</ID>
     <ID>MagicNumber:SmsStatusDeliveredReceiver.kt$SmsStatusDeliveredReceiver$0x03</ID>
     <ID>MagicNumber:SmsStatusDeliveredReceiver.kt$SmsStatusDeliveredReceiver$0x3f</ID>
     <ID>MagicNumber:SmsStatusDeliveredReceiver.kt$SmsStatusDeliveredReceiver$16</ID>
     <ID>MagicNumber:SmsStatusDeliveredReceiver.kt$SmsStatusDeliveredReceiver$24</ID>
     <ID>MagicNumber:SmsStatusDeliveredReceiver.kt$SmsStatusDeliveredReceiver$3</ID>
-    <ID>MagicNumber:ThreadActivity.kt$ThreadActivity$0.4f</ID>
-    <ID>MagicNumber:ThreadActivity.kt$ThreadActivity$0.9f</ID>
-    <ID>MagicNumber:ThreadActivity.kt$ThreadActivity$150</ID>
-    <ID>MagicNumber:ThreadActivity.kt$ThreadActivity$2</ID>
-    <ID>MagicNumber:ThreadActivity.kt$ThreadActivity$30</ID>
-    <ID>MagicNumber:ThreadActivity.kt$ThreadActivity$500L</ID>
-    <ID>MagicNumber:ThreadAdapter.kt$ThreadAdapter$0.8f</ID>
-    <ID>MagicNumber:ThreadAdapter.kt$ThreadAdapter$4</ID>
-    <ID>MagicNumber:VCardViewerAdapter.kt$VCardViewerAdapter.VCardContactViewHolder$1.1f</ID>
-    <ID>MagicNumber:VCardViewerAdapter.kt$VCardViewerAdapter.VCardPropertyViewHolder$1.1f</ID>
+    <ID>MagicNumber:SpamBackfill.kt$SpamBackfill$3</ID>
+    <ID>MagicNumber:SpamBackfill.kt$SpamBackfill$4</ID>
+    <ID>MagicNumber:SpamScreen.kt$8</ID>
+    <ID>MagicNumber:SpamTextScorer.kt$SpamTextScorer$0x1F300</ID>
+    <ID>MagicNumber:SpamTextScorer.kt$SpamTextScorer$0x1FAFF</ID>
+    <ID>MagicNumber:SpamTextScorer.kt$SpamTextScorer$0x2600</ID>
+    <ID>MagicNumber:SpamTextScorer.kt$SpamTextScorer$0x27BF</ID>
+    <ID>MagicNumber:SpamTextScorer.kt$SpamTextScorer$140</ID>
+    <ID>MagicNumber:SpamTextScorer.kt$SpamTextScorer$16</ID>
+    <ID>MagicNumber:SpamTextScorer.kt$SpamTextScorer$20</ID>
+    <ID>MagicNumber:SpamTextScorer.kt$SpamTextScorer$2048</ID>
+    <ID>MagicNumber:SpamTextScorer.kt$SpamTextScorer$3</ID>
+    <ID>MagicNumber:SpamTextScorer.kt$SpamTextScorer$4</ID>
+    <ID>MagicNumber:SpamTextScorer.kt$SpamTextScorer$40</ID>
+    <ID>MagicNumber:SpamTextScorer.kt$SpamTextScorer$6</ID>
+    <ID>MagicNumber:SpamTextScorer.kt$SpamTextScorer$8</ID>
+    <ID>MagicNumber:SystemBars.kt$0.05f</ID>
+    <ID>MagicNumber:SystemBars.kt$1.05f</ID>
+    <ID>MagicNumber:ThreadPreviews.kt$3</ID>
+    <ID>MagicNumber:ThreadPreviews.kt$3600</ID>
+    <ID>MagicNumber:ThreadPreviews.kt$4</ID>
+    <ID>MagicNumber:ThreadRepository.kt$ThreadRepository$30</ID>
+    <ID>MatchingDeclarationName:AfshDialog.kt$DialogConfirm</ID>
+    <ID>MatchingDeclarationName:ArchiveScreen.kt$ArchiveEvent</ID>
+    <ID>MatchingDeclarationName:ChoiceDialog.kt$Choice&lt;T&gt;</ID>
+    <ID>MatchingDeclarationName:ContentText.kt$ContentDirection</ID>
+    <ID>MatchingDeclarationName:ListRow.kt$ListRowTokens</ID>
+    <ID>MatchingDeclarationName:ManagePeople.kt$ManagePeopleState</ID>
+    <ID>MatchingDeclarationName:MessageBubble.kt$BubbleTone</ID>
+    <ID>MatchingDeclarationName:MessageLinkifier.kt$DetectedLink</ID>
+    <ID>MatchingDeclarationName:PageAppBar.kt$UpAction</ID>
+    <ID>MatchingDeclarationName:PhraseSuggestions.kt$PhraseTopic</ID>
+    <ID>MatchingDeclarationName:RecycleBinScreen.kt$RecycleBinEvent</ID>
+    <ID>MatchingDeclarationName:SpamAndBlocking.kt$SpamSenders</ID>
+    <ID>MatchingDeclarationName:SystemBars.kt$SystemBarAppearance</ID>
     <ID>MatchingDeclarationName:ThreadItems.kt$ThreadItem</ID>
-    <ID>MaxLineLength:AddBlockedKeywordDialog.kt$AddBlockedKeywordDialog$class</ID>
-    <ID>MaxLineLength:ArchivedConversationsAdapter.kt$ArchivedConversationsAdapter$val conversationsToRemove = currentList.filter { selectedKeys.contains(it.hashCode()) } as ArrayList&lt;Conversation&gt;</ID>
-    <ID>MaxLineLength:ArchivedConversationsAdapter.kt$ArchivedConversationsAdapter$val conversationsToUnarchive = currentList.filter { selectedKeys.contains(it.hashCode()) } as ArrayList&lt;Conversation&gt;</ID>
-    <ID>MaxLineLength:AutoCompleteTextViewAdapter.kt$AutoCompleteTextViewAdapter$class</ID>
+    <ID>MaxLineLength:AddRuleScreen.kt$val text = example?.let { stringResource(R.string.quoted, isolate(it)) } ?: stringResource(R.string.no_current_match)</ID>
+    <ID>MaxLineLength:AfshDatePicker.kt$scope.launch { pagerState.animateScrollToPage((pagerState.currentPage + 1).coerceAtMost(totalMonths - 1)) }</ID>
+    <ID>MaxLineLength:AfshDialog.kt$// Dialog opens a new ComposeView that resets LocalContext/LocalConfiguration to the Activity; preserve the caller's.</ID>
+    <ID>MaxLineLength:AfshIcon.kt$AfshIcon$*</ID>
+    <ID>MaxLineLength:AfshMenu.kt$leadingIcon = { Icon(icon.painter(), contentDescription = null, modifier = Modifier.size(ListRowTokens.IconSize)) }</ID>
+    <ID>MaxLineLength:AfshTheme.kt$AfshCorners$val</ID>
+    <ID>MaxLineLength:AfshTheme.kt$dark = ColorRole(colorResource(com.afsh.commons.R.color.m3_surface_dark), colorResource(com.afsh.commons.R.color.m3_primary_dark))</ID>
+    <ID>MaxLineLength:AfshTheme.kt$fun TextStyle.forLabel(text: CharSequence, layout: LayoutDirection): TextStyle</ID>
+    <ID>MaxLineLength:AfshTheme.kt$internal</ID>
+    <ID>MaxLineLength:AfshTheme.kt$light = ColorRole(colorResource(com.afsh.commons.R.color.m3_surface), colorResource(com.afsh.commons.R.color.m3_primary))</ID>
+    <ID>MaxLineLength:AfshTheme.kt$scrim = colorResource(if (dark) com.afsh.commons.R.color.m3_scrim_dim_dark else com.afsh.commons.R.color.m3_scrim_dim)</ID>
+    <ID>MaxLineLength:AfshTheme.kt$val cacheable = baseFamily == body &amp;&amp; source.spanStyles.isEmpty() &amp;&amp; source.getStringAnnotations(0, source.length).isEmpty()</ID>
+    <ID>MaxLineLength:AppLockActivity.kt$AppLockActivity$Box</ID>
+    <ID>MaxLineLength:ArchiveScreen.kt$BarAction(stringResource(R.string.unarchive), AfshIcon.Inbox) { onEvent(ArchiveEvent.Unarchive(selected)) }</ID>
+    <ID>MaxLineLength:Avatar.kt$ContentText(initials, style = MaterialTheme.typography.labelLarge.copy(fontSize = (size.value * 0.34f).sp))</ID>
+    <ID>MaxLineLength:BackupPages.kt$Column</ID>
+    <ID>MaxLineLength:BackupPages.kt$ContentText(review.fileName, style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.ExtraBold), color = colors.onSurface)</ID>
+    <ID>MaxLineLength:BackupPages.kt$pluralStringResource(R.plurals.backup_conversations, review.conversations, String.format(locale, "%,d", review.conversations))</ID>
+    <ID>MaxLineLength:BackupPages.kt$pluralStringResource(R.plurals.backup_messages, review.messages, String.format(locale, "%,d", review.messages))</ID>
+    <ID>MaxLineLength:BackupPages.kt$value = pluralStringResource(R.plurals.backup_messages, review.mms, String.format(locale, "%,d", review.mms))</ID>
+    <ID>MaxLineLength:BackupPages.kt$value = pluralStringResource(R.plurals.backup_messages, review.sms, String.format(locale, "%,d", review.sms))</ID>
+    <ID>MaxLineLength:BlockedPhrases.kt$phraseRegex(phrase)?.findAll(text.folded)?.filter { !it.range.isEmpty() }?.map { text.originalRange(it.range) }?.toList().orEmpty()</ID>
+    <ID>MaxLineLength:BlockedPhrasesScreen.kt$Icon(AfshIcon.Add.painter(), contentDescription = null, modifier = Modifier.size(AssistChipDefaults.IconSize))</ID>
+    <ID>MaxLineLength:BlockedPhrasesTest.kt$BlockedPhraseSpacingTest$listOf("Black Friday deals", "BlackFriday deals", "black-friday", "black_friday", "Black Friday", "Black\nFriday")</ID>
+    <ID>MaxLineLength:BlockedPhrasesTest.kt$BlockedPhraseSpacingTest$listOf("بلک فرایدی", "بلک‌فرایدی", "بلکفرایدی", "بلک فرایدی").forEach { assertTrue(it, blocks("بلک فرایدی", it)) }</ID>
+    <ID>MaxLineLength:BlockedPhrasesTest.kt$BlockedPhrasesTest$private fun matchedText(phrase: String, body: String)</ID>
+    <ID>MaxLineLength:Buttons.kt$ButtonKind.PRIMARY -&gt; ButtonDefaults.buttonColors(containerColor = Afsh.colors.accent, contentColor = Afsh.colors.onAccent)</ID>
+    <ID>MaxLineLength:Buttons.kt$ButtonKind.QUIET -&gt; ButtonDefaults.filledTonalButtonColors(containerColor = colors.surfaceContainer, contentColor = colors.primary)</ID>
+    <ID>MaxLineLength:Buttons.kt$text = { Text(text.orEmpty(), style = MaterialTheme.typography.labelLarge, modifier = Modifier.clearAndSetSemantics {}) }</ID>
+    <ID>MaxLineLength:Config.kt$Config$/** SMS has no reaction channel, so reactions stay on this device. Keys include the provider type; legacy numeric keys remain SMS keys. */</ID>
+    <ID>MaxLineLength:Config.kt$Config$get() = CalendarSystem.entries.firstOrNull { it.name == prefs.getString(CALENDAR_SYSTEM, null) } ?: CalendarSystem.GREGORIAN</ID>
+    <ID>MaxLineLength:ConfirmationDialog.kt$keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, imeAction = ImeAction.Done)</ID>
+    <ID>MaxLineLength:ConfirmationDialog.kt$modifier = Modifier.fillMaxWidth().heightIn(min = fieldMinHeight()).focusRequester(focus).semantics { contentDescription = title }</ID>
     <ID>MaxLineLength:Constants.kt$/** Not to be used with real messages persisted in the telephony db. This is for internal use only (e.g. scheduled messages, notification ids etc). */</ID>
-    <ID>MaxLineLength:ContactsAdapter.kt$ContactsAdapter$activity: SimpleActivity</ID>
-    <ID>MaxLineLength:ConversationsDao.kt$ConversationsDao$@Query("SELECT (SELECT body FROM messages LEFT OUTER JOIN recycle_bin_messages ON messages.id = recycle_bin_messages.id WHERE recycle_bin_messages.id IS NOT NULL AND messages.thread_id = conversations.thread_id ORDER BY messages.date DESC LIMIT 1) as new_snippet, * FROM conversations WHERE (SELECT COUNT(*) FROM messages LEFT OUTER JOIN recycle_bin_messages ON messages.id = recycle_bin_messages.id WHERE recycle_bin_messages.id IS NOT NULL AND messages.thread_id = conversations.thread_id) &gt; 0")</ID>
-    <ID>MaxLineLength:ConversationsDao.kt$ConversationsDao$@Query("SELECT (SELECT body FROM messages LEFT OUTER JOIN recycle_bin_messages ON messages.id = recycle_bin_messages.id WHERE recycle_bin_messages.id IS NULL AND messages.thread_id = conversations.thread_id ORDER BY messages.date DESC LIMIT 1) as new_snippet, * FROM conversations WHERE archived = 0")</ID>
-    <ID>MaxLineLength:ConversationsDao.kt$ConversationsDao$@Query("SELECT (SELECT body FROM messages LEFT OUTER JOIN recycle_bin_messages ON messages.id = recycle_bin_messages.id WHERE recycle_bin_messages.id IS NULL AND messages.thread_id = conversations.thread_id ORDER BY messages.date DESC LIMIT 1) as new_snippet, * FROM conversations WHERE archived = 1")</ID>
-    <ID>MaxLineLength:ExportBlockedKeywordsDialog.kt$ExportBlockedKeywordsDialog$exportBlockedKeywordsFilename.setText("${activity.getString(R.string.blocked_keywords)}_${activity.getCurrentFormattedDateTime()}")</ID>
-    <ID>MaxLineLength:Gson.kt$private val gsonBuilder = GsonBuilder().registerTypeAdapter(object : TypeToken&lt;Map&lt;String, Any&gt;&gt;() {}.type, MapDeserializerDoubleAsIntFix())</ID>
+    <ID>MaxLineLength:Constants.kt$/** Whether a locked phone may show who a message is from, under lock-screen [visibility]. Unknown values show nothing. */</ID>
+    <ID>MaxLineLength:Constants.kt$fun</ID>
+    <ID>MaxLineLength:ContactCardScreen.kt$.</ID>
+    <ID>MaxLineLength:ContactCardScreen.kt$cards == null -&gt; Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }</ID>
+    <ID>MaxLineLength:ContactTextTest.kt$ContactTextTest$private fun number(value: String, normalized: String = value.filter(Char::isDigit))</ID>
+    <ID>MaxLineLength:ContactTextTest.kt$ContactTextTest$val text = contactAsText("Sara", listOf(number("0912 345 6789", "+989123456789"), number("09123456789", "+989123456789")))</ID>
+    <ID>MaxLineLength:ContentFontsTest.kt$ContentFontsTest$/** Moved from ContentFontChecks: nothing here needs a device. The link is hand-built; the real Linkify is MessageActionChecks'. */</ID>
+    <ID>MaxLineLength:ContentFontsTest.kt$ContentFontsTest$assertTrue(TextStyle().forContent("فارسی").lineHeight.value &gt; TextStyle().forContent("English").lineHeight.value)</ID>
+    <ID>MaxLineLength:ContentFontsTest.kt$ContentFontsTest$assertTrue(styled.spanStyles.any { it.start == 0 &amp;&amp; it.end == pattern.length &amp;&amp; it.item.fontFamily == FontFamily.Monospace })</ID>
+    <ID>MaxLineLength:ContentFontsTest.kt$ContentFontsTest$it.start &lt;= persianStart &amp;&amp; it.end &gt;= persianEnd &amp;&amp; it.item.fontFamily != null &amp;&amp; it.item.fontFamily != FontFamily.Monospace</ID>
+    <ID>MaxLineLength:ContentFontsTest.kt$ContentFontsTest$it.start &lt;= start &amp;&amp; it.end &gt;= start + sample.length &amp;&amp; it.item.fontFamily != null &amp;&amp; it.item.fontFamily != base</ID>
+    <ID>MaxLineLength:ContentText.kt$val resolvedStyle = remember(text, style, direction, textAlign, layout) { style.resolveContentStyle(text, direction, textAlign, layout) }</ID>
+    <ID>MaxLineLength:ConversationCacheMergeTest.kt$ConversationCacheMergeTest$val cached = conversation(date = 1_000, snippet = "Already read", read = true, unreadCount = 0, messageCount = 5)</ID>
+    <ID>MaxLineLength:ConversationCacheMergeTest.kt$ConversationCacheMergeTest$val cached = conversation(date = 9_000, snippet = "Scheduled text", isScheduled = true, title = "Team Chat", usesCustomTitle = true)</ID>
+    <ID>MaxLineLength:ConversationCacheMergeTest.kt$ConversationCacheMergeTest$val incoming = conversation(date = 1_010, snippet = "New message", read = false, unreadCount = 1, messageCount = 6)</ID>
+    <ID>MaxLineLength:ConversationCacheMergeTest.kt$ConversationCacheMergeTest$val laggingProvider = conversation(date = 1_500, snippet = "Earlier", read = false, unreadCount = 1, messageCount = 5)</ID>
+    <ID>MaxLineLength:ConversationCacheMergeTest.kt$ConversationCacheMergeTest$val staleProvider = conversation(date = 1_000, snippet = "Already read", read = false, unreadCount = 2, messageCount = 5)</ID>
+    <ID>MaxLineLength:ConversationDetailsActivity.kt$ConversationDetailsActivity$SimChoice(info.subscriptionId, getString(R.string.detail_pair, slot, isolate(info.displayName?.toString().orEmpty())))</ID>
+    <ID>MaxLineLength:ConversationDetailsActivity.kt$ConversationDetailsActivity$ensureBackgroundThread { conversation = ConversationRepository.from(this).rename(current, newTitle = title) }</ID>
+    <ID>MaxLineLength:ConversationDetailsScreen.kt$ActionPill(AfshIcon.Call, stringResource(com.afsh.commons.R.string.call), { onEvent(DetailsEvent.Call) }, pill)</ID>
+    <ID>MaxLineLength:ConversationDetailsScreen.kt$ActionPill(AfshIcon.Person, stringResource(R.string.contact), { onEvent(DetailsEvent.OpenContact(single)) }, pill)</ID>
+    <ID>MaxLineLength:ConversationDetailsScreen.kt$ActionPill(AfshIcon.Search, stringResource(com.afsh.commons.R.string.search), { onEvent(DetailsEvent.Search) }, pill)</ID>
+    <ID>MaxLineLength:ConversationDetailsScreen.kt$Modifier.clickable(role = Role.Button, onClickLabel = stringResource(R.string.open_contact)) { onOpenContact(single) }</ID>
+    <ID>MaxLineLength:ConversationDetailsScreen.kt$Text(detail, style = MaterialTheme.typography.bodyMedium.withLabelDirection(detail, LocalLayoutDirection.current), color = colors.onSurfaceVariant)</ID>
+    <ID>MaxLineLength:ConversationDetailsScreen.kt$choices = listOf(Choice(0, stringResource(R.string.sim_default))) + state.sims.map { Choice(it.subscriptionId, it.label) }</ID>
+    <ID>MaxLineLength:ConversationDetailsScreen.kt$value = stringResource(if (state.customNotifications) R.string.custom_notifications_on else R.string.custom_notifications_off)</ID>
+    <ID>MaxLineLength:ConversationRepository.kt$ConversationRepository$conversations.getConversationWithThreadId(threadId)?.isScheduled != true -&gt; removeFromCache(threadId)</ID>
+    <ID>MaxLineLength:ConversationRepository.kt$ConversationRepository$if (conversations.getConversationWithThreadId(readBefore.threadId) == readBefore) removeFromCache(readBefore.threadId)</ID>
+    <ID>MaxLineLength:ConversationRepository.kt$ConversationRepository$val participants = messages.getScheduledThreadMessages(conversation.threadId).firstOrNull()?.participants ?: return null</ID>
+    <ID>MaxLineLength:ConversationRepository.kt$ConversationRepository$val title = if (cached != null &amp;&amp; cached.usesCustomTitle) cached.title else message.participants.getThreadTitle()</ID>
+    <ID>MaxLineLength:ConversationRepository.kt$ConversationRepository$val updated = mergeConversationWithCache(conversation, conversations.getConversationWithThreadId(conversation.threadId))</ID>
+    <ID>MaxLineLength:ConversationRepository.kt$ConversationRepository$visibleMessages.filter { it.threadId == threadId &amp;&amp; it.isReceivedMessage() &amp;&amp; !it.isScheduled &amp;&amp; !it.read }</ID>
+    <ID>MaxLineLength:ConversationRepository.kt$require(cached.threadId == incoming.threadId) { "thread ${incoming.threadId} merged with thread ${cached.threadId}" }</ID>
+    <ID>MaxLineLength:ConversationRepositoryTest.kt$ConversationRepositoryTest$.</ID>
+    <ID>MaxLineLength:ConversationRepositoryTest.kt$ConversationRepositoryTest$FakeTelephony.Row(id, threadId, isMms = false, read = read, incoming = incoming, date = date, address = address).also { telephony.rows += it }</ID>
+    <ID>MaxLineLength:ConversationRepositoryTest.kt$ConversationRepositoryTest$FakeTelephony.Row(id, threadId, isMms = true, read = read, incoming = true, date = date).also { telephony.rows += it }</ID>
+    <ID>MaxLineLength:ConversationRepositoryTest.kt$ConversationRepositoryTest$assertEquals(listOf&lt;MessagingEvent&gt;(MessagingEvent.ReadStateChanged(10, read = false, unreadCount = 1)), effects.events)</ID>
+    <ID>MaxLineLength:ConversationRepositoryTest.kt$ConversationRepositoryTest$assertEquals(listOf&lt;MessagingEvent&gt;(MessagingEvent.ReadStateChanged(10, read = false, unreadCount = null)), effects.events)</ID>
+    <ID>MaxLineLength:ConversationRepositoryTest.kt$ConversationRepositoryTest$assertEquals(listOf&lt;MessagingEvent&gt;(MessagingEvent.ReadStateChanged(10, read = true, unreadCount = 0)), effects.events)</ID>
+    <ID>MaxLineLength:ConversationRepositoryTest.kt$ConversationRepositoryTest$conversations.insertOrUpdate(conversation(10, date = (now / 1000).toInt() + 3600).copy(isScheduled = true, snippet = "later"))</ID>
+    <ID>MaxLineLength:ConversationRepositoryTest.kt$ConversationRepositoryTest$conversations.insertOrUpdate(conversation(10, title = "Mom").copy(usesCustomTitle = true, previewSnippet = "visible", previewDate = 90))</ID>
+    <ID>MaxLineLength:ConversationRepositoryTest.kt$ConversationRepositoryTest$conversations.insertOrUpdate(conversation(8, date = 20).copy(messageCount = 2, snippet = "reply", previewSnippet = "old"))</ID>
+    <ID>MaxLineLength:ConversationRepositoryTest.kt$ConversationRepositoryTest$id = id</ID>
+    <ID>MaxLineLength:ConversationRepositoryTest.kt$ConversationRepositoryTest$isScheduled = true</ID>
+    <ID>MaxLineLength:ConversationRepositoryTest.kt$ConversationRepositoryTest$message(threadId, threadId = threadId, scheduled = true, date = row.date, body = "later", participants = participants.toList())</ID>
+    <ID>MaxLineLength:ConversationRepositoryTest.kt$ConversationRepositoryTest$messages.messages[5L to false] = message(5, threadId = 77, scheduled = true, date = past).copy(type = FAILED_TYPE)</ID>
+    <ID>MaxLineLength:ConversationRepositoryTest.kt$ConversationRepositoryTest$private</ID>
+    <ID>MaxLineLength:ConversationRepositoryTest.kt$ConversationRepositoryTest$private val conversations: FakeConversationsDao = FakeConversationsDao { if (effects.depth == 0) seen += HashMap(conversations.rows) }</ID>
+    <ID>MaxLineLength:ConversationRepositoryTest.kt$ConversationRepositoryTest$repository.createScheduledConversation(scheduled, 77, cached = conversation(77, title = "Mum").copy(usesCustomTitle = true))</ID>
+    <ID>MaxLineLength:ConversationRepositoryTest.kt$ConversationRepositoryTest$telephony.threads[10] = conversation(10, read = false, unread = 1, date = 200).copy(snippet = "new", messageCount = 6)</ID>
+    <ID>MaxLineLength:ConversationRepositoryTest.kt$ConversationRepositoryTest.FakeTelephony$Row</ID>
+    <ID>MaxLineLength:ConversationRepositoryTest.kt$ConversationRepositoryTest.FakeTelephony$override fun existingSmsIds(ids: Collection&lt;Long&gt;): Set&lt;Long&gt;</ID>
+    <ID>MaxLineLength:ConversationRepositoryTest.kt$ConversationRepositoryTest.FakeTelephony$override fun threadIdFor(addresses: Set&lt;String&gt;): Long</ID>
+    <ID>MaxLineLength:ConversationRepositoryTest.kt$ConversationRepositoryTest.FakeTelephony$rows.filter { it.threadId == threadId &amp;&amp; it.incoming &amp;&amp; !(it.isMms.not() &amp;&amp; it.id in skipSmsIds) }.forEach { it.read = true }</ID>
+    <ID>MaxLineLength:ConversationRepositoryTest.kt$ConversationRepositoryTest.FakeTelephony$val newestFirst = threads.values.filter { threadId == null || it.threadId == threadId }.sortedByDescending { it.date }</ID>
+    <ID>MaxLineLength:ConversationRow.kt$Row</ID>
+    <ID>MaxLineLength:ConversationRow.kt$Surface</ID>
+    <ID>MaxLineLength:ConversationRow.kt$Text(time, style = MaterialTheme.typography.bodySmall.withLabelDirection(time, LocalLayoutDirection.current), color = colors.onSurfaceVariant, maxLines = 1)</ID>
+    <ID>MaxLineLength:ConversationRow.kt$trailingContent = if (inlineMetadata) null else ({ Box(Modifier.clearAndSetSemantics { }) { RowMetadata(row, time) } })</ID>
+    <ID>MaxLineLength:ConversationRow.kt$val</ID>
+    <ID>MaxLineLength:ConversationTelephony.kt$TelephonyConversations$if (inboxShows(recipientIds(cursor.getStringValue(Threads.RECIPIENT_IDS)), lookups::address, blocked)) count++</ID>
+    <ID>MaxLineLength:ConversationTelephony.kt$TelephonyConversations$resolver</ID>
+    <ID>MaxLineLength:ConversationTelephony.kt$TelephonyConversations$return conversations(threadId, privateContacts, unreadCounts, draftDates, failOnError, onProgress = null, limit = limit)</ID>
+    <ID>MaxLineLength:ConversationTelephony.kt$TelephonyConversations$val smsSelection = "${Sms.THREAD_ID}=? AND ${Sms.TYPE}=? AND (${Sms.READ}=? OR ${Sms.SEEN}=?)${notIn(skipSmsIds)}"</ID>
+    <ID>MaxLineLength:ConversationTelephony.kt$ThreadLookups$fun address(id: Int): String</ID>
+    <ID>MaxLineLength:ConversationsDao.kt$ConversationsDao$"UPDATE conversations SET preview_snippet = :snippet, preview_date = :date, all_spam = :allSpam WHERE thread_id = :threadId"</ID>
+    <ID>MaxLineLength:ConversationsDao.kt$ConversationsDao$/** Rows that stand for a Telephony thread: all but the temporary ones of scheduled messages, which only Room has. */</ID>
+    <ID>MaxLineLength:ConversationsDao.kt$ConversationsDao$@Query("SELECT (SELECT body FROM messages $JOIN_RECYCLE_BIN WHERE recycle_bin_messages.id IS NOT NULL AND messages.thread_id = conversations.thread_id ORDER BY messages.date DESC LIMIT 1) as new_snippet, NULL as new_date, * FROM conversations WHERE (SELECT COUNT(*) FROM messages $JOIN_RECYCLE_BIN WHERE recycle_bin_messages.id IS NOT NULL AND messages.thread_id = conversations.thread_id) &gt; 0")</ID>
+    <ID>MaxLineLength:DeleteSmsReceiver.kt$DeleteSmsReceiver$MessagingEvents.publish(MessagingEvent.MessageDeleted(threadId = threadId, messageId = id, isMms = isMms))</ID>
+    <ID>MaxLineLength:DeleteSmsReceiver.kt$DeleteSmsReceiver$val</ID>
+    <ID>MaxLineLength:Details.kt$*</ID>
+    <ID>MaxLineLength:Details.kt$Text(label, style = MaterialTheme.typography.labelMedium, color = colors.onSurface, textAlign = TextAlign.Center)</ID>
+    <ID>MaxLineLength:DirectReplyReceiver.kt$DirectReplyReceiver$MessagingEvents.publish(MessagingEvent.MessageSent(threadId = it.threadId, messageId = it.id, isMms = it.isMMS))</ID>
+    <ID>MaxLineLength:DirectReplyReceiver.kt$DirectReplyReceiver.Companion$/** The reply [body] among the thread's [newest] messages, oldest first: the newest outgoing one with that text. */</ID>
+    <ID>MaxLineLength:DirectReplyReceiver.kt$DirectReplyReceiver.Companion$/** Who an inline reply goes to: everyone in the thread, else the notification's sender. Empty when neither is known. */</ID>
+    <ID>MaxLineLength:DirectReplyReceiverTest.kt$DirectReplyReceiverTest$assertEquals(listOf("111", "222", "333"), replyRecipients(listOf("111", "222", "333"), notificationSender = "222"))</ID>
+    <ID>MaxLineLength:DisabledComposer.kt$fun</ID>
     <ID>MaxLineLength:ImageCompressor.kt$ImageCompressor$fun</ID>
     <ID>MaxLineLength:ImageCompressor.kt$ImageCompressor$private</ID>
     <ID>MaxLineLength:ImageCompressor.kt$ImageCompressor$var imageFile = File(outputDirectory, System.currentTimeMillis().toString().plus(mimeType.getExtensionFromMimeType()))</ID>
+    <ID>MaxLineLength:InboxActionVisibilityTest.kt$InboxActionVisibilityTest$val (bar, overflow) = availableActions(listOf(row(1, "0912"), row(2, "0913")), archiveAvailable = true).splitForBar()</ID>
+    <ID>MaxLineLength:InboxImport.kt$InboxImport$fetched.chunked(INSERT_CHUNK).forEach { app.messagesDB.insertMessages(*it.toTypedArray()) }</ID>
+    <ID>MaxLineLength:InboxReconciler.kt$InboxReconciler$drifted.forEach { incoming -&gt; if (repository.storeSnapshot(incoming, readBefore = cached[incoming.threadId])) written++ }</ID>
+    <ID>MaxLineLength:InboxReconciler.kt$InboxReconciler$repository.storeSnapshot(conversation, readBefore = cachedById[conversation.threadId], trustTelephony = forced)</ID>
+    <ID>MaxLineLength:InboxReconciler.kt$InboxReconciler$val</ID>
+    <ID>MaxLineLength:InboxScreen.kt$.</ID>
+    <ID>MaxLineLength:InboxScreen.kt$Column</ID>
+    <ID>MaxLineLength:InboxScreen.kt$Icon(AfshIcon.Close.painter(), stringResource(com.afsh.commons.R.string.close), tint = Afsh.colors.header.content)</ID>
+    <ID>MaxLineLength:InboxScreen.kt$Icon(AfshIcon.CloudOff.painter(), contentDescription = null, tint = colors.error, modifier = Modifier.size(20.dp))</ID>
+    <ID>MaxLineLength:InboxScreen.kt$Icon(AfshIcon.Search.painter(), stringResource(R.string.inbox_search_hint), tint = Afsh.colors.header.content)</ID>
+    <ID>MaxLineLength:InboxScreen.kt$ImportNotice(progress, Modifier.widthIn(max = 640.dp).fillMaxWidth().then(listItem()).padding(horizontal = Afsh.spacing.xl, vertical = Afsh.spacing.sm))</ID>
+    <ID>MaxLineLength:InboxScreen.kt$StaticBar(state, title, if (forcedCollapsed) 64.dp else 104.dp, onSearch, onSelectAll, onClearSelection, bandModifier)</ID>
+    <ID>MaxLineLength:InboxScreen.kt$Text(stringResource(R.string.inbox_search_hint), style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant)</ID>
+    <ID>MaxLineLength:InboxScreen.kt$Text(stringResource(R.string.refresh_failed_text), style = MaterialTheme.typography.bodySmall, color = colors.onErrorContainer)</ID>
+    <ID>MaxLineLength:InboxScreen.kt$Text(stringResource(R.string.refresh_failed_title), style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold), color = colors.onErrorContainer)</ID>
+    <ID>MaxLineLength:InboxScreen.kt$Text(stringResource(R.string.retry), style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold))</ID>
+    <ID>MaxLineLength:InboxScreen.kt$Text(stringResource(com.afsh.commons.R.string.select_all), style = MaterialTheme.typography.labelMedium, color = Afsh.colors.header.content)</ID>
+    <ID>MaxLineLength:InboxScreen.kt$Text(stringResource(com.afsh.commons.R.string.select_all), style = MaterialTheme.typography.labelMedium, color = onBand)</ID>
+    <ID>MaxLineLength:InboxScreen.kt$colors = ButtonDefaults.textButtonColors(containerColor = colors.surfaceContainer, contentColor = colors.primary)</ID>
+    <ID>MaxLineLength:InboxScreen.kt$onSwipe = { towardsRight -&gt; onSwipe(row, if (towardsRight) state.swipeRight else state.swipeLeft) }</ID>
+    <ID>MaxLineLength:InboxScreen.kt$previewRow(3, "Book club", "Thursday works for me", 60 * 24, read = true, draft = "Can you bring the tickets?", muted = true)</ID>
+    <ID>MaxLineLength:InboxScreen.kt$private</ID>
+    <ID>MaxLineLength:InboxScreen.kt$val showRail = (compactHeight || configuration.screenWidthDp &gt;= EXPANDED_WIDTH_DP || LocalListPane.current) &amp;&amp; !state.selecting</ID>
+    <ID>MaxLineLength:InboxScreen.kt$val showSubtitle = !compactHeight &amp;&amp; LocalConfiguration.current.screenWidthDp &gt;= 360 &amp;&amp; LocalDensity.current.fontScale &lt; 1.5f</ID>
+    <ID>MaxLineLength:InboxScreen.kt$val titleScale = BandTitleCollapsedScale + (1f - BandTitleCollapsedScale) * (1f - header.state.collapsedFraction)</ID>
+    <ID>MaxLineLength:InboxSettingsTest.kt$InboxSettingsTest$assertFalse("Starring SMS also stars unrelated MMS with the same provider ID", config.isMessageStarred(id, true))</ID>
+    <ID>MaxLineLength:InboxStateTest.kt$InboxStateTest$assertEquals(InboxSection.YESTERDAY, at(2025, Calendar.DECEMBER, 31, 12).section(GregorianCalendar(2026, Calendar.JANUARY, 1, 9, 0)))</ID>
+    <ID>MaxLineLength:InboxStateTest.kt$InboxStateTest$assertTrue(InboxAction.ARCHIVE !in both &amp;&amp; InboxAction.DETAILS !in both &amp;&amp; InboxAction.RENAME !in both &amp;&amp; InboxAction.DIAL !in both)</ID>
+    <ID>MaxLineLength:InboxStateTest.kt$InboxStateTest$assertTrue(InboxAction.PIN in both &amp;&amp; InboxAction.UNPIN !in both &amp;&amp; InboxAction.MUTE in both &amp;&amp; InboxAction.UNMUTE !in both)</ID>
+    <ID>MaxLineLength:InboxStateTest.kt$InboxStateTest$row(1, date = seconds(GregorianCalendar(year, month, day, hour, 0)), pinned = pinned, scheduled = scheduled)</ID>
+    <ID>MaxLineLength:InboxStateTest.kt$InboxStateTest$val both = availableActions(listOf(row(1, read = false), row(2, pinned = true, muted = true, group = true)), archiveAvailable = true)</ID>
+    <ID>MaxLineLength:IncomingSpamClassifier.kt$IncomingSpamClassifier$val</ID>
+    <ID>MaxLineLength:LabelDirectionTest.kt$LabelDirectionTest$assertEquals(TextAlign.Center, base.copy(textAlign = TextAlign.Center).withLabelDirection("Dan", LayoutDirection.Rtl).textAlign)</ID>
+    <ID>MaxLineLength:LabelDirectionTest.kt$LabelDirectionTest$assertEquals(TextAlign.Left, base.copy(textAlign = TextAlign.End).withLabelDirection("Dan", LayoutDirection.Rtl).textAlign)</ID>
+    <ID>MaxLineLength:LabelDirectionTest.kt$LabelDirectionTest$assertEquals(TextAlign.Right, base.copy(textAlign = TextAlign.End).withLabelDirection("دان", LayoutDirection.Ltr).textAlign)</ID>
+    <ID>MaxLineLength:LabelDirectionTest.kt$LabelDirectionTest$assertEquals(TextAlign.Right, base.copy(textAlign = TextAlign.Start).withLabelDirection("Dan", LayoutDirection.Rtl).textAlign)</ID>
+    <ID>MaxLineLength:ListDetail.kt$ListDetail$.</ID>
+    <ID>MaxLineLength:ListDetail.kt$ListDetail$fun</ID>
+    <ID>MaxLineLength:ListGroup.kt$val gap = if (position == GroupPosition.ONLY || position == GroupPosition.FIRST) Modifier else Modifier.padding(top = Afsh.spacing.xxs)</ID>
+    <ID>MaxLineLength:ListRow.kt$val maxContentWidth = (constraints.maxWidth - startPadPx - endPadPx - leadingSpace - trailingSpace).coerceAtLeast(0)</ID>
+    <ID>MaxLineLength:MainActivity.kt$MainActivity$InboxAction.MARK_READ -&gt; updateInBackground { selected.filter { !it.read }.forEach { conversationRepository.markThreadRead(it.threadId) } }</ID>
+    <ID>MaxLineLength:MainActivity.kt$MainActivity$InboxAction.MARK_UNREAD -&gt; updateInBackground { selected.filter { it.read }.forEach { conversationRepository.markThreadUnread(it.threadId) } }</ID>
+    <ID>MaxLineLength:MainActivity.kt$MainActivity$Intent(Telephony.Sms.Intents.ACTION_CHANGE_DEFAULT).putExtra(Telephony.Sms.Intents.EXTRA_PACKAGE_NAME, packageName)</ID>
+    <ID>MaxLineLength:MainActivity.kt$MainActivity$if (action == InboxAction.PIN) config.addPinnedConversations(selected) else config.removePinnedConversations(selected)</ID>
+    <ID>MaxLineLength:MainActivity.kt$MainActivity$if (toRecycleBin) R.plurals.delete_conversations_to_bin_text else R.plurals.delete_conversations_forever_text</ID>
+    <ID>MaxLineLength:MainActivity.kt$MainActivity$inbox = inbox.copy(selected = if (row.threadId in selected) selected - row.threadId else selected + row.threadId)</ID>
+    <ID>MaxLineLength:MainActivity.kt$MainActivity$title = resources.getQuantityString(R.plurals.archive_conversations_title, selected.size, selected.size)</ID>
+    <ID>MaxLineLength:MainActivity.kt$MainActivity$val job = launchUndo(getString(message), durationMs.toLong(), onUndo, onTimeout = { UndoDeletion.commitNow(this) })</ID>
+    <ID>MaxLineLength:ManagePeople.kt$Text(stringResource(R.string.people), style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface)</ID>
+    <ID>MaxLineLength:ManagePeople.kt$contentPadding = PaddingValues(start = Afsh.spacing.xl, top = Afsh.spacing.sm, end = Afsh.spacing.xl, bottom = Afsh.spacing.xxl)</ID>
+    <ID>MaxLineLength:ManagePeople.kt$if (person.phones.size &gt; 1) choosingNumber = person else person.phones.firstOrNull()?.let { add(Recipient(it.number, person.name)) }</ID>
+    <ID>MaxLineLength:MarkAsReadReceiver.kt$MarkAsReadReceiver$// Publishes MessagingEvent.ReadStateChanged, which clears the notification, without a full reconcile.</ID>
+    <ID>MaxLineLength:MediaViewerActivity.kt$MediaViewerActivity$contentResolver.openInputStream(item.uri.toUri()).use { input -&gt; file.outputStream().use { checkNotNull(input).copyTo(it) } }</ID>
+    <ID>MaxLineLength:MediaViewerActivity.kt$MediaViewerActivity$contentResolver.openOutputStream(target).use { output -&gt; checkNotNull(input).copyTo(checkNotNull(output)) }</ID>
+    <ID>MaxLineLength:MediaViewerActivity.kt$MediaViewerActivity$is MediaEvent.OpenElsewhere -&gt; launchViewIntent(event.item.uri.toUri(), event.item.mimetype, event.item.filename)</ID>
+    <ID>MaxLineLength:MediaViewerScreen.kt$.</ID>
+    <ID>MaxLineLength:MediaViewerScreen.kt$Column</ID>
+    <ID>MaxLineLength:MediaViewerScreen.kt$ContentText(current.caption, style = MaterialTheme.typography.bodyMedium, color = colors.onSurface, maxLines = 3, direction = ContentDirection.Text)</ID>
+    <ID>MaxLineLength:MediaViewerScreen.kt$Icon(icon.painter(), contentDescription = null, tint = Afsh.colors.accent, modifier = Modifier.size(ActionIconSize))</ID>
+    <ID>MaxLineLength:MediaViewerScreen.kt$IconButton</ID>
+    <ID>MaxLineLength:MediaViewerScreen.kt$MediaAction(AfshIcon.Share, stringResource(com.afsh.commons.R.string.share)) { onEvent(MediaEvent.Share(current)) }</ID>
+    <ID>MaxLineLength:MediaViewerScreen.kt$MediaPage(items[page], onZoomChange = { if (page == pager.currentPage) zoomed = it }, onPlay = { onEvent(MediaEvent.OpenElsewhere(items[page])) })</ID>
+    <ID>MaxLineLength:MediaViewerScreen.kt$fun</ID>
+    <ID>MaxLineLength:MediaViewerScreen.kt$val bitmap = rememberBitmap(item.uri, with(density) { maxWidth.roundToPx() }, with(density) { maxHeight.roundToPx() })</ID>
+    <ID>MaxLineLength:MessageBubble.kt$Column(Modifier.padding(contentPadding), verticalArrangement = Arrangement.spacedBy(Afsh.spacing.sm), content = content)</ID>
+    <ID>MaxLineLength:MessageBubble.kt$ContentText(body, style = MaterialTheme.typography.bodyLarge, color = color, modifier = modifier, direction = ContentDirection.Text)</ID>
+    <ID>MaxLineLength:MessageBubble.kt$ContentText(text, style = MaterialTheme.typography.bodyLarge, color = color, modifier = modifier, direction = ContentDirection.Text)</ID>
+    <ID>MaxLineLength:MessageBubble.kt$Modifier.align(if (isRtlParagraph(message.body)) AbsoluteAlignment.Right else AbsoluteAlignment.Left)</ID>
+    <ID>MaxLineLength:MessageBubble.kt$add(CustomAccessibilityAction(strings.copyLabel) { onEvent(ThreadEvent.Act(MessageAction.COPY, listOf(message))); true })</ID>
+    <ID>MaxLineLength:MessageBubble.kt$add(CustomAccessibilityAction(strings.deleteLabel) { onEvent(ThreadEvent.Act(MessageAction.DELETE, listOf(message))); true })</ID>
+    <ID>MaxLineLength:MessageBubble.kt$add(CustomAccessibilityAction(strings.forwardLabel) { onEvent(ThreadEvent.Act(MessageAction.FORWARD, listOf(message))); true })</ID>
+    <ID>MaxLineLength:MessageBubble.kt$colors = ButtonDefaults.buttonColors(containerColor = colors.surfaceContainerLowest, contentColor = colors.primary)</ID>
+    <ID>MaxLineLength:MessageBubble.kt$if</ID>
+    <ID>MaxLineLength:MessageBubble.kt$if (selecting) onEvent(ThreadEvent.ToggleSelection(message)) else onEvent(ThreadEvent.OpenAttachment(message, attachment))</ID>
+    <ID>MaxLineLength:MessageBubble.kt$val description = (listOfNotNull(strings.starredLabel.takeIf { starred }) + parts + listOfNotNull(statusLabel, sendingLabel)).joinToString(", ")</ID>
+    <ID>MaxLineLength:MessageLinkifier.kt$"(?&lt;![\\p{L}\\p{N}]|\\p{N}$NUMBER_SEPARATOR)\\+?\\p{Nd}+(?:$NUMBER_SEPARATOR\\p{Nd}+)*(?![\\p{L}\\p{N}]|$NUMBER_SEPARATOR\\p{N})"</ID>
+    <ID>MaxLineLength:MessageLinkifier.kt$val style = TextLinkStyles(SpanStyle(color = linkColor, fontWeight = FontWeight.Bold, textDecoration = TextDecoration.Underline))</ID>
+    <ID>MaxLineLength:MessageLinkifierTest.kt$MessageLinkifierTest$Regex("https://\\S+").findAll(body).map { DetectedLink(it.range.first, it.range.last + 1, it.value, isUrl = true) }.toList()</ID>
+    <ID>MaxLineLength:MessagePages.kt$@Composable get() = Modifier.padding(start = Afsh.spacing.xl, top = Afsh.spacing.xl, end = Afsh.spacing.xl, bottom = Afsh.spacing.xxl)</ID>
+    <ID>MaxLineLength:MessagePages.kt$ContentText(facts.body, style = MaterialTheme.typography.bodyLarge, direction = ContentDirection.Text)</ID>
+    <ID>MaxLineLength:MessagePages.kt$MessageBubble</ID>
+    <ID>MaxLineLength:MessagePages.kt$MessageFacts$data</ID>
+    <ID>MaxLineLength:MessagePages.kt$Modifier.semantics(mergeDescendants = true) { contentDescription = listOfNotNull(time, label).joinToString(", ") }</ID>
+    <ID>MaxLineLength:MessagePages.kt$fun</ID>
+    <ID>MaxLineLength:MessagePages.kt$onValueChange = { value = it.copy(text = body, selection = it.selection.coerceIn(body.length)) }</ID>
+    <ID>MaxLineLength:MessageParts.kt$/** The "New messages" line above the first message that was unread when the page opened: two Material 3 dividers around the label. */</ID>
+    <ID>MaxLineLength:MessageParts.kt$Text(label, style = MaterialTheme.typography.labelSmall, modifier = Modifier.padding(horizontal = Afsh.spacing.md, vertical = Afsh.spacing.xs))</ID>
+    <ID>MaxLineLength:MessageParts.kt$Text(stringResource(R.string.new_messages), style = MaterialTheme.typography.labelMedium, color = colors.onSurfaceVariant)</ID>
+    <ID>MaxLineLength:MessageParts.kt$fun</ID>
+    <ID>MaxLineLength:MessageSendCoordinator.kt$MessageSendCoordinator$/** Sends the composer's [text] and [attachments] now, or at [scheduledMillis]. No [subscriptionId] means the system default. */</ID>
+    <ID>MaxLineLength:MessageSendCoordinator.kt$MessageSendCoordinator.AndroidPlatform$MessagingEvents.publish(MessagingEvent.ConversationsChanged(threadId = message.threadId, reconcile = true))</ID>
+    <ID>MaxLineLength:MessageSendCoordinator.kt$MessageSendCoordinator.AndroidPlatform$override</ID>
+    <ID>MaxLineLength:MessageSendCoordinator.kt$MessageSendCoordinator.AndroidPlatform$override fun latestMessages(threadId: Long, limit: Int): List&lt;Message&gt;</ID>
+    <ID>MaxLineLength:MessageSendCoordinator.kt$MessageSendCoordinator.Host$/** The conversation moved to [threadId], as a first scheduled message makes a temporary thread. Background thread. */</ID>
+    <ID>MaxLineLength:MessageSendCoordinator.kt$MessageSendCoordinator.Platform$/** Shows a just-scheduled [snippet] on [threadId], dated now (see [ConversationRepository.bumpAfterScheduling]). */</ID>
+    <ID>MaxLineLength:MessageSendCoordinator.kt$MessageSendCoordinator.Platform$/** Stores temporary conversation [threadId] for the first scheduled [message] (see [ConversationRepository.createScheduledConversation]). */</ID>
+    <ID>MaxLineLength:MessageSendCoordinator.kt$MessageSendCoordinator.Platform$fun transmit(text: String, addresses: List&lt;String&gt;, subscriptionId: Int, attachments: List&lt;Attachment&gt;, resend: Message?, forceMms: Boolean)</ID>
+    <ID>MaxLineLength:MessageSendCoordinatorTest.kt$FakeSendPlatform$Transmit</ID>
+    <ID>MaxLineLength:MessageSendCoordinatorTest.kt$FakeSendPlatform$override</ID>
+    <ID>MaxLineLength:MessageSendCoordinatorTest.kt$FakeSendPlatform$override fun createScheduledConversation(message: Message, threadId: Long, cached: Conversation?)</ID>
+    <ID>MaxLineLength:MessageSendCoordinatorTest.kt$FakeSendPlatform$override fun replaceSnippet(threadId: Long, old: String, new: String)</ID>
+    <ID>MaxLineLength:MessageSendCoordinatorTest.kt$MessageSendCoordinatorTest$/** Work handed to the background runs later, on the worker, as on the phone: its exceptions don't reach the caller. */</ID>
+    <ID>MaxLineLength:MessageSendCoordinatorTest.kt$MessageSendCoordinatorTest$assertEquals(listOf(FakeSendPlatform.Transmit("hello", listOf("111", "222"), 3, emptyList(), null, false)), platform.transmits)</ID>
+    <ID>MaxLineLength:MessageSendCoordinatorTest.kt$MessageSendCoordinatorTest$private val onWorker = MessageSendCoordinator(platform, people, host, clock = { NOW }, newId = { 77L }, background = { worker += it })</ID>
+    <ID>MaxLineLength:MessageSendCoordinatorTest.kt$MessageSendCoordinatorTest$private val sender = MessageSendCoordinator(platform, people, host, clock = { NOW }, newId = { 77L }, background = { it() })</ID>
+    <ID>MaxLineLength:MessageSendCoordinatorTest.kt$MessageSendCoordinatorTest$val failedMms = provider(4).copy(isMMS = true, attachment = MessageAttachment(4, "", arrayListOf(attachment("content://a"))))</ID>
+    <ID>MaxLineLength:MessageSendCoordinatorTest.kt$id = id</ID>
+    <ID>MaxLineLength:MessageText.kt$add(getString(R.string.message_from) to if (received) person(message.senderName, message.senderPhoneNumber) else you)</ID>
+    <ID>MaxLineLength:MessageText.kt$fun</ID>
+    <ID>MaxLineLength:MessageText.kt$fun person(name: String, number: String)</ID>
+    <ID>MaxLineLength:MessageText.kt$message.type == Telephony.Sms.MESSAGE_TYPE_FAILED -&gt; add(getString(R.string.message_status) to getString(R.string.message_not_sent_short))</ID>
+    <ID>MaxLineLength:MessageText.kt$sender = if (owner.isReceivedMessage()) owner.senderName.ifEmpty { ltr(owner.senderPhoneNumber) } else getString(R.string.you)</ID>
+    <ID>MaxLineLength:MessageText.kt$val by = if (message.isReceivedMessage()) message.senderName.ifEmpty { message.senderPhoneNumber } else getString(R.string.you)</ID>
+    <ID>MaxLineLength:MessageText.kt$val initial = media.indexOfFirst { (owner, item) -&gt; owner.id == message.id &amp;&amp; item.uriString == attachment.uriString }</ID>
+    <ID>MaxLineLength:MessageText.kt$val others = message.participants.joinToString(", ") { person(it.name, it.phoneNumbers.firstOrNull()?.value.orEmpty()) }</ID>
+    <ID>MaxLineLength:MessageText.kt$val who = if (message.isReceivedMessage()) message.senderName.ifEmpty { message.senderPhoneNumber } else getString(R.string.you)</ID>
     <ID>MaxLineLength:MessagesDatabase.kt$MessagesDatabase.Companion.&lt;no name provided&gt;$"INSERT OR IGNORE INTO conversations_new (thread_id, snippet, date, read, title, photo_uri, is_group_conversation, phone_number) "</ID>
     <ID>MaxLineLength:MessagesDatabase.kt$MessagesDatabase.Companion.&lt;no name provided&gt;$"SELECT thread_id, snippet, date, read, title, photo_uri, is_group_conversation, phone_number FROM conversations"</ID>
+    <ID>MaxLineLength:MessagesDatabase.kt$MessagesDatabase.Companion.&lt;no name provided&gt;$db.execSQL("CREATE INDEX IF NOT EXISTS `index_messages_thread_id_date` ON `messages` (`thread_id`, `date`)")</ID>
+    <ID>MaxLineLength:MessagesDatabase.kt$MessagesDatabase.Companion.&lt;no name provided&gt;$db.execSQL("CREATE TABLE IF NOT EXISTS `messages_new` (`id` INTEGER NOT NULL, `body` TEXT NOT NULL, `type` INTEGER NOT NULL, `status` INTEGER NOT NULL, `participants` TEXT NOT NULL, `date` INTEGER NOT NULL, `read` INTEGER NOT NULL, `thread_id` INTEGER NOT NULL, `is_mms` INTEGER NOT NULL, `attachment` TEXT, `sender_phone_number` TEXT NOT NULL, `sender_name` TEXT NOT NULL, `sender_photo_uri` TEXT NOT NULL, `subscription_id` INTEGER NOT NULL, `is_scheduled` INTEGER NOT NULL, PRIMARY KEY(`id`, `is_mms`))")</ID>
+    <ID>MaxLineLength:MessagesDatabase.kt$MessagesDatabase.Companion.&lt;no name provided&gt;$db.execSQL("CREATE TABLE IF NOT EXISTS `recycle_bin_messages_new` (`id` INTEGER NOT NULL, `is_mms` INTEGER NOT NULL, `deleted_ts` INTEGER NOT NULL, PRIMARY KEY(`id`, `is_mms`))")</ID>
+    <ID>MaxLineLength:MessagesDatabase.kt$MessagesDatabase.Companion.&lt;no name provided&gt;$db.execSQL("INSERT INTO `messages_new` (`id`, `body`, `type`, `status`, `participants`, `date`, `read`, `thread_id`, `is_mms`, `attachment`, `sender_phone_number`, `sender_name`, `sender_photo_uri`, `subscription_id`, `is_scheduled`) SELECT `id`, `body`, `type`, `status`, `participants`, `date`, `read`, `thread_id`, `is_mms`, `attachment`, `sender_phone_number`, `sender_name`, `sender_photo_uri`, `subscription_id`, `is_scheduled` FROM `messages`")</ID>
+    <ID>MaxLineLength:MessagesDatabase.kt$MessagesDatabase.Companion.&lt;no name provided&gt;$db.execSQL("INSERT INTO `recycle_bin_messages_new` (`id`, `is_mms`, `deleted_ts`) SELECT `recycle_bin_messages`.`id`, COALESCE(`messages`.`is_mms`, 0), `recycle_bin_messages`.`deleted_ts` FROM `recycle_bin_messages` LEFT OUTER JOIN `messages` ON `messages`.`id` = `recycle_bin_messages`.`id`")</ID>
+    <ID>MaxLineLength:MessagesDatabase.kt$MessagesDatabase.Companion.&lt;no name provided&gt;$execSQL("CREATE INDEX IF NOT EXISTS `index_spam_messages_thread_id` ON `spam_messages` (`thread_id`)")</ID>
     <ID>MaxLineLength:MessagesDatabase.kt$MessagesDatabase.Companion.&lt;no name provided&gt;$execSQL("CREATE TABLE IF NOT EXISTS `attachments` (`id` INTEGER PRIMARY KEY AUTOINCREMENT, `message_id` INTEGER NOT NULL, `uri_string` TEXT NOT NULL, `mimetype` TEXT NOT NULL, `width` INTEGER NOT NULL, `height` INTEGER NOT NULL, `filename` TEXT NOT NULL)")</ID>
+    <ID>MaxLineLength:MessagesDatabase.kt$MessagesDatabase.Companion.&lt;no name provided&gt;$execSQL("CREATE TABLE IF NOT EXISTS `blocked_messages` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `address` TEXT NOT NULL, `body` TEXT NOT NULL, `date` INTEGER NOT NULL, `reason` INTEGER NOT NULL)")</ID>
     <ID>MaxLineLength:MessagesDatabase.kt$MessagesDatabase.Companion.&lt;no name provided&gt;$execSQL("CREATE TABLE IF NOT EXISTS `drafts` (`thread_id` INTEGER NOT NULL PRIMARY KEY, `body` TEXT NOT NULL, `date` INTEGER NOT NULL)")</ID>
     <ID>MaxLineLength:MessagesDatabase.kt$MessagesDatabase.Companion.&lt;no name provided&gt;$execSQL("CREATE TABLE IF NOT EXISTS `message_attachments` (`id` INTEGER PRIMARY KEY NOT NULL, `text` TEXT NOT NULL, `attachments` TEXT NOT NULL)")</ID>
     <ID>MaxLineLength:MessagesDatabase.kt$MessagesDatabase.Companion.&lt;no name provided&gt;$execSQL("CREATE TABLE IF NOT EXISTS `messages` (`id` INTEGER PRIMARY KEY NOT NULL, `body` TEXT NOT NULL, `type` INTEGER NOT NULL, `participants` TEXT NOT NULL, `date` INTEGER NOT NULL, `read` INTEGER NOT NULL, `thread_id` INTEGER NOT NULL, `is_mms` INTEGER NOT NULL, `attachment` TEXT, `sender_name` TEXT NOT NULL, `sender_photo_uri` TEXT NOT NULL, `subscription_id` INTEGER NOT NULL)")</ID>
     <ID>MaxLineLength:MessagesDatabase.kt$MessagesDatabase.Companion.&lt;no name provided&gt;$execSQL("CREATE TABLE IF NOT EXISTS `recycle_bin_messages` (`id` INTEGER NOT NULL PRIMARY KEY, `deleted_ts` INTEGER NOT NULL)")</ID>
+    <ID>MaxLineLength:MessagesDatabase.kt$MessagesDatabase.Companion.&lt;no name provided&gt;$execSQL("CREATE TABLE IF NOT EXISTS `spam_messages` (`id` INTEGER NOT NULL, `thread_id` INTEGER NOT NULL, `reason` INTEGER NOT NULL, `marked_ts` INTEGER NOT NULL, PRIMARY KEY(`id`))")</ID>
     <ID>MaxLineLength:MessagesDatabase.kt$MessagesDatabase.Companion.&lt;no name provided&gt;$execSQL("CREATE TABLE conversations_new (`thread_id` INTEGER NOT NULL PRIMARY KEY, `snippet` TEXT NOT NULL, `date` INTEGER NOT NULL, `read` INTEGER NOT NULL, `title` TEXT NOT NULL, `photo_uri` TEXT NOT NULL, `is_group_conversation` INTEGER NOT NULL, `phone_number` TEXT NOT NULL)")</ID>
     <ID>MaxLineLength:MessagesDatabase.kt$MessagesDatabase.Companion.&lt;no name provided&gt;$execSQL("CREATE UNIQUE INDEX IF NOT EXISTS `index_conversations_id` ON `conversations` (`thread_id`)")</ID>
     <ID>MaxLineLength:MessagesDatabase.kt$MessagesDatabase.Companion.&lt;no name provided&gt;$execSQL("CREATE UNIQUE INDEX IF NOT EXISTS `index_recycle_bin_messages_id` ON `recycle_bin_messages` (`id`)")</ID>
+    <ID>MaxLineLength:MessagesImporter.kt$MessagesImporter$context.contentResolver.openInputStream(uri)!!.buffered().use { Json.decodeFromStream&lt;List&lt;MessagesBackup&gt;&gt;(it) }</ID>
+    <ID>MaxLineLength:MessagesImporter.kt$MessagesImporter$context.contentResolver.openInputStream(uri)?.bufferedReader()?.use { it.readLine()?.startsWith("&lt;?xml") == true }</ID>
     <ID>MaxLineLength:MessagesWriter.kt$MessagesWriter$// 2. write parts - parts depend on the msg id, check if part exist before writing, write data if it is a non-text part</ID>
     <ID>MaxLineLength:MessagesWriter.kt$MessagesWriter$val selection = "${Mms.Part.CONTENT_LOCATION} = ? AND ${Mms.Part.CONTENT_TYPE} = ? AND ${Mms.Part.MSG_ID} = ? AND ${Mms.Part.CONTENT_ID} = ?"</ID>
     <ID>MaxLineLength:Messaging.kt$*</ID>
+    <ID>MaxLineLength:Messaging.kt$cause.errorCode == ERROR_SENDING_MESSAGE -&gt; getString(R.string.unknown_error_occurred_sending_message, cause.errorCode)</ID>
+    <ID>MaxLineLength:Messaging.kt$messagingUtils.sendMmsMessage(if (index == parts.lastIndex) text else "", addresses, attachment, settings, mmsIdToResend)</ID>
+    <ID>MaxLineLength:MessagingEvents.kt$MessagingEventCoordinator$if (it is AttentionDecision.ShowSendFailureAlert &amp;&amp; !recordSendFailureAlert(it.event)) AttentionDecision.Suppress else it</ID>
+    <ID>MaxLineLength:MessagingEventsCoordinatorTest.kt$MessagingEventsCoordinatorTest$assertEquals(AttentionDecision.Suppress, coordinator.publish(incoming(threadId = 10L, isMms = true, isSpam = true)))</ID>
+    <ID>MaxLineLength:MessagingEventsCoordinatorTest.kt$MessagingEventsCoordinatorTest$assertEquals(AttentionDecision.Suppress, coordinator.publish(incoming(threadId = 10L, messageId = 101L, isMms = true)))</ID>
+    <ID>MaxLineLength:MessagingEventsCoordinatorTest.kt$MessagingEventsCoordinatorTest$fun</ID>
+    <ID>MaxLineLength:MessagingUtils.kt$MessagingUtils$// The recipients after this one get no copy, so only the last one leaves the whole message in Telephony.</ID>
     <ID>MaxLineLength:MessagingUtils.kt$MessagingUtils$context.showErrorToast(e.localizedMessage ?: context.getString(com.afsh.commons.R.string.unknown_error_occurred))</ID>
+    <ID>MaxLineLength:MigrationCoverageTest.kt$MigrationCoverageTest$tested.forEach { (named, seeded) -&gt; assertEquals("migrationFrom$named must start at version $named", named, seeded) }</ID>
     <ID>MaxLineLength:MmsPart.kt$MmsPart$return !(text != null || contentType.lowercase().startsWith("text") || contentType.lowercase() == "application/smil")</ID>
-    <ID>MaxLineLength:NewConversationActivity.kt$NewConversationActivity$// READ_CONTACTS permission is not mandatory, but without it we won't be able to show any suggestions during typing</ID>
-    <ID>MaxLineLength:RecycleBinConversationsAdapter.kt$RecycleBinConversationsAdapter$val conversationsToRemove = currentList.filter { selectedKeys.contains(it.hashCode()) } as ArrayList&lt;Conversation&gt;</ID>
+    <ID>MaxLineLength:MustNotFlagTest.kt$MustNotFlagTest$val needExemption = mustNotFlag.count { RuleBasedFilter.explain(withoutCodeWords, it.body).verdict == FilterVerdict.BLOCK }</ID>
+    <ID>MaxLineLength:MustNotFlagTest.kt$MustNotFlagTest.Companion$Fixture(sender = obj.getValue("sender").jsonPrimitive.content, body = obj.getValue("body").jsonPrimitive.content)</ID>
+    <ID>MaxLineLength:Navigation.kt$Icon(destination.icon.painter(filled = selected), contentDescription = null, modifier = Modifier.size(NavIconSize))</ID>
+    <ID>MaxLineLength:Navigation.kt$Text(label, style = MaterialTheme.typography.labelSmall.copy(fontSize = BadgeTextSize * shrink, lineHeight = BadgeLineHeight * shrink))</ID>
+    <ID>MaxLineLength:NewConversationActivity.kt$NewConversationActivity$NewMessageEvent.AllowContacts -&gt; handlePermission(PERMISSION_READ_CONTACTS) { granted -&gt; onContactsPermission(granted) }</ID>
+    <ID>MaxLineLength:NewConversationActivity.kt$NewConversationActivity$launchThread(URLDecoder.decode(recipients.replace("+", "%2b").trim(), Charsets.UTF_8.name()), name = "", body = body)</ID>
+    <ID>MaxLineLength:NewConversationActivity.kt$NewConversationActivity$putExtra(THREAD_ATTACHMENT_URI, IntentCompat.getParcelableExtra(intent, Intent.EXTRA_STREAM, Uri::class.java)?.toString())</ID>
+    <ID>MaxLineLength:NewConversationActivity.kt$NewConversationActivity$putExtra(THREAD_ATTACHMENT_URIS, IntentCompat.getParcelableArrayListExtra(intent, Intent.EXTRA_STREAM, Uri::class.java))</ID>
+    <ID>MaxLineLength:NewConversationActivity.kt$NewConversationActivity$val all = (contacts + privateContacts).sorted().map { it.toPickerPerson(resources) }.filter { it.phones.isNotEmpty() }</ID>
+    <ID>MaxLineLength:NewConversationActivity.kt$NewConversationActivity$window.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_VISIBLE or WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE)</ID>
+    <ID>MaxLineLength:NewMessageScreen.kt$1 -&gt; person.phones.first().let { if (it.label.isEmpty()) ltr(it.number) else stringResource(R.string.detail_pair, isolate(it.label), ltr(it.number)) }</ID>
+    <ID>MaxLineLength:NewMessageScreen.kt$Box(Modifier.fillMaxWidth().padding(Afsh.spacing.xxl), contentAlignment = Alignment.Center) { CircularProgressIndicator() }</ID>
+    <ID>MaxLineLength:NewMessageScreen.kt$Column</ID>
+    <ID>MaxLineLength:NewMessageScreen.kt$GroupedItem(GroupPosition.ONLY, Modifier.padding(top = Afsh.spacing.md)) { StartGroupRow(onStartGroup) }</ID>
+    <ID>MaxLineLength:NewMessageScreen.kt$Icon(AfshIcon.Close.painter(), contentDescription = null, tint = colors.primary, modifier = Modifier.size(ChipRemoveSize))</ID>
+    <ID>MaxLineLength:NewMessageScreen.kt$Icon(AfshIcon.People.painter(), contentDescription = null, tint = colors.primary, modifier = Modifier.size(ListRowTokens.IconSize))</ID>
+    <ID>MaxLineLength:NewMessageScreen.kt$Icon(AfshIcon.Send.painter(), contentDescription = null, tint = colors.primary, modifier = Modifier.size(ListRowTokens.IconSize))</ID>
+    <ID>MaxLineLength:NewMessageScreen.kt$Mode.PICK -&gt; PickPage(state, query, { query = it }, ::pick, ::submitTyped, onStartGroup = { mode = Mode.GROUP }, onEvent, Modifier)</ID>
+    <ID>MaxLineLength:NewMessageScreen.kt$Text(stringResource(R.string.start_a_group), style = MaterialTheme.typography.titleMedium, color = colors.primary)</ID>
+    <ID>MaxLineLength:NewMessageScreen.kt$Text(stringResource(label, ltr(typed)), style = MaterialTheme.typography.titleMedium, color = colors.primary)</ID>
+    <ID>MaxLineLength:NewMessageScreen.kt$chosen.forEach { recipient -&gt; ChosenChip(recipient, if (canRemove(recipient)) ({ onRemove(recipient) }) else null) }</ID>
+    <ID>MaxLineLength:NewMessageScreen.kt$if (detail.isNotEmpty()) Text(detail, style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)</ID>
+    <ID>MaxLineLength:NewMessageScreen.kt$if (person.phones.size &gt; 1) choosingNumber = person else person.phones.firstOrNull()?.let { pick(Recipient(it.number, person.name)) }</ID>
+    <ID>MaxLineLength:NewMessageScreen.kt$itemsIndexed</ID>
+    <ID>MaxLineLength:NewMessageScreen.kt$people.groupBy { person -&gt; person.name.trim().firstOrNull()?.takeIf { it.isLetter() }?.uppercaseChar()?.toString() ?: NO_LETTER }</ID>
+    <ID>MaxLineLength:NotificationHelper.kt$NotificationHelper$// Actions show on the lock screen too: the code stays out of the label unless the setting shows the message.</ID>
+    <ID>MaxLineLength:NotificationHelper.kt$NotificationHelper$private</ID>
+    <ID>MaxLineLength:NotificationHelper.kt$NotificationHelper$setContentTitle(if (lockScreenShowsSender(lockScreenVisibility)) sender else context.getString(R.string.app_launcher_name))</ID>
+    <ID>MaxLineLength:NotificationHelper.kt$NotificationHelper$setPublicVersion(publicMessageNotification(notificationChannelId, sender, lockScreenVisibility, messageCount))</ID>
+    <ID>MaxLineLength:NotificationHelper.kt$NotificationHelper$val style = if (showsMessage) getMessagesStyle(address, body, sender, oldMessages = shown?.let(::messagesOf).orEmpty()) else null</ID>
+    <ID>MaxLineLength:OtpCodeTest.kt$OtpCodeTest$listOf("See you at 2030", "Your order 12345678901 has shipped", "Balance is 4500").forEach { assertEquals(it, null, code(it)) }</ID>
+    <ID>MaxLineLength:PageAppBar.kt$Icon(upAction.icon.painter(), contentDescription = stringResource(upAction.label), modifier = Modifier.size(24.dp))</ID>
+    <ID>MaxLineLength:PageAppBar.kt$style = MaterialTheme.typography.headlineMedium.withLabelDirection(title, LocalLayoutDirection.current)</ID>
+    <ID>MaxLineLength:PageScaffold.kt$*</ID>
+    <ID>MaxLineLength:PageScaffold.kt$/** When set, replaces the default inset rule (use zero insets when a parent scaffold already cleared the nav bar). */</ID>
+    <ID>MaxLineLength:PageScaffold.kt$@Composable get() = PaddingValues(start = Afsh.spacing.xl, top = Afsh.spacing.xl, end = Afsh.spacing.xl, bottom = Afsh.spacing.xxl)</ID>
+    <ID>MaxLineLength:PageScaffold.kt$PageAppBarAction(AfshIcon.CheckAll, stringResource(com.afsh.commons.R.string.select_all), onClick = selectAll)</ID>
+    <ID>MaxLineLength:PageScaffold.kt$PrimaryNavigation(navigation.selected, navigation.onSelect, counts = navigation.counts ?: shared, vertical = vertical)</ID>
+    <ID>MaxLineLength:PageScaffold.kt$return LocalListPane.current || configuration.screenHeightDp &lt; COMPACT_HEIGHT_DP || configuration.screenWidthDp &gt;= EXPANDED_WIDTH_DP</ID>
+    <ID>MaxLineLength:Panels.kt$Icon(AfshIcon.ChevronForward.painter(), contentDescription = null, modifier = Modifier.size(ListRowTokens.IconSize))</ID>
+    <ID>MaxLineLength:Panels.kt$PanelCard</ID>
+    <ID>MaxLineLength:Panels.kt$Row</ID>
+    <ID>MaxLineLength:ParticipantResolver.kt$ParticipantResolver$participants.add(newContact(rawId = recipient.number.hashCode(), name = recipient.name, number = recipient.number))</ID>
+    <ID>MaxLineLength:ParticipantResolver.kt$ParticipantResolver.AndroidSource$SimSubscription(it.subscriptionId, it.simSlotIndex, it.displayName?.toString().orEmpty(), it.number.orEmpty())</ID>
+    <ID>MaxLineLength:ParticipantResolver.kt$ParticipantResolver.AndroidSource$override</ID>
+    <ID>MaxLineLength:ParticipantResolver.kt$ParticipantResolver.AndroidSource$override fun savePreferredSim(number: String, subscriptionId: Int)</ID>
+    <ID>MaxLineLength:ParticipantResolverTest.kt$ParticipantResolverTest$people.resolve(5, listOf(sentOrReceived(1, INBOX, 11, arrayListOf(contact("A", "111"), contact("B", "222")))), null)</ID>
+    <ID>MaxLineLength:ParticipantResolverTest.kt$id = id</ID>
+    <ID>MaxLineLength:ParticipantResolverTest.kt$internal</ID>
+    <ID>MaxLineLength:ParticipantResolverTest.kt$isMMS = false</ID>
+    <ID>MaxLineLength:PatternInput.kt$drawLine(lineColor, positions[selectedDots[i]], positions[selectedDots[i + 1]], strokeWidth = 8f, cap = StrokeCap.Round)</ID>
+    <ID>MaxLineLength:PersonalSmsEvalTest.kt$PersonalSmsEvalTest$byCategory.entries.sortedByDescending { it.value.tp + it.value.fn + it.value.fp + it.value.tn }</ID>
+    <ID>MaxLineLength:PhraseSuggestionsTest.kt$PhraseSuggestionsTest$assertEquals(listOf("a", "c", "b"), featuredPhraseSuggestions(mapOf(PhraseTopic.SALES to listOf("a", "b"), PhraseTopic.ADS to listOf("c")), limit = 3))</ID>
+    <ID>MaxLineLength:PinInput.kt$Column</ID>
+    <ID>MaxLineLength:PinInput.kt$FilledTonalIconButton</ID>
+    <ID>MaxLineLength:PinInput.kt$Row</ID>
+    <ID>MaxLineLength:PinInput.kt$private</ID>
+    <ID>MaxLineLength:PreferencesContext.kt$MemoryPreferences$override fun unregisterOnSharedPreferenceChangeListener(l: SharedPreferences.OnSharedPreferenceChangeListener)</ID>
+    <ID>MaxLineLength:RecycleBinScreen.kt$Modifier.padding(start = Afsh.spacing.lg, end = Afsh.spacing.lg, top = Afsh.spacing.lg, bottom = Afsh.spacing.sm)</ID>
+    <ID>MaxLineLength:RecycleBinScreen.kt$RelativeDay.EARLIER -&gt; stringResource(R.string.recycle_bin_deleted_on, shortDate(LocalContext.current, recycled.deletedMillis))</ID>
+    <ID>MaxLineLength:RelativeDay.kt$context.getString(R.string.day_and_time, upcomingDayLabel(context, millis), DateFormat.format(context.getTimeFormat(), millis).toString())</ID>
+    <ID>MaxLineLength:RelativeDay.kt$return formatDate(if (sameYear(millis, now.timeInMillis, calendar)) "d MMM" else "d MMM yyyy", millis, calendar, appLocale(context))</ID>
+    <ID>MaxLineLength:RelativeDay.kt$val key = ListTimestampFormatKey(locale.toLanguageTag(), context.getString(R.string.inbox_section_yesterday), appCalendar(context))</ID>
+    <ID>MaxLineLength:RelativeDayTest.kt$RelativeDayTest$/** Today and Yesterday buckets. Date text runs through ICU calendars, so it is checked on a device (CalendarDateChecks). */</ID>
+    <ID>MaxLineLength:RuleBasedFilter.kt$RuleBasedFilter$val weight = strongWords.size * STRONG_WEIGHT + marketing.size * WORD_WEIGHT + strongEmoji.size * EMOJI_WEIGHT</ID>
+    <ID>MaxLineLength:RuleBasedFilterTest.kt$RuleBasedFilterTest$assertTrue("Range ${m.range} out of bounds for length ${body.length}", m.range.first in body.indices &amp;&amp; m.range.last in body.indices)</ID>
+    <ID>MaxLineLength:RuleBasedFilterTest.kt$RuleBasedFilterTest$listOf("تخفیف روی سفارش شما", "بلک‌فرایدی شروع شد", "Black Friday is here", "Get 50% off today")</ID>
+    <ID>MaxLineLength:ScheduleScreens.kt$ContentText(target.recipient, style = MaterialTheme.typography.bodySmall, color = Afsh.colors.onSecondaryContainerVariant)</ID>
+    <ID>MaxLineLength:ScheduleScreens.kt$ContentText(target.text, style = MaterialTheme.typography.bodyLarge, color = colors.onSurface, direction = ContentDirection.Text)</ID>
+    <ID>MaxLineLength:ScheduleScreens.kt$LazyRow</ID>
+    <ID>MaxLineLength:ScheduleScreens.kt$return get(Calendar.YEAR) == other.get(Calendar.YEAR) &amp;&amp; get(Calendar.DAY_OF_YEAR) == other.get(Calendar.DAY_OF_YEAR)</ID>
+    <ID>MaxLineLength:ScheduledMessageActivity.kt$ScheduledMessageActivity$ScheduledEvent.ChangeTime -&gt; sendLater.launch(SendLaterActivity.Request(ScheduleTarget("", target.recipient), time))</ID>
+    <ID>MaxLineLength:ScheduledMessageActivity.kt$ScheduledMessageActivity$is Decision.Save -&gt; data.putExtra(EXTRA_DECISION, SAVE).putExtra(EXTRA_TEXT, decision.text).putExtra(EXTRA_TIME, decision.time)</ID>
+    <ID>MaxLineLength:ScheduledMessageSenderTest.kt$ScheduledMessageSenderTest$listOf("drop 7", "drop thread 50 if empty", "sent 7 in 50", "not sent 7 in Telephony: java.lang.IllegalStateException: radio off")</ID>
     <ID>MaxLineLength:SearchResult.kt$SearchResult</ID>
-    <ID>MaxLineLength:SearchResultsAdapter.kt$SearchResultsAdapter$SimpleContactsHelper(activity).loadContactImage(searchResult.photoUri, searchResultImage, searchResult.title)</ID>
-    <ID>MaxLineLength:SearchResultsAdapter.kt$SearchResultsAdapter$activity: SimpleActivity</ID>
+    <ID>MaxLineLength:SearchScreen.kt$Modifier.widthIn(max = ContentWidth).fillMaxWidth().fadingScrollEdges(scroll).horizontalScroll(scroll).selectableGroup()</ID>
+    <ID>MaxLineLength:SearchScreen.kt$Row</ID>
+    <ID>MaxLineLength:SearchScreen.kt$style = MaterialTheme.typography.bodySmall.withLabelDirection(result.date, LocalLayoutDirection.current)</ID>
+    <ID>MaxLineLength:SearchStateTest.kt$SearchStateTest$assertEquals(listOf(person), SearchUiState(query = "fixture", filter = SearchFilter.PEOPLE, matches = matches).visibleMatches)</ID>
+    <ID>MaxLineLength:SearchStateTest.kt$SearchStateTest$assertEquals(listOf(photo, video), SearchUiState(query = "fixture", filter = SearchFilter.MEDIA, matches = matches).visibleMatches)</ID>
+    <ID>MaxLineLength:SearchStateTest.kt$SearchStateTest$val person = SearchMatch(result(CONVERSATION_SEARCH_RESULT_ID, "Fixture person", "fixture-address", threadId = 9_001))</ID>
+    <ID>MaxLineLength:SecuritySetupDialog.kt$&lt;no name provided&gt;$if</ID>
+    <ID>MaxLineLength:SecuritySetupDialog.kt$title = context.getString(if (requiredHash.isEmpty()) CommonsR.string.insert_pattern else CommonsR.string.insert_pattern)</ID>
+    <ID>MaxLineLength:SelectableBubbleRow.kt$/* * Bubble selection, one source for every bubble list: the conversation (MessageBubble in ui/thread) and Spam (SpamScreen). * Both lay out their rows with SelectableBubbleRow and select with longPressToSelect, so selecting a * message looks and behaves the same everywhere. Change it here, never in a screen. */</ID>
+    <ID>MaxLineLength:SelectableBubbleRow.kt$/** The selection check at the start of a row; outside any Column or Row scope so it gets the plain AnimatedVisibility. */</ID>
+    <ID>MaxLineLength:SelectableBubbleRow.kt$if (!change.pressed || change.isConsumed || (change.position - down.position).getDistance() &gt; viewConfiguration.touchSlop) break</ID>
+    <ID>MaxLineLength:SelectableBubbleRow.kt$tween(if (selecting) SELECTION_ENTER_MS else SELECTION_EXIT_MS, easing = if (selecting) FastOutSlowInEasing else FastOutLinearInEasing)</ID>
+    <ID>MaxLineLength:SelectableBubbleRow.kt$val change = awaitPointerEvent(PointerEventPass.Initial).changes.firstOrNull { it.id == down.id } ?: break</ID>
+    <ID>MaxLineLength:SelectionBar.kt$Icon(AfshIcon.Check.painter(), contentDescription = null, tint = colors.onPrimary, modifier = Modifier.size(16.dp))</ID>
+    <ID>MaxLineLength:SelectionBar.kt$actions.forEach { action -&gt; SelectionIconAction(action.icon, action.label, action.destructive, action.onClick) }</ID>
+    <ID>MaxLineLength:SelectionBar.kt$val fill by animateColorAsState(if (checked) colors.primary else colors.surface, enterSpec&lt;Color&gt;(), label = "check fill")</ID>
+    <ID>MaxLineLength:SelectionBar.kt$val ring by animateColorAsState(if (checked) colors.primary else colors.outline, enterSpec&lt;Color&gt;(), label = "check ring")</ID>
+    <ID>MaxLineLength:SenderRules.kt$fun</ID>
+    <ID>MaxLineLength:SenderRulesTest.kt$SenderRulesTest$assertEquals(SenderFilter.ALWAYS_SPAM, sharedSenderFilter(listOf("0912", "0913"), setOf("0912", "0913"), emptySet()))</ID>
+    <ID>MaxLineLength:SenderRulesTest.kt$SenderRulesTest$assertEquals(SenderFilter.AUTOMATIC, senderFilter("09124186630", spamNumbers = emptySet(), allowedNumbers = emptySet()))</ID>
+    <ID>MaxLineLength:SettingRows.kt$Surface(color = colors.surface, contentColor = colors.onSurface, shape = MaterialTheme.shapes.extraSmall) { row(modifier) }</ID>
+    <ID>MaxLineLength:SettingRows.kt${ Icon(disclosureIcon.painter(), contentDescription = null, modifier = Modifier.size(ListRowTokens.IconSize)) }</ID>
+    <ID>MaxLineLength:SettingRows.kt${ Text(it, style = MaterialTheme.typography.bodySmall.withLabelDirection(it, LocalLayoutDirection.current)) }</ID>
+    <ID>MaxLineLength:SettingsController.kt$SettingsController$Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, activity.packageName)</ID>
+    <ID>MaxLineLength:SettingsController.kt$SettingsController$is SettingsEvent.SetRestoreMms -&gt; state.review?.let { state = state.copy(review = it.copy(restoreMms = event.enabled)) }</ID>
+    <ID>MaxLineLength:SettingsController.kt$SettingsController$is SettingsEvent.SetRestoreSms -&gt; state.review?.let { state = state.copy(review = it.copy(restoreSms = event.enabled)) }</ID>
+    <ID>MaxLineLength:SettingsController.kt$SettingsController$state = state.copy(exportName = "${activity.getString(R.string.messages)}_${activity.getCurrentFormattedDateTime()}")</ID>
+    <ID>MaxLineLength:SettingsPages.kt$Text(sender, style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold), color = colors.onSurface)</ID>
+    <ID>MaxLineLength:SettingsPages.kt$ThemeCard(theme, selected = theme == state.theme, onClick = { onEvent(SettingsEvent.SetTheme(theme)) }, Modifier.weight(1f))</ID>
+    <ID>MaxLineLength:SettingsPages.kt$val sender = stringResource(if (lockScreenShowsSender(visibility)) R.string.lock_preview_sender else R.string.lock_preview_app)</ID>
+    <ID>MaxLineLength:SettingsPages.kt$value = pluralStringResource(R.plurals.delete_messages, state.recycleBinMessages, state.recycleBinMessages)</ID>
+    <ID>MaxLineLength:SettingsPages.kt$value = stringResource(limits.firstOrNull { it.first == state.mmsLimit }?.second ?: R.string.mms_file_size_limit_none)</ID>
+    <ID>MaxLineLength:SimpleContact.kt$PhoneChoice(phone.normalizedNumber.ifEmpty { phone.value }, Phone.getTypeLabel(resources, phone.type, phone.label).toString())</ID>
+    <ID>MaxLineLength:SmsReceiver.kt$IncomingSmsStore$phoneNumbers = arrayListOf(PhoneNumber(value = sms.address, type = 0, label = "", normalizedNumber = sms.address))</ID>
+    <ID>MaxLineLength:SmsReceiver.kt$SmsReceiver$val</ID>
+    <ID>MaxLineLength:SmsReceiver.kt$SmsReceiver.AndroidPlatform$override fun photoUri(address: String): String</ID>
+    <ID>MaxLineLength:SmsReceiver.kt$SmsReceiver.AndroidPlatform$override fun spamReason(address: String, body: String)</ID>
+    <ID>MaxLineLength:SmsReceiverTest.kt$SmsReceiverTest$assertEquals(IncomingSms(address = "+98912", subject = "s", body = "Hello, world", status = 0), assembleIncomingSms(parts, "Unknown"))</ID>
+    <ID>MaxLineLength:SmsReceiverTest.kt$SmsReceiverTest$assertEquals(listOf(41L, 7L, 120, 2, false), listOf(message.id, message.threadId, message.date, message.subscriptionId, message.isMMS))</ID>
+    <ID>MaxLineLength:SmsReceiverTest.kt$SmsReceiverTest$listOf("telephony +98912: hello", "classify", "photo", "conversation 7", "name", "room 41", "unarchive 7", "alert 41")</ID>
+    <ID>MaxLineLength:SmsReceiverTest.kt$SmsReceiverTest$val parts = listOf(part("Hel", address = "+1"), part("lo, ", status = 3), part("world", subject = "s", status = 0))</ID>
     <ID>MaxLineLength:SmsSender.kt$SmsSender$val intent = Intent(SendStatusReceiver.SMS_DELIVERED_ACTION, requestUri, app, SmsStatusDeliveredReceiver::class.java)</ID>
-    <ID>MaxLineLength:SmsStatusDeliveredReceiver.kt$SmsStatusDeliveredReceiver$// TODO: Need to check whether SC still trying to deliver the SMS to destination and will send the report again?</ID>
-    <ID>MaxLineLength:ThreadActivity.kt$ThreadActivity$// check keyboard height just to be sure, 150 seems like a good middle ground between ime and navigation bar</ID>
-    <ID>MaxLineLength:ThreadActivity.kt$ThreadActivity$// do not show the date/time above every message, only if the difference between the 2 messages is at least MIN_DATE_TIME_DIFF_SECS,</ID>
-    <ID>MaxLineLength:ThreadActivity.kt$ThreadActivity$if</ID>
-    <ID>MaxLineLength:ThreadActivity.kt$ThreadActivity$privateContacts.firstOrNull { it.doesHavePhoneNumber(participant.phoneNumbers.first().normalizedNumber) }</ID>
-    <ID>MaxLineLength:ThreadAdapter.kt$ThreadAdapter$// not sure how we can get UnknownFormatConversionException here, so show the error and hope that someone reports it</ID>
-    <ID>MaxLineLength:ThreadAdapter.kt$ThreadAdapter$mimetype.isImageMimeType() || mimetype.isVideoMimeType() -&gt; setupImageView(holder, binding = this, message, attachment)</ID>
-    <ID>MaxLineLength:ThreadAdapter.kt$ThreadAdapter$mimetype.isVCardMimeType() -&gt; setupVCardView(holder, threadMessageAttachmentsHolder, message, attachment)</ID>
-    <ID>MaxLineLength:ThreadAdapter.kt$ThreadAdapter$private</ID>
-    <ID>MaxLineLength:ThreadAdapter.kt$ThreadAdapter$threadSuccess.setImageResource(if (isDelivered) R.drawable.ic_check_double_vector else com.afsh.commons.R.drawable.ic_check_vector)</ID>
-    <ID>MaxLineLength:ThreadAdapter.kt$ThreadAdapter$val</ID>
-    <ID>MaxLineLength:ThreadAdapter.kt$ThreadAdapter.&lt;no name provided&gt;$override</ID>
-    <ID>MaxLineLength:ThreadAdapter.kt$ThreadAdapter.&lt;no name provided&gt;$override fun onResourceReady(dr: Drawable, a: Any, t: Target&lt;Drawable&gt;, d: DataSource, i: Boolean)</ID>
+    <ID>MaxLineLength:SmsStatusSentReceiver.kt$SmsStatusSentReceiver$val</ID>
+    <ID>MaxLineLength:SpamBackfill.kt$SpamBackfill$if (cursor.moveToNext()) Row(cursor.getLong(0), cursor.getString(1), cursor.getString(2), cursor.getLong(3), cursor.getInt(4)) else null</ID>
+    <ID>MaxLineLength:SpamBackfill.kt$SpamBackfill$val exists = db.query("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = '$TABLE'").use { it.moveToFirst() }</ID>
+    <ID>MaxLineLength:SpamBackfillTest.kt$SpamBackfillTest$private val row = SpamBackfill.Row(id = 1, address = "+989121234567", body = "جشنواره تخفیف", date = 1_700_000_000_000, reason = BLOCK_REASON_RULE)</ID>
+    <ID>MaxLineLength:SpamClassifierTest.kt$SpamClassifierTest$assertEquals("An edit keeps its place", listOf("new", "Aple", "mango", "zebra"), config.blockedKeywords.toList())</ID>
+    <ID>MaxLineLength:SpamClassifierTest.kt$SpamClassifierTest$assertEquals("Re-adding must not move it", listOf("new", "Apple", "mango", "zebra"), config.blockedKeywords.toList())</ID>
+    <ID>MaxLineLength:SpamClassifierTest.kt$SpamClassifierTest$assertEquals("The default must block marketing", FilterVerdict.BLOCK, RuleBasedFilter.evaluate(context, marketing))</ID>
+    <ID>MaxLineLength:SpamClassifierTest.kt$SpamClassifierTest$assertFalse("لغو must not be a Why match: ${why.matchedWords(body)}", why.matchedWords(body).any { it.contains("لغو") })</ID>
+    <ID>MaxLineLength:SpamClassifierTest.kt$SpamClassifierTest$private fun reason(address: String, body: String = "hello")</ID>
+    <ID>MaxLineLength:SpamPatterns.kt$SpamPatterns.Companion$"$WORD_START(کد|رمز)$ZWNJ\\s*(تای?ید|تأیید|ورود|فعال|امنیتی|احراز|بازیابی|شناسایی|عبور|یک\\s*$ZWNJ\\s*بار|پویا|دوم|اعتبار\\s*سنجی|محرمانه)"</ID>
+    <ID>MaxLineLength:SpamPatterns.kt$SpamPatterns.Companion$"(?:برای\\s*شما|به\\s*مقدار\\s*[\\d.,]+|به\\s*کیف\\s*پول.{0,30})\\s*واریز\\s*(?:شد|گردید|می\\s*شود)"</ID>
+    <ID>MaxLineLength:SpamPatterns.kt$SpamPatterns.Companion$"(?:بسته|طرح)\\s*(?:اینترنت|یکماهه|یکروزه|هفتگی|\\d+\\s*روزه|\\d+\\s*گیگ).{0,140}(?:فعال\\s*شد|فعال\\s*نشد|رو\\s*به\\s*اتمام|تمدید\\s*شد|معتبر\\s*است)"</ID>
+    <ID>MaxLineLength:SpamPatterns.kt$SpamPatterns.Companion$"(?:بلیط|بلیت)(?:\\s*های)?\\s*شما.{0,60}(?:صادر\\s*شد|پرواز|قطار|اتوبوس|مسیر)|دانلود\\s*تصویر\\s*(?:بلیت|بلیط)\\s*شما|کد\\s*(?:بلیط|بلیت|رزرو)\\s*[:\\s]*[A-Z0-9]{4,}"</ID>
+    <ID>MaxLineLength:SpamPatterns.kt$SpamPatterns.Companion$"(?:حجم\\s*بسته|حجم\\s*باقیمانده|باقیمانده\\s*بسته|حجم\\s*(?:سرویس\\s*)?اینترنت).{0,60}(?:استفاده\\s*کرده|مصرف\\s*کرده|مصرف\\s*شد|باقی\\s*مانده|تمام\\s*شد|مگ|گیگ|کمتر\\s*از)"</ID>
+    <ID>MaxLineLength:SpamPatterns.kt$SpamPatterns.Companion$"(?:دریافت|پرداخت|عدم\\s*پرداخت)\\s*(?:قسط|اقساط)\\s*تسهیلات|تسهیلات\\s*شماره\\s*[\\d-]+.{0,40}تسویه\\s*شد|شماره\\s*قرارداد\\s*[\\d-]+.{0,40}سررسید|وام\\s*ازدواج\\s*به\\s*بانک|تکمیل\\s*فرآیند\\s*درخواست\\s*تسهیلات"</ID>
+    <ID>MaxLineLength:SpamPatterns.kt$SpamPatterns.Companion$"(?:قطار|پرواز|اتوبوس)\\s*مدنظر\\s*شما.{0,60}موجود\\s*شده\\s*است|شرایط\\s*سفر\\s*و\\s*استرداد\\s*پرواز"</ID>
+    <ID>MaxLineLength:SpamPatterns.kt$SpamPatterns.Companion$"(?:مبلغ|شماره|کد|شرح)\\s*تراکنش|تراکنش\\s*(?:خرید|موفق|ناموفق|بانکی|واریز|برداشت|انتقال|پرداخت|[:\\s#]*\\d)"</ID>
+    <ID>MaxLineLength:SpamPatterns.kt$SpamPatterns.Companion$"(?:نام\\s*کاربری.{0,40}(?:کلمه\\s*عبور|گذرواژه)|کلمه\\s*عبور\\s*[:\\s]\\s*\\S+|گذرواژه\\s*(?:ی\\s*)?جدید)"</ID>
+    <ID>MaxLineLength:SpamPatterns.kt$SpamPatterns.Companion$"(?:وضعیت\\s*)?سفارش(?:تان|تون|\\s*شما|\\s*شماره\\s*[A-Z0-9]+|\\s*\\d+\\s*شما).{0,50}(?:ثبت\\s*شد|تایید\\s*شد|ارسال\\s*شد|تحویل|آماده|لغو\\s*شد|استرداد\\s*وجه|مسترد|تغییر\\s*یافت)"</ID>
+    <ID>MaxLineLength:SpamPatterns.kt$SpamPatterns.Companion$"(?&lt;![a-z0-9_.@-])(?:[a-z0-9-]+\\.)+(?-i:(?:$TLD)(?:\\.[a-z]{2})?)(?:/[\\w./?=&amp;%-]*)?(?![a-z0-9_-]|\\.[a-z0-9])"</ID>
+    <ID>MaxLineLength:SpamPatterns.kt$SpamPatterns.Companion$"\\bfree\\s+(?:entry|msg|call|text|txt|ringtone|mobile|gift|delivery|minutes|texts|video|tones?)\\b"</ID>
+    <ID>MaxLineLength:SpamPatterns.kt$SpamPatterns.Companion$"امروز\\s*ساعت\\s*\\d{1,2}:\\d{2}\\s*وبینار.{0,50}داری|آزمون\\s*ورودی.{0,60}فردا\\s*ساعت|مرحله\\s*اول\\s*از\\s*هکتون"</ID>
+    <ID>MaxLineLength:SpamPatterns.kt$SpamPatterns.Companion$"بانک\\s+\\S+.{0,80}(?:مبلغ\\s*[:\\s]*[\\d,]+|حساب\\s*[:\\s]*\\d|کارت\\s*[:\\s*]*\\d|مانده\\s*[:\\s]*[\\d,]+|شماره\\s*پیگیری\\s*[:\\s]*\\d|شعبه\\s*\\d+)"</ID>
+    <ID>MaxLineLength:SpamPatterns.kt$SpamPatterns.Companion$"برای\\s*شما\\s*عوارض\\s*آزادراهی\\s*ثبت\\s*شده|عوارض\\s*آزادراهی\\s*جدیدی\\s*ثبت\\s*شده|پرداخت\\s*خودکار\\s*عوارض\\s*آزادراهی.{0,30}فعال\\s*شد"</ID>
+    <ID>MaxLineLength:SpamPatterns.kt$SpamPatterns.Companion$"بسته\\s*شما\\s*رو\\s*به\\s*اتمام\\s*است|اعتبار\\s*بسته.{0,50}به\\s*اتمام\\s*می\\s*رسد|مهلت\\s*(?:استفاده\\s*از\\s*|زمانی\\s*)?بسته\\s*اینترنت.{0,120}(?:به\\s*پایان|منقضی)"</ID>
+    <ID>MaxLineLength:SpamPatterns.kt$SpamPatterns.Companion$"بلیت\\s*امنیتی\\s*انتقال\\s*وجه|انتقال\\s*وجه\\s*پایا|از\\s*حساب\\s*شما\\s*پرید|تمامی\\s*شعب(?:ه\\s*های)?\\s*بانک"</ID>
+    <ID>MaxLineLength:SpamPatterns.kt$SpamPatterns.Companion$"به\\s*(?:حساب\\s*)?(?:کیف\\s*پول|حساب\\s*اعتباری).{0,50}(?:افزوده\\s*شد|اضافه\\s*گردید|واریز\\s*گردید|شارژ\\s*شد)"</ID>
+    <ID>MaxLineLength:SpamPatterns.kt$SpamPatterns.Companion$"بیمه\\s*(?:شخص\\s*)?ثالث.{0,40}(?:منقضی\\s*می\\s*شود|باقیست)|بیمه\\s*گذار\\s*محترم|بیمه\\s*نامه\\s*شخص\\s*ثالث|رتبه\\s*اعتباری\\s*شما\\s*جهت\\s*صدور\\s*بیمه\\s*نامه"</ID>
+    <ID>MaxLineLength:SpamPatterns.kt$SpamPatterns.Companion$"تا\\s*پایان\\s*قرارداد\\s*اینترنت\\s*شما\\s*باقیمانده|تنها\\s*\\d{1,2}\\s*%\\s*از\\s*اعتبار\\s*بسته\\s*مکالمه.{0,60}باقی\\s*مانده|تنها\\s*\\d+\\s*روز\\s*از\\s*اشتراک.{0,30}شما\\s*باقی\\s*مانده"</ID>
+    <ID>MaxLineLength:SpamPatterns.kt$SpamPatterns.Companion$"تاریخ\\s*قرائت\\s*:|شماره\\s*اشتراک\\s*:\\s*\\d+|سریال\\s*کنتور|شرکت\\s*(?:آب\\s*و\\s*فاضلاب|گاز\\s*استان)|تخفیف\\s*مبلغ\\s*آب\\s*بها|مدیریت\\s*مصرف.{0,40}منابع\\s*آبی|اصلاحی.{0,30}بدهی|الگوی\\s*مصرف\\s*برای\\s*هر\\s*شهروند"</ID>
+    <ID>MaxLineLength:SpamPatterns.kt$SpamPatterns.Companion$"خدمات\\s*سامانه\\s*پیامک.{0,30}فعال\\s*است|اکنون\\s*فعال\\s*و\\s*در\\s*دسترس\\s*است|مجددا\\s*در\\s*دسترس\\s*هستند|مشکل\\s*سرویس.{0,30}برطرف\\s*شده|با\\s*(?:اختلال|مشکل)\\s*همراه\\s*(?:خواهد\\s*بود|بود)|با\\s*توجه\\s*به\\s*اختلال\\s*در\\s*شبکه"</ID>
+    <ID>MaxLineLength:SpamPatterns.kt$SpamPatterns.Companion$"رزرو\\s*شما\\s*با\\s*موفقیت\\s*صادر\\s*شد|رزرو\\s*خودکار\\s*(?:بلیط|بلیت)|(?:بلیط|بلیت|قطار|پرواز|اتوبوس).{0,70}دارای(?:\\s*\\d+\\s*نفر)?\\s*ظرفیت\\s*شد"</ID>
+    <ID>MaxLineLength:SpamPatterns.kt$SpamPatterns.Companion$"سازمان\\s*بازرسی\\s*کل\\s*کشور|نظام\\s*بهداشتی\\s*کشور|سامانه\\s*گلستان|دانشجویان\\s*عزیز.{0,60}(?:نظرسنجی|آیین\\s*نامه)|ضمن\\s*تشکر\\s*از\\s*مراجعه\\s*حضوری|نظرسنجی\\s*بانک\\s*مرکزی|بانک\\s*مرکزی\\s*به\\s*منظور\\s*ارزیابی|با\\s*عدم\\s*استفاده\\s*از\\s*وسایل\\s*برقی\\s*پرمصرف|در\\s*انتخابات\\s*شرکت\\s*می\\s*کنیم|اخطار\\s*\\d+.{0,60}مطابق\\s*قانون|تنبلی\\s*چشم|ستاد\\s*معاینه\\s*فنی"</ID>
+    <ID>MaxLineLength:SpamPatterns.kt$SpamPatterns.Companion$"سررسید\\s*(?:اقساط|تسهیلات|سرویس\\s*اعتباری|پرداخت\\s*قسط|قسط|صورت\\s*حساب)|موعد\\s*پرداخت\\s*(?:قسط|صورت\\s*حساب)"</ID>
+    <ID>MaxLineLength:SpamPatterns.kt$SpamPatterns.Companion$"سرویس\\s*رایگان.{0,40}برای\\s*شما\\s*فعال\\s*(?:شد|گردید)|پیش\\s*پرداخت\\s*برای\\s*شما\\s*فعال\\s*شد|یک\\s*عدد\\s*سرویس\\s*TDLTE|عضویت\\s*شما\\s*لغو\\s*گردید|اپلیکیشن\\s*رمزساز"</ID>
+    <ID>MaxLineLength:SpamPatterns.kt$SpamPatterns.Companion$"سریال\\s*ثبت\\s*نام\\s*آزمون|شماره\\s*سریال\\s*[\\n\\r:\\s]*\\d{8,}|رسید\\s*انتخاب\\s*رشته|پذیرفته\\s*شده\\s*گرامی.{0,60}دانشگاه|استعلام\\s*تحصیلی"</ID>
+    <ID>MaxLineLength:SpamPatterns.kt$SpamPatterns.Companion$"شارژ\\s*انجام\\s*شد|با\\s*تشکر\\s*از\\s*پرداخت\\s*شما|به\\s*اعتبار\\s*حساب\\s*اصلی\\s*شما|گزارش\\s*اعتبار\\s*سنجی|اعتبار\\s*سنجی\\s*بانکی\\s*شما.{0,40}با\\s*موفقیت"</ID>
+    <ID>MaxLineLength:SpamPatterns.kt$SpamPatterns.Companion$"شماره\\s*پیگیری\\s*(?:بانکی)?\\s*[:\\s]*\\d|کد\\s*پیگیری\\s*(?:خرید|سفارش|پرداخت|مرسوله)?\\s*[:\\s]*\\d|پیگیری\\s*:\\s*\\d{6,}"</ID>
+    <ID>MaxLineLength:SpamPatterns.kt$SpamPatterns.Companion$"صورت\\s*حساب\\s*(?:دوره|میاندوره|اسنپ\\s*پی|[:\\s]*\\d{5,})|کارکرد\\s*میاندوره|کل\\s*کارکرد\\s*شما.{0,40}ریال|بدهی\\s*پیشین\\s*خط\\s*شما|بدهی\\s*معوقه.{0,40}مسدود\\s*شد"</ID>
+    <ID>MaxLineLength:SpamPatterns.kt$SpamPatterns.Companion$"طبق\\s*تعرفه\\s*(?:مصرف\\s*)?آزاد\\s*محاسبه|تنظیمات\\s*اینترنت\\s*گوشی\\s*شما\\s*ارسال\\s*شد|درخواست\\s*شارژ/پرداخت.{0,50}ثبت\\s*و\\s*اجرا\\s*شد|زمان\\s*اجرای\\s*عملیات\\s*شما\\s*منقضی\\s*شد"</ID>
+    <ID>MaxLineLength:SpamPatterns.kt$SpamPatterns.Companion$"طرح\\s*استیکینگ.{0,40}(?:به\\s*پایان\\s*رسید|شما\\s*فعال\\s*شد)|دارایی\\s*اولیه\\s*و\\s*سود\\s*شما"</ID>
+    <ID>MaxLineLength:SpamPatterns.kt$SpamPatterns.Companion$"مبلغ\\s*سفارش.{0,50}عودت\\s*داده\\s*شد|پیگیری\\s*سفارش|خرید\\s*شما\\s*با\\s*موفقیت\\s*انجام\\s*شد|خرید\\s*بلیت\\s*پرواز\\s*شما\\s*با\\s*موفقیت|رسید\\s*خرید.{0,120}(?:ش\\s*پیگیری|کد\\s*پیگیری)|بابت\\s*تاخیر\\s*پیش\\s*آمده\\s*از\\s*شما\\s*پوزش"</ID>
+    <ID>MaxLineLength:SpamPatterns.kt$SpamPatterns.Companion$"نسخه\\s*مربوط\\s*به\\s*آخرین\\s*مشاوره\\s*شما|تصاویر\\s*پزشکی\\s*خود|وقت\\s*تعیین\\s*شده\\s*برای\\s*شما|اکانت\\s+\\S+\\s+آماده\\s*است|آگهی\\s*مفقودی\\s*روزنامه"</ID>
+    <ID>MaxLineLength:SpamPatterns.kt$SpamPatterns.Companion$"هدیه\\s*فعال\\s*سازی\\s*سیم\\s*کارت.{0,130}فعال\\s*شد|سیم\\s*کارت\\s*اعتباری\\s*شما\\s*با\\s*موفقیت\\s*دائمی\\s*شد"</ID>
+    <ID>MaxLineLength:SpamPatterns.kt$SpamPatterns.Companion$"پیامک\\s*شما\\s*به\\s*دلیل\\s*نداشتن\\s*اعتبار\\s*کافی\\s*ارسال\\s*نشد|نسخه\\s*فعلی\\s*اپلیکیشن.{0,40}از\\s*دسترس\\s*خارج\\s*شده"</ID>
+    <ID>MaxLineLength:SpamPatterns.kt$SpamPatterns.Companion$"کد\\s*پذیرش\\s*[:\\s]*\\d+|بسته\\s*شما\\s*با\\s*کد\\s*\\d+.{0,30}ثبت\\s*شد|کد\\s*تحویل\\s*[:\\s]*\\d{3,8}|تحویل\\s*گیرنده\\s*گردید|بارنامه\\s*\\d+"</ID>
+    <ID>MaxLineLength:SpamPatterns.kt$SpamPatterns.Companion$"کلاهبرداری\\s*می\\s*باشد|مراقب\\s*کلاهبرداران|افراد\\s*کلاهبردار|کلاهبرداران\\s*سایبری|توصیه\\s*پلیس\\s*فتا|جعلی\\s*و\\s*به\\s*قصد\\s*سرقت|فریب\\s*عکس\\s*یادگاری|یک\\s*کلیک\\s*تا\\s*فاجعه|نصب\\s*برنامک\\s*های\\s*اندرویدی|به\\s*پیامک\\s*هایی\\s*با\\s*مضامینی\\s*همچون\\s*برنده\\s*شدن"</ID>
+    <ID>MaxLineLength:SpamPatterns.kt$SpamPatterns.Companion$"کیف\\s*پول.{0,30}شما\\s*بابت\\s*خرید.{0,60}شارژ\\s*شد|به\\s*اعتبار\\s*قبلی.{0,30}افزوده|کیف\\s*پول\\s*پیش\\s*فرضت.{0,30}تغییر\\s*کرد"</ID>
+    <ID>MaxLineLength:SpamPatterns.kt$SpamPatterns.Companion$"یادآوری\\s*(?:[«\"']|سفارش\\s*ناهار)|ثبت\\s*نام(?:ت|\\s*شما)\\s*(?:با\\s*موفقیت|موفقیت\\s*آمیز)|سرویس\\s*رایگان\\s*شما\\s*فعال\\s*شد|برای\\s*تایید\\s*عضویت\\s*روی\\s*لینک\\s*زیر\\s*کلیک\\s*کنید|نشانی\\s*شما\\s*با\\s*موفقیت\\s*احراز\\s*شد"</ID>
+    <ID>MaxLineLength:SpamPatterns.kt$SpamPatterns.Companion$fun</ID>
+    <ID>MaxLineLength:SpamPatterns.kt$SpamPatterns.Companion$private const</ID>
+    <ID>MaxLineLength:SpamPatternsActivity.kt$SpamPatternsActivity$SpamPatternGroupScreen(page, state.patterns[page], settingsNavigation(), onBack = { openGroup = null }, onEvent = ::onEvent)</ID>
+    <ID>MaxLineLength:SpamPatternsActivity.kt$SpamPatternsActivity$if (event.index == null) list + event.pattern else list.toMutableList().apply { set(event.index, event.pattern) }</ID>
+    <ID>MaxLineLength:SpamPatternsActivity.kt$SpamPatternsActivity$is SpamPatternsEvent.Remove -&gt; update(event.group) { list -&gt; list.filterIndexed { index, _ -&gt; index != event.index } }</ID>
+    <ID>MaxLineLength:SpamPatternsActivity.kt$SpamPatternsActivity$val moved = withContext(Dispatchers.IO) { runCatching { SpamRecheck.run(applicationContext) }.getOrDefault(0) }</ID>
+    <ID>MaxLineLength:SpamPatternsScreen.kt$.</ID>
+    <ID>MaxLineLength:SpamPatternsScreen.kt$R.string.detection_blocks_together to listOf(SpamPatternGroup.MARKETING, SpamPatternGroup.PROMO_EMOJI, SpamPatternGroup.LINKS)</ID>
+    <ID>MaxLineLength:SpamPatternsScreen.kt$R.string.detection_keeps to listOf(SpamPatternGroup.CODE_WORDS, SpamPatternGroup.CODE, SpamPatternGroup.TRANSACTIONAL)</ID>
+    <ID>MaxLineLength:SpamPatternsScreen.kt$background = if (result.verdict == FilterVerdict.ALLOW) colors.secondaryContainer else colors.errorContainer</ID>
+    <ID>MaxLineLength:SpamPatternsScreen.kt$color = if (result.verdict == FilterVerdict.ALLOW) colors.onSecondaryContainer else colors.onErrorContainer</ID>
+    <ID>MaxLineLength:SpamPatternsScreen.kt$groups.forEach { group -&gt; GroupRow(group, state.patterns[group]) { onEvent(SpamPatternsEvent.OpenGroup(group)) } }</ID>
+    <ID>MaxLineLength:SpamPatternsScreen.kt$stringResource(if (state.rechecking) R.string.spam_patterns_rechecking else R.string.spam_patterns_recheck)</ID>
+    <ID>MaxLineLength:SpamPatternsScreen.kt$title = stringResource(if (current.index == null) R.string.spam_patterns_add else R.string.spam_patterns_edit)</ID>
+    <ID>MaxLineLength:SpamPatternsScreen.kt$value = if (examples.isEmpty()) pluralStringResource(R.plurals.spam_patterns_count, patterns.size, patterns.size) else null</ID>
+    <ID>MaxLineLength:SpamScreen.kt$BarAction</ID>
+    <ID>MaxLineLength:SpamScreen.kt$contentPadding = PaddingValues(start = Afsh.spacing.lg, top = Afsh.spacing.lg, end = Afsh.spacing.lg, bottom = Afsh.spacing.xl)</ID>
+    <ID>MaxLineLength:SpamScreen.kt$else -&gt; stringResource(R.string.spam_why_words, rule, words.joinToString(stringResource(R.string.spam_why_separator)) { "«${isolate(it)}»" })</ID>
+    <ID>MaxLineLength:SpamScreen.kt$private</ID>
+    <ID>MaxLineLength:SpamScreen.kt${ shift -&gt; SenderLabel(line.message.sender, MaterialTheme.colorScheme.primary, shift.padding(bottom = Afsh.spacing.md)) }</ID>
+    <ID>MaxLineLength:SpamTextScorer.kt$SpamTextScorer$"https?://\\S+|www\\.\\S+|(?&lt;![\\w.@])(?:[\\w-]+\\.)+(?:ir|io|com|net|me|ly|app|org|co|info|xyz|link|click|site|online|tv|cc|to|eu|plus|ngo|food|shop|store|pro|ai|dev|vip|club|land|al|it)(?:/[\\w./?=&amp;%-]*)?"</ID>
+    <ID>MaxLineLength:SpamTextScorer.kt$SpamTextScorer$private val EN_CURRENCY_RX = Regex("(?:£|\\$|€)\\s*\\d+|\\b\\d+\\s*(?:p/min|ppm|p/msg|gbp)\\b", RegexOption.IGNORE_CASE)</ID>
+    <ID>MaxLineLength:String.kt$"""(?&lt;![\p{L}\p{N}_])(?:otp|code|pin|passcode|password|verification|verify|auth|token|رمز|کد|تایید|تأیید)(?![\p{L}\p{N}_])"""</ID>
+    <ID>MaxLineLength:SwipeableRow.kt$gesture(direction)?.let { SwipeBackground(it, armed, alignStart = direction == SwipeToDismissBoxValue.StartToEnd) }</ID>
+    <ID>MaxLineLength:SwipeableRow.kt$horizontalArrangement = Arrangement.spacedBy(Afsh.spacing.md, if (alignStart) Alignment.Start else Alignment.End)</ID>
+    <ID>MaxLineLength:SwipeableRow.kt$internal</ID>
+    <ID>MaxLineLength:TelephonyReader.kt$TelephonyReader$context</ID>
+    <ID>MaxLineLength:TelephonyReader.kt$TelephonyReader$context.contentResolver.query(Sms.CONTENT_URI, arrayOf(Sms.ADDRESS), "${Sms._ID} = ?", selectionArgs, null)</ID>
+    <ID>MaxLineLength:TelephonyReader.kt$TelephonyReader$context.contentResolver.query(Sms.CONTENT_URI, arrayOf(Sms.TYPE), "${Sms._ID} = ?", arrayOf(messageId.toString()), null)</ID>
+    <ID>MaxLineLength:TelephonyReader.kt$TelephonyReader$val</ID>
+    <ID>MaxLineLength:TelephonyReader.kt$private</ID>
+    <ID>MaxLineLength:Temporal.kt$/** A vCard date (a birthday, an anniversary) written with a date [pattern] in [calendar], read as a day in this zone. */</ID>
+    <ID>MaxLineLength:ThreadActionRulesTest.kt$ThreadActionRulesTest$assertFalse(MessageAction.SEND_NOW in selectionActions(scheduled) || MessageAction.EDIT_SCHEDULED in selectionActions(scheduled))</ID>
+    <ID>MaxLineLength:ThreadActionRulesTest.kt$ThreadActionRulesTest$assertTrue(overflow.containsAll(listOf(MessageAction.SHARE, MessageAction.SELECT_TEXT, MessageAction.DETAILS, MessageAction.SELECT_ALL)))</ID>
+    <ID>MaxLineLength:ThreadActionRulesTest.kt$ThreadActionRulesTest$val mixed = ThreadUiState(items = listOf(withPhoto, two), selected = setOf(withPhoto.getStableId(), two.getStableId()))</ID>
+    <ID>MaxLineLength:ThreadActivity.kt$ThreadActivity$override fun showUndo(message: Int, durationMs: Int, onUndo: () -&gt; Unit)</ID>
+    <ID>MaxLineLength:ThreadActivity.kt$ThreadActivity$val restoredAttachments = savedInstanceState?.getStringArrayList(SAVED_COMPOSER_ATTACHMENTS).orEmpty().map(String::toUri)</ID>
+    <ID>MaxLineLength:ThreadAttachments.kt$AttachmentTile(attachmentIcon(attachment.mimetype), attachment.filename.ifEmpty { attachment.mimetype }, size, clickable)</ID>
+    <ID>MaxLineLength:ThreadAttachments.kt$ContentText(title, style = MaterialTheme.typography.labelMedium, color = colors.onSurface, maxLines = 2, overflow = TextOverflow.Ellipsis)</ID>
+    <ID>MaxLineLength:ThreadAttachments.kt$Image(bitmap, contentDescription = attachment.filename.ifEmpty { null }, contentScale = ContentScale.Fit, modifier = Modifier.fillMaxSize())</ID>
+    <ID>MaxLineLength:ThreadAttachments.kt$Surface</ID>
+    <ID>MaxLineLength:ThreadAttachments.kt$continuation.resume((cards.firstOrNull()?.parseNameFromVCard() ?: unknown) to (cards.size - 1).coerceAtLeast(0))</ID>
+    <ID>MaxLineLength:ThreadAttachments.kt$if (subtitle.isNotEmpty()) Text(subtitle, style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant, maxLines = 1)</ID>
+    <ID>MaxLineLength:ThreadAttachments.kt$return name to if (others &gt; 0) pluralStringResource(R.plurals.and_other_contacts, others, others) else stringResource(R.string.contact)</ID>
+    <ID>MaxLineLength:ThreadAttachments.kt$value = withContext(Dispatchers.IO) { runCatching { context.contentResolver.fileSize(uri).formatSize() }.getOrDefault("") }</ID>
+    <ID>MaxLineLength:ThreadComposer.kt$*</ID>
+    <ID>MaxLineLength:ThreadComposer.kt$.</ID>
+    <ID>MaxLineLength:ThreadComposer.kt$/** R6-42 and R6-46: the same 48×56 glyph as the composer. A labelled "SIM n" wraps once Persian is large. A tap moves to the next SIM; it never sends. */</ID>
+    <ID>MaxLineLength:ThreadComposer.kt$/** R6-45: "2 · 18" (SMS parts · characters left) near the limit, or "MMS". Always Latin digits, never wider than send. */</ID>
+    <ID>MaxLineLength:ThreadComposer.kt$// Mic while the field is empty and nothing is ready to send; dictation inserts, it never sends. A picked send time keeps</ID>
+    <ID>MaxLineLength:ThreadComposer.kt$AfshButton(stringResource(com.afsh.commons.R.string.unblock), onClick = onUnblock, kind = ButtonKind.SECONDARY)</ID>
+    <ID>MaxLineLength:ThreadComposer.kt$Box</ID>
+    <ID>MaxLineLength:ThreadComposer.kt$Column</ID>
+    <ID>MaxLineLength:ThreadComposer.kt$ContentText(title, style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.Bold), color = colors.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis)</ID>
+    <ID>MaxLineLength:ThreadComposer.kt$Icon(AfshIcon.Play.painter(), contentDescription = null, tint = Color.Unspecified, modifier = Modifier.size(32.dp))</ID>
+    <ID>MaxLineLength:ThreadComposer.kt$Modifier.padding(start = Afsh.spacing.lg, top = Afsh.spacing.sm, end = Afsh.spacing.sm, bottom = Afsh.spacing.sm)</ID>
+    <ID>MaxLineLength:ThreadComposer.kt$Modifier.padding(start = Afsh.spacing.md, end = Afsh.spacing.xxl, top = Afsh.spacing.sm, bottom = Afsh.spacing.sm)</ID>
+    <ID>MaxLineLength:ThreadComposer.kt$SimSwitcher(sim.slot, sim.label, onClick = { onEvent(ComposerEvent.NextSim) }, modifier = Modifier.padding(end = Afsh.spacing.sm))</ID>
+    <ID>MaxLineLength:ThreadComposer.kt$Surface</ID>
+    <ID>MaxLineLength:ThreadComposer.kt$Text(stringResource(R.string.always_spam_notice), style = MaterialTheme.typography.titleSmall, color = colors.onSurface)</ID>
+    <ID>MaxLineLength:ThreadComposer.kt$Text(stringResource(R.string.always_spam_notice_text), style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)</ID>
+    <ID>MaxLineLength:ThreadComposer.kt$Text(text, style = MaterialTheme.typography.bodySmall.copy(textDirection = TextDirection.Ltr), fontWeight = FontWeight.Bold, maxLines = 1)</ID>
+    <ID>MaxLineLength:ThreadComposer.kt$attachment.mimetype.isImageMimeType() || attachment.mimetype.isVideoMimeType() -&gt; MediaTile(attachment, open)</ID>
+    <ID>MaxLineLength:ThreadComposer.kt$bitmap != null -&gt; Image(bitmap, contentDescription = attachment.filename.ifEmpty { null }, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())</ID>
+    <ID>MaxLineLength:ThreadComposer.kt$if (subtitle.isNotEmpty()) Text(subtitle, style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant, maxLines = 1)</ID>
+    <ID>MaxLineLength:ThreadComposer.kt$val description = if (composer.isMms) text else stringResource(R.string.composer_sms_counter, composer.smsLeft, composer.smsParts)</ID>
+    <ID>MaxLineLength:ThreadComposer.kt$val description = listOf(stringResource(R.string.composer_change_sim), simName, carrier).filter { it.isNotEmpty() }.joinToString(", ")</ID>
+    <ID>MaxLineLength:ThreadComposer.kt$val hint = if (firstName.isNotEmpty()) stringResource(R.string.composer_hint_name, isolate(firstName)) else stringResource(R.string.composer_hint)</ID>
+    <ID>MaxLineLength:ThreadComposer.kt$val open = Modifier.clickable(onClickLabel = attachment.filename.ifEmpty { null }) { onEvent(ComposerEvent.OpenAttachment(attachment)) }</ID>
+    <ID>MaxLineLength:ThreadComposerActions.kt$ThreadComposerActions$CAPTURE_VIDEO_INTENT, PICK_DOCUMENT_INTENT, CAPTURE_AUDIO_INTENT, PICK_PHOTO_INTENT, PICK_VIDEO_INTENT -&gt; addAttachment(data)</ID>
+    <ID>MaxLineLength:ThreadComposerActions.kt$ThreadComposerActions$ScheduledMessageActivity.Decision.Cancel -&gt; visit.deletion.deleteMessages(listOf(message), toRecycleBin = false, fromRecycleBin = false)</ID>
+    <ID>MaxLineLength:ThreadComposerActions.kt$ThreadComposerActions$ScheduledMessageActivity.Request(message.id, ScheduleTarget(message.body, scheduleRecipient(message.subscriptionId)), message.millis())</ID>
+    <ID>MaxLineLength:ThreadComposerActions.kt$ThreadComposerActions$if (holder.finishCompression(selection, compressedUri) &amp;&amp; compressedUri == null) activity.toast(R.string.compress_error)</ID>
+    <ID>MaxLineLength:ThreadComposerActions.kt$ThreadComposerActions$launchForResult(Intent(Intent.ACTION_PICK).setType(ContactsContract.Contacts.CONTENT_TYPE), PICK_CONTACT_INTENT)</ID>
+    <ID>MaxLineLength:ThreadComposerActions.kt$ThreadComposerActions$launchForResult(Intent(MediaStore.ACTION_IMAGE_CAPTURE).putExtra(MediaStore.EXTRA_OUTPUT, capturedImageUri), CAPTURE_PHOTO_INTENT)</ID>
+    <ID>MaxLineLength:ThreadComposerActions.kt$ThreadComposerActions$private</ID>
+    <ID>MaxLineLength:ThreadConversationActions.kt$ThreadConversationActions$/** The conversation menu's own actions: archive, mute, mark unread, rename, and the number's dial, copy and add to contacts. */</ID>
+    <ID>MaxLineLength:ThreadConversationActions.kt$ThreadConversationActions$MessagingEvents.publish(MessagingEvent.ConversationsChanged(threadId = visit.threadId, reconcile = false))</ID>
+    <ID>MaxLineLength:ThreadConversationActions.kt$ThreadConversationActions$activity.resources.getQuantityString(if (muted) R.plurals.conversation_muted else R.plurals.conversation_unmuted, 1, 1)</ID>
+    <ID>MaxLineLength:ThreadDeletion.kt$ThreadDeletion$if (visit.isRecycleBin) recycleBin.emptyConversation(deletedThread) else conversations.delete(deletedThread)</ID>
+    <ID>MaxLineLength:ThreadEvents.kt$ThreadEvents$MessageAction.DELETE</ID>
+    <ID>MaxLineLength:ThreadEvents.kt$ThreadEvents$MessageAction.DETAILS -&gt; activity.startActivity(MessageDetailsActivity.intent(activity, activity.messageFacts(first, people.simLabels)))</ID>
+    <ID>MaxLineLength:ThreadEvents.kt$ThreadEvents$MessageAction.SAVE_AS -&gt; visit.composer.saveAttachments(selected.flatMap { it.attachment?.attachments.orEmpty() })</ID>
+    <ID>MaxLineLength:ThreadEvents.kt$ThreadEvents$ThreadEvent.OpenDetails -&gt; if (visit.conversation != null &amp;&amp; !visit.isRecycleBin) activity.launchConversationDetails(visit.threadId)</ID>
+    <ID>MaxLineLength:ThreadEvents.kt$ThreadEvents$activity.inform(activity.getString(R.string.cannot_reply_title), activity.getString(R.string.invalid_short_code_desc))</ID>
+    <ID>MaxLineLength:ThreadEvents.kt$ThreadEvents$activity.startActivity(Intent(activity, VCardViewerActivity::class.java).putExtra(EXTRA_VCARD_URI, it.uri))</ID>
+    <ID>MaxLineLength:ThreadItemsTest.kt$ThreadItemsTest$assertEquals(listOf(firstDay, firstDay.plusDays(1)).map { (it.millis / 1000).toInt() }, dividers.map { it.date })</ID>
+    <ID>MaxLineLength:ThreadItemsTest.kt$ThreadItemsTest$assertEquals(listOf(read[0], ThreadUnreadSeparator, read[1], read[2]), build(read) { it.getStableId() in pinned })</ID>
+    <ID>MaxLineLength:ThreadItemsTest.kt$ThreadItemsTest$private</ID>
+    <ID>MaxLineLength:ThreadItemsTest.kt$ThreadItemsTest$val dividers = buildThreadItems(messages, isSpam = { false }, isHidden = { false }).filterIsInstance&lt;ThreadDateTime&gt;()</ID>
+    <ID>MaxLineLength:ThreadItemsTest.kt$ThreadItemsTest$val messages = listOf(message(1), message(2, read = false), message(3, read = false), message(4), message(5, read = false))</ID>
+    <ID>MaxLineLength:ThreadLiftOverlay.kt$*</ID>
+    <ID>MaxLineLength:ThreadLiftOverlay.kt$.</ID>
+    <ID>MaxLineLength:ThreadLiftOverlay.kt$// sheetTop is where the sheet comes to rest, not its moving edge. Until it is known, the bubble stays in its slot.</ID>
+    <ID>MaxLineLength:ThreadLiftOverlay.kt$Brush.verticalGradient(0f to mask, 1f to clear, startY = size.height - fade, endY = size.height)</ID>
+    <ID>MaxLineLength:ThreadLiftOverlay.kt$Text(info, style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant, modifier = Modifier.padding(horizontal = Afsh.spacing.xxl, vertical = Afsh.spacing.md))</ID>
+    <ID>MaxLineLength:ThreadLiftOverlay.kt$context.getString(R.string.scheduled_for, listOfNotNull(upcomingDayAndTime(context, millis), sim).joinToString(" · "))</ID>
+    <ID>MaxLineLength:ThreadLiftOverlay.kt$listOfNotNull(dateText(context, "EEE d MMM yyyy", millis), millis.formatTime(context), sim).joinToString(" · ")</ID>
+    <ID>MaxLineLength:ThreadLiftOverlay.kt$private val LiftSpring = spring&lt;Float&gt;(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = LIFT_STIFFNESS, visibilityThreshold = 0.001f)</ID>
+    <ID>MaxLineLength:ThreadLoader.kt$ThreadLoader$/** Blocking. Builds the timeline and shows it with the header; the landing starts once the provider's messages are in. */</ID>
+    <ID>MaxLineLength:ThreadLoader.kt$ThreadLoader$activity.startActivity(Intent(activity, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP))</ID>
+    <ID>MaxLineLength:ThreadMenuSpamAndBlockingTest.kt$ThreadMenuSpamAndBlockingTest$val single = threadMenuActions(ThreadFacts(participantCount = 1, hasConversation = true, hasItems = true, firstNumber = "0912"))</ID>
+    <ID>MaxLineLength:ThreadMessages.kt$ThreadMessages$/** Replaces the message with [message]'s identity, or adds it. SMS and MMS ids overlap, so the id alone is not one. */</ID>
+    <ID>MaxLineLength:ThreadMessages.kt$ThreadMessages$fun contains(messageId: Long, isMms: Boolean?)</ID>
+    <ID>MaxLineLength:ThreadMessages.kt$ThreadMessages$if (unread.isNotEmpty()) list = ArrayList(list.map { if (!it.isMMS &amp;&amp; it.id in unread) it.copy(read = true) else it })</ID>
+    <ID>MaxLineLength:ThreadMessages.kt$ThreadMessages$newOnOpen = messages.filter { !it.read &amp;&amp; it.getStableId() !in manual }.mapTo(HashSet()) { it.getStableId() }</ID>
+    <ID>MaxLineLength:ThreadMessages.kt$ThreadMessages$private</ID>
+    <ID>MaxLineLength:ThreadPreviews.kt$previewMessage(3, "Running late, sorry", incoming = false, minutesAgo = 100, type = Telephony.Sms.MESSAGE_TYPE_FAILED)</ID>
+    <ID>MaxLineLength:ThreadPreviews.kt$previewMessage(4, "Perfect. The train leaves at six. Code 482913, see https://example.com", incoming = true, minutesAgo = 5, read = false)</ID>
+    <ID>MaxLineLength:ThreadPreviews.kt$private</ID>
+    <ID>MaxLineLength:ThreadRepository.kt$ThreadRepository$fun</ID>
+    <ID>MaxLineLength:ThreadRepository.kt$ThreadRepository$messages.prependOlder(platform.providerMessages(threadId, before = cutoff).filterNotInByKey(messages.list) { it.getStableId() })</ID>
+    <ID>MaxLineLength:ThreadRepository.kt$ThreadRepository$val lastMaxIds = current.filterNot { it.isScheduled }.groupBy { it.isMMS }.mapValues { (_, rows) -&gt; rows.maxOf { it.id } }</ID>
+    <ID>MaxLineLength:ThreadRepository.kt$ThreadRepository.AndroidPlatform$override fun isManuallyUnread(threadId: Long, message: Message)</ID>
+    <ID>MaxLineLength:ThreadRepository.kt$ThreadRepository.AndroidPlatform$override fun moveScheduled(messages: List&lt;Message&gt;, threadId: Long)</ID>
+    <ID>MaxLineLength:ThreadRepository.kt$ThreadRepository.Platform$/** Drops the expired scheduled ones among [messages] (see [ConversationRepository.clearExpiredScheduledMessages]). */</ID>
+    <ID>MaxLineLength:ThreadRepository.kt$ThreadRepository.Platform$/** Room's messages of [threadId]: the recycled ones in the [recycleBin], else the rest (or all, with the bin off). */</ID>
+    <ID>MaxLineLength:ThreadRepositoryTest.kt$FakeThreadPlatform$override</ID>
+    <ID>MaxLineLength:ThreadRepositoryTest.kt$FakeThreadPlatform$override fun moveScheduled(messages: List&lt;Message&gt;, threadId: Long)</ID>
+    <ID>MaxLineLength:ThreadRepositoryTest.kt$FakeThreadPlatform$override fun recycledMessages(threadId: Long)</ID>
+    <ID>MaxLineLength:ThreadRepositoryTest.kt$FakeThreadPlatform$val thread = provider.filter { it.threadId == threadId &amp;&amp; (before &lt; 0 || it.date &lt; before) }.sortedBy { it.date }</ID>
+    <ID>MaxLineLength:ThreadRepositoryTest.kt$ThreadRepositoryTest$val broken = ThreadRepository(failing, 1, isRecycleBin = false, clock = { NOW }, background = { steps.pending += it }, main = { it() })</ID>
+    <ID>MaxLineLength:ThreadRepositoryTest.kt$ThreadRepositoryTest.&lt;no name provided&gt;$override</ID>
+    <ID>MaxLineLength:ThreadRepositoryTest.kt$id = id</ID>
+    <ID>MaxLineLength:ThreadRoute.kt$ThreadComposer(composer, ui.firstName, model.composerText, sendOnEnter, model::onComposerTextChange, model::onComposerEvent)</ID>
+    <ID>MaxLineLength:ThreadSelectionBar.kt$fun</ID>
+    <ID>MaxLineLength:ThreadSelectionBar.kt$val enter = if (overComposer) slideInVertically(tween(SELECTION_ENTER_MS)) { it } + fadeIn(tween(SELECTION_ENTER_MS)) else BarEnter</ID>
+    <ID>MaxLineLength:ThreadSelectionBar.kt$val exit = if (overComposer) slideOutVertically(tween(SELECTION_EXIT_MS)) { it } + fadeOut(tween(SELECTION_EXIT_MS)) else BarExit</ID>
+    <ID>MaxLineLength:ThreadSpamActions.kt$ThreadSpamActions$offerUndo</ID>
+    <ID>MaxLineLength:ThreadState.kt$ScrollRequest.ToMessage$fun matches(message: com.afsh.messages.models.Message)</ID>
+    <ID>MaxLineLength:ThreadState.kt$ThreadUiState$/** True while an opening scroll away from the bottom is still resolving, so the timeline stays hidden until it lands. */</ID>
+    <ID>MaxLineLength:ThreadState.kt$private val BAR_ACTIONS = setOf(MessageAction.NOT_SPAM, MessageAction.COPY, MessageAction.FORWARD, MessageAction.STAR, MessageAction.UNSTAR, MessageAction.DELETE)</ID>
+    <ID>MaxLineLength:ThreadStateHolder.kt$ThreadStateHolder$event.action == MessageAction.SELECT -&gt; setUi(ui.copy(selected = ui.selected + event.messages.map { it.getStableId() }))</ID>
+    <ID>MaxLineLength:ThreadStateHolder.kt$ThreadStateHolder$resending.removeAll { key -&gt; messageItems.any { it.getStableId() == key &amp;&amp; it.type != Telephony.Sms.MESSAGE_TYPE_FAILED } }</ID>
+    <ID>MaxLineLength:ThreadStateHolder.kt$fun</ID>
+    <ID>MaxLineLength:ThreadStateHolder.kt$if</ID>
+    <ID>MaxLineLength:ThreadStateHolderTest.kt$ThreadHeaderRulesTest$assertEquals(InitialScroll.FirstUnread, landing(isRecycleBin = false, openSpam = false, items = items) { false })</ID>
+    <ID>MaxLineLength:ThreadStateHolderTest.kt$ThreadHeaderRulesTest$assertEquals(InitialScroll.Message(4, false), landing(false, true, listOf(spamRead, spamUnread)) { it.id in spam })</ID>
+    <ID>MaxLineLength:ThreadStateHolderTest.kt$ThreadHeaderRulesTest$assertEquals(listOf(ThreadMenuAction.RESTORE, ThreadMenuAction.DELETE), threadMenuActions(single.copy(isRecycleBin = true)))</ID>
+    <ID>MaxLineLength:ThreadStateHolderTest.kt$ThreadHeaderRulesTest$private val single = ThreadFacts(title = "+1555", participantCount = 1, firstNumber = "+1555", firstName = "+1555", hasConversation = true, archived = false, hasItems = true)</ID>
+    <ID>MaxLineLength:ThreadStateHolderTest.kt$ThreadHeaderRulesTest$val group = ThreadFacts(title = "Family", participantCount = 3, hasConversation = true, groupSubtitle = "3 people")</ID>
+    <ID>MaxLineLength:ThreadStateHolderTest.kt$ThreadStateHolderTest$holder.showFacts(ThreadFacts(title = "BANK", participantCount = 1, firstNumber = "BANK", specialNumber = true, specialSubtitle = "Automated"))</ID>
+    <ID>MaxLineLength:ThreadStateHolderTest.kt$ThreadStateHolderTest$holder.showFacts(ThreadFacts(title = "Mina Farahani", participantCount = 1, firstNumber = "+98912", firstName = "Mina Farahani", blockedOnPhone = true))</ID>
+    <ID>MaxLineLength:ThreadStateHolderTest.kt$ThreadStateHolderTest$holder.showFacts(ThreadFacts(title = "Mina", participantCount = 1, firstNumber = "+98912", alwaysSpam = true, blockedOnPhone = true))</ID>
+    <ID>MaxLineLength:ThreadStateHolderTest.kt$ThreadStateHolderTest$holder.showItems(messages.toList(), starred = emptySet(), spamReasons = emptyMap(), simLabels = emptyMap(), empty = false)</ID>
+    <ID>MaxLineLength:ThreadStateHolderTest.kt$internal</ID>
+    <ID>MaxLineLength:ThreadStickyDate.kt$VisibleRow$/** A row on screen: its index in the newest-first list and its top edge and height in px, from the top of the viewport. */</ID>
+    <ID>MaxLineLength:ThreadStickyDate.kt$internal</ID>
+    <ID>MaxLineLength:ThreadStickyDate.kt$return StickyDay((newestFirst[dayIndex] as ThreadItem.ThreadDateTime).date, dayIndex, covers = pinned != null, push = push)</ID>
+    <ID>MaxLineLength:ThreadStickyDate.kt$val rows = info.visibleItemsInfo.map { VisibleRow(it.index, info.viewportEndOffset - it.offset - it.size, it.size) }</ID>
+    <ID>MaxLineLength:ThreadStickyDateTest.kt$ThreadStickyDateTest$// Pill 24 px inside a 48 px day row; the slot rests 8 px below the top, so a 24 px pill ends at 32 and keeps 8 more clear.</ID>
+    <ID>MaxLineLength:ThreadStickyDateTest.kt$ThreadStickyDateTest$assertEquals(StickyDay(date = 100, dayIndex = 5, covers = false, push = -31), sticky(VisibleRow(3, -103, 100), day(-3)))</ID>
+    <ID>MaxLineLength:ThreadStickyDateTest.kt$ThreadStickyDateTest$assertEquals(StickyDay(date = 100, dayIndex = 5, covers = false, push = 0), sticky(VisibleRow(3, -50, 100), day(50), VisibleRow(1, 98, 100)))</ID>
+    <ID>MaxLineLength:ThreadStickyDateTest.kt$ThreadStickyDateTest$assertEquals(StickyDay(date = 200, dayIndex = 2, covers = true, push = 0), sticky(VisibleRow(3, -104, 100), day(-4)))</ID>
+    <ID>MaxLineLength:ThreadStickyDateTest.kt$ThreadStickyDateTest$assertEquals(StickyDay(date = 200, dayIndex = 2, covers = true, push = 0), sticky(day(-40), VisibleRow(1, 8, 100)))</ID>
+    <ID>MaxLineLength:ThreadStickyDateTest.kt$ThreadStickyDateTest$private</ID>
+    <ID>MaxLineLength:ThreadTimeline.kt$(0 until bottom.coerceAtMost(newestFirst.size)).any { (newestFirst[it] as? Message)?.isUnreadIncoming() == true }</ID>
+    <ID>MaxLineLength:ThreadTimeline.kt$.</ID>
+    <ID>MaxLineLength:ThreadTimeline.kt$AnimatedVisibility</ID>
+    <ID>MaxLineLength:ThreadTimeline.kt$Box</ID>
+    <ID>MaxLineLength:ThreadTimeline.kt$MixedLocaleText(stringResource(R.string.thread_empty_text, isolate(firstName)), style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)</ID>
+    <ID>MaxLineLength:ThreadTimeline.kt$Text(stringResource(R.string.thread_empty_title), style = MaterialTheme.typography.titleMedium, color = colors.onSurface)</ID>
+    <ID>MaxLineLength:ThreadTimeline.kt$is ScrollRequest.Bottom -&gt; if (request.smooth) listState.animateScrollToItem(0) else listState.scrollToItem(0)</ID>
+    <ID>MaxLineLength:ThreadTimeline.kt$is ThreadItem.ThreadDateTime -&gt; DayRow(item.date, Modifier.graphicsLayer { alpha = stickyDate.rowAlpha(index) })</ID>
+    <ID>MaxLineLength:ThreadTimeline.kt$items</ID>
+    <ID>MaxLineLength:ThreadTimeline.kt$lifted = LiftedBubble(message, groupedBelow, Rect(coordinates.positionOnScreen(), coordinates.size.toSize()))</ID>
+    <ID>MaxLineLength:ThreadTimeline.kt$private</ID>
+    <ID>MaxLineLength:ThreadTimeline.kt$state.items.filter { it !is ThreadItem.ThreadError &amp;&amp; it !is ThreadItem.ThreadSending &amp;&amp; it !is ThreadItem.ThreadSent }</ID>
+    <ID>MaxLineLength:ThreadTimeline.kt$val</ID>
+    <ID>MaxLineLength:ThreadTimeline.kt$val index = newestFirst.indexOfFirst { it is Message &amp;&amp; it.id == initial.messageId &amp;&amp; it.isMMS == initial.isMms }</ID>
+    <ID>MaxLineLength:ThreadTimeline.kt$val unread = remember(newestFirst) { newestFirst.count { it is Message &amp;&amp; it.isUnreadIncoming() &amp;&amp; state.spamReason(it) == null } }</ID>
+    <ID>MaxLineLength:ThreadTopBar.kt$.</ID>
+    <ID>MaxLineLength:ThreadTopBar.kt$Text(subtitle, style = MaterialTheme.typography.bodySmall, color = Afsh.colors.onBandVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)</ID>
+    <ID>MaxLineLength:ThreadTopBar.kt$ThreadTopBarMode.CONVERSATION</ID>
+    <ID>MaxLineLength:ThreadTopBar.kt$ThreadTopBarMode.SEARCH</ID>
+    <ID>MaxLineLength:ThreadTopBar.kt$ThreadTopBarMode.SELECTION</ID>
+    <ID>MaxLineLength:ThreadTopBar.kt$TopBarAction(AfshIcon.Call, stringResource(com.afsh.commons.R.string.dial_number)) { onEvent(ThreadEvent.Dial) }</ID>
+    <ID>MaxLineLength:ThreadTopBar.kt$if (enter &amp;&amp; it.type == KeyEventType.KeyUp &amp;&amp; query.isNotBlank()) onEvent(ThreadEvent.SearchSubmit(query))</ID>
+    <ID>MaxLineLength:ThreadTopBar.kt$keyboardActions = KeyboardActions(onSearch = { if (query.isNotBlank()) onEvent(ThreadEvent.SearchSubmit(query)) })</ID>
+    <ID>MaxLineLength:ThreadVisit.kt$ThreadVisit$starred = items.filterIsInstance&lt;Message&gt;().filter { config.isMessageStarred(it.id, it.isMMS) }.mapTo(HashSet()) { it.starKey() }</ID>
+    <ID>MaxLineLength:UndoDeletion.kt$UndoDeletion$(batch?.activity?.get() as? com.afsh.messages.activities.SimpleActivity)?.refreshAfterDeletion()</ID>
     <ID>MaxLineLength:VCard.kt$Telephone::class.java</ID>
-    <ID>MaxLineLength:VCard.kt$VCardPropertyWrapper.Companion$is Note -&gt; VCardPropertyWrapper(value, context.getString(com.afsh.commons.R.string.notes), property)</ID>
     <ID>MaxLineLength:VCard.kt$VCardPropertyWrapper.Companion$is Telephone -&gt; VCardPropertyWrapper(text.normalizePhoneNumber(), getPropertyTypeString(context), property)</ID>
-    <ID>MaxLineLength:VCard.kt$VCardWrapper$data</ID>
-    <ID>MaxLineLength:VCardViewerAdapter.kt$VCardViewerAdapter.VCardPropertyViewHolder$inner</ID>
+    <ID>MaxLineLength:VCardViewerActivity.kt$VCardViewerActivity$is Email -&gt; CardField(property.type.ifEmpty { getString(com.afsh.commons.R.string.email) }, property.value, FieldAction.EMAIL)</ID>
+    <ID>MaxLineLength:VCardViewerActivity.kt$VCardViewerActivity$is Telephone -&gt; CardField(property.type.ifEmpty { getString(R.string.phone_number) }, property.value, FieldAction.DIAL)</ID>
     <ID>NestedBlockDepth:AttachmentUtils.kt$AttachmentUtils$private fun readBody(parser: XmlPullParser): List&lt;String&gt;</ID>
     <ID>NestedBlockDepth:Context.kt$fun Context.getThreadParticipants( threadId: Long, contactsMap: HashMap&lt;Int, SimpleContact&gt;?, ): ArrayList&lt;SimpleContact&gt;</ID>
-    <ID>NestedBlockDepth:MessagesImporter.kt$MessagesImporter$private fun InputStream.importXml()</ID>
     <ID>NestedBlockDepth:MessagesWriter.kt$MessagesWriter$@SuppressLint("NewApi") private fun writeMmsPart(mmsPart: MmsPart, messageId: Long)</ID>
-    <ID>NestedBlockDepth:Messaging.kt$fun Context.sendMessageCompat( text: String, addresses: List&lt;String&gt;, subId: Int?, attachments: List&lt;Attachment&gt;, messageId: Long? = null )</ID>
     <ID>NestedBlockDepth:MessagingUtils.kt$MessagingUtils$@Deprecated("TODO: Move/rewrite MMS code into the app.") fun sendMmsMessage( text: String, addresses: List&lt;String&gt;, attachment: Attachment?, settings: Settings, messageId: Long? = null )</ID>
     <ID>NestedBlockDepth:MessagingUtils.kt$MessagingUtils$fun updateSmsMessageSendingStatus(messageUri: Uri?, type: Int)</ID>
     <ID>NestedBlockDepth:SmsStatusDeliveredReceiver.kt$SmsStatusDeliveredReceiver$override fun updateAndroidDatabase(context: Context, intent: Intent, receiverResultCode: Int)</ID>
-    <ID>NestedBlockDepth:ThreadActivity.kt$ThreadActivity$private fun setupButtons()</ID>
-    <ID>NestedBlockDepth:ThreadAdapter.kt$ThreadAdapter$private fun setupSentMessageView(messageBinding: ItemMessageBinding, message: Message)</ID>
-    <ID>NestedBlockDepth:ThreadAdapter.kt$ThreadAdapter$private fun setupView(holder: ViewHolder, view: View, message: Message)</ID>
-    <ID>PrintStackTrace:Context.kt$e</ID>
-    <ID>PrintStackTrace:ScheduledMessageReceiver.kt$ScheduledMessageReceiver$e</ID>
+    <ID>NestedBlockDepth:SpamFilterAccuracyTest.kt$SpamFilterAccuracyTest.Companion$private fun loadPssc(): List&lt;Sample&gt;</ID>
+    <ID>NestedBlockDepth:SpamTextScorer.kt$SpamTextScorer$private fun loadModel(): Model?</ID>
+    <ID>PrintStackTrace:ConversationRepository.kt$ConversationRepository$e</ID>
+    <ID>PrintStackTrace:DraftsRepository.kt$DraftsRepository$e</ID>
+    <ID>PrintStackTrace:ScheduledMessage.kt$ScheduledMessageSender.AndroidPlatform$e</ID>
     <ID>PrintStackTrace:SmsManager.kt$e</ID>
-    <ID>ReturnCount:MapDeserializerDoubleAsIntFix.kt$MapDeserializerDoubleAsIntFix$fun read(element: JsonElement): Any?</ID>
+    <ID>PrintStackTrace:TelephonyReader.kt$e</ID>
+    <ID>ReturnCount:RuleBasedFilter.kt$RuleBasedFilter$fun explain(patterns: SpamPatterns, body: String): FilterResult</ID>
+    <ID>ReturnCount:SpamTextScorer.kt$SpamTextScorer$private fun loadModel(): Model?</ID>
     <ID>SpreadOperator:Context.kt$(*scheduledMessages)</ID>
-    <ID>SpreadOperator:MainActivity.kt$MainActivity$(*currentMessages.toTypedArray())</ID>
-    <ID>SpreadOperator:ThreadActivity.kt$ThreadActivity$(*currentMessages.toTypedArray())</ID>
-    <ID>SwallowedException:ArchivedConversationsActivity.kt$ArchivedConversationsActivity$e: Exception</ID>
-    <ID>SwallowedException:BlockedKeywordsExporter.kt$BlockedKeywordsExporter$e: Exception</ID>
+    <ID>SpreadOperator:InboxImport.kt$InboxImport$(*it.toTypedArray())</ID>
+    <ID>SpreadOperator:NewMessageScreen.kt$(*saved.chunked(2).map { Recipient(it[0], it[1]) }.toTypedArray())</ID>
+    <ID>SpreadOperator:ThreadRepository.kt$ThreadRepository.AndroidPlatform$(*messages.toTypedArray())</ID>
     <ID>SwallowedException:ImageCompressor.kt$ImageCompressor$e: Exception</ID>
-    <ID>SwallowedException:JsonElement.kt$e: Exception</ID>
     <ID>SwallowedException:MessagesReader.kt$MessagesReader$e: IOException</ID>
     <ID>SwallowedException:MessagesWriter.kt$MessagesWriter$e: Exception</ID>
-    <ID>SwallowedException:MmsReceiver.kt$MmsReceiver$e: Exception</ID>
-    <ID>SwallowedException:NewConversationActivity.kt$NewConversationActivity$e: Exception</ID>
-    <ID>SwallowedException:RecycleBinConversationsActivity.kt$RecycleBinConversationsActivity$e: Exception</ID>
+    <ID>SwallowedException:PhoneBlock.kt$e: SecurityException</ID>
     <ID>SwallowedException:SimpleContact.kt$e: Exception</ID>
     <ID>SwallowedException:SmsIntentParser.kt$SmsIntentParser$e: UnsupportedEncodingException</ID>
     <ID>SwallowedException:SmsStatusDeliveredReceiver.kt$SmsStatusDeliveredReceiver$e: NullPointerException</ID>
-    <ID>SwallowedException:ThreadActivity.kt$ThreadActivity$e: ActivityNotFoundException</ID>
-    <ID>SwallowedException:ThreadActivity.kt$ThreadActivity$e: Exception</ID>
     <ID>SwallowedException:VCardParser.kt$e: Exception</ID>
     <ID>ThrowingExceptionsWithoutMessageOrCause:AttachmentUtils.kt$AttachmentUtils$IllegalStateException()</ID>
-    <ID>ThrowingExceptionsWithoutMessageOrCause:MessagesImporter.kt$MessagesImporter$IllegalStateException()</ID>
+    <ID>ThrowsCount:MessagesImporter.kt$MessagesImporter$@OptIn(kotlinx.serialization.ExperimentalSerializationApi::class) private fun readJson(uri: Uri): List&lt;MessagesBackup&gt;</ID>
     <ID>ThrowsCount:SmsSender.kt$SmsSender$fun sendMessage( subId: Int, destination: String, body: String, serviceCenter: String?, requireDeliveryReport: Boolean, messageUri: Uri )</ID>
     <ID>TooGenericExceptionCaught:Activity.kt$e: Exception</ID>
-    <ID>TooGenericExceptionCaught:ArchivedConversationsActivity.kt$ArchivedConversationsActivity$e: Exception</ID>
-    <ID>TooGenericExceptionCaught:BlockedKeywordsExporter.kt$BlockedKeywordsExporter$e: Exception</ID>
-    <ID>TooGenericExceptionCaught:BlockedKeywordsImporter.kt$BlockedKeywordsImporter$e: Exception</ID>
+    <ID>TooGenericExceptionCaught:App.kt$App$e: Exception</ID>
     <ID>TooGenericExceptionCaught:Context.kt$e: Exception</ID>
+    <ID>TooGenericExceptionCaught:ConversationRepository.kt$ConversationRepository$e: Exception</ID>
+    <ID>TooGenericExceptionCaught:ConversationTelephony.kt$TelephonyConversations$e: Exception</ID>
     <ID>TooGenericExceptionCaught:DirectReplyReceiver.kt$DirectReplyReceiver$e: Exception</ID>
-    <ID>TooGenericExceptionCaught:ExportMessagesDialog.kt$ExportMessagesDialog$e: Throwable</ID>
+    <ID>TooGenericExceptionCaught:DraftsRepository.kt$DraftsRepository$e: Exception</ID>
     <ID>TooGenericExceptionCaught:ImageCompressor.kt$ImageCompressor$e: Exception</ID>
-    <ID>TooGenericExceptionCaught:JsonElement.kt$e: Exception</ID>
-    <ID>TooGenericExceptionCaught:ManageBlockedKeywordsActivity.kt$ManageBlockedKeywordsActivity$e: Exception</ID>
+    <ID>TooGenericExceptionCaught:InboxReconciler.kt$InboxReconciler$e: Exception</ID>
+    <ID>TooGenericExceptionCaught:IncomingSpamClassifier.kt$IncomingSpamClassifier$e: Exception</ID>
+    <ID>TooGenericExceptionCaught:MainActivity.kt$MainActivity$e: Exception</ID>
+    <ID>TooGenericExceptionCaught:MediaViewerActivity.kt$MediaViewerActivity$e: Exception</ID>
+    <ID>TooGenericExceptionCaught:MessageSendCoordinator.kt$MessageSendCoordinator$e: Error</ID>
+    <ID>TooGenericExceptionCaught:MessageSendCoordinator.kt$MessageSendCoordinator$e: Exception</ID>
     <ID>TooGenericExceptionCaught:MessagesImporter.kt$MessagesImporter$e: Exception</ID>
-    <ID>TooGenericExceptionCaught:MessagesImporter.kt$MessagesImporter$e: Throwable</ID>
     <ID>TooGenericExceptionCaught:MessagesWriter.kt$MessagesWriter$e: Exception</ID>
     <ID>TooGenericExceptionCaught:Messaging.kt$e: Exception</ID>
     <ID>TooGenericExceptionCaught:MessagingUtils.kt$MessagingUtils$e: Error</ID>
     <ID>TooGenericExceptionCaught:MessagingUtils.kt$MessagingUtils$e: Exception</ID>
-    <ID>TooGenericExceptionCaught:MmsReceiver.kt$MmsReceiver$e: Exception</ID>
-    <ID>TooGenericExceptionCaught:NewConversationActivity.kt$NewConversationActivity$e: Exception</ID>
-    <ID>TooGenericExceptionCaught:RecycleBinConversationsActivity.kt$RecycleBinConversationsActivity$e: Exception</ID>
-    <ID>TooGenericExceptionCaught:ScheduledMessageReceiver.kt$ScheduledMessageReceiver$e: Error</ID>
-    <ID>TooGenericExceptionCaught:ScheduledMessageReceiver.kt$ScheduledMessageReceiver$e: Exception</ID>
+    <ID>TooGenericExceptionCaught:RecycleBinRepository.kt$RecycleBinRepository$e: Exception</ID>
+    <ID>TooGenericExceptionCaught:ScheduledMessage.kt$ScheduledMessageSender$e: Error</ID>
+    <ID>TooGenericExceptionCaught:ScheduledMessage.kt$ScheduledMessageSender$e: Exception</ID>
+    <ID>TooGenericExceptionCaught:ScheduledMessage.kt$ScheduledMessageSender.AndroidPlatform$e: Exception</ID>
     <ID>TooGenericExceptionCaught:SimpleContact.kt$e: Exception</ID>
     <ID>TooGenericExceptionCaught:SmsManager.kt$e: Exception</ID>
     <ID>TooGenericExceptionCaught:SmsSender.kt$SmsSender$e: Exception</ID>
     <ID>TooGenericExceptionCaught:SmsStatusDeliveredReceiver.kt$SmsStatusDeliveredReceiver$e: NullPointerException</ID>
-    <ID>TooGenericExceptionCaught:ThreadActivity.kt$ThreadActivity$e: Error</ID>
-    <ID>TooGenericExceptionCaught:ThreadActivity.kt$ThreadActivity$e: Exception</ID>
-    <ID>TooGenericExceptionCaught:ThreadAdapter.kt$ThreadAdapter$e: Exception</ID>
+    <ID>TooGenericExceptionCaught:TelephonyReader.kt$e: Exception</ID>
+    <ID>TooGenericExceptionCaught:ThreadComposerActions.kt$ThreadComposerActions$e: Exception</ID>
+    <ID>TooGenericExceptionCaught:UndoDeletion.kt$UndoDeletion$e: Exception</ID>
     <ID>TooGenericExceptionCaught:VCardParser.kt$e: Exception</ID>
-    <ID>TooManyFunctions:ArchivedConversationsActivity.kt$ArchivedConversationsActivity : SimpleActivity</ID>
-    <ID>TooManyFunctions:BaseConversationsAdapter.kt$BaseConversationsAdapter : MyRecyclerViewListAdapterOnPopupTextUpdate</ID>
-    <ID>TooManyFunctions:ContactsAdapter.kt$ContactsAdapter : MyRecyclerViewAdapter</ID>
+    <ID>TooManyFunctions:AfshTheme.kt$com.afsh.messages.ui.AfshTheme.kt</ID>
+    <ID>TooManyFunctions:ArchivedConversationsActivity.kt$ArchivedConversationsActivity : ComposePageActivity</ID>
+    <ID>TooManyFunctions:CalendarDates.kt$com.afsh.messages.helpers.CalendarDates.kt</ID>
+    <ID>TooManyFunctions:ComposePageActivity.kt$ComposePageActivity : SimpleActivityUndoHost</ID>
+    <ID>TooManyFunctions:Config.kt$Config : BaseConfig</ID>
     <ID>TooManyFunctions:Context.kt$com.afsh.messages.extensions.Context.kt</ID>
-    <ID>TooManyFunctions:ConversationsAdapter.kt$ConversationsAdapter : BaseConversationsAdapter</ID>
+    <ID>TooManyFunctions:ConversationRepository.kt$ConversationRepository</ID>
+    <ID>TooManyFunctions:ConversationTelephony.kt$ConversationTelephony</ID>
+    <ID>TooManyFunctions:ConversationTelephony.kt$TelephonyConversations : ConversationTelephony</ID>
     <ID>TooManyFunctions:ConversationsDao.kt$ConversationsDao</ID>
-    <ID>TooManyFunctions:JsonObject.kt$com.afsh.messages.extensions.gson.JsonObject.kt</ID>
-    <ID>TooManyFunctions:MainActivity.kt$MainActivity : SimpleActivity</ID>
-    <ID>TooManyFunctions:ManageBlockedKeywordsActivity.kt$ManageBlockedKeywordsActivity : SimpleActivityRefreshRecyclerViewListener</ID>
-    <ID>TooManyFunctions:ManageBlockedKeywordsAdapter.kt$ManageBlockedKeywordsAdapter : MyRecyclerViewAdapter</ID>
+    <ID>TooManyFunctions:FirstRunScreen.kt$com.afsh.messages.ui.firstrun.FirstRunScreen.kt</ID>
+    <ID>TooManyFunctions:InboxRepository.kt$InboxRepository</ID>
+    <ID>TooManyFunctions:InboxScreen.kt$com.afsh.messages.ui.inbox.InboxScreen.kt</ID>
+    <ID>TooManyFunctions:MainActivity.kt$MainActivity : SimpleActivityUndoHost</ID>
+    <ID>TooManyFunctions:MessageSendCoordinator.kt$MessageSendCoordinator</ID>
+    <ID>TooManyFunctions:MessageSendCoordinator.kt$MessageSendCoordinator$AndroidPlatform : Platform</ID>
+    <ID>TooManyFunctions:MessageSendCoordinator.kt$MessageSendCoordinator$Host</ID>
+    <ID>TooManyFunctions:MessageSendCoordinator.kt$MessageSendCoordinator$Platform</ID>
     <ID>TooManyFunctions:MessagesDao.kt$MessagesDao</ID>
     <ID>TooManyFunctions:MessagesWriter.kt$MessagesWriter</ID>
-    <ID>TooManyFunctions:RecycleBinConversationsActivity.kt$RecycleBinConversationsActivity : SimpleActivity</ID>
-    <ID>TooManyFunctions:SearchResultsAdapter.kt$SearchResultsAdapter : MyRecyclerViewAdapter</ID>
+    <ID>TooManyFunctions:NewMessageScreen.kt$com.afsh.messages.ui.newmessage.NewMessageScreen.kt</ID>
+    <ID>TooManyFunctions:ParticipantResolver.kt$ParticipantResolver</ID>
+    <ID>TooManyFunctions:RelativeDay.kt$com.afsh.messages.ui.components.RelativeDay.kt</ID>
+    <ID>TooManyFunctions:SettingsController.kt$SettingsController</ID>
     <ID>TooManyFunctions:ShortcutHelper.kt$ShortcutHelper</ID>
-    <ID>TooManyFunctions:ThreadActivity.kt$ThreadActivity : SimpleActivity</ID>
-    <ID>TooManyFunctions:ThreadAdapter.kt$ThreadAdapter : MyRecyclerViewListAdapter</ID>
+    <ID>TooManyFunctions:String.kt$com.afsh.messages.extensions.String.kt</ID>
+    <ID>TooManyFunctions:TelephonyReader.kt$TelephonyReader</ID>
+    <ID>TooManyFunctions:ThreadActivity.kt$ThreadActivity : SimpleActivityUndoHost</ID>
+    <ID>TooManyFunctions:ThreadComposer.kt$com.afsh.messages.ui.thread.ThreadComposer.kt</ID>
+    <ID>TooManyFunctions:ThreadComposerActions.kt$ThreadComposerActions</ID>
+    <ID>TooManyFunctions:ThreadEvents.kt$ThreadEvents : Host</ID>
+    <ID>TooManyFunctions:ThreadLoader.kt$ThreadLoader</ID>
+    <ID>TooManyFunctions:ThreadMessages.kt$ThreadMessages</ID>
+    <ID>TooManyFunctions:ThreadRepository.kt$ThreadRepository</ID>
+    <ID>TooManyFunctions:ThreadRepository.kt$ThreadRepository$AndroidPlatform : Platform</ID>
+    <ID>TooManyFunctions:ThreadRepository.kt$ThreadRepository$Platform</ID>
+    <ID>TooManyFunctions:ThreadSendHost.kt$ThreadSendHost : Host</ID>
+    <ID>TooManyFunctions:ThreadStateHolder.kt$ThreadStateHolder : ThreadScreenModel</ID>
+    <ID>TooManyFunctions:ThreadTimeline.kt$com.afsh.messages.ui.thread.ThreadTimeline.kt</ID>
+    <ID>TopLevelPropertyNaming:BlockedPhrasesScreen.kt$/** From this many phrases on, the page shows a search field above the list. */ private const val PhraseSearchFrom = 10</ID>
+    <ID>TopLevelPropertyNaming:InboxScreen.kt$private const val BandBody = "band-body"</ID>
+    <ID>TopLevelPropertyNaming:InboxScreen.kt$private const val BandTitle = "band-title"</ID>
+    <ID>TopLevelPropertyNaming:InboxScreen.kt$private const val BandTitleCollapsedScale = 25f / 31f</ID>
+    <ID>TopLevelPropertyNaming:SpamPatternsScreen.kt$private const val OverviewExamples = 4</ID>
+    <ID>UnusedPrivateMember:ArchiveScreen.kt$@Preview(name = "19 · Archive · selecting, dark") @Composable private fun ArchiveSelectingPreview()</ID>
+    <ID>UnusedPrivateMember:ArchiveScreen.kt$@Preview(name = "19 · Archive") @Composable private fun ArchivePreview()</ID>
+    <ID>UnusedPrivateMember:InboxScreen.kt$@Preview(widthDp = 390, heightDp = 844) @Composable private fun InboxEmptyPreview()</ID>
+    <ID>UnusedPrivateMember:InboxScreen.kt$@Preview(widthDp = 390, heightDp = 844) @Composable private fun InboxPreview()</ID>
+    <ID>UnusedPrivateMember:InboxScreen.kt$@Preview(widthDp = 390, heightDp = 844) @Composable private fun InboxSelectionPreview()</ID>
+    <ID>UnusedPrivateMember:InboxScreen.kt$@Preview(widthDp = 390, heightDp = 844, locale = "fa") @Composable private fun InboxRtlPreview()</ID>
+    <ID>UnusedPrivateMember:InboxScreen.kt$@Preview(widthDp = 390, heightDp = 844, uiMode = Configuration.UI_MODE_NIGHT_YES) @Composable private fun InboxDarkPreview()</ID>
+    <ID>UnusedPrivateMember:LibraryScreen.kt$@Preview(name = "17 · Library · dark") @Composable private fun LibraryDarkPreview()</ID>
+    <ID>UnusedPrivateMember:LibraryScreen.kt$@Preview(name = "17 · Library") @Composable private fun LibraryPreview()</ID>
+    <ID>UnusedPrivateMember:RecycleBinScreen.kt$@Preview(name = "22 · Recycle bin · dark") @Composable private fun RecycleBinDarkPreview()</ID>
+    <ID>UnusedPrivateMember:RecycleBinScreen.kt$@Preview(name = "22 · Recycle bin") @Composable private fun RecycleBinPreview()</ID>
+    <ID>UnusedPrivateMember:StarredScreen.kt$@Preview(name = "18 · Starred · empty, dark") @Composable private fun StarredEmptyPreview()</ID>
+    <ID>UnusedPrivateMember:StarredScreen.kt$@Preview(name = "18 · Starred") @Composable private fun StarredPreview()</ID>
+    <ID>UnusedPrivateMember:ThreadPreviews.kt$@Preview(widthDp = 390, heightDp = 844) @Composable private fun ThreadPreview()</ID>
+    <ID>UnusedPrivateMember:ThreadPreviews.kt$@Preview(widthDp = 390, heightDp = 844) @Composable private fun ThreadSelectionPreview()</ID>
+    <ID>UnusedPrivateMember:ThreadPreviews.kt$@Preview(widthDp = 390, heightDp = 844, locale = "fa") @Composable private fun ThreadRtlPreview()</ID>
+    <ID>UnusedPrivateMember:ThreadPreviews.kt$@Preview(widthDp = 390, heightDp = 844, uiMode = Configuration.UI_MODE_NIGHT_YES) @Composable private fun ThreadDarkPreview()</ID>
+    <ID>UnusedPrivateMember:ThreadPreviews.kt$@Preview(widthDp = 844, heightDp = 390) @Composable private fun ThreadLandscapePreview()</ID>
     <ID>UseCheckOrError:AttachmentUtils.kt$AttachmentUtils$throw IllegalStateException()</ID>
-    <ID>UseCheckOrError:MessagesImporter.kt$MessagesImporter$throw IllegalStateException()</ID>
+    <ID>UseCheckOrError:ContentResolver.kt$throw IllegalStateException("Conversation provider returned no cursor")</ID>
+    <ID>UseCheckOrError:ConversationRepositoryTest.kt$ConversationRepositoryTest.FakeTelephony$throw IllegalStateException("provider")</ID>
+    <ID>UseCheckOrError:ConversationTelephonyTest.kt$ConversationTelephonyTest$throw IllegalStateException("provider")</ID>
+    <ID>UseCheckOrError:DraftsRepositoryTest.kt$DraftsRepositoryTest.&lt;no name provided&gt;$throw IllegalStateException("delete")</ID>
+    <ID>UseCheckOrError:DraftsRepositoryTest.kt$DraftsRepositoryTest.&lt;no name provided&gt;$throw IllegalStateException("read")</ID>
+    <ID>UseCheckOrError:DraftsRepositoryTest.kt$DraftsRepositoryTest.&lt;no name provided&gt;$throw IllegalStateException("write")</ID>
+    <ID>UseCheckOrError:IncomingSpamClassifierTest.kt$IncomingSpamClassifierTest.&lt;no name provided&gt;$throw IllegalStateException("settings unavailable")</ID>
+    <ID>UseRequire:ConversationTelephonyTest.kt$ConversationTelephonyTest$throw IllegalArgumentException("invalid sort order")</ID>
     <ID>UseRequire:SmsSender.kt$SmsSender$throw IllegalArgumentException("SmsSender: empty text message")</ID>
     <ID>VariableNaming:MainActivity.kt$MainActivity$private val MAKE_DEFAULT_APP_REQUEST = 1</ID>
     <ID>VariableNaming:MessagesWriter.kt$MessagesWriter$private val INVALID_ID = -1L</ID>
+    <ID>VariableNaming:RuleBasedFilterTest.kt$RuleBasedFilterTest$/** A link: the companion that lets one marketing word or emoji go to Spam. */ private val LINK = "\nexample.ir/x"</ID>
     <ID>WildcardImport:AttachmentPreviews.kt$import com.afsh.messages.extensions.*</ID>
     <ID>WildcardImport:DirectReplyReceiver.kt$import com.afsh.messages.extensions.*</ID>
-    <ID>WildcardImport:JsonElement.kt$import com.google.gson.*</ID>
-    <ID>WildcardImport:ManageBlockedKeywordsAdapter.kt$import android.view.*</ID>
     <ID>WildcardImport:VCard.kt$import ezvcard.property.*</ID>
-    <ID>WildcardImport:VCardViewerAdapter.kt$import com.afsh.commons.extensions.*</ID>
   </CurrentIssues>
 </SmellBaseline>
