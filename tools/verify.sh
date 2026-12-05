@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Host checks, build, emulator instrumentation and screenshots. Runs locally and in CI.
-# Usage: tools/verify.sh [TestClass ...]   (HEADLESS=0 shows the emulator, API/AVD override the image)
+# Usage: tools/verify.sh [TestClass ...]   (HEADLESS=0 shows the emulator, API/AVD override the image,
+# SHARD_COUNT/SHARD_INDEX run one hash-based shard of the selected tests, as CI does)
 set -euo pipefail
 cd "$(git rev-parse --show-toplevel)"
 
@@ -17,11 +18,16 @@ out=.scratch/qa/${branch//\//-}
 rm -rf "$out" && mkdir -p "$out/screenshots"
 
 failed=()
-echo "== host checks"
-for check in tests/check_*.py; do
-  name=$(basename "$check" .py); name=${name#check_}; name=${name//_/-}
-  python3 "$check" > "$out/$name.txt" 2>&1 || { failed+=("$name"); tail -1 "$out/$name.txt"; }
-done
+# CI's fast-checks job runs the host checks, so the emulator shards skip them.
+if [ "${VERIFY_SKIP_HOST_CHECKS:-}" = 1 ]; then
+  echo "== host checks (skipped; VERIFY_SKIP_HOST_CHECKS=1)"
+else
+  echo "== host checks"
+  for check in tests/check_*.py; do
+    name=$(basename "$check" .py); name=${name#check_}; name=${name//_/-}
+    python3 "$check" > "$out/$name.txt" 2>&1 || { failed+=("$name"); tail -1 "$out/$name.txt"; }
+  done
+fi
 
 # CI builds assembleDebug, assembleDebugAndroidTest and testDebugUnitTest before this
 # script so the emulator step does not pay for Gradle twice. Local runs still build here.
@@ -93,9 +99,17 @@ classes=()
 for c in "$@"; do classes+=("com.afsh.messages.$c"); done
 args=()
 [ ${#classes[@]} -gt 0 ] && args=(-e class "$(IFS=,; echo "${classes[*]}")")
+shard=
+if [ -n "${SHARD_COUNT:-}" ]; then
+  args+=(-e numShards "$SHARD_COUNT" -e shardIndex "${SHARD_INDEX:?SHARD_INDEX is required with SHARD_COUNT}")
+  shard=" (shard $SHARD_INDEX of $SHARD_COUNT)"
+fi
 
-echo "== instrumenting ${*:-all classes}"
-adb shell am instrument --user 0 -w -r "${args[@]}" $RUNNER | tee "$out/instrument.txt" | grep -E "^(OK|FAILURES|Tests run)|INSTRUMENTATION_STATUS: (class|test)=" | grep -v "INSTRUMENTATION_STATUS: class" | uniq || true
+echo "== instrumenting ${*:-all classes}$shard"
+# Line-buffered so CI logs show each test as it runs, not all of them at the end.
+adb shell am instrument --user 0 -w -r "${args[@]}" $RUNNER | tee "$out/instrument.txt" \
+  | grep --line-buffered -E "^(OK|FAILURES|Tests run)|INSTRUMENTATION_STATUS: test=" \
+  | awk '$0 != last { print; fflush() } { last = $0 }' || true
 adb exec-out "run-as $APP sh -c 'cd files/screenshots && tar cf - .'" | tar xf - -C "$out/screenshots" 2>/dev/null || true
 adb logcat -d > "$out/logcat.txt"
 

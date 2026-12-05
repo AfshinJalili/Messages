@@ -16,8 +16,9 @@ permissions:
 # The debug APK publish lives in apk.yml. Two parallel jobs:
 # - fast-checks: host checks and the icon export check on every run (they read DESIGN.md),
 #   plus JVM unit tests unless the change is docs-only. About two minutes.
-# - emulator: builds debug + androidTest once, then tools/verify.sh runs host checks and
-#   instrumentation without rebuilding. Skipped for docs-only changes.
+# - emulator: twelve shards. Each builds debug + androidTest while its emulator boots, then
+#   tools/verify.sh runs one shard of the instrumentation without rebuilding.
+#   Skipped for docs-only changes.
 jobs:
   changes:
     runs-on: ubuntu-latest
@@ -72,27 +73,68 @@ jobs:
           path: ~/.cache/afsh-messages/spam-corpora
           key: spam-corpora-${{ hashFiles('app/src/test/kotlin/com/afsh/messages/helpers/SpamCorpusDownloader.kt') }}
 
+      - name: Restore build outputs
+        if: needs.changes.outputs.code == 'true'
+        uses: ./.github/actions/build-outputs
+        with:
+          build: debug
+
       - name: Unit tests
         if: needs.changes.outputs.code == 'true'
         run: ./gradlew :app:testDebugUnitTest --stacktrace
 
+  # Instrumentation is the slowest part of CI, so it runs as SHARD_COUNT parallel jobs. Each
+  # builds the APKs in the background while its emulator boots, then runs one hash-based shard
+  # of every instrumented test (AndroidJUnitRunner numShards/shardIndex). Every test runs once.
+  # Only shard 0 of a push writes caches: a PR's entries are visible to that PR alone. The 2.3 GB
+  # emulator cache comes from main only; every PR can read the default branch's caches.
   emulator:
     needs: changes
     if: needs.changes.outputs.code == 'true'
+    name: emulator (${{ matrix.shard }})
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      actions: write # pushes prune their branch's older build outputs
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]
+    env:
+      SHARD_COUNT: 12
+      SHARD_INDEX: ${{ matrix.shard }}
+      SAVES_CACHE: ${{ github.event_name == 'push' && matrix.shard == 0 }}
+      # PRs can read the default branch's cache, so other branches need no emulator copy of their own.
+      SAVES_EMULATOR: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' && matrix.shard == 0 }}
     steps:
       - uses: actions/checkout@v7
+
+      # The emulator and system image come from Google, beside the cache downloads below.
+      - name: Start fetching the emulator
+        run: |
+          (bash tools/ci_emulator.sh fetch && s=0 || s=$?
+           echo $s > "$RUNNER_TEMP/fetch.status") < /dev/null > "$RUNNER_TEMP/fetch.out" 2>&1 &
 
       - uses: actions/setup-java@v6
         with:
           distribution: temurin
           java-version: 17
 
-      # Write cache on PRs and redesign-groundwork so re-runs and the integration branch stay warm.
       - uses: gradle/actions/setup-gradle@v6
         with:
-          cache-read-only: false
+          cache-read-only: ${{ env.SAVES_CACHE != 'true' }}
+
+      - name: Restore build outputs
+        uses: ./.github/actions/build-outputs
+        with:
+          build: debug
+
+      # Unit tests run in fast-checks; VERIFY_SKIP_BUILD=1 below skips them here.
+      - name: Start building app and tests
+        run: |
+          (./gradlew :app:assembleDebug :app:assembleDebugAndroidTest --stacktrace --console=plain && s=0 || s=$?
+           echo $s > "$RUNNER_TEMP/build.status") < /dev/null > "$RUNNER_TEMP/build.log" 2>&1 &
 
       - name: Enable KVM
         run: |
@@ -100,49 +142,56 @@ jobs:
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
 
-      - name: AVD cache
-        uses: actions/cache@v6
-        id: avd-cache
+      # AVD, quick-boot snapshot and adb key. tools/ci_emulator.sh recreates them on a miss.
+      - name: Restore emulator
+        id: emulator-cache
+        uses: actions/cache/restore@v6
         with:
-          path: |
-            ~/.android/avd/*
-            ~/.android/adb*
-          key: avd-35-google_apis-x86_64-pixel_7
+          path: ~/.cache/afsh-emulator
+          key: emulator-${{ hashFiles('tools/ci_emulator.sh', 'tools/ci_emulator_config.ini') }}
 
-      # Unit tests run in fast-checks; VERIFY_SKIP_BUILD=1 below skips them here.
-      - name: Build app and tests
-        run: ./gradlew :app:assembleDebug :app:assembleDebugAndroidTest --stacktrace
+      - name: Start emulator
+        run: |
+          (cd "$RUNNER_TEMP" && until [ -f fetch.status ]; do sleep 1; done && [ "$(cat fetch.status)" = 0 ] &&
+           EMULATOR_LOG="$RUNNER_TEMP/emulator.log" bash "$GITHUB_WORKSPACE/tools/ci_emulator.sh" boot && s=0 || s=$?
+           echo $s > "$RUNNER_TEMP/emulator.status") < /dev/null > "$RUNNER_TEMP/emulator.out" 2>&1 &
 
-      - name: Create AVD and generate snapshot for caching
-        if: steps.avd-cache.outputs.cache-hit != 'true'
-        uses: reactivecircus/android-emulator-runner@v2
-        with:
-          api-level: 35
-          target: google_apis
-          arch: x86_64
-          profile: pixel_7
-          force-avd-creation: false
-          disable-animations: false
-          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
-          script: echo "Generated AVD snapshot for caching."
+      - name: Wait for build and emulator
+        run: |
+          cd "$RUNNER_TEMP"
+          for task in build fetch emulator; do
+            for _ in $(seq 1200); do [ -f $task.status ] && break; sleep 1; done
+            [ -f $task.status ] || echo 124 > $task.status
+            echo "::group::$task"; cat $task.log $task.out 2>/dev/null || true; echo "::endgroup::"
+            [ "$(cat $task.status)" = 0 ] || { echo "::error::$task failed"; exit 1; }
+          done
 
-      - name: Host checks, emulator tests and screenshots
-        uses: reactivecircus/android-emulator-runner@v2
-        with:
-          api-level: 35
-          target: google_apis
-          arch: x86_64
-          profile: pixel_7
-          force-avd-creation: false
-          disable-animations: true
-          emulator-options: -no-snapshot-save -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
-          script: API=35 VERIFY_SKIP_BUILD=1 bash tools/verify.sh
+      - name: Emulator tests and screenshots
+        run: API=35 VERIFY_SKIP_BUILD=1 VERIFY_SKIP_HOST_CHECKS=1 bash tools/verify.sh
+
+      - name: Stop emulator
+        if: always()
+        run: $ANDROID_HOME/platform-tools/adb emu kill || true
 
       - name: Upload screenshots and reports
         if: always()
         uses: actions/upload-artifact@v7
         with:
-          name: emulator-qa
+          name: emulator-qa-${{ matrix.shard }}
           path: .scratch/qa/
           retention-days: 14
           if-no-files-found: warn
+
+      - name: Save emulator
+        if: env.SAVES_EMULATOR == 'true' && steps.emulator-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v6
+        with:
+          path: ~/.cache/afsh-emulator
+          key: emulator-${{ hashFiles('tools/ci_emulator.sh', 'tools/ci_emulator_config.ini') }}
+
+      - name: Save build outputs
+        if: env.SAVES_CACHE == 'true'
+        uses: ./.github/actions/build-outputs
+        with:
+          build: debug
+          save: 'true'

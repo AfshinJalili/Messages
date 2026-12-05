@@ -84,6 +84,17 @@ class ThreadMessagesTest {
     }
 
     @Test
+    fun `items and mutations do not mutate a previously read list in place`() {
+        load(message(3), message(2))
+        val snapshot = data.list
+        assertEquals(listOf(2L, 3L), data.items().filterIsInstance<Message>().map { it.id })
+        assertEquals(listOf(3L, 2L), snapshot.map { it.id })
+        data.upsert(message(4))
+        data.prependOlder(listOf(message(1)))
+        assertEquals(listOf(3L, 2L), snapshot.map { it.id })
+    }
+
+    @Test
     fun `upsert replaces by id or appends`() {
         load(message(1))
         data.upsert(message(1, body = "edited"))

@@ -1,0 +1,55 @@
+name: Build outputs
+description: >
+  Restores or saves the Gradle build directories and the project's execution history, so a PR
+  build compiles, runs KSP and dexes only what it changed instead of starting clean. Gradle checks
+  every input, so restored outputs are reused only where they are still correct. PRs restore the
+  newest entry their base branch saved (a PR's own entries would be visible to that PR alone).
+  Pushes never restore: each commit on a branch builds clean, so an incremental-build mistake
+  cannot carry over from one commit to the next, and saves one entry, pruning the branch's older
+  ones. APKs are left out: their names carry VERSION_CODE, and a stale one would sit beside the
+  new one. Run after actions/checkout.
+
+inputs:
+  build:
+    description: Which build the outputs belong to, such as debug or release
+    required: true
+  save:
+    description: "'true' saves this commit's outputs and prunes the branch's older entries. Needs actions: write."
+    required: false
+    default: 'false'
+
+runs:
+  using: composite
+  steps:
+    - if: inputs.save != 'true' && github.event_name == 'pull_request'
+      uses: actions/cache/restore@v6
+      with:
+        path: |
+          .gradle
+          build
+          app/build
+          !app/build/outputs
+          commons/build
+        key: build-outputs-v1-${{ inputs.build }}-${{ github.sha }}
+        restore-keys: build-outputs-v1-${{ inputs.build }}-
+
+    - if: inputs.save == 'true'
+      uses: actions/cache/save@v6
+      with:
+        path: |
+          .gradle
+          build
+          app/build
+          !app/build/outputs
+          commons/build
+        key: build-outputs-v1-${{ inputs.build }}-${{ github.sha }}
+
+    - if: inputs.save == 'true'
+      shell: bash
+      env:
+        GH_TOKEN: ${{ github.token }}
+        PREFIX: build-outputs-v1-${{ inputs.build }}-
+        KEEP: build-outputs-v1-${{ inputs.build }}-${{ github.sha }}
+      run: |
+        gh cache list --ref "$GITHUB_REF" --key "$PREFIX" --limit 100 --json id,key \
+          --jq ".[] | select(.key != \"$KEEP\") | .id" | xargs -r -n1 gh cache delete
