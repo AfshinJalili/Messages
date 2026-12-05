@@ -2,9 +2,8 @@
 """Guards against proven background battery drains in the default SMS app path.
 
 Fails on:
-- BroadcastReceivers under receivers/ calling refreshConversations() without an explicit
-  reconcile flag, or message-path receivers forcing reconcile=true / calling
-  scheduleProviderReconcile / refreshInbox
+- Message-path receivers under receivers/ publishing ConversationsChanged without
+  reconcile = false, or calling scheduleProviderReconcile / refreshInbox
 - Message-path receivers that use reconcile=false without a targeted Room write
   (inbox / thread would go stale without the full reconcile)
 - MessagingEvent.ScheduledMessageSent (a full reconcile) published anywhere but the

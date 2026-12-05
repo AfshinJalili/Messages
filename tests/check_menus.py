@@ -3,14 +3,17 @@
 through ListRow.kt (AfshListRow), and focused settings subpages / choice sheets stay icon-free.
 
 Fails when:
-- DropdownMenu or DropdownMenuItem is imported outside ui/components/AfshMenu.kt,
+- DropdownMenu or DropdownMenuItem is used outside ui/components/AfshMenu.kt (imported,
+  wildcard-imported or fully qualified),
 - AfshMenu.kt omits AfshDropdownMenu, AfshMenuItem, required icon, or ListRowTokens sizing,
 - SettingRows.kt, Panels.kt or AfshSheet.kt bypasses AfshListRow,
-- raw Material 3 ListItem is imported anywhere outside ConversationRow.kt,
+- raw Material 3 ListItem is used anywhere outside ConversationRow.kt (same three ways),
 - focused subpage/choice files pass `icon =` to SettingItem / NavigationSetting / SwitchSetting / RadioSetting.
 """
 from pathlib import Path
 import re
+
+from kotlin_refs import references
 
 root = Path(__file__).resolve().parents[1] / 'app/src/main/kotlin'
 components = root / 'com/afsh/messages/ui/components'
@@ -35,16 +38,16 @@ for consumer in (components / 'SettingRows.kt', components / 'Panels.kt', compon
     if 'AfshListRow(' not in consumer.read_text():
         violations.append(f'{consumer.relative_to(root)}: must build rows on AfshListRow')
 
-dropdown_import = re.compile(r'import androidx\.compose\.material3\.(?:DropdownMenu|DropdownMenuItem)\b')
-listitem_import = re.compile(r'import androidx\.compose\.material3\.ListItem\b')
 listitem_allowed = {components / 'ConversationRow.kt'}
+material3 = 'androidx.compose.material3'
 
 for path in sorted(root.rglob('*.kt')):
     text = path.read_text()
-    for number, line in enumerate(text.splitlines(), 1):
-        if path != menu_owner and dropdown_import.search(line):
+    if path != menu_owner:
+        for number in sorted({n for n, _ in references(text, material3, {'DropdownMenu', 'DropdownMenuItem'})}):
             violations.append(f'{path.relative_to(root)}:{number}: raw DropdownMenu; use AfshDropdownMenu / AfshMenuItem')
-        if path not in listitem_allowed and listitem_import.search(line):
+    if path not in listitem_allowed:
+        for number in sorted({n for n, _ in references(text, material3, {'ListItem'})}):
             violations.append(f'{path.relative_to(root)}:{number}: raw ListItem; use AfshListRow')
 
 # Focused settings subpages and choice sheets stay icon-free so every row aligns on one vertical rail.
