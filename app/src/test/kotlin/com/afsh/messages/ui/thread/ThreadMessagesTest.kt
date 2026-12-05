@@ -6,6 +6,8 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.util.concurrent.CountDownLatch
+import kotlin.concurrent.thread
 
 class ThreadMessagesTest {
     private val hidden = mutableSetOf<Long>()
@@ -109,6 +111,19 @@ class ThreadMessagesTest {
         assertEquals(listOf("m1" to false, "picture, sent" to true), data.list.map { it.body to it.isMMS })
         data.upsert(message(1, body = "text, edited"))
         assertEquals(listOf("text, edited" to false, "picture, sent" to true), data.list.map { it.body to it.isMMS })
+    }
+
+    @Test
+    fun `a send stored while an older page loads keeps both`() {
+        load(message(100_000))
+        val rounds = 2_000
+        val start = CountDownLatch(1)
+        val sends = thread { start.await(); repeat(rounds) { data.upsert(message(200_000L + it)) } }
+        val pages = thread { start.await(); repeat(rounds) { data.prependOlder(listOf(message(1L + it))) } }
+        start.countDown()
+        sends.join()
+        pages.join()
+        assertEquals(1 + 2 * rounds, data.list.size)
     }
 
     @Test

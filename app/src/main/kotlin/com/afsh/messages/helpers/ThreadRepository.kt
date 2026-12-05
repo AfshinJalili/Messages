@@ -297,7 +297,7 @@ class ThreadRepository(
      */
     fun delete(toRemove: List<Message>, toRecycleBin: Boolean, fromRecycleBin: Boolean, conversation: Conversation?): Boolean {
         val removed = toRemove.toSet()
-        messages.list = ArrayList(messages.list.filterNot { it in removed })
+        messages.remove(removed)
         toRemove.forEach { message ->
             when {
                 message.isScheduled -> platform.dropScheduled(message.id)

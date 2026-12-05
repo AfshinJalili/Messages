@@ -10,7 +10,9 @@ import com.afsh.messages.models.buildThreadItems
  * "New messages" divider, spam, paging, and local edits that run ahead of the provider. No I/O: the host loads
  * and writes, and hands the results here.
  *
- * Like the activity before it, this is read and replaced from both the main thread and background loads.
+ * Like the activity before it, this is read and replaced from both the main thread and background loads. Each
+ * change copies [list] and assigns the copy under this object's lock, so a send stored while an older page
+ * loads cannot drop the other's messages.
  */
 class ThreadMessages(
     /** Marked unread by hand: counts as unread but gets no "New messages" divider. */
@@ -21,6 +23,7 @@ class ThreadMessages(
     /** Snapshot of loaded messages; replaced as a new list rather than mutated in place. */
     @Volatile
     var list: ArrayList<Message> = ArrayList()
+        @Synchronized set
 
     @Volatile
     var spamReasons: Map<Long, Int> = emptyMap()
@@ -59,6 +62,7 @@ class ThreadMessages(
     fun hasUnread() = list.any { countsAsUnread(it) }
 
     /** The provider has marked the thread read; mirror it without a reload. */
+    @Synchronized
     fun markReadLocally() {
         list = ArrayList(list.map { if (countsAsUnread(it)) it.copy(read = true) else it })
     }
@@ -67,6 +71,7 @@ class ThreadMessages(
      * Marks the unread spam among [ids] read here and returns their ids for the provider.
      * Opening the thread from the Spam screen is what marks its spam read.
      */
+    @Synchronized
     fun markSpamReadLocally(ids: Collection<Long>): Set<Long> {
         val unread = list.filter { it.id in ids && isSpam(it) && !it.read }.mapTo(HashSet()) { it.id }
         if (unread.isNotEmpty()) list = ArrayList(list.map { if (!it.isMMS && it.id in unread) it.copy(read = true) else it })
@@ -94,6 +99,7 @@ class ThreadMessages(
     }
 
     /** Replaces the message with [message]'s identity, or adds it. SMS and MMS ids overlap, so the id alone is not one. */
+    @Synchronized
     fun upsert(message: Message) {
         val updated = ArrayList(list)
         val key = message.getStableId()
@@ -103,6 +109,7 @@ class ThreadMessages(
     }
 
     /** Puts an older page in front; an empty page means everything is loaded. Returns the page. */
+    @Synchronized
     fun prependOlder(older: List<Message>): List<Message> {
         if (older.isEmpty()) {
             allFetched = true
@@ -114,6 +121,12 @@ class ThreadMessages(
             list = updated
         }
         return older
+    }
+
+    /** Drops [removed] from the loaded messages. */
+    @Synchronized
+    fun remove(removed: Set<Message>) {
+        list = ArrayList(list.filterNot { it in removed })
     }
 
     /** The date before which the next older page starts. */
