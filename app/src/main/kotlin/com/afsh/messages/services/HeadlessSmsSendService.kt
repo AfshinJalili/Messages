@@ -15,7 +15,8 @@ class HeadlessSmsSendService : Service() {
                 return START_NOT_STICKY
             }
 
-            val addresses = SmsIntentParser.parseRecipientsFromUri(intent.data).orEmpty()
+            val uri = intent.data
+            val addresses = SmsIntentParser.recipients(uri?.scheme, uri?.schemeSpecificPart).orEmpty()
                 .map { it.trim() }
                 .filter { it.isNotEmpty() }
             val text = intent.getStringExtra(Intent.EXTRA_TEXT)

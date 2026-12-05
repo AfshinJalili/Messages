@@ -11,7 +11,7 @@ import org.junit.runner.RunWith
 /** Recipients of the sms/mms URIs that compose intents and "respond via message" carry. Needs android.net.Uri. */
 @RunWith(AndroidJUnit4::class)
 class SmsIntentParserChecks {
-    private fun recipients(uri: Uri) = SmsIntentParser.parseRecipientsFromUri(uri)?.toList()
+    private fun recipients(uri: Uri) = SmsIntentParser.recipients(uri.scheme, uri.schemeSpecificPart)?.toList()
 
     @Test fun everySmsAndMmsSchemeGivesTheBareNumber() {
         listOf("sms", "smsto", "mms", "mmsto").forEach { scheme ->

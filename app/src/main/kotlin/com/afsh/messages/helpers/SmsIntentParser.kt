@@ -31,7 +31,7 @@ object SmsIntentParser {
     }
 
     private fun parseRecipients(intent: Intent): String {
-        val uriRecipients = parseRecipientsFromUri(intent.data)
+        val uriRecipients = recipients(intent.data?.scheme, intent.data?.schemeSpecificPart)
         val extraAddress = intent.getStringExtra(ADDRESS)
         val extraEmail = intent.getStringExtra(Intent.EXTRA_EMAIL)
 
@@ -46,11 +46,14 @@ object SmsIntentParser {
             .joinToString(";")
     }
 
-    /** The recipients of an sms:, smsto:, mms: or mmsto: [uri], or null for any other scheme. */
-    fun parseRecipientsFromUri(uri: Uri?): Array<String>? {
-        if (uri == null || uri.scheme !in SMS_MMS_SCHEMES) return null
-        val schemeSpecificPart = uri.schemeSpecificPart.split("?").firstOrNull() ?: return null
-        return schemeSpecificPart.replace(';', ',').split(",").toTypedArray()
+    /**
+     * The recipients of an sms:, smsto:, mms: or mmsto: URI, given its [scheme] and decoded [schemeSpecificPart]
+     * (what [Uri.getScheme] and [Uri.getSchemeSpecificPart] return), or null for any other scheme.
+     */
+    fun recipients(scheme: String?, schemeSpecificPart: String?): Array<String>? {
+        if (scheme !in SMS_MMS_SCHEMES || schemeSpecificPart == null) return null
+        val numbers = schemeSpecificPart.split("?").first()
+        return numbers.replace(';', ',').split(",").toTypedArray()
     }
 
     private fun extractBodyFromIntent(intent: Intent): String? {
