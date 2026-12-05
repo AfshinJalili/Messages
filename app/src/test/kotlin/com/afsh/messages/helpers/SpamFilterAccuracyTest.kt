@@ -6,19 +6,23 @@ import org.junit.BeforeClass
 import org.junit.Test
 
 /**
- * Host-JVM accuracy of [RuleBasedFilter] over PSSC (Persian) + UCI (English), downloaded and
- * checksum-checked by [SpamCorpusDownloader]. The vendored must-not-flag set is [MustNotFlagTest],
- * which needs no network.
+ * Host-JVM accuracy of [RuleBasedFilter] (rules, then the on-device model) over PSSC and Mahdiyar
+ * (Persian) + UCI (English), downloaded and checksum-checked by [SpamCorpusDownloader]. The
+ * vendored must-not-flag set is [MustNotFlagTest], which needs no network.
+ *
+ * The model is trained on these corpora, so these are training-set scores: they catch a broken
+ * model or rule, not how well it generalizes. `tools/train_spam_model.py` reports the
+ * cross-validated scores.
  *
  * Mapping: BLOCK = spam prediction; ALLOW and NO_VERDICT = ham (stays in inbox).
  *
  * The filter reads only the body, so the corpora's missing senders can't hint the label (an
  * earlier gate gave spam a named sender and ham a number). Thresholds are in the companion
- * object. PSSC precision is gated tightly; recall is a floor so the filter cannot silently go
- * inert. UCI English recall is reported but not gated.
+ * object. Precision is gated tightly; recall is a floor so the filter cannot silently go inert.
+ * UCI English recall is reported but not gated.
  *
  * PSSC masks links as `&link`, emojis as `&emoji` and digits as `&number`. A link is written back
- * ([SpamCorpora.PSSC_LINK]) on spam and ham alike, so the link companion is measured. Emojis and
+ * ([SpamCorpora.MASKED_LINK]) on spam and ham alike, so the link companion is measured. Emojis and
  * digits can't be: the promo-emoji signal and the one-time-code exemption are covered by the unit
  * tests and [MustNotFlagTest] instead.
  */
@@ -41,28 +45,55 @@ class SpamFilterAccuracyTest {
     }
 
     @Test
-    fun psscAccuracyMeetsFloor() {
-        val counts = score(psscSamples)
-        report("PSSC", psscSamples, counts)
+    fun psscAccuracyMeetsFloor() =
+        assertMeetsFloors("PSSC", psscSamples, PSSC_PRECISION_FLOOR, PSSC_RECALL_FLOOR, PSSC_FPR_CEILING)
+
+    @Test
+    fun mahdiyarAccuracyMeetsFloor() =
+        assertMeetsFloors("Mahdiyar", mahdiyarSamples, MAHDIYAR_PRECISION_FLOOR, MAHDIYAR_RECALL_FLOOR, MAHDIYAR_FPR_CEILING)
+
+    private fun assertMeetsFloors(corpus: String, samples: List<Sample>, precision: Double, recall: Double, fpr: Double) {
+        val counts = score(samples)
+        report(corpus, samples, counts)
         assertTrue(
-            "PSSC precision ${pct(counts.precision)} < floor ${pct(PSSC_PRECISION_FLOOR)}",
-            counts.precision + 1e-9 >= PSSC_PRECISION_FLOOR,
+            "$corpus precision ${pct(counts.precision)} < floor ${pct(precision)}",
+            counts.precision + 1e-9 >= precision,
         )
         assertTrue(
-            "PSSC recall ${pct(counts.recall)} < floor ${pct(PSSC_RECALL_FLOOR)}",
-            counts.recall + 1e-9 >= PSSC_RECALL_FLOOR,
+            "$corpus recall ${pct(counts.recall)} < floor ${pct(recall)}",
+            counts.recall + 1e-9 >= recall,
         )
         assertTrue(
-            "PSSC FPR ${pct(counts.fpr)} > ceiling ${pct(PSSC_FPR_CEILING)}",
-            counts.fpr <= PSSC_FPR_CEILING + 1e-9,
+            "$corpus FPR ${pct(counts.fpr)} > ceiling ${pct(fpr)}",
+            counts.fpr <= fpr + 1e-9,
         )
+    }
+
+    /**
+     * The model is trained on the owner's inbox too, so it may only hold strings that a public
+     * corpus also has: a word, word pair or site seen only in private messages must never ship.
+     * `tools/train_spam_model.py` filters them out; this catches a model trained another way.
+     */
+    @Test
+    fun modelHoldsOnlyPublicStrings() {
+        val public = (psscSamples + mahdiyarSamples + uciSamples)
+            .flatMapTo(HashSet()) { sample -> SpamTextScorer.features(foldSpamText(sample.body)).map { it.key } }
+        val stream = checkNotNull(SpamTextScorer::class.java.getResourceAsStream("/spam_model.tsv")) { "missing spam_model.tsv" }
+        val private = stream.bufferedReader(Charsets.UTF_8).useLines { lines ->
+            lines.drop(1)
+                .map { it.substringBeforeLast('\t') }
+                .filter { key -> PRIVATE_PREFIXES.any { key.startsWith(it) } && key !in public }
+                .toList()
+        }
+        assertTrue("model strings not in any public corpus: ${private.take(20)}", private.isEmpty())
     }
 
     @Test
     fun uciAccuracyReported() {
         val counts = score(uciSamples)
         report("UCI", uciSamples, counts)
-        // English is a supplement; gate only that precision is not catastrophic.
+        // English is a supplement; gate only that the suite ran and precision is not catastrophic.
+        assertTrue("UCI suite empty", uciSamples.isNotEmpty())
         assertTrue(
             "UCI precision ${pct(counts.precision)} < soft floor ${pct(UCI_PRECISION_SOFT_FLOOR)}",
             counts.precision + 1e-9 >= UCI_PRECISION_SOFT_FLOOR,
@@ -114,25 +145,35 @@ class SpamFilterAccuracyTest {
 
     companion object {
         /**
-         * Floors were set 2026-11-29 from PSSC v0.3 n=4324 P=95.2% R=47.3% FPR=2.3% (floors =
-         * measured − 2pp, FPR ceiling = measured + 2pp) and UCI v.1 n=5574 P=83.3% on 6 blocked
-         * messages (soft floor = measured − 5pp; English recall is not a gate).
-         * Measured 2026-12-05 on the body alone, with PSSC's `&link` written back:
-         * PSSC P=97.2% R=87.0% F1=91.9% FPR=2.4% (tp=1855 fp=53 tn=2140 fn=276);
-         * UCI P=99.8% R=86.9% FPR=0.0% (tp=649 fp=1 tn=4826 fn=98).
+         * Measured 2026-12-05 on the body alone, rules then the on-device model, with masked links
+         * and numbers written back ([SpamCorpora]). Training-set scores (see the class comment):
+         * PSSC v0.3 n=4324: P=97.5% R=93.4% F1=95.4% FPR=2.3% (tp=1990 fp=51 tn=2142 fn=141).
+         * Mahdiyar n=7612: P=98.3% R=92.4% F1=95.2% FPR=3.1% (tp=4638 fp=80 tn=2510 fn=384).
+         * UCI v.1 n=5574: P=99.9% R=90.0% F1=94.6% FPR=0.0% (tp=672 fp=1 tn=4826 fn=75; English
+         * recall is not a gate).
+         * Floors = measured − 2pp (precision/recall); FPR ceiling = measured + 2pp.
+         * UCI soft precision floor = 78%, kept from the rules-only filter.
          */
-        const val PSSC_PRECISION_FLOOR = 0.931
-        const val PSSC_RECALL_FLOOR = 0.415
-        const val PSSC_FPR_CEILING = 0.042
+        const val PSSC_PRECISION_FLOOR = 0.955
+        const val PSSC_RECALL_FLOOR = 0.914
+        const val PSSC_FPR_CEILING = 0.043
+        const val MAHDIYAR_PRECISION_FLOOR = 0.963
+        const val MAHDIYAR_RECALL_FLOOR = 0.904
+        const val MAHDIYAR_FPR_CEILING = 0.051
         const val UCI_PRECISION_SOFT_FLOOR = 0.78
 
+        /** Model features that are text from a message; the rest describe its shape. */
+        val PRIVATE_PREFIXES = listOf("w:", "b:", "h:")
+
         lateinit var psscSamples: List<Sample>
+        lateinit var mahdiyarSamples: List<Sample>
         lateinit var uciSamples: List<Sample>
 
         @JvmStatic
         @BeforeClass
         fun loadCorpora() {
             psscSamples = SpamCorpora.pssc()
+            mahdiyarSamples = SpamCorpora.mahdiyar()
             uciSamples = SpamCorpora.uci()
         }
     }
