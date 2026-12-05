@@ -33,8 +33,7 @@ class DirectReplyReceiver : BroadcastReceiver() {
         goAsyncInBackground {
             // A group thread's notification names only the sender: the reply goes to the whole thread,
             // and sendMessage picks SMS or group MMS from its settings, as for the thread screen.
-            val recipients = context.getThreadParticipants(threadId, null).getAddresses()
-                .ifEmpty { listOfNotNull(sender) }
+            val recipients = replyRecipients(context.getThreadParticipants(threadId, null).getAddresses(), sender)
             val sent = if (recipients.isEmpty()) {
                 Log.w(TAG, "No recipients for an inline reply in thread $threadId")
                 context.toast(com.afsh.commons.R.string.unknown_error_occurred)
@@ -65,7 +64,7 @@ class DirectReplyReceiver : BroadcastReceiver() {
             val sentThreadId = context.getThreadId(recipients.toSet())
             TelephonyReader(context).getMessages(
                 threadId = sentThreadId, includeScheduledMessages = false, limit = READ_BACK_LIMIT,
-            ).lastOrNull { !it.isReceivedMessage() && it.body == body }?.also { sent ->
+            ).let { sentReply(it, body) }?.also { sent ->
                 context.messagesDB.insertOrUpdate(sent)
                 ConversationRepository.from(context).refreshFromTelephony(listOf(sent.threadId))
             }
@@ -75,10 +74,18 @@ class DirectReplyReceiver : BroadcastReceiver() {
         }
     }
 
-    private companion object {
-        const val TAG = "DirectReplyReceiver"
+    companion object {
+        private const val TAG = "DirectReplyReceiver"
 
         /** Newest messages read back to find the reply: a message may arrive while it sends. */
-        const val READ_BACK_LIMIT = 5
+        private const val READ_BACK_LIMIT = 5
+
+        /** Who an inline reply goes to: everyone in the thread, else the notification's sender. Empty when neither is known. */
+        internal fun replyRecipients(threadAddresses: List<String>, notificationSender: String?): List<String> =
+            threadAddresses.ifEmpty { listOfNotNull(notificationSender) }
+
+        /** The reply [body] among the thread's [newest] messages, oldest first: the newest outgoing one with that text. */
+        internal fun sentReply(newest: List<Message>, body: String): Message? =
+            newest.lastOrNull { !it.isReceivedMessage() && it.body == body }
     }
 }
