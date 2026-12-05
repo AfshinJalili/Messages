@@ -83,6 +83,9 @@ adb shell settings put global hide_error_dialogs 1
 adb shell am broadcast -a android.intent.action.CLOSE_SYSTEM_DIALOGS >/dev/null 2>&1 || true
 adb shell input keyevent KEYCODE_WAKEUP
 adb shell wm dismiss-keyguard >/dev/null 2>&1 || true
+# A screen that sleeps mid-run brings the keyguard back: AppPresence then reports Locked, notification
+# checks change behaviour and screenshots turn black. Keep it on while plugged in, for the whole run.
+adb shell svc power stayon true
 # Cached AVD snapshots may retain an older APK signed with a different debug key.
 adb shell cmd role remove-role-holder --user 0 android.app.role.SMS "$APP" 2>/dev/null || true
 adb shell pm uninstall --user 0 "$APP" >/dev/null 2>&1 || true
