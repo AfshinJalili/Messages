@@ -3,7 +3,6 @@ package com.afsh.messages.receivers
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
-import com.afsh.commons.helpers.ensureBackgroundThread
 import com.afsh.messages.extensions.rescheduleAllScheduledMessages
 
 /**
@@ -11,10 +10,8 @@ import com.afsh.messages.extensions.rescheduleAllScheduledMessages
  */
 class RescheduleAlarmsReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
-        val pendingResult = goAsync()
-        ensureBackgroundThread {
+        goAsyncInBackground {
             context.rescheduleAllScheduledMessages()
-            pendingResult.finish()
         }
     }
 }
