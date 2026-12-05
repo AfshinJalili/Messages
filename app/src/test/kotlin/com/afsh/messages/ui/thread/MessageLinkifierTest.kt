@@ -52,6 +52,26 @@ class MessageLinkifierTest {
     }
 
     @Test
+    fun `a grouped number is linked whole or not at all, with any group separator`() {
+        for (separator in listOf(",", ".", "٬", "٫")) {
+            val number = "70${separator}000${separator}000"
+            for (body in listOf("مانده$number", "${number}ریال", "مبلغ${number}ریال")) {
+                val text = buildLinkifiedText(body, detectLinks(body, urls)) {}
+                assertEquals("A glued number must not be partially isolated", body, text.text)
+                assertTrue(text.getLinkAnnotations(0, text.length).isEmpty())
+            }
+            val body = "مانده $number ریال"
+            val copied = mutableListOf<String>()
+            val text = buildLinkifiedText(body, detectLinks(body, urls)) { copied += it }
+            val link = text.getLinkAnnotations(0, text.length).single()
+            assertEquals(number, text.substring(link.start, link.end))
+            val clickable = link.item as LinkAnnotation.Clickable
+            clickable.linkInteractionListener!!.onClick(clickable)
+            assertEquals(listOf(number), copied)
+        }
+    }
+
+    @Test
     fun `numbers inside a url belong to the url`() {
         val links = detectLinks("visit https://example.com/123?q=45 or 99", urls)
         assertEquals(listOf("https://example.com/123?q=45" to true, "99" to false), links.map { it.value to it.isUrl })

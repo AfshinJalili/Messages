@@ -1,5 +1,7 @@
 package com.afsh.messages.helpers
 
+import com.afsh.messages.extensions.config
+import com.afsh.messages.receivers.PreferencesContext
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -10,6 +12,23 @@ class CalendarDatesTest {
         assertEquals(CalendarSystem.PERSIAN, defaultCalendarSystem("fa"))
         assertEquals(CalendarSystem.GREGORIAN, defaultCalendarSystem("en"))
         assertEquals(CalendarSystem.GREGORIAN, defaultCalendarSystem("ar"))
+    }
+
+    // The phone's language picks the calendar once; after that only the reader does.
+    @Test
+    fun `the phone language picks the calendar only on the first run`() {
+        val context = PreferencesContext()
+        val config = context.config
+        config.applyCalendarDefault("fa")
+        assertEquals(CalendarSystem.PERSIAN, config.calendarSystem)
+        config.applyCalendarDefault("en")
+        assertEquals("A later language change keeps the calendar", CalendarSystem.PERSIAN, config.calendarSystem)
+        config.calendarSystem = CalendarSystem.GREGORIAN
+        config.applyCalendarDefault("fa")
+        assertEquals("The reader's choice stays", CalendarSystem.GREGORIAN, config.calendarSystem)
+        context.preferences.values.clear()
+        config.applyCalendarDefault("en")
+        assertEquals(CalendarSystem.GREGORIAN, config.calendarSystem)
     }
 
     @Test

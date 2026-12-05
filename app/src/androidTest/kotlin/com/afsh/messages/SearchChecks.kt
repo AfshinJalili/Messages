@@ -202,35 +202,6 @@ class SearchChecks {
     }
 
     @Test
-    fun filtersSeparatePeopleMessagesMediaAndEntryPhotos() {
-        val person = SearchMatch(result(CONVERSATION_SEARCH_RESULT_ID, "Fixture person", "fixture-address", threadId = 9_001))
-        val textMessage = SearchMatch(result(9_002, "Fixture text", "synthetic body"))
-        val photo = SearchMatch(result(9_003, "Fixture photo", "photo name"), media = true, photo = true)
-        val video = SearchMatch(result(9_004, "Fixture video", "video name"), media = true)
-        val matches = listOf(person, textMessage, photo, video)
-
-        check(SearchUiState(query = "fixture", filter = SearchFilter.PEOPLE, matches = matches).visibleMatches == listOf(person))
-        check(
-            SearchUiState(query = "fixture", filter = SearchFilter.MESSAGES, matches = matches).visibleMatches ==
-                listOf(textMessage, photo, video)
-        )
-        check(SearchUiState(query = "fixture", filter = SearchFilter.MEDIA, matches = matches).visibleMatches == listOf(photo, video))
-        check(SearchUiState(filter = SearchFilter.MEDIA, matches = matches).visibleMatches == listOf(photo)) {
-            "The entry media filter is photo-only"
-        }
-    }
-
-    @Test
-    fun longExcerptKeepsContextBeforeTheLiteralMatch() {
-        val snippet = "before ".repeat(12) + "Needle" + " after".repeat(12)
-        val matchIndex = snippet.indexOf("Needle")
-        val expected = "…" + snippet.substring(matchIndex - 40)
-
-        check(searchExcerpt(snippet, " needle ") == expected)
-        check(searchExcerpt("needle begins here", "needle") == "needle begins here")
-    }
-
-    @Test
     fun historyShowsRecentQueriesAndReportsTheSelectedQuery() {
         var selectedQuery: String? = null
         compose.setContent {

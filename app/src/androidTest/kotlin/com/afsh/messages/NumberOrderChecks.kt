@@ -22,7 +22,6 @@ import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onChild
 import androidx.compose.ui.test.onNodeWithTag
-import androidx.compose.ui.text.LinkAnnotation
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -33,8 +32,6 @@ import com.afsh.messages.ui.components.SettingItem
 import com.afsh.messages.ui.components.SnippetText
 import com.afsh.messages.ui.ltr
 import com.afsh.messages.ui.thread.MessageText
-import com.afsh.messages.ui.thread.linkify
-import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
@@ -100,25 +97,6 @@ class NumberOrderChecks {
             val layout = compose.onNodeWithTag("$view-$direction-$i").onChild().textLayout()
             // Selection paths follow drawn runs; getBoundingBox can invert a box at a font/bidi boundary.
             assertInOrder("$view $direction", layout.layoutInput.text.text) { layout.getPathForRange(it, it + 1).getBounds().left }
-        }
-    }
-
-    @Test
-    fun groupedNumbersAreLinkedAsAWholeOrNotAtAll() {
-        for (separator in listOf(",", ".", "٬", "٫")) {
-            val number = "70${separator}000${separator}000"
-            for (body in listOf("مانده$number", "${number}ریال", "مبلغ${number}ریال")) {
-                val text = linkify(body) {}
-                assertEquals("A glued number must not be partially isolated", body, text.text)
-                assertTrue(text.getLinkAnnotations(0, text.length).isEmpty())
-            }
-            val copied = mutableListOf<String>()
-            val text = linkify("مانده $number ریال") { copied += it }
-            val link = text.getLinkAnnotations(0, text.length).single()
-            assertEquals(number, text.substring(link.start, link.end))
-            val annotation = link.item as LinkAnnotation.Clickable
-            annotation.linkInteractionListener!!.onClick(annotation)
-            assertEquals(listOf(number), copied)
         }
     }
 
