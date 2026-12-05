@@ -1,11 +1,9 @@
 package com.afsh.messages.helpers
 
+import com.afsh.messages.helpers.SpamCorpora.Sample
 import org.junit.Assert.assertTrue
 import org.junit.BeforeClass
 import org.junit.Test
-import java.nio.charset.StandardCharsets
-import java.nio.file.Files
-import java.sql.DriverManager
 
 /**
  * Host-JVM accuracy of [RuleBasedFilter] over PSSC (Persian) + UCI (English), downloaded and
@@ -20,13 +18,12 @@ import java.sql.DriverManager
  * inert. UCI English recall is reported but not gated.
  *
  * PSSC masks links as `&link`, emojis as `&emoji` and digits as `&number`. A link is written back
- * ([PSSC_LINK]) on spam and ham alike, so the link companion is measured. Emojis and digits can't
- * be: the promo-emoji signal and the one-time-code exemption are covered by the unit tests and
- * [MustNotFlagTest] instead.
+ * ([SpamCorpora.PSSC_LINK]) on spam and ham alike, so the link companion is measured. Emojis and
+ * digits can't be: the promo-emoji signal and the one-time-code exemption are covered by the unit
+ * tests and [MustNotFlagTest] instead.
  */
 class SpamFilterAccuracyTest {
 
-    data class Sample(val body: String, val spam: Boolean, val source: String)
     data class Counts(
         val tp: Int,
         val fp: Int,
@@ -129,58 +126,14 @@ class SpamFilterAccuracyTest {
         const val PSSC_FPR_CEILING = 0.042
         const val UCI_PRECISION_SOFT_FLOOR = 0.78
 
-        /** What PSSC's `&link` mask is read as. */
-        const val PSSC_LINK = "https://example.ir/x"
-
         lateinit var psscSamples: List<Sample>
         lateinit var uciSamples: List<Sample>
 
         @JvmStatic
         @BeforeClass
         fun loadCorpora() {
-            psscSamples = loadPssc()
-            uciSamples = loadUci()
-        }
-
-        private fun loadPssc(): List<Sample> {
-            Class.forName("org.sqlite.JDBC")
-            val file = SpamCorpusDownloader.psscSqlite()
-            DriverManager.getConnection("jdbc:sqlite:${file.path}").use { conn ->
-                conn.createStatement().use { st ->
-                    st.executeQuery("SELECT text, label FROM SMS").use { rs ->
-                        val out = mutableListOf<Sample>()
-                        while (rs.next()) {
-                            val label = rs.getString("label")?.trim()?.lowercase()
-                            val body = rs.getString("text") ?: continue
-                            val spam = when (label) {
-                                "spam" -> true
-                                "ham" -> false
-                                else -> continue
-                            }
-                            out += Sample(body = body.replace("&link", PSSC_LINK), spam = spam, source = "pssc")
-                        }
-                        check(out.size >= 4000) { "PSSC too small: ${out.size}" }
-                        return out
-                    }
-                }
-            }
-        }
-
-        private fun loadUci(): List<Sample> {
-            val file = SpamCorpusDownloader.uciCollection()
-            return Files.readAllLines(file.path, StandardCharsets.UTF_8).mapNotNull { line ->
-                if (line.isBlank()) return@mapNotNull null
-                val tab = line.indexOf('\t')
-                if (tab <= 0) return@mapNotNull null
-                val label = line.substring(0, tab).trim().lowercase()
-                val body = line.substring(tab + 1)
-                val spam = when (label) {
-                    "spam" -> true
-                    "ham" -> false
-                    else -> return@mapNotNull null
-                }
-                Sample(body = body, spam = spam, source = "uci")
-            }.also { check(it.size >= 5000) { "UCI too small: ${it.size}" } }
+            psscSamples = SpamCorpora.pssc()
+            uciSamples = SpamCorpora.uci()
         }
     }
 }
