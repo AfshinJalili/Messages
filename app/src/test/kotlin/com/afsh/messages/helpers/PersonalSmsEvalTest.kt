@@ -1,13 +1,10 @@
 package com.afsh.messages.helpers
 
+import com.afsh.messages.helpers.SpamCorpora.LabeledPair
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonPrimitive
-import kotlinx.serialization.json.booleanOrNull
 import kotlinx.serialization.json.buildJsonObject
-import kotlinx.serialization.json.intOrNull
-import kotlinx.serialization.json.jsonObject
-import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.put
 import org.junit.Assert.assertEquals
 import org.junit.Assume.assumeTrue
@@ -23,16 +20,6 @@ import java.nio.file.Path
  * never require private inbox exports.
  */
 class PersonalSmsEvalTest {
-
-    private data class LabeledPair(
-        val pairId: String,
-        val sender: String,
-        val body: String,
-        val count: Int,
-        val spam: Boolean,
-        val category: String,
-        val mustNotBlock: Boolean,
-    )
 
     private class Tallies {
         var tp = 0
@@ -67,7 +54,7 @@ class PersonalSmsEvalTest {
         val evalPath = Path.of(evalPathRaw)
         assumeTrue("Eval file does not exist: $evalPath", Files.isRegularFile(evalPath))
 
-        val rows = loadJsonl(evalPath)
+        val rows = SpamCorpora.personal(evalPath)
         check(rows.isNotEmpty()) { "Eval file is empty: $evalPath" }
 
         val pairTallies = Tallies()
@@ -110,22 +97,6 @@ class PersonalSmsEvalTest {
             )
         }
     }
-
-    private fun loadJsonl(path: Path): List<LabeledPair> =
-        Files.readAllLines(path, StandardCharsets.UTF_8)
-            .filter { it.isNotBlank() }
-            .map { line ->
-                val obj = Json.parseToJsonElement(line).jsonObject
-                LabeledPair(
-                    pairId = obj.getValue("pair_id").jsonPrimitive.content,
-                    sender = obj.getValue("sender").jsonPrimitive.content,
-                    body = obj.getValue("body").jsonPrimitive.content,
-                    count = obj["count"]?.jsonPrimitive?.intOrNull ?: 1,
-                    spam = obj.getValue("label").jsonPrimitive.content.equals("spam", ignoreCase = true),
-                    category = obj["category"]?.jsonPrimitive?.content ?: "unknown",
-                    mustNotBlock = obj["must_not_block"]?.jsonPrimitive?.booleanOrNull ?: false,
-                )
-            }
 
     private fun formatRow(row: LabeledPair, result: FilterResult): String {
         val preview = row.body.replace('\n', ' ').take(BODY_PREVIEW_CHARS)
