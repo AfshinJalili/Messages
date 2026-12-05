@@ -7,6 +7,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.afsh.messages.activities.MainActivity
 import com.afsh.messages.extensions.conversationsDB
+import com.afsh.messages.helpers.InboxRepository
 import com.afsh.messages.helpers.MessagingEvent
 import com.afsh.messages.helpers.MessagingEvents
 import com.afsh.messages.helpers.UndoDeletion
@@ -19,8 +20,8 @@ import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicInteger
 
 /**
- * Deletion and undo checks. Uses a 30-second undo window to avoid racing on large inboxes.
- * Closes #59.
+ * Deletion and undo checks. Undo windows are shortened or forced closed with [forcePendingCommits], so no
+ * check sleeps through the real five seconds (its length is held by the JVM UndoDurationTest). Closes #59.
  */
 @RunWith(AndroidJUnit4::class)
 class DeletionChecks {
@@ -36,11 +37,25 @@ class DeletionChecks {
     // but writing a proper test that combines ActivityScenario with performTouchInput
     // is complex. Manual QA should verify: swipe to archive, tap Undo, conversation reappears.
 
+    /**
+     * Reaches the commit point of whatever the task still has pending. Offers merge into one batch per task, so a
+     * probe offer joins any deletion left pending, and committing it now runs every action in order; the probe's
+     * completion therefore means each earlier commit has run.
+     */
+    private fun ActivityScenario<MainActivity>.forcePendingCommits() {
+        val probed = CountDownLatch(1)
+        onActivity { activity ->
+            UndoDeletion.offer(activity, undo = {}, commit = {}, completed = { probed.countDown() })
+            UndoDeletion.commitNow(activity)
+        }
+        check(probed.await(COMMIT_TIMEOUT_S, TimeUnit.SECONDS)) { "Pending deletions did not commit" }
+    }
+
     @Test
     fun conversationStaysHiddenAcrossRefreshAndUndoSurvivesRecreation() {
-        // Use a 30-second undo window for this test to avoid racing on large inboxes (#59)
+        // Long enough to outlast recreation on a large inbox (#59); the check forces the commit point itself.
         testUndoDurationMs = 30_000
-        
+
         val context = instrumentation.targetContext
         val room = RoomOnlyThread(
             context,
@@ -55,14 +70,15 @@ class DeletionChecks {
                 scenario.awaitUntil("Fixture reaches the inbox", timeoutMs = 20_000) { it.shows() }
                 scenario.onActivity { it.deleteWithUndo(listOf(fixture)) }
                 check(!scenario.read { it.shows() }) { "Deleted conversation must disappear immediately" }
-                // Recreate to verify undo survives recreation
                 scenario.recreate()
                 // Undo must survive recreation: the new activity re-shows it after resume.
-                scenario.awaitUntil("Undo is offered again after recreation", timeoutMs = 5_000) { 
-                    it.snackbarHost.currentSnackbarData != null 
+                scenario.awaitUntil("Undo is offered again after recreation", timeoutMs = 5_000) {
+                    it.snackbarHost.currentSnackbarData != null
                 }
-                MessagingEvents.publish(MessagingEvent.ConversationsChanged(reconcile = true))
-                instrumentation.waitForIdleSync()
+                // Published on the main thread, so the reconcile it schedules is already pending when the wait starts;
+                // settled means it ran and its outcome reached the inbox.
+                scenario.onActivity { MessagingEvents.publish(MessagingEvent.ConversationsChanged(reconcile = true)) }
+                scenario.awaitUntil("The refresh finishes", timeoutMs = 20_000) { InboxRepository.isReconcileSettled() }
                 check(!scenario.read { it.shows() }) { "Refresh resurrected a pending deletion" }
                 scenario.onActivity { activity ->
                     val undo = activity.snackbarHost.currentSnackbarData
@@ -72,12 +88,12 @@ class DeletionChecks {
                     }
                     undo.performAction()
                 }
-                scenario.awaitUntil("Undo restores the row", timeoutMs = 5_000) { 
-                    fixture.threadId !in UndoDeletion.threads && it.shows() 
+                scenario.awaitUntil("Undo restores the row", timeoutMs = 5_000) {
+                    fixture.threadId !in UndoDeletion.threads && it.shows()
                 }
-                Thread.sleep(200) // Brief wait to ensure DB write completes
-                check(context.conversationsDB.getConversationWithThreadId(fixture.threadId) != null) { 
-                    "Undo must prevent the delete" 
+                scenario.forcePendingCommits()
+                check(context.conversationsDB.getConversationWithThreadId(fixture.threadId) != null) {
+                    "Undo must prevent the delete"
                 }
             }
         } finally {
@@ -96,33 +112,43 @@ class DeletionChecks {
                     UndoDeletion.offer(activity, undo = { undone.incrementAndGet() }, commit = { committed.incrementAndGet() })
                 }
             }
-            scenario.awaitUntil("Undo must be offered", timeoutMs = 3000) { it.snackbarHost.currentSnackbarData != null }
+            scenario.awaitUntil("Undo must be offered", timeoutMs = 5_000) { it.snackbarHost.currentSnackbarData != null }
             scenario.onActivity { it.snackbarHost.currentSnackbarData?.performAction() }
+            scenario.awaitUntil("Undo must reverse both merged deletions") { undone.get() == 2 }
+            // A snackbar queued behind the first resumes in main-thread messages the idle sync drains.
             instrumentation.waitForIdleSync()
-            SystemClock.sleep(300)
             check(scenario.read { it.snackbarHost.currentSnackbarData } == null) { "Undo must not reveal a queued second snackbar" }
-            check(undone.get() == 2) { "Undo must reverse both merged deletions, got ${undone.get()}" }
-            Thread.sleep(5500)
+            check(undone.get() == 2) { "Undo ran more than once per deletion, got ${undone.get()}" }
+            scenario.forcePendingCommits()
             check(committed.get() == 0) { "Undo must cancel the pending commits" }
         }
     }
 
     @Test
-    fun deletionWaitsFiveSecondsThenCommitsOnce() {
-        val committed = CountDownLatch(1)
+    fun deletionWaitsForTheUndoWindowThenCommitsOnce() {
+        testUndoDurationMs = WINDOW_MS
+        val committedAt = AtomicInteger(-1)
         val count = AtomicInteger()
         val completed = CountDownLatch(1)
         ActivityScenario.launch<MainActivity>(Intent(instrumentation.targetContext, MainActivity::class.java)).use { scenario ->
+            var offeredAt = 0L
             scenario.onActivity { activity ->
+                offeredAt = SystemClock.uptimeMillis()
                 UndoDeletion.offer(activity, undo = { error("Unexpected undo") }, commit = {
                     count.incrementAndGet()
-                    committed.countDown()
+                    committedAt.compareAndSet(-1, (SystemClock.uptimeMillis() - offeredAt).toInt())
                 }, completed = { completed.countDown() })
             }
-            check(!committed.await(4500, TimeUnit.MILLISECONDS)) { "Deletion committed before the five-second undo window" }
-            check(committed.await(3, TimeUnit.SECONDS))
-            check(completed.await(3, TimeUnit.SECONDS))
-            check(count.get() == 1)
+            check(completed.await(COMMIT_TIMEOUT_S, TimeUnit.SECONDS)) { "Deletion never committed" }
+            check(committedAt.get() >= WINDOW_MS) { "Deletion committed ${committedAt.get()} ms in, before the $WINDOW_MS ms undo window" }
+            // Nothing of it may still be pending: forcing the task's commits must not run it again.
+            scenario.forcePendingCommits()
+            check(count.get() == 1) { "Deletion committed ${count.get()} times" }
         }
+    }
+
+    private companion object {
+        const val WINDOW_MS = 1_000
+        const val COMMIT_TIMEOUT_S = 10L
     }
 }

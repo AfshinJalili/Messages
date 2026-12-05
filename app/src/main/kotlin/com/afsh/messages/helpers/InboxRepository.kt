@@ -3,6 +3,7 @@ package com.afsh.messages.helpers
 import android.content.Context
 import android.os.Handler
 import android.os.Looper
+import androidx.annotation.VisibleForTesting
 import com.afsh.commons.helpers.ensureBackgroundThread
 import com.afsh.messages.extensions.config
 import java.util.concurrent.atomic.AtomicBoolean
@@ -24,10 +25,24 @@ object InboxRepository {
     private val pendingForce = AtomicBoolean(false)
     private var reconcileListener: ((ReconcileStatus) -> Unit)? = null
 
+    /**
+     * A reconcile is posted and has not started. Set before the post; a schedule from another thread that races a
+     * starting reconcile can see it cleared early, which only [isReconcileSettled] reads.
+     */
+    private val reconcileScheduled = AtomicBoolean(false)
+
     private val reconcileRunnable = Runnable {
+        reconcileScheduled.set(false)
         val context = appContext ?: return@Runnable
         runProviderReconcile(context, force = pendingForce.getAndSet(false))
     }
+
+    /**
+     * Main thread. No reconcile is waiting, running or queued behind one, and the last one's outcome has
+     * reached the listener. Instrumented checks wait on this instead of sleeping past a refresh.
+     */
+    @VisibleForTesting
+    internal fun isReconcileSettled(): Boolean = !reconcileScheduled.get() && !reconciling && !reconcilePending
 
     fun init(context: Context) {
         appContext = context.applicationContext
@@ -76,6 +91,7 @@ object InboxRepository {
     ) {
         val app = resolveContext(context) ?: return
         if (force) pendingForce.set(true)
+        reconcileScheduled.set(true)
         handler.removeCallbacks(reconcileRunnable)
         if (immediate) {
             handler.post(reconcileRunnable)
