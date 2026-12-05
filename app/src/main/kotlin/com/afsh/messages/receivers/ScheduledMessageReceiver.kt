@@ -4,7 +4,6 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.os.PowerManager
-import com.afsh.commons.helpers.ensureBackgroundThread
 import com.afsh.messages.helpers.SCHEDULED_MESSAGE_ID
 import com.afsh.messages.messaging.ScheduledMessageSender
 import kotlin.time.Duration.Companion.minutes
@@ -19,8 +18,7 @@ class ScheduledMessageReceiver : BroadcastReceiver() {
         )
         wakelock.acquire(1.minutes.inWholeMilliseconds)
 
-        val pendingResult = goAsync()
-        ensureBackgroundThread {
+        goAsyncInBackground {
             try {
                 ScheduledMessageSender.from(context).send(intent.getLongExtra(SCHEDULED_MESSAGE_ID, 0L))
             } finally {
@@ -28,8 +26,6 @@ class ScheduledMessageReceiver : BroadcastReceiver() {
                     if (wakelock.isHeld) wakelock.release()
                 } catch (_: Exception) {
                 }
-
-                pendingResult.finish()
             }
         }
     }

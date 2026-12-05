@@ -7,7 +7,6 @@ import android.provider.Telephony
 import android.util.Log
 import com.afsh.commons.extensions.getMyContactsCursor
 import com.afsh.commons.helpers.SimpleContactsHelper
-import com.afsh.commons.helpers.ensureBackgroundThread
 import com.afsh.commons.models.PhoneNumber
 import com.afsh.commons.models.SimpleContact
 import com.afsh.messages.extensions.getNameFromAddress
@@ -26,43 +25,38 @@ import com.afsh.messages.models.SpamMessage
 class SmsReceiver : BroadcastReceiver() {
 
     override fun onReceive(context: Context, intent: Intent) {
-        val pending = goAsync()
         val appContext = context.applicationContext
 
-        ensureBackgroundThread {
-            try {
-                // A part the platform couldn't parse comes back null. Storing the readable rest beats losing it all.
-                val decoded = Telephony.Sms.Intents.getMessagesFromIntent(intent).orEmpty()
-                val parts = decoded.filterNotNull()
-                if (parts.size < decoded.size) {
-                    Log.w(TAG, "${decoded.size - parts.size} of ${decoded.size} parts of an incoming SMS couldn't be read")
-                }
-                if (parts.isEmpty()) return@ensureBackgroundThread
-
-                // Stored under the localized "Unknown" rather than dropped, as the AOSP Mms app did.
-                val address = parts.last().originatingAddress?.takeIf { it.isNotBlank() }
-                    ?: appContext.getString(com.afsh.commons.R.string.unknown)
-                val subject = parts.last().pseudoSubject.orEmpty()
-                val status = parts.last().status
-                val body = buildString { parts.forEach { append(it.messageBody.orEmpty()) } }
-                val date = System.currentTimeMillis()
-
-                val threadId = appContext.getThreadId(address)
-                val subscriptionId = intent.getIntExtra("subscription", -1)
-
-                handleMessageSync(
-                    context = appContext,
-                    address = address,
-                    subject = subject,
-                    body = body,
-                    date = date,
-                    threadId = threadId,
-                    subscriptionId = subscriptionId,
-                    status = status,
-                )
-            } finally {
-                pending.finish()
+        goAsyncInBackground {
+            // A part the platform couldn't parse comes back null. Storing the readable rest beats losing it all.
+            val decoded = Telephony.Sms.Intents.getMessagesFromIntent(intent).orEmpty()
+            val parts = decoded.filterNotNull()
+            if (parts.size < decoded.size) {
+                Log.w(TAG, "${decoded.size - parts.size} of ${decoded.size} parts of an incoming SMS couldn't be read")
             }
+            if (parts.isEmpty()) return@goAsyncInBackground
+
+            // Stored under the localized "Unknown" rather than dropped, as the AOSP Mms app did.
+            val address = parts.last().originatingAddress?.takeIf { it.isNotBlank() }
+                ?: appContext.getString(com.afsh.commons.R.string.unknown)
+            val subject = parts.last().pseudoSubject.orEmpty()
+            val status = parts.last().status
+            val body = buildString { parts.forEach { append(it.messageBody.orEmpty()) } }
+            val date = System.currentTimeMillis()
+
+            val threadId = appContext.getThreadId(address)
+            val subscriptionId = intent.getIntExtra("subscription", -1)
+
+            handleMessageSync(
+                context = appContext,
+                address = address,
+                subject = subject,
+                body = body,
+                date = date,
+                threadId = threadId,
+                subscriptionId = subscriptionId,
+                status = status,
+            )
         }
     }
 
