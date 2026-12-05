@@ -6,6 +6,7 @@ name: Release
 #   nightly pre-release, `source: head` ships the head of the selected branch. Both
 #   tag the commit as v<VERSION_NAME from gradle.properties at that commit>.
 # Nightly and preview tags (v1.2.3-nightly.*, v1.2.3-preview.*) do not match the filter.
+# Either way the commit must be on main and its Testing build (testing-build.yml) must have passed.
 
 on:
   push:
@@ -55,11 +56,17 @@ jobs:
             else
               sha=$GITHUB_SHA
             fi
-            if ! git merge-base --is-ancestor "$sha" origin/main; then
-              echo "::error::Refusing to release $sha because it is not on main."
-              exit 1
-            fi
             tag="v$(git show "$sha:gradle.properties" | sed -n 's/^VERSION_NAME=//p')"
+          fi
+          if ! git merge-base --is-ancestor "$sha" origin/main; then
+            echo "::error::Refusing to release $sha because it is not on main."
+            exit 1
+          fi
+          # Main's push run of testing-build.yml for this exact commit must have passed.
+          passed=$(gh api "repos/$GH_REPO/actions/workflows/testing-build.yml/runs?head_sha=$sha&event=push&status=success" --jq .total_count)
+          if [ "$passed" = 0 ]; then
+            echo "::error::Refusing to release $sha because its Testing build has not passed."
+            exit 1
           fi
           if gh release view "$tag" > /dev/null 2>&1; then
             echo "::error::Release $tag already exists. Bump VERSION_NAME or push a new tag."
@@ -85,11 +92,25 @@ jobs:
           echo "NAME=$NAME" >> "$GITHUB_ENV"
           ./gradlew :app:assembleRelease -PVERSION_NAME="$NAME" -PVERSION_CODE="$CODE" --stacktrace
 
-      - name: Publish release
+      # The smoke action and its scripts come from this workflow's commit, which may be newer than SHA.
+      - name: Name the APK
         run: |
           mkdir -p dist
           apk="dist/messages-$NAME-$CODE.apk"
           cp app/build/outputs/apk/release/*.apk "$apk"
+          echo "APK=$apk" >> "$GITHUB_ENV"
+          git checkout --quiet "$GITHUB_SHA"
+
+      # R8 is checked by running the shrunk build, not only by assembling it.
+      - name: Smoke-test the release
+        uses: ./.github/actions/r8-smoke
+        with:
+          apk: ${{ env.APK }}
+          package: com.afsh.messages
+
+      - name: Publish release
+        run: |
+          apk=$APK
           flags=(--generate-notes)
           previous=$(gh release list --exclude-pre-releases --limit 1 --json tagName --jq '.[0].tagName // empty')
           [ -n "$previous" ] && flags+=(--notes-start-tag "$previous")

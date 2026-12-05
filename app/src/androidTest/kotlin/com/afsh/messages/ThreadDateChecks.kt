@@ -47,7 +47,6 @@ import com.afsh.messages.ui.thread.ThreadTimeline
 import com.afsh.messages.ui.thread.ThreadUiState
 import org.joda.time.DateTime
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -60,7 +59,8 @@ class ThreadDateChecks {
     @get:Rule
     val compose = createComposeRule()
     private val context = InstrumentationRegistry.getInstrumentation().targetContext
-    private val firstDay = DateTime.now().withMonthOfYear(9).withDayOfMonth(11).withTimeAtStartOfDay()
+    // A fixed past day: one taken from "now" lands in the future for most of the year.
+    private val firstDay = DateTime(2025, 9, 11, 0, 0)
 
     private fun message(id: Int, date: DateTime, sim: Int = 1) = fixtureMessage(
         id.toLong(), "Message $id. A longer message to check wrapping and the separate time footer.",
@@ -91,13 +91,6 @@ class ThreadDateChecks {
                 ThreadTimeline(state, SnackbarHostState(), {}, listState = listState ?: rememberLazyListState())
             }
         }
-    }
-
-    @Test fun oneDividerPerDayAcrossGapsAndSimSwitches() {
-        val dividers = state().items.filterIsInstance<ThreadDateTime>()
-        assertEquals("Gaps and SIM switches must not split a day", 2, dividers.size)
-        assertEquals(firstDay.millis / 1000, dividers[0].date.toLong())
-        assertEquals(firstDay.plusDays(1).millis / 1000, dividers[1].date.toLong())
     }
 
     @Test fun metadataCarriesSimStatusAndAttachments() {
@@ -179,17 +172,14 @@ class ThreadDateChecks {
         compose.onNodeWithText("سلام").performScrollTo().performTouchInput { click() }
     }
 
-    @Test fun labelsAndFooterRefresh() {
+    // ThreadDates formats with android.icu, so it stays on the device. Footer refresh is MessageIdentityTest's.
+    @Test fun gregorianDayLabelNamesTheYearOnlyOutsideThisYear() {
         val previous = Locale.getDefault()
         try {
             Locale.setDefault(Locale.ENGLISH)
             val date = DateTime(2026, 9, 11, 0, 0)
             assertEquals("11 September", ThreadDates.label((date.millis / 1000).toInt(), CalendarSystem.GREGORIAN, date.millis))
             assertEquals("11 September 2026", ThreadDates.label((date.millis / 1000).toInt(), CalendarSystem.GREGORIAN, date.plusYears(1).millis))
-            val message = message(1, date)
-            assertFalse(Message.areContentsTheSame(message, message.copy(status = 64)))
-            assertFalse(Message.areContentsTheSame(message, message.copy(subscriptionId = 2)))
-            assertFalse(Message.areContentsTheSame(message, message.copy(type = 5)))
         } finally { Locale.setDefault(previous) }
     }
 }

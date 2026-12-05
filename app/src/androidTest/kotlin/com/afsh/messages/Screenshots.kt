@@ -26,7 +26,8 @@ object Screenshots {
 
     /**
      * Idle means the change is composed, not that it is on screen: the screenshot reads what the
-     * display shows, which can still be the previous state. A few frames later it is not.
+     * display shows, which can still be the previous state. A few frames later it is not. Frames that never
+     * come (the display is off, the main thread is stuck) fail the capture rather than save a stale one.
      */
     private fun awaitFrames(instrumentation: android.app.Instrumentation) {
         val drawn = CountDownLatch(1)
@@ -36,9 +37,9 @@ object Screenshots {
             }
             next(FRAMES)
         }
-        drawn.await(FRAME_TIMEOUT_S, TimeUnit.SECONDS)
+        check(drawn.await(FRAME_TIMEOUT_S, TimeUnit.SECONDS)) { "No $FRAMES frames drawn within $FRAME_TIMEOUT_S s; the capture would show an earlier frame" }
     }
 
     private const val FRAMES = 3
-    private const val FRAME_TIMEOUT_S = 2L
+    private const val FRAME_TIMEOUT_S = 5L
 }

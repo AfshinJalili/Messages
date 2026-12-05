@@ -19,10 +19,8 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.text.AnnotatedString
-import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontVariation
@@ -44,7 +42,6 @@ import com.afsh.messages.ui.thread.MessageText
 import com.afsh.messages.ui.thread.COMPOSER_FIELD_TAG
 import com.afsh.messages.ui.thread.ComposerState
 import com.afsh.messages.ui.thread.ThreadComposer
-import com.afsh.messages.ui.thread.linkify
 import com.afsh.messages.ui.withContentFonts
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -159,30 +156,6 @@ class ContentFontChecks {
             }
         }
         compose.waitForIdle()
-    }
-
-    @Test
-    fun scriptSpansPreserveJoiningMarksLinksAndBoldWithoutChangingText() {
-        val linked = linkify("Hello می\u200Cروم سَلَام کشـیده، https://example.com 123") {}
-        val original = buildAnnotatedString {
-            append(linked)
-            addStyle(SpanStyle(fontWeight = FontWeight.Bold), 6, 13)
-        }
-        val styled = original.withContentFonts()
-        assertEquals(original.text, styled.text)
-        assertEquals(original.getLinkAnnotations(0, original.length), styled.getLinkAnnotations(0, styled.length))
-        assertTrue(styled.spanStyles.containsAll(original.spanStyles))
-        val base = styled.spanStyles.first { it.item.fontFamily != null }.item.fontFamily
-        for (sample in listOf("می\u200Cروم", "سَلَام", "کشـیده،")) {
-            val start = styled.text.indexOf(sample)
-            assertTrue(styled.spanStyles.any {
-                it.start <= start && it.end >= start + sample.length && it.item.fontFamily != null && it.item.fontFamily != base
-            })
-        }
-        // Persian needs more leading than Latin for its marks; the exact values are the theme's.
-        assertTrue(TextStyle().forContent("فارسی").lineHeight.value > TextStyle().forContent("English").lineHeight.value)
-        assertEquals(TextStyle().forContent("فارسی").lineHeight, TextStyle().forContent("Hello فارسی").lineHeight)
-        assertEquals("", AnnotatedString("").withContentFonts().text)
     }
 
     @Test

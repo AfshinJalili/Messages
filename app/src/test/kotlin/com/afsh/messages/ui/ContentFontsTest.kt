@@ -1,8 +1,12 @@
 package com.afsh.messages.ui
 
 import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.LinkAnnotation
+import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
@@ -130,5 +134,34 @@ class ContentFontsTest {
         val span = mixed.spanStyles[0]
         assertEquals("سارا", mixed.text.substring(span.start, span.end))
         assertNotNull(span.item.fontFamily)
+    }
+
+    /** Moved from ContentFontChecks: nothing here needs a device. The link is hand-built; the real Linkify is MessageActionChecks'. */
+    @Test
+    fun scriptSpansPreserveJoiningMarksLinksAndBoldWithoutChangingText() {
+        val url = "https://example.com"
+        val original = buildAnnotatedString {
+            append("Hello می\u200Cروم سَلَام کشـیده، ")
+            pushLink(LinkAnnotation.Url(url))
+            append(url)
+            pop()
+            append(" 123")
+            addStyle(SpanStyle(fontWeight = FontWeight.Bold), 6, 13)
+        }
+        val styled = original.withContentFonts()
+        assertEquals(original.text, styled.text)
+        assertEquals(original.getLinkAnnotations(0, original.length), styled.getLinkAnnotations(0, styled.length))
+        assertTrue(styled.spanStyles.containsAll(original.spanStyles))
+        val base = styled.spanStyles.first { it.item.fontFamily != null }.item.fontFamily
+        for (sample in listOf("می\u200Cروم", "سَلَام", "کشـیده،")) {
+            val start = styled.text.indexOf(sample)
+            assertTrue(sample, styled.spanStyles.any {
+                it.start <= start && it.end >= start + sample.length && it.item.fontFamily != null && it.item.fontFamily != base
+            })
+        }
+        // Persian needs more leading than Latin for its marks; the exact values are the theme's.
+        assertTrue(TextStyle().forContent("فارسی").lineHeight.value > TextStyle().forContent("English").lineHeight.value)
+        assertEquals(TextStyle().forContent("فارسی").lineHeight, TextStyle().forContent("Hello فارسی").lineHeight)
+        assertEquals("", AnnotatedString("").withContentFonts().text)
     }
 }

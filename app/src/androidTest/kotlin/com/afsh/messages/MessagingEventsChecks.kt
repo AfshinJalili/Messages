@@ -98,19 +98,17 @@ class MessagingEventsChecks {
             ActivityScenario.launch<ThreadActivity>(threadIntent(openThreadId, "555019901", "Active Thread")).use {
                 instrumentation.waitForIdleSync()
 
-                // Active thread must be suppressed.
+                // The open thread's alert first, then another thread's. The tray changes one at a time in the
+                // order asked, so once the second alert is posted, the first would already be there.
                 MessagingEvents.publish(incoming(openThreadId, "Suppressed active message"))
-                SystemClock.sleep(400)
-                assertFalse(
-                    "Active conversation must not post a tray notification",
-                    manager.activeNotifications.any { it.id == openThreadId.hashCode() },
-                )
-
-                // A different thread must still alert.
                 MessagingEvents.publish(incoming(otherThreadId, "Alert for other thread"))
                 assertTrue(
                     "Other conversation must still post a tray notification",
                     awaitNotification(otherThreadId, expectedPresent = true),
+                )
+                assertFalse(
+                    "Active conversation must not post a tray notification",
+                    manager.activeNotifications.any { it.id == openThreadId.hashCode() },
                 )
             }
         }

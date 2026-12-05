@@ -198,6 +198,8 @@ class ConversationPageChecks {
         compose.onNode(sheetAction(text(R.string.edit_message_and_time))).assertExists()
         compose.onNode(sheetAction(text(R.string.send_now))).assertExists()
         compose.onNode(hasText(text(R.string.scheduled_for, ""), substring = true) and hasAnyAncestor(isAnySheet())).assertExists()
+        compose.waitForIdle()
+        Screenshots.capture("84-scheduled-sheet")
     }
 
     @Test
@@ -221,7 +223,7 @@ class ConversationPageChecks {
                     onRename = {},
                     onDismiss = {},
                 )
-                7 -> ConfirmationDialog(
+                else -> ConfirmationDialog(
                     title = compose.activity.quantity(R.plurals.delete_conversations_title, 3),
                     explanation = compose.activity.resources.getQuantityString(R.plurals.delete_conversations_to_bin_text, 3),
                     confirmLabel = text(com.afsh.commons.R.string.delete),
@@ -229,9 +231,6 @@ class ConversationPageChecks {
                     onConfirm = {},
                     onDismiss = {},
                 )
-                else -> Box(Modifier.fillMaxSize()) {
-                    ThreadTimeline(ThreadUiState(items = listOf(scheduled())), remember { SnackbarHostState() }, {})
-                }
             }
         }
         capture.captureEach(
@@ -240,10 +239,5 @@ class ConversationPageChecks {
                 "44-select-text", "47-scheduled-edit", "39-rename", "82-delete-confirmation",
             ),
         )
-        // 84: the scheduled message's sheet.
-        capture.page = 8
-        compose.onNodeWithText("Happy birthday", substring = true).performClick()
-        compose.waitForIdle()
-        Screenshots.capture("84-scheduled-sheet")
     }
 }

@@ -1,5 +1,6 @@
 package com.afsh.messages
 
+import android.os.SystemClock
 import android.provider.Telephony
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -36,10 +37,7 @@ import com.afsh.messages.ui.thread.ThreadUiState
 import com.afsh.messages.ui.thread.linkify
 import com.afsh.messages.ui.thread.selectionActions
 import com.afsh.messages.ui.thread.splitForBar
-import com.afsh.messages.ui.thread.starKey
-import com.afsh.messages.ui.thread.tapActions
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -67,19 +65,17 @@ class MessageActionChecks {
         }
     }
 
-    @Test fun linksOpenAndStandaloneNumbersCopy() {
-        val copied = mutableListOf<String>()
-        val text = linkify("Use 123456 here, call +98 912 345 6789 or visit https://example.com/123?q=45 and کد ۱۲۳۴۵۶، مبلغ: 70,000,000 ساعت 13:25.") { copied += it }
+    /** Android's own Linkify finds the web link; number detection is MessageLinkifierTest's, on the JVM. */
+    @Test fun platformLinkifyFindsTheUrlAndKeepsItsDigits() {
+        val text = linkify("Use 123456 here or visit https://example.com/123?q=45 today") {}
         val links = text.getLinkAnnotations(0, text.length)
-        val urls = links.filter { it.item is LinkAnnotation.Url }
-        assertEquals(1, urls.size)
-        assertEquals("https://example.com/123?q=45", (urls.single().item as LinkAnnotation.Url).url)
-        val numbers = links.filter { it.item is LinkAnnotation.Clickable }.map { text.substring(it.start, it.end) }
-        assertEquals("Digits inside the URL stay part of the link", listOf("123456", "+98 912 345 6789", "۱۲۳۴۵۶", "70,000,000", "13:25"), numbers)
-        assertEquals("Plain text gets no links", 0, linkify("A plain recycled message") {}.getLinkAnnotations(0, 24).size)
+        val url = links.single { it.item is LinkAnnotation.Url }
+        assertEquals("https://example.com/123?q=45", (url.item as LinkAnnotation.Url).url)
+        val numbers = links.filter { it.item is LinkAnnotation.Clickable }
+        assertEquals("Digits inside the URL stay part of the link", listOf("123456"), numbers.map { text.substring(it.start, it.end) })
     }
 
-    @Test fun tapOpensMessageMenuAndLongPressSelects() {
+    @Test fun tapOpensMessageMenuAndForwardActsOnceItCloses() {
         val body = "Your code is 123456. Visit example.com for details."
         val fixture = message(987654321, body)
         val events = mutableListOf<ThreadEvent>()
@@ -143,23 +139,29 @@ class MessageActionChecks {
     // #308: the lifted bubble (and its shadow and fade) heads home as the sheet starts to slide away, not after the
     // sheet's dismissal settles, when it used to hold at the sheet's resting top over an empty screen. onDim follows
     // the lift, so it must fall well before the sheet leaves the tree.
+    // Written on the main thread by onDim, read by the test thread.
+    @Volatile private var dim = 0f
+
     @Test fun liftedBubbleLeavesWithTheSheet() {
-        var dim = 0f
         val tall = (1..60).joinToString(" ") { "line $it of a tall message" }
         show(ThreadUiState(items = listOf(message(987654323, tall))), onDim = { dim = it }) {}
         compose.onNode(hasContentDescription(context.getString(R.string.message_delivered), substring = true)).performClick()
         val sheetShown = { compose.onAllNodes(isAnySheet()).fetchSemanticsNodes().isNotEmpty() }
-        compose.waitUntil(5_000) { dim == 1f && sheetShown() }
+        // Generous wall-clock bounds: CI renders in software, and nothing here depends on how long a frame takes.
+        compose.waitUntil(SLOW_DEVICE_MS) { dim == 1f && sheetShown() }
         compose.mainClock.autoAdvance = false
         UiDevice.getInstance(InstrumentationRegistry.getInstrumentation()).pressBack()
-        var frames = 0
+        // The back key reaches the sheet's window asynchronously, so frames are stepped against a wall-clock bound
+        // rather than a frame count. waitForIdle (which does not advance the paused clock) lets onDim's collector run.
+        val deadline = SystemClock.elapsedRealtime() + SLOW_DEVICE_MS
         while (dim > 0.5f) {
             assertTrue("The sheet settled while the lifted bubble still held at its resting top", sheetShown())
-            assertTrue("The lifted bubble never left", ++frames < 120)
+            assertTrue("The lifted bubble never left", SystemClock.elapsedRealtime() < deadline)
             compose.mainClock.advanceTimeByFrame()
+            compose.waitForIdle()
         }
         compose.mainClock.autoAdvance = true
-        compose.waitUntil(5_000) { dim == 0f && !sheetShown() }
+        compose.waitUntil(SLOW_DEVICE_MS) { dim == 0f && !sheetShown() }
     }
 
     @Test fun largeTextMenuKeepsLastActionReachable() {
@@ -168,47 +170,20 @@ class MessageActionChecks {
         compose.onNodeWithText(context.getString(com.afsh.commons.R.string.share)).performScrollTo().assertIsDisplayed()
     }
 
-    @Test fun selectionBarAndActionRules() {
+    /** Icon-only: each bar action is found by its TalkBack label, and no label is drawn as text. The rules are ThreadActionRulesTest's. */
+    @Test fun selectionBarActionsAreIconsWithLabels() {
         val one = message(1, "First")
-        val two = message(2, "Second")
-        val selectedOne = ThreadUiState(items = listOf(one, two), selected = setOf(one.getStableId()))
-        val (bar, overflow) = selectionActions(selectedOne).splitForBar()
-        assertEquals(listOf(MessageAction.COPY, MessageAction.FORWARD, MessageAction.STAR, MessageAction.DELETE), bar)
-        assertTrue(overflow.containsAll(listOf(MessageAction.SHARE, MessageAction.SELECT_TEXT, MessageAction.DETAILS, MessageAction.SELECT_ALL)))
-        assertFalse("Plain messages have nothing to save", MessageAction.SAVE_AS in overflow)
-
-        val both = selectedOne.copy(selected = setOf(one.getStableId(), two.getStableId()))
-        val many = selectionActions(both)
-        assertFalse(MessageAction.FORWARD in many || MessageAction.SHARE in many || MessageAction.DETAILS in many)
-
-        val starred = both.copy(starred = setOf(one.starKey(), two.starKey()))
-        assertTrue(MessageAction.UNSTAR in selectionActions(starred) && MessageAction.STAR !in selectionActions(starred))
-        val recycled = both.copy(isRecycleBin = true)
-        assertTrue(MessageAction.RESTORE in selectionActions(recycled) && MessageAction.STAR !in selectionActions(recycled))
-
-        // 84: a scheduled message's sheet is Edit, Send now, Delete; others never offer those.
-        assertEquals(
-            listOf(MessageAction.EDIT_SCHEDULED, MessageAction.SEND_NOW, MessageAction.DELETE),
-            tapActions(message(3, "Later", scheduled = true), selectedOne),
-        )
-        assertFalse(MessageAction.EDIT_SCHEDULED in tapActions(one, selectedOne) || MessageAction.SEND_NOW in selectionActions(selectedOne))
-        val scheduledSelected = ThreadUiState(items = listOf(message(3, "Later", scheduled = true)), selected = setOf(message(3, "Later", scheduled = true).getStableId()))
-        assertFalse("13 is for messages that exist", MessageAction.DETAILS in selectionActions(scheduledSelected))
-
-        val mms = one.copy(isMMS = true)
-        val collided = ThreadUiState(items = listOf(one, mms), selected = setOf(one.getStableId()))
-        assertEquals("An SMS and an MMS with the same id select separately", listOf(one), collided.selectedMessages)
-        val withPhoto = one.copy(id = 4, attachment = com.afsh.messages.models.MessageAttachment(4, "", arrayListOf(
-            com.afsh.messages.models.Attachment(null, 4, "content://fixture/photo", "image/jpeg", 0, 0, "photo.jpg"))))
-        val mixed = ThreadUiState(items = listOf(withPhoto, two), selected = setOf(withPhoto.getStableId(), two.getStableId()))
-        assertTrue("Save as when any selected message has an attachment", MessageAction.SAVE_AS in selectionActions(mixed))
-
+        val selectedOne = ThreadUiState(items = listOf(one, message(2, "Second")), selected = setOf(one.getStableId()))
+        val (bar, _) = selectionActions(selectedOne).splitForBar()
         show(selectedOne) {}
-        // Icon-only: each action is found by its TalkBack label, and no label is drawn as text.
         bar.forEach {
             compose.onNodeWithContentDescription(context.getString(it.label)).assertIsDisplayed()
             compose.onAllNodesWithText(context.getString(it.label)).assertCountEquals(0)
         }
         compose.onNodeWithContentDescription(context.getString(com.afsh.commons.R.string.more_options)).assertIsDisplayed()
+    }
+
+    private companion object {
+        const val SLOW_DEVICE_MS = 30_000L
     }
 }

@@ -1,6 +1,5 @@
 package com.afsh.messages.ui.inbox
 
-import androidx.annotation.AnyRes
 import androidx.annotation.StringRes
 import androidx.compose.runtime.Immutable
 import com.afsh.messages.R
@@ -70,7 +69,7 @@ fun InboxRow.section(now: Calendar): InboxSection {
 private fun Calendar.sameDayAs(other: Calendar) =
     get(Calendar.YEAR) == other.get(Calendar.YEAR) && get(Calendar.DAY_OF_YEAR) == other.get(Calendar.DAY_OF_YEAR)
 
-enum class InboxAction(@AnyRes val label: Int, val icon: AfshIcon, val labelIsQuantity: Boolean = false) {
+enum class InboxAction(@StringRes val label: Int, val icon: AfshIcon) {
     ARCHIVE(R.string.archive, AfshIcon.Archive),
     MARK_UNREAD(R.string.mark_as_unread, AfshIcon.Mail),
     MARK_READ(R.string.mark_as_read, AfshIcon.MailOpen),

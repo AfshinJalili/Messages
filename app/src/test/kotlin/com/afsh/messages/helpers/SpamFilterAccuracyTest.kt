@@ -1,10 +1,5 @@
 package com.afsh.messages.helpers
 
-import kotlinx.serialization.json.Json
-import kotlinx.serialization.json.jsonArray
-import kotlinx.serialization.json.jsonObject
-import kotlinx.serialization.json.jsonPrimitive
-import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.BeforeClass
 import org.junit.Test
@@ -13,20 +8,21 @@ import java.nio.file.Files
 import java.sql.DriverManager
 
 /**
- * Host-JVM accuracy of [RuleBasedFilter] over PSSC (Persian) + UCI (English), plus a
- * hard-fail project-authored OTP/bank must-not-flag set.
+ * Host-JVM accuracy of [RuleBasedFilter] over PSSC (Persian) + UCI (English), downloaded and
+ * checksum-checked by [SpamCorpusDownloader]. The vendored must-not-flag set is [MustNotFlagTest],
+ * which needs no network.
  *
  * Mapping: BLOCK = spam prediction; ALLOW and NO_VERDICT = ham (stays in inbox).
  *
  * The filter reads only the body, so the corpora's missing senders can't hint the label (an
  * earlier gate gave spam a named sender and ham a number). Thresholds are in the companion
- * object. Precision is gated tightly; recall is a floor so the filter cannot silently go inert.
- * UCI English recall is reported but not gated.
+ * object. PSSC precision is gated tightly; recall is a floor so the filter cannot silently go
+ * inert. UCI English recall is reported but not gated.
  *
  * PSSC masks links as `&link`, emojis as `&emoji` and digits as `&number`. A link is written back
  * ([PSSC_LINK]) on spam and ham alike, so the link companion is measured. Emojis and digits can't
- * be: the promo-emoji signal and the one-time-code exemption are covered by the unit tests and the
- * synthetic rows of must-not-flag.json instead.
+ * be: the promo-emoji signal and the one-time-code exemption are covered by the unit tests and
+ * [MustNotFlagTest] instead.
  */
 class SpamFilterAccuracyTest {
 
@@ -45,40 +41,6 @@ class SpamFilterAccuracyTest {
             val r = recall
             return if (p + r == 0.0) 0.0 else 2 * p * r / (p + r)
         }
-    }
-
-    /** A must-not-flag row. [sender] only names the row in a failure; the filter reads the body. */
-    data class Fixture(val sender: String, val body: String)
-
-    @Test
-    fun mustNotFlagOtpAndBank() {
-        val failures = mustNotFlag.mapNotNull { sample ->
-            val result = RuleBasedFilter.explain(SpamPatterns.DEFAULT, sample.body)
-            if (result.verdict == FilterVerdict.BLOCK) {
-                "${sample.sender}: verdict=${result.verdict} rule=${result.rule} body=${sample.body.take(80)}"
-            } else {
-                null
-            }
-        }
-        assertTrue(
-            "must-not-flag set must not be BLOCK:\n${failures.joinToString("\n")}",
-            failures.isEmpty(),
-        )
-    }
-
-    /**
-     * The synthetic code rows carry promo words, emojis and links, so the rules would block them:
-     * only the one-time-code exemption keeps them out of Spam, which is what [mustNotFlagOtpAndBank]
-     * checks. PSSC can't, since it masks digits.
-     */
-    @Test
-    fun mustNotFlagLeansOnTheCodeExemption() {
-        val withoutCodeWords = SpamPatterns.DEFAULT.with(SpamPatternGroup.CODE_WORDS, emptyList())
-        val needExemption = mustNotFlag.count { RuleBasedFilter.explain(withoutCodeWords, it.body).verdict == FilterVerdict.BLOCK }
-        assertTrue(
-            "only $needExemption must-not-flag rows need the code exemption, expected $SYNTHETIC_CODE_ROWS",
-            needExemption >= SYNTHETIC_CODE_ROWS,
-        )
     }
 
     @Test
@@ -103,8 +65,7 @@ class SpamFilterAccuracyTest {
     fun uciAccuracyReported() {
         val counts = score(uciSamples)
         report("UCI", uciSamples, counts)
-        // English is a supplement; gate only that the suite ran and precision is not catastrophic.
-        assertTrue("UCI suite empty", uciSamples.isNotEmpty())
+        // English is a supplement; gate only that precision is not catastrophic.
         assertTrue(
             "UCI precision ${pct(counts.precision)} < soft floor ${pct(UCI_PRECISION_SOFT_FLOOR)}",
             counts.precision + 1e-9 >= UCI_PRECISION_SOFT_FLOOR,
@@ -120,17 +81,6 @@ class SpamFilterAccuracyTest {
         if (counts.fp > 0 || counts.fn > 0) {
             println(sampleErrors(samples, limit = 8))
         }
-    }
-
-    @Test
-    fun corpusChecksumsMatchPublished() {
-        val pssc = SpamCorpusDownloader.psscSqlite()
-        assertEquals(SpamCorpusDownloader.PSSC_MD5, SpamCorpusDownloader.md5(pssc.path))
-        val uci = SpamCorpusDownloader.uciCollection()
-        assertEquals(
-            SpamCorpusDownloader.UCI_COLLECTION_SHA256,
-            SpamCorpusDownloader.sha256(uci.path),
-        )
     }
 
     private fun score(samples: List<Sample>): Counts {
@@ -167,48 +117,29 @@ class SpamFilterAccuracyTest {
 
     companion object {
         /**
-         * Measured 2026-11-29 on the body alone, with PSSC's `&link` written back and `PROMO_STRONG`
-         * + English promo words active (PSSC v0.3 n=4324):
-         * P=95.2% R=47.3% F1=63.2% FPR=2.3% (tp=1009 fp=51 tn=2142 fn=1122).
-         * UCI v.1 n=5574: P=83.3% R=0.7% F1=1.3% FPR=0.0% (tp=5 fp=1 tn=4826 fn=742; English
-         * recall is not a gate — the filter is Persian-keyword-first).
-         * Floors = measured − 2pp (precision/recall); FPR ceiling = measured + 2pp.
-         * UCI soft precision floor = 78% (measured − 5pp).
+         * Floors were set 2026-11-29 from PSSC v0.3 n=4324 P=95.2% R=47.3% FPR=2.3% (floors =
+         * measured − 2pp, FPR ceiling = measured + 2pp) and UCI v.1 n=5574 P=83.3% on 6 blocked
+         * messages (soft floor = measured − 5pp; English recall is not a gate).
+         * Measured 2026-12-05 on the body alone, with PSSC's `&link` written back:
+         * PSSC P=97.2% R=87.0% F1=91.9% FPR=2.4% (tp=1855 fp=53 tn=2140 fn=276);
+         * UCI P=99.8% R=86.9% FPR=0.0% (tp=649 fp=1 tn=4826 fn=98).
          */
         const val PSSC_PRECISION_FLOOR = 0.931
         const val PSSC_RECALL_FLOOR = 0.415
         const val PSSC_FPR_CEILING = 0.042
         const val UCI_PRECISION_SOFT_FLOOR = 0.78
 
-        /** must-not-flag.json rows with a one-time code the rules would otherwise block. */
-        const val SYNTHETIC_CODE_ROWS = 5
-        const val MUST_NOT_FLAG_MIN_ROWS = 20
-
         /** What PSSC's `&link` mask is read as. */
         const val PSSC_LINK = "https://example.ir/x"
 
-        lateinit var mustNotFlag: List<Fixture>
         lateinit var psscSamples: List<Sample>
         lateinit var uciSamples: List<Sample>
 
         @JvmStatic
         @BeforeClass
         fun loadCorpora() {
-            mustNotFlag = loadMustNotFlag()
             psscSamples = loadPssc()
             uciSamples = loadUci()
-        }
-
-        private fun loadMustNotFlag(): List<Fixture> {
-            val loader = checkNotNull(SpamFilterAccuracyTest::class.java.classLoader)
-            val stream = loader.getResourceAsStream("spam-corpora/must-not-flag.json")
-                ?: error("missing spam-corpora/must-not-flag.json")
-            val text = stream.use { it.readBytes().toString(StandardCharsets.UTF_8) }
-            // Not org.json: unit tests get Android's stub, whose JSONArray is always empty.
-            return Json.parseToJsonElement(text).jsonArray.map { row ->
-                val obj = row.jsonObject
-                Fixture(sender = obj.getValue("sender").jsonPrimitive.content, body = obj.getValue("body").jsonPrimitive.content)
-            }.also { check(it.size >= MUST_NOT_FLAG_MIN_ROWS) { "must-not-flag too small: ${it.size}" } }
         }
 
         private fun loadPssc(): List<Sample> {

@@ -1,7 +1,8 @@
 # Spam-filter evaluation corpora
 
-These fixtures are used by `SpamFilterAccuracyTest` (host JVM). Labeled public
-corpora are **downloaded at test time** into the Gradle cache / CI cache and
+These fixtures are used by host-JVM tests. `MustNotFlagTest` reads the vendored
+`must-not-flag.json` and needs no network. `SpamFilterAccuracyTest` reads the
+labeled public corpora, which are **downloaded at test time** into the cache and
 checksum-verified — they are not committed to this repository.
 
 ## Must-not-flag (vendored)

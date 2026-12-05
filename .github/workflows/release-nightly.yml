@@ -1,12 +1,15 @@
 name: Release nightly
 
-# Every push to main publishes a nightly pre-release: the `nightly` build type
-# (com.afsh.messages.nightly, "Messages Nightly"), R8 and release signing like `release`,
-# installable next to the official app. Set the repository variable PAUSE_NIGHTLY=true
-# to stop publishing without editing this file. Official releases live in release.yml.
+# Every push to main whose Testing build passes publishes a nightly pre-release of that commit:
+# the `nightly` build type (com.afsh.messages.nightly, "Messages Nightly"), R8 and release signing
+# like `release`, installable next to the official app. A commit that fails its tests is never
+# published. Set the repository variable PAUSE_NIGHTLY=true to stop publishing without editing
+# this file. Official releases live in release.yml.
 
 on:
-  push:
+  workflow_run:
+    workflows: [Testing build]
+    types: [completed]
     branches: [main]
   workflow_dispatch:
 
@@ -20,17 +23,23 @@ permissions:
 
 jobs:
   nightly:
-    if: github.event_name != 'push' || vars.PAUSE_NIGHTLY != 'true'
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (vars.PAUSE_NIGHTLY != 'true' && github.event.workflow_run.event == 'push' &&
+       github.event.workflow_run.conclusion == 'success')
     runs-on: ubuntu-latest
     permissions:
       contents: write
     env:
       GH_TOKEN: ${{ github.token }}
       GH_REPO: ${{ github.repository }}
+      # The tested commit. Under workflow_run, github.sha is main's newest commit instead.
+      SHA: ${{ github.event.workflow_run.head_sha || github.sha }}
     steps:
       - uses: actions/checkout@v7
         with:
           fetch-depth: 0
+          ref: ${{ env.SHA }}
 
       - uses: ./.github/actions/release-setup
         with:
@@ -46,15 +55,27 @@ jobs:
       - name: Build nightly APK
         run: ./gradlew :app:assembleNightly -PVERSION_CODE="$CODE" -PNIGHTLY_SUFFIX=".$DATE.$GITHUB_RUN_NUMBER" --stacktrace
 
-      - name: Publish nightly pre-release
+      - name: Name the APK
         run: |
           mkdir -p dist
           apk="dist/messages-nightly-$NAME-$DATE-$CODE.apk"
           cp app/build/outputs/apk/nightly/*.apk "$apk"
+          echo "APK=$apk" >> "$GITHUB_ENV"
+
+      # R8 is checked by running the shrunk build, not only by assembling it.
+      - name: Smoke-test the nightly
+        uses: ./.github/actions/r8-smoke
+        with:
+          apk: ${{ env.APK }}
+          package: com.afsh.messages.nightly
+
+      - name: Publish nightly pre-release
+        run: |
+          apk=$APK
           tag="v$NAME-nightly.$DATE.$GITHUB_RUN_NUMBER"
-          notes="Nightly build of ${GITHUB_SHA::7} from main, version $NAME-nightly.$DATE.$GITHUB_RUN_NUMBER ($CODE). Installs as Messages Nightly (com.afsh.messages.nightly), next to the official app."
+          notes="Nightly build of ${SHA::7} from main, version $NAME-nightly.$DATE.$GITHUB_RUN_NUMBER ($CODE). Installs as Messages Nightly (com.afsh.messages.nightly), next to the official app."
           if [ "$SIGNED_WITH" = debug ]; then
             notes="$notes Signed with a debug key: later builds signed with the release key will not install over it."
           fi
-          gh release create "$tag" "$apk" --target "$GITHUB_SHA" --prerelease --latest=false \
+          gh release create "$tag" "$apk" --target "$SHA" --prerelease --latest=false \
             --title "Messages Nightly $NAME ($DATE.$GITHUB_RUN_NUMBER)" --notes "$notes"

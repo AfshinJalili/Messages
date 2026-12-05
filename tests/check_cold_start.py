@@ -4,14 +4,17 @@
 Fails on:
 - MainActivity calling scheduleProviderReconcile(..., immediate = true) without force=false
   (or missing scheduleLaunchReconcile) so every launch redoes a full Telephony pass
-- ConversationsDao inbox list queries that reintroduce correlated subqueries over messages
-  / spam_messages / recycle_bin_messages
+- MainActivity reconciling on resume before the messenger started (no contacts yet)
+- Android backup or device transfer restoring a stale cache or import flag
 - ensureBackgroundThread spawning an unbounded Thread instead of a bounded executor
 - SplashActivity still present as a launcher hop
 - Loading gate that waits on provider reconcile while Room is empty
 - InboxRepository dropping the recent-window sync that runs when the dirty-check is clean
 - baseline-prof.txt method rules that omit a (...) descriptor (breaks
   :app:expandReleaseArtProfileWildcards / profgen)
+
+The inbox list queries' "no correlated subqueries" rule lives in tests/check_inbox_database.py,
+which runs them against the shipped schema.
 
 Host-only; no device. Run: python3 tests/check_cold_start.py
 """
@@ -24,7 +27,6 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 APP_KT = ROOT / "app/src/main/kotlin/com/afsh/messages"
 MAIN = APP_KT / "activities/MainActivity.kt"
-DAO = APP_KT / "interfaces/ConversationsDao.kt"
 REPO = APP_KT / "helpers/InboxRepository.kt"
 COMMONS_CONSTANTS = ROOT / "commons/src/main/kotlin/com/afsh/commons/helpers/Constants.kt"
 SPLASH = APP_KT / "activities/SplashActivity.kt"
@@ -59,6 +61,10 @@ if "providerReconcileActive && inboxConversations.isEmpty()" in main:
     violations.append(
         f"{rel(MAIN)}: loading gate must not block on providerReconcileActive"
     )
+# Before initMessenger, a resume follows a permission prompt: a reconcile then has no contacts.
+if not re.search(r"if \(resumedBefore && messengerStarted\) \{[^}]*InboxRepository\.refreshInbox\(this\)", main) \
+        or not re.search(r"fun initMessenger\(\) \{\s*messengerStarted = true", main):
+    violations.append(f"{rel(MAIN)}: a resume must reconcile only after initMessenger set messengerStarted")
 if "installSplashScreen" not in main or "setKeepOnScreenCondition" not in main:
     violations.append(
         f"{rel(MAIN)}: launcher must use Theme.SplashScreen keep-on-screen until the first Room snapshot"
@@ -76,35 +82,16 @@ if "InboxReconciler.syncRecentWindow" not in repo:
         f"{rel(REPO)}: a clean dirty-check must still sync the recent Telephony window "
         "(InboxReconciler.syncRecentWindow), or threads changed elsewhere stay stale on resume"
     )
+# DefaultSmsChangedReceiver only records forceReconcilePending; the reconcile reads it, runs the
+# full pass (InboxRepositoryTest), and clears it only after that pass succeeded.
+if not re.search(r"providerReconcilePass\(force, requested\)", repo) or not re.search(
+    r"onFinished = \{\s*handler\.post \{\s*if \(requested\) context\.config\.forceReconcilePending = false", repo
+):
+    violations.append(
+        f"{rel(REPO)}: a pending forceReconcilePending must pick the full pass and be cleared only after it finished"
+    )
 if "force: Boolean = true" not in repo and "force: Boolean =" not in repo:
     violations.append(f"{rel(REPO)}: scheduleProviderReconcile needs a force flag for dirty-check launches")
-
-# --- Inbox DAO: no correlated message subqueries ---------------------------
-dao = DAO.read_text()
-inbox_queries = re.findall(
-    r'@Query\("(SELECT .*?)"\)\s+fun (?:getNonArchivedWithLatestSnippet|observeNonArchivedWithLatestSnippet)\b',
-    dao,
-    flags=re.S,
-)
-if len(inbox_queries) < 2:
-    violations.append(
-        f"{rel(DAO)}: expected get/observeNonArchivedWithLatestSnippet inbox queries"
-    )
-for sql in inbox_queries:
-    expanded = sql
-    for name, value in re.findall(r'private const val (\w+) = "(.*?)"', dao, flags=re.S):
-        expanded = expanded.replace(f"${name}", value.replace("\n", " "))
-    lowered = expanded.lower()
-    if "from messages" in lowered or "spam_messages" in lowered or "recycle_bin_messages" in lowered:
-        violations.append(
-            f"{rel(DAO)}: inbox list query must not join/subquery messages/spam/recycle_bin; "
-            "read denormalized preview_* / all_spam columns"
-        )
-    if "preview_snippet" not in expanded and "PREVIEW_COLUMNS" not in sql and "preview_snippet as new_snippet" not in dao:
-        violations.append(f"{rel(DAO)}: inbox query must select denormalized preview columns")
-
-if "all_spam = 0" not in dao and "all_spam=0" not in dao:
-    violations.append(f"{rel(DAO)}: inbox must filter all_spam = 0")
 
 # --- Bounded background executor -------------------------------------------
 constants = COMMONS_CONSTANTS.read_text()
@@ -132,6 +119,17 @@ if not re.search(
     violations.append(f"{rel(MANIFEST)}: MainActivity must hold the MAIN/LAUNCHER intent-filter")
 if "Theme.Afsh.Splash" not in manifest:
     violations.append(f"{rel(MANIFEST)}: MainActivity must use Theme.Afsh.Splash")
+
+# --- Backup cannot restore a stale cache or import flag ---------------------
+if 'android:allowBackup="false"' not in manifest \
+        or 'android:dataExtractionRules="@xml/data_extraction_rules"' not in manifest:
+    violations.append(f"{rel(MANIFEST)}: allowBackup must be false with data_extraction_rules")
+rules = (ROOT / "app/src/main/res/xml/data_extraction_rules.xml").read_text()
+for section in ("cloud-backup", "device-transfer"):
+    body = re.search(rf"<{section}>(.*?)</{section}>", rules, re.S)
+    for domain in ("root", "file", "database", "sharedpref", "external"):
+        if body is None or f'<exclude domain="{domain}" path="." />' not in body[1]:
+            violations.append(f"data_extraction_rules.xml: {section} must exclude {domain}")
 
 # --- Baseline profile: every method rule needs a (...) descriptor ----------
 # profgen RuleFragmentParser.wildCard/parseMethodName throws

@@ -16,36 +16,42 @@ import com.afsh.messages.helpers.ConversationSync
 import com.afsh.messages.helpers.MessagingEvent
 import com.afsh.messages.helpers.MessagingEvents
 import com.afsh.messages.helpers.TelephonyReader
+import com.afsh.messages.messaging.smsTypeAfterPartReport
 
-/** Handles updating databases and publishing send outcomes when an SMS message is sent or fails. */
+/**
+ * Handles updating databases and publishing send outcomes when an SMS message is sent or fails. A long SMS
+ * reports once per part, possibly on several threads at once; each step reads the type the last report left
+ * and writes after it under [reportLock], so a failed part keeps the message failed in Telephony and in Room.
+ */
 class SmsStatusSentReceiver : SendStatusReceiver() {
 
     override fun updateAndroidDatabase(context: Context, intent: Intent, receiverResultCode: Int) {
         val messageUri: Uri? = intent.data
-        val type = if (receiverResultCode == Activity.RESULT_OK) {
-            Sms.MESSAGE_TYPE_SENT
-        } else {
-            Sms.MESSAGE_TYPE_FAILED
+        synchronized(reportLock) {
+            context.messagingUtils.recordSmsPartReport(messageUri, partSent = receiverResultCode == Activity.RESULT_OK)
         }
-        context.messagingUtils.updateSmsMessageSendingStatus(messageUri, type)
     }
 
     override fun updateAppDatabase(context: Context, intent: Intent, receiverResultCode: Int) {
         val messageUri = intent.data ?: return
         val messageId = messageUri.lastPathSegment?.toLongOrNull() ?: 0L
         val errorCode = intent.getIntExtra(EXTRA_ERROR_CODE, NO_ERROR_CODE)
+        val partSent = receiverResultCode == Activity.RESULT_OK
 
         ensureBackgroundThread {
-            val succeeded = receiverResultCode == Activity.RESULT_OK
-            val type = if (succeeded) Sms.MESSAGE_TYPE_SENT else Sms.MESSAGE_TYPE_FAILED
             val telephony = TelephonyReader(context)
-            // SMS sent outside the chat (call-reject replies from HeadlessSmsSendService) never reached
-            // Room, so updateType changes no row: copy the row from Telephony instead. Then sync the
-            // thread so the inbox snippet, date and unread count don't wait for a full reconcile.
-            val copied = if (context.messagesDB.updateType(messageId, isMms = false, type = type) == 0) {
-                telephony.getSms(messageId)?.also { context.messagesDB.insertOrUpdate(it.copy(type = type)) }
-            } else {
-                null
+            val (type, copied) = synchronized(reportLock) {
+                // Telephony's type was decided from every part reported so far; Room takes the same one.
+                val type = telephony.getSmsType(messageId) ?: smsTypeAfterPartReport(storedType = null, partSent)
+                // SMS sent outside the chat (call-reject replies from HeadlessSmsSendService) never reached
+                // Room, so updateType changes no row: copy the row from Telephony instead. Then sync the
+                // thread so the inbox snippet, date and unread count don't wait for a full reconcile.
+                val copied = if (context.messagesDB.updateType(messageId, isMms = false, type = type) == 0) {
+                    telephony.getSms(messageId)?.also { context.messagesDB.insertOrUpdate(it.copy(type = type)) }
+                } else {
+                    null
+                }
+                type to copied
             }
 
             // Read only when the thread id or the failure notice needs it; a copied row already has it.
@@ -53,7 +59,7 @@ class SmsStatusSentReceiver : SendStatusReceiver() {
             val threadId = ConversationRepository.from(context).smsThreadId(messageId) ?: context.getThreadId(address)
             ConversationSync.syncThread(context, threadId)
 
-            if (succeeded) {
+            if (type == Sms.MESSAGE_TYPE_SENT) {
                 MessagingEvents.publish(
                     MessagingEvent.MessageSent(
                         threadId = threadId,
@@ -61,7 +67,8 @@ class SmsStatusSentReceiver : SendStatusReceiver() {
                         isMms = false,
                     )
                 )
-            } else {
+            } else if (!partSent) {
+                // A part that went in a message another part failed publishes nothing: the failed part told the person.
                 val recipientName = context.getMyContactsCursor(favoritesOnly = false, withPhoneNumbersOnly = true).use {
                     context.getNameFromAddress(address, it)
                 }
@@ -77,5 +84,9 @@ class SmsStatusSentReceiver : SendStatusReceiver() {
                 )
             }
         }
+    }
+
+    private companion object {
+        val reportLock = Any()
     }
 }

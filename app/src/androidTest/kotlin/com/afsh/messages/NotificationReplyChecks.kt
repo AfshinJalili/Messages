@@ -45,7 +45,10 @@ class NotificationReplyChecks {
             check(notification.actions.orEmpty().any { action ->
                 action.remoteInputs.orEmpty().any { it.resultKey == REPLY && it.allowFreeFormInput }
             }) { "Sender-only notification is missing its quick reply input" }
-            check(context.config.lockScreenVisibilitySetting == LOCK_SCREEN_SENDER)
+            // What the setting does: the body is nowhere in the notification's visible text.
+            val shown = listOf(Notification.EXTRA_TITLE, Notification.EXTRA_TEXT, Notification.EXTRA_BIG_TEXT, Notification.EXTRA_SUB_TEXT)
+                .mapNotNull { notification.extras.getCharSequence(it)?.toString() }
+            check(shown.none { body in it }) { "Sender-only notification shows the body: $shown" }
             // Sender only: the sender and "New message", never the body, whatever Android's lock-screen
             // option; where Android hides sensitive content it shows the public version, which says the same.
             check(notification.extras.getCharSequence(Notification.EXTRA_TITLE)?.toString() == "Quick reply check")

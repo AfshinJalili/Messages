@@ -1,27 +1,45 @@
 package com.afsh.messages
 
+import android.content.ContentValues
 import android.content.Context
+import android.provider.BlockedNumberContract
+import android.provider.BlockedNumberContract.BlockedNumbers
 import android.provider.Telephony
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
-import com.afsh.commons.extensions.getBlockedNumbers
 import com.afsh.commons.extensions.isNumberBlocked
-import com.afsh.messages.extensions.conversationsDB
-import com.afsh.messages.extensions.messagesDB
+import com.afsh.messages.databases.MessagesDatabase
 import com.afsh.messages.helpers.BLOCK_REASON_KEYWORD
-import com.afsh.messages.helpers.ConversationPreview
 import com.afsh.messages.helpers.ConversationRepository
 import com.afsh.messages.helpers.SpamBackfill
 import com.afsh.messages.models.SpamMessage
-import org.junit.Assume.assumeTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 
-/** Room fixtures only, with ids far above real Telephony ids. Nothing is written to Telephony. */
+/**
+ * Spam markers and previews in an in-memory database, so a reconcile from a neighbouring check cannot remove the
+ * fixtures. Checks that read Telephony insert their own SMS (and, for the blocked sender, a block-list entry) and
+ * delete them afterwards; they need the default SMS role. Nothing is sent.
+ */
 @RunWith(AndroidJUnit4::class)
 class SpamChecks {
-    private val instrumentation = InstrumentationRegistry.getInstrumentation()
-    private val context: Context = instrumentation.targetContext
+    private val context: Context = InstrumentationRegistry.getInstrumentation().targetContext
+
+    /** The in-memory database and the conversation owner over it and the real Telephony provider. */
+    private class Spam(val database: MessagesDatabase) {
+        val repository: ConversationRepository = conversationRepository(database)
+        val messages get() = database.MessagesDao()
+        val conversations get() = database.ConversationsDao()
+
+        fun markSpam(id: Long, threadId: Long) {
+            messages.insertSpamMarker(SpamMessage(id = id, threadId = threadId, reason = BLOCK_REASON_KEYWORD))
+            repository.refreshPreview(threadId)
+        }
+
+        fun inbox(threadId: Long) = conversations.getNonArchived().singleOrNull { it.threadId == threadId }
+    }
+
+    private fun withSpam(block: (Spam) -> Unit) = withInMemoryDatabase { block(Spam(it)) }
 
     private fun conversation(
         threadId: Long,
@@ -36,257 +54,181 @@ class SpamChecks {
     private fun message(id: Long, threadId: Long, body: String, date: Int, isMMS: Boolean = false) =
         fixtureMessage(id, body, threadId = threadId, date = date, read = false, isMms = isMMS)
 
-    private fun markSpam(id: Long, threadId: Long) {
-        context.messagesDB.insertSpamMarker(SpamMessage(id = id, threadId = threadId, reason = BLOCK_REASON_KEYWORD))
-        ConversationPreview.refresh(context, threadId)
-    }
-
-    private fun inbox(threadId: Long) = context.conversationsDB.getNonArchived().singleOrNull { it.threadId == threadId }
-
-    private fun withThread(threadId: Long, block: () -> Unit) {
+    /** Runs [block] with [sms] in Telephony, and deletes them afterwards. */
+    private fun withSms(vararg sms: () -> ProviderSms, block: (List<ProviderSms>) -> Unit) {
+        val stored = mutableListOf<ProviderSms>()
         try {
-            block()
+            sms.forEach { stored += it() }
+            block(stored)
         } finally {
-            context.messagesDB.deleteThreadMessages(threadId)
-            context.conversationsDB.deleteThreadId(threadId)
+            stored.forEach { it.delete() }
         }
     }
 
     @Test
-    fun spamOnlyThreadIsHiddenUntilMarkerIsRemoved() {
+    fun spamOnlyThreadIsHiddenUntilMarkerIsRemoved() = withSpam { spam ->
         val threadId = Long.MAX_VALUE - 301
         val spamId = Long.MAX_VALUE - 3011
-        withThread(threadId) {
-            ConversationRepository.from(context).insertOrUpdate(conversation(threadId, messageCount = 1))
-            context.messagesDB.insertOrUpdate(message(spamId, threadId, "win a prize", 500))
-            ConversationPreview.refresh(context, threadId)
-            check(inbox(threadId) != null) { "An unmarked thread must be visible" }
+        spam.repository.insertOrUpdate(conversation(threadId, messageCount = 1))
+        spam.messages.insertOrUpdate(message(spamId, threadId, "win a prize", 500))
+        spam.repository.refreshPreview(threadId)
+        check(spam.inbox(threadId) != null) { "An unmarked thread must be visible" }
 
-            markSpam(spamId, threadId)
-            check(inbox(threadId) == null) { "A thread whose only message is spam must be hidden" }
+        spam.markSpam(spamId, threadId)
+        check(spam.inbox(threadId) == null) { "A thread whose only message is spam must be hidden" }
 
-            ConversationRepository.from(context).insertOrUpdate(conversation(threadId, messageCount = 1))
-            check(inbox(threadId) == null) { "A reconciler overwrite must not reveal a hidden thread" }
-            check(context.conversationsDB.getAll().any { it.threadId == threadId }) {
-                "The reconciler must still see hidden rows"
-            }
+        spam.repository.insertOrUpdate(conversation(threadId, messageCount = 1))
+        check(spam.inbox(threadId) == null) { "A reconciler overwrite must not reveal a hidden thread" }
+        check(spam.conversations.getAll().any { it.threadId == threadId }) { "The reconciler must still see hidden rows" }
 
-            ConversationRepository.from(context).insertOrUpdate(conversation(threadId, messageCount = 1, archived = true))
-            check(context.conversationsDB.getAllArchived().none { it.threadId == threadId }) {
-                "Hidden spam threads must not show in the archive either"
-            }
-            ConversationRepository.from(context).insertOrUpdate(conversation(threadId, messageCount = 1))
-
-            context.messagesDB.deleteSpamMarker(spamId)
-            ConversationPreview.refresh(context, threadId)
-            check(inbox(threadId) != null) { "Removing the marker must reveal the thread" }
+        spam.repository.insertOrUpdate(conversation(threadId, messageCount = 1, archived = true))
+        check(spam.conversations.getAllArchived().none { it.threadId == threadId }) {
+            "Hidden spam threads must not show in the archive either"
         }
+        spam.repository.insertOrUpdate(conversation(threadId, messageCount = 1))
+
+        spam.messages.deleteSpamMarker(spamId)
+        spam.repository.refreshPreview(threadId)
+        check(spam.inbox(threadId) != null) { "Removing the marker must reveal the thread" }
     }
 
     @Test
-    fun mixedThreadStaysVisibleWithLatestRealMessage() {
+    fun mixedThreadStaysVisibleWithLatestRealMessage() = withSpam { spam ->
         val threadId = Long.MAX_VALUE - 302
         val realId = Long.MAX_VALUE - 3021
         val spamId = Long.MAX_VALUE - 3022
-        withThread(threadId) {
-            // Telephony's snippet names its newest message, the spam one.
-            ConversationRepository.from(context).insertOrUpdate(conversation(threadId, messageCount = 2, snippet = "spam"))
-            context.messagesDB.insertOrUpdate(message(realId, threadId, "real", 100))
-            context.messagesDB.insertOrUpdate(message(spamId, threadId, "spam", 500))
-            markSpam(spamId, threadId)
+        // Telephony's snippet names its newest message, the spam one.
+        spam.repository.insertOrUpdate(conversation(threadId, messageCount = 2, snippet = "spam"))
+        spam.messages.insertOrUpdate(message(realId, threadId, "real", 100))
+        spam.messages.insertOrUpdate(message(spamId, threadId, "spam", 500))
+        spam.markSpam(spamId, threadId)
 
-            val row = checkNotNull(inbox(threadId)) { "A thread with a real message must stay visible" }
-            check(row.snippet == "real") { "Snippet must skip spam, was ${row.snippet}" }
-            check(row.date == 100) { "Date must skip spam, was ${row.date}" }
-        }
+        val row = checkNotNull(spam.inbox(threadId)) { "A thread with a real message must stay visible" }
+        check(row.snippet == "real") { "Snippet must skip spam, was ${row.snippet}" }
+        check(row.date == 100) { "Date must skip spam, was ${row.date}" }
     }
 
     @Test
-    fun uncertainCountsKeepThreadVisible() {
+    fun uncertainCountsKeepThreadVisible() = withSpam { spam ->
         val threadId = Long.MAX_VALUE - 303
         val spamId = Long.MAX_VALUE - 3031
-        withThread(threadId) {
-            markSpam(spamId, threadId)
-            ConversationRepository.from(context).insertOrUpdate(conversation(threadId, messageCount = 0))
-            check(inbox(threadId) != null) { "An unfilled message count must keep the thread visible" }
+        spam.markSpam(spamId, threadId)
+        spam.repository.insertOrUpdate(conversation(threadId, messageCount = 0))
+        check(spam.inbox(threadId) != null) { "An unfilled message count must keep the thread visible" }
 
-            // Telephony counts MMS too, so an MMS in a spam SMS thread leaves the count above the markers.
-            ConversationRepository.from(context).insertOrUpdate(conversation(threadId, messageCount = 2))
-            check(inbox(threadId) != null) { "An unmarked message must keep the thread visible" }
-        }
+        // Telephony counts MMS too, so an MMS in a spam SMS thread leaves the count above the markers.
+        spam.repository.insertOrUpdate(conversation(threadId, messageCount = 2))
+        check(spam.inbox(threadId) != null) { "An unmarked message must keep the thread visible" }
     }
 
     @Test
-    fun spamMarkerDoesNotApplyToMmsWithSameId() {
+    fun spamMarkerDoesNotApplyToMmsWithSameId() = withSpam { spam ->
         val threadId = Long.MAX_VALUE - 304
         val sharedId = Long.MAX_VALUE - 3041
-        withThread(threadId) {
-            ConversationRepository.from(context).insertOrUpdate(conversation(threadId, messageCount = 2))
-            context.messagesDB.insertOrUpdate(message(sharedId, threadId, "picture", 500, isMMS = true))
-            markSpam(sharedId, threadId)
-            check(inbox(threadId)?.snippet == "picture") { "An MMS must not be treated as spam by an SMS marker" }
-        }
+        spam.repository.insertOrUpdate(conversation(threadId, messageCount = 2))
+        spam.messages.insertOrUpdate(message(sharedId, threadId, "picture", 500, isMMS = true))
+        spam.markSpam(sharedId, threadId)
+        check(spam.inbox(threadId)?.snippet == "picture") { "An MMS must not be treated as spam by an SMS marker" }
     }
 
     @Test
-    fun deletingThreadMessagesClearsMarkers() {
+    fun deletingThreadMessagesClearsMarkers() = withSpam { spam ->
         val threadId = Long.MAX_VALUE - 305
         val spamId = Long.MAX_VALUE - 3051
-        withThread(threadId) {
-            ConversationRepository.from(context).insertOrUpdate(conversation(threadId, messageCount = 1))
-            markSpam(spamId, threadId)
-            check(inbox(threadId) == null)
+        spam.repository.insertOrUpdate(conversation(threadId, messageCount = 1))
+        spam.markSpam(spamId, threadId)
+        check(spam.inbox(threadId) == null)
 
-            context.messagesDB.deleteThreadMessages(threadId)
-            ConversationPreview.refresh(context, threadId)
-            check(inbox(threadId) != null) { "Deleting a thread's messages must remove its spam markers" }
-        }
+        spam.messages.deleteThreadMessages(threadId)
+        spam.repository.refreshPreview(threadId)
+        check(spam.inbox(threadId) != null) { "Deleting a thread's messages must remove its spam markers" }
     }
 
     @Test
-    fun threadReadLeavesSpamUnread() {
+    fun threadReadLeavesSpamUnread() = withSpam { spam ->
         val threadId = Long.MAX_VALUE - 306
         val realId = Long.MAX_VALUE - 3061
         val spamId = Long.MAX_VALUE - 3062
-        withThread(threadId) {
-            context.messagesDB.insertOrUpdate(message(realId, threadId, "real", 100))
-            context.messagesDB.insertOrUpdate(message(spamId, threadId, "spam", 500))
-            markSpam(spamId, threadId)
+        spam.messages.insertOrUpdate(message(realId, threadId, "real", 100))
+        spam.messages.insertOrUpdate(message(spamId, threadId, "spam", 500))
+        spam.markSpam(spamId, threadId)
 
-            context.messagesDB.markThreadRead(threadId)
-            val read = context.messagesDB.getThreadMessages(threadId).associate { it.id to it.read }
-            check(read[realId] == true) { "Real messages must be marked read" }
-            check(read[spamId] == false) { "Spam must stay unread for the Spam screen badge" }
-        }
+        spam.messages.markThreadRead(threadId)
+        val read = spam.messages.getThreadMessages(threadId).associate { it.id to it.read }
+        check(read[realId] == true) { "Real messages must be marked read" }
+        check(read[spamId] == false) { "Spam must stay unread for the Spam screen badge" }
     }
 
-    // Reads Telephony only: an existing unread SMS gets a Room marker for the duration of the test.
     @Test
-    fun unreadSpamMovesFromThreadCountToSpamCount() {
-        val spamIds = context.messagesDB.getSpamIds().toSet()
-        val sms = context.contentResolver.query(
-            Telephony.Sms.CONTENT_URI, arrayOf(Telephony.Sms._ID, Telephony.Sms.THREAD_ID),
-            "${Telephony.Sms.READ}=0 AND ${Telephony.Sms.TYPE}=${Telephony.Sms.MESSAGE_TYPE_INBOX}", null, null
-        )?.use { cursor ->
-            generateSequence { if (cursor.moveToNext()) cursor.getLong(0) to cursor.getLong(1) else null }
-                .firstOrNull { it.first !in spamIds }
-        }
-        assumeTrue("Needs an unread, unmarked SMS on the device", sms != null)
-        val (id, threadId) = sms!!
+    fun unreadSpamMovesFromThreadCountToSpamCount() = withSpam { spam ->
+        withSms({ ProviderSms(context, uniqueTestNumber(), "Spam check: unread offer") }) { (sms) ->
+            check(spam.repository.unreadCountsByThread()[sms.threadId] == 1) { "The unread SMS must count before it is marked" }
+            check(spam.repository.unreadSpamCounts()[sms.threadId] == null)
 
-        val before = ConversationRepository.from(context).unreadCountsByThread()[threadId] ?: 0
-        val spamBefore = ConversationRepository.from(context).unreadSpamCounts()[threadId] ?: 0
-        try {
-            markSpam(id, threadId)
-            check((ConversationRepository.from(context).unreadCountsByThread()[threadId] ?: 0) == before - 1) { "Spam must not count as unread in the inbox" }
-            check((ConversationRepository.from(context).unreadSpamCounts()[threadId] ?: 0) == spamBefore + 1) { "Spam must count as unread spam" }
-        } finally {
-            context.messagesDB.deleteSpamMarker(id)
+            spam.markSpam(sms.id, sms.threadId)
+            check(spam.repository.unreadCountsByThread()[sms.threadId] == null) { "Spam must not count as unread in the inbox" }
+            check(spam.repository.unreadSpamCounts()[sms.threadId] == 1) { "Spam must count as unread spam" }
         }
     }
 
-    // Reads Telephony and Android's block list only.
     @Test
     fun backfillMatchesAnSmsFromABlockedSender() {
-        val blocked = context.getBlockedNumbers()
-        val sms = context.contentResolver.query(
-            Telephony.Sms.CONTENT_URI,
-            arrayOf(Telephony.Sms._ID, Telephony.Sms.THREAD_ID, Telephony.Sms.BODY, Telephony.Sms.DATE, Telephony.Sms.ADDRESS),
-            "${Telephony.Sms.BODY} != '' AND ${Telephony.Sms.TYPE} = ${Telephony.Sms.MESSAGE_TYPE_INBOX}", null, "${Telephony.Sms.DATE} DESC"
-        )?.use { cursor ->
-            generateSequence { if (cursor.moveToNext()) cursor else null }
-                .firstOrNull { context.isNumberBlocked(it.getString(4), blocked) }
-                ?.let { listOf(it.getLong(0), it.getLong(1), it.getString(2), it.getLong(3)) }
-        }
-        assumeTrue("Needs a received SMS from a number on Android's block list", sms != null)
-        val (id, threadId, body, date) = sms!!
-        val match = SpamBackfill.findStored(context, threadId as Long, body as String, (date as Long) + 30_000)
-        check(match?.id == id && !match.isMms) { "Expected SMS $id from a blocked sender, found ${match?.id}" }
-    }
-
-    // Reads Telephony only: an existing SMS gets a Room marker for the duration of the test.
-    @Test
-    fun spamScreenListsMarkedSmsAndSkipsOrphans() {
-        val spamIds = context.messagesDB.getSpamIds().toSet()
-        val sms = context.contentResolver.query(
-            Telephony.Sms.CONTENT_URI, arrayOf(Telephony.Sms._ID, Telephony.Sms.THREAD_ID, Telephony.Sms.BODY), null, null, null
-        )?.use { cursor ->
-            generateSequence { if (cursor.moveToNext()) Triple(cursor.getLong(0), cursor.getLong(1), cursor.getString(2)) else null }
-                .firstOrNull { it.first !in spamIds && context.messagesDB.getThreadSpamIds(it.second).isEmpty() }
-        }
-        assumeTrue("Needs an SMS in a thread without spam", sms != null)
-        val (id, threadId, body) = sms!!
-        val orphanId = Long.MAX_VALUE - 3071
+        val address = uniqueTestNumber()
+        val blocked = checkNotNull(
+            context.contentResolver.insert(
+                BlockedNumbers.CONTENT_URI,
+                ContentValues().apply { put(BlockedNumbers.COLUMN_ORIGINAL_NUMBER, address) },
+            ),
+        ) { "Android refused the block-list entry; is this the default SMS app?" }
         try {
-            markSpam(id, threadId)
-            markSpam(orphanId, Long.MAX_VALUE - 307)
-            val threads = ConversationRepository.from(context).spamThreads()
-            val row = checkNotNull(threads.singleOrNull { it.threadId == threadId }) { "A marked SMS must be listed" }
-            check(row.messageIds == listOf(id) && row.snippet == body.orEmpty()) { "Row must show only the marked SMS, was $row" }
-            check(threads.none { orphanId in it.messageIds }) { "A marker without an SMS must not be listed" }
+            check(context.isNumberBlocked(address)) { "The sender must be on Android's block list" }
+            withSms({ ProviderSms(context, address, "Spam check: blocked sender") }) { (sms) ->
+                val match = SpamBackfill.findStored(context, sms.threadId, sms.body, sms.date + 30_000)
+                check(match?.id == sms.id && !match.isMms) { "Expected SMS ${sms.id} from a blocked sender, found ${match?.id}" }
+            }
         } finally {
-            context.messagesDB.deleteSpamMarker(id)
-            context.messagesDB.deleteSpamMarker(orphanId)
+            context.contentResolver.delete(blocked, null, null)
+            BlockedNumberContract.unblock(context, address)
         }
     }
 
-    // Reads Telephony only.
+    @Test
+    fun spamScreenListsMarkedSmsAndSkipsOrphans() = withSpam { spam ->
+        withSms({ ProviderSms(context, uniqueTestNumber(), "Spam check: listed") }) { (sms) ->
+            val orphanId = Long.MAX_VALUE - 3071
+            spam.markSpam(sms.id, sms.threadId)
+            spam.markSpam(orphanId, Long.MAX_VALUE - 307)
+            val threads = spam.repository.spamThreads()
+            val row = checkNotNull(threads.singleOrNull { it.threadId == sms.threadId }) { "A marked SMS must be listed" }
+            check(row.messageIds == listOf(sms.id) && row.snippet == sms.body) { "Row must show only the marked SMS, was $row" }
+            check(threads.none { orphanId in it.messageIds }) { "A marker without an SMS must not be listed" }
+        }
+    }
+
     @Test
     fun backfillMatchesTheStoredSmsInsteadOfInsertingACopy() {
-        val sms = context.contentResolver.query(
-            Telephony.Sms.CONTENT_URI, arrayOf(Telephony.Sms._ID, Telephony.Sms.THREAD_ID, Telephony.Sms.BODY, Telephony.Sms.DATE),
-            "${Telephony.Sms.BODY} != '' AND ${Telephony.Sms.TYPE} = ${Telephony.Sms.MESSAGE_TYPE_INBOX}", null, "${Telephony.Sms.DATE} DESC"
-        )?.use { if (it.moveToFirst()) listOf(it.getLong(0), it.getLong(1), it.getString(2), it.getLong(3)) else null }
-        assumeTrue("Needs a received SMS on the device", sms != null)
-        val (id, threadId, body, date) = sms!!
-        // The legacy copy's timestamp was taken a moment after the SMS was stored.
-        val match = SpamBackfill.findStored(context, threadId as Long, body as String, (date as Long) + 30_000)
-        check(match?.id == id && !match.isMms) { "Expected SMS $id, found ${match?.id}" }
+        val address = uniqueTestNumber()
+        val body = "Spam check: stored copy"
+        val received = { ProviderSms(context, address, body) }
+        // The user's own reply with the same words, a moment later, is not the copy's source.
+        val sent = { ProviderSms(context, address, body, read = true, date = System.currentTimeMillis() + 1_000, box = Telephony.Sms.Sent.CONTENT_URI) }
+        withSms(received, sent) { (sms) ->
+            // The legacy copy's timestamp was taken a moment after the SMS was stored.
+            val match = SpamBackfill.findStored(context, sms.threadId, sms.body, sms.date + 30_000)
+            check(match?.id == sms.id && !match.isMms) { "Expected SMS ${sms.id}, found ${match?.id}" }
+        }
     }
 
-    // Reads Telephony only: an existing SMS gets a Room marker for the duration of the test.
     @Test
-    fun orphanMarkersAreRemovedAndRealOnesKept() {
-        val spamIds = context.messagesDB.getSpamIds().toSet()
-        val sms = context.contentResolver.query(Telephony.Sms.CONTENT_URI, arrayOf(Telephony.Sms._ID, Telephony.Sms.THREAD_ID), null, null, null)
-            ?.use { cursor -> generateSequence { if (cursor.moveToNext()) cursor.getLong(0) to cursor.getLong(1) else null }.firstOrNull { it.first !in spamIds } }
-        assumeTrue("Needs an unmarked SMS on the device", sms != null)
-        val (id, threadId) = sms!!
-        val orphanId = Long.MAX_VALUE - 3081
-        try {
-            markSpam(id, threadId)
-            markSpam(orphanId, Long.MAX_VALUE - 308)
-            ConversationRepository.from(context).removeOrphanSpamMarkers()
-            val left = context.messagesDB.getSpamIds().toSet()
+    fun orphanMarkersAreRemovedAndRealOnesKept() = withSpam { spam ->
+        withSms({ ProviderSms(context, uniqueTestNumber(), "Spam check: kept marker") }) { (sms) ->
+            val orphanId = Long.MAX_VALUE - 3081
+            spam.markSpam(sms.id, sms.threadId)
+            spam.markSpam(orphanId, Long.MAX_VALUE - 308)
+            spam.repository.removeOrphanSpamMarkers()
+            val left = spam.messages.getSpamIds().toSet()
             check(orphanId !in left) { "A marker whose SMS is gone must be removed" }
-            check(id in left && left.containsAll(spamIds)) { "Markers of existing SMS must stay" }
-        } finally {
-            context.messagesDB.deleteSpamMarker(id)
-            context.messagesDB.deleteSpamMarker(orphanId)
-        }
-    }
-
-    @Test
-    fun migration12to13() = migratedDatabase(
-        name = "spam-migration-check.db",
-        version = 12,
-        migrations = listOf("MIGRATION_12_13", "MIGRATION_13_14", "MIGRATION_14_15", "MIGRATION_15_16"),
-        seed = { db ->
-            db.execSQL(
-                "INSERT INTO conversations (thread_id, snippet, date, read, title, photo_uri, is_group_conversation, phone_number, is_scheduled, uses_custom_title, archived, unread_count) " +
-                    "VALUES (7, 'kept', 1, 1, 'Kept', '', 0, '5550100', 0, 0, 0, 0)"
-            )
-            db.execSQL("INSERT INTO blocked_messages (address, body, date, reason) VALUES ('5550100', 'legacy spam', 1, 1)")
-        },
-    ) { room ->
-        room.openHelper.writableDatabase.query("SELECT body FROM blocked_messages").use {
-            check(it.moveToFirst() && it.getString(0) == "legacy spam") { "Legacy spam must survive until the backfill moves it" }
-        }
-        val kept = room.ConversationsDao().getAll().single()
-        check(kept.snippet == "kept" && kept.messageCount == 0)
-        room.MessagesDao().insertSpamMarker(SpamMessage(id = 1, threadId = 7, reason = BLOCK_REASON_KEYWORD))
-        check(room.ConversationsDao().getNonArchived().single().threadId == 7L) {
-            "Migrated rows have no message count yet and must stay visible"
+            check(sms.id in left) { "Markers of existing SMS must stay" }
         }
     }
 }

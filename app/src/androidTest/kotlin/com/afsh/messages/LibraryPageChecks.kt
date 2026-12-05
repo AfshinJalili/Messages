@@ -43,13 +43,16 @@ class LibraryPageChecks {
     private val navigation = PageNavigation(TopDestination.LIBRARY, {})
     private val now = System.currentTimeMillis()
 
+    /** Now for today; noon [daysAgo] calendar days back otherwise, so "yesterday" holds across a daylight-saving change. */
+    private fun daysAgo(days: Int) = if (days == 0) now else localTime(12, daysAgo = days)
+
     private fun conversation(id: Long, title: String, snippet: String = "", daysAgo: Int = 0) =
-        fixtureConversation(id, title, snippet = snippet, date = ((now / 1000) - daysAgo * DAY_SECONDS).toInt(), phone = "+1555000$id")
+        fixtureConversation(id, title, snippet = snippet, date = (daysAgo(daysAgo) / 1000).toInt(), phone = "+1555000$id")
 
     private val starred = listOf(
         StarredMessage(1, false, 1, "Mina Farahani", "The address is 24 Willow Street.", now),
-        StarredMessage(2, true, 2, "Dad", "Old family album · 2 photos", now - DAY_MILLIS),
-        StarredMessage(3, false, 3, "Book club", "Thursday at 7, at Jo’s place.", now - 8 * DAY_MILLIS),
+        StarredMessage(2, true, 2, "Dad", "Old family album · 2 photos", daysAgo(1)),
+        StarredMessage(3, false, 3, "Book club", "Thursday at 7, at Jo’s place.", daysAgo(8)),
     )
     private val archived = listOf(
         inboxRow(conversation(11, "Parcel service", "Delivered · Your package…", 5)),
@@ -58,7 +61,7 @@ class LibraryPageChecks {
     )
     private val recycled = listOf(
         RecycledConversation(conversation(21, "Mina Farahani"), 2, now),
-        RecycledConversation(conversation(22, "Pharmacy"), 1, now - DAY_MILLIS),
+        RecycledConversation(conversation(22, "Pharmacy"), 1, daysAgo(1)),
     )
 
     @Test
@@ -157,10 +160,5 @@ class LibraryPageChecks {
             }
         }
         capture.captureEach(listOf("18-starred", "19-archive", "22-recycle-bin"))
-    }
-
-    private companion object {
-        const val DAY_SECONDS = 86_400L
-        const val DAY_MILLIS = DAY_SECONDS * 1000
     }
 }

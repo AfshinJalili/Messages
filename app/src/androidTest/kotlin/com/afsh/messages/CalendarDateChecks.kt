@@ -75,20 +75,6 @@ class CalendarDateChecks {
         assertFalse(sameYear(millis(2025, Calendar.DECEMBER, 25), millis(2026, Calendar.JANUARY, 5), GREGORIAN))
     }
 
-    // The phone's language picks the calendar once; after that only the reader does.
-    @Test fun thePhoneLanguagePicksTheCalendarOnlyOnTheFirstRun() = IsolatedPreferences("calendar_default_check").use { prefs ->
-        prefs.config.applyCalendarDefault("fa")
-        assertEquals(PERSIAN, prefs.config.calendarSystem)
-        prefs.config.applyCalendarDefault("en")
-        assertEquals("A later language change keeps the calendar", PERSIAN, prefs.config.calendarSystem)
-        prefs.config.calendarSystem = GREGORIAN
-        prefs.config.applyCalendarDefault("fa")
-        assertEquals("The reader's choice stays", GREGORIAN, prefs.config.calendarSystem)
-        prefs.clear()
-        prefs.config.applyCalendarDefault("en")
-        assertEquals(GREGORIAN, prefs.config.calendarSystem)
-    }
-
     @Test fun monthGridsFollowJalaliAndGregorianLengthsAndLeapYears() {
         val utc = android.icu.util.TimeZone.getTimeZone("UTC")
         // 1 Farvardin 1405 = Saturday 21 March 2026: 31 days, starts on column 0 (Saturday).

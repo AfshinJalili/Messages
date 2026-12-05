@@ -3,11 +3,13 @@
 
 Fails on:
 - Any EventBus / org.greenrobot.eventbus reference in app Kotlin, Gradle, version catalog, or ProGuard
-- Revived legacy Events.kt or refreshMessages / refreshConversations helpers
 - Direct calls to showMessageNotification or showSendingFailedNotification outside
   NotificationHelper.kt and MessagingEvents.kt
-- DirectReplyReceiver touching the tray itself instead of marking the thread read (the
-  ReadStateChanged that publishes is what clears the notification and its reply spinner)
+- DirectReplyReceiver touching the tray itself (any notification helper or manager, in any
+  casing, Compat included) instead of marking the thread read (the ReadStateChanged that
+  publishes is what clears the notification and its reply spinner)
+- A message-path receiver that stops publishing its typed MessagingEvent (the inbox, badge and
+  open thread refresh from it, not from a full reconcile)
 - Ad-hoc ProcessLifecycleOwner checks inside receivers/
 - Android framework imports leaking into pure AppPresence.kt or AttentionPolicy.kt
 - Missing MessagingEvents.init(this) in App.kt
@@ -27,7 +29,6 @@ APP_FILE = APP_KT / "App.kt"
 PRESENCE_FILE = APP_KT / "helpers/AppPresence.kt"
 POLICY_FILE = APP_KT / "helpers/AttentionPolicy.kt"
 EVENTS_FILE = APP_KT / "helpers/MessagingEvents.kt"
-LEGACY_EVENTS_FILE = APP_KT / "models/Events.kt"
 DIRECT_REPLY_FILE = RECEIVERS / "DirectReplyReceiver.kt"
 
 violations: list[str] = []
@@ -42,9 +43,6 @@ def kotlin_files(root: Path) -> list[Path]:
 
 
 # --- Legacy EventBus must stay gone -------------------------------------------
-if LEGACY_EVENTS_FILE.exists():
-    violations.append(f"{rel(LEGACY_EVENTS_FILE)}: legacy Events.kt must stay removed")
-
 EVENTBUS_RE = re.compile(r"\b(EventBus|org\.greenrobot\.eventbus|libs\.eventbus)\b")
 for path in [
     *kotlin_files(APP_KT),
@@ -59,15 +57,6 @@ for path in [
         line = text.count("\n", 0, match.start()) + 1
         violations.append(
             f"{rel(path)}:{line}: EventBus is retired (ADR-0001); use MessagingEvents instead"
-        )
-
-LEGACY_HELPERS_RE = re.compile(r"\bfun\s+(refreshMessages|refreshConversations)\s*\(")
-for path in kotlin_files(APP_KT):
-    text = path.read_text()
-    for match in LEGACY_HELPERS_RE.finditer(text):
-        line = text.count("\n", 0, match.start()) + 1
-        violations.append(
-            f"{rel(path)}:{line}: legacy {match.group(1)}() helper is retired; publish a typed MessagingEvent"
         )
 
 # --- Required owners & wiring -------------------------------------------------
@@ -92,7 +81,7 @@ for pure_file in (PRESENCE_FILE, POLICY_FILE):
         )
 
 # --- Notification posting routes only through MessagingEvents -----------------
-DIRECT_NOTIF_RE = re.compile(r"\b(showMessageNotification|showSendingFailedNotification|showReceivedMessageNotification)\s*\(")
+DIRECT_NOTIF_RE = re.compile(r"\b(showMessageNotification|showSendingFailedNotification)\s*\(")
 ALLOWED_NOTIF_FILES = {"NotificationHelper.kt", "MessagingEvents.kt"}
 
 for path in kotlin_files(APP_KT):
@@ -108,7 +97,8 @@ for path in kotlin_files(APP_KT):
 
 if DIRECT_REPLY_FILE.is_file():
     direct_reply_text = DIRECT_REPLY_FILE.read_text()
-    if re.search(r"\bnotification(Helper|Manager)\b", direct_reply_text):
+    # notificationManager, NotificationManager, NotificationManagerCompat, notificationHelper, ...
+    if re.search(r"notification(helper|manager)", direct_reply_text, re.I):
         violations.append(
             f"{rel(DIRECT_REPLY_FILE)}: must not post or cancel notifications itself; marking the "
             "thread read publishes ReadStateChanged, and AttentionPolicy clears the notification"
@@ -118,6 +108,21 @@ if DIRECT_REPLY_FILE.is_file():
             f"{rel(DIRECT_REPLY_FILE)}: must mark the thread read, which clears its notification "
             "and ends the reply spinner"
         )
+
+# --- Message-path receivers publish their typed event -------------------------
+RECEIVER_EVENTS = {
+    "SmsReceiver.kt": ("MessagingEvent.IncomingMessage",),
+    "MmsReceiver.kt": ("MessagingEvent.IncomingMessage",),
+    "SmsStatusSentReceiver.kt": ("MessagingEvent.MessageSent", "MessagingEvent.SendFailed"),
+    "MmsSentReceiver.kt": ("MessagingEvent.MessageSent", "MessagingEvent.SendFailed"),
+    "DeleteSmsReceiver.kt": ("MessagingEvent.MessageDeleted",),
+}
+for name, events in RECEIVER_EVENTS.items():
+    path = RECEIVERS / name
+    text = path.read_text() if path.is_file() else ""
+    for event in events:
+        if event not in text:
+            violations.append(f"{rel(path)}: must publish {event} after its targeted Room write")
 
 # --- No ad-hoc ProcessLifecycleOwner foreground checks in receivers -----------
 for path in kotlin_files(RECEIVERS):

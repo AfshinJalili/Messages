@@ -177,6 +177,26 @@ class ParticipantResolverTest {
     }
 
     @Test
+    fun `without a switcher the send SIM is picked the same way, as a subscription id`() {
+        source.subscriptions = twoSims
+        // The remembered SIM is a subscription id, not a place in the list: 22 is the second SIM.
+        source.preferred["111"] = 22
+        assertEquals(22, people.sendSubscriptionId(listOf("111", "222"), lastMessage = null))
+        source.preferred.clear()
+        source.defaultSms = 22
+        assertEquals(22, people.sendSubscriptionId(listOf("111"), lastMessage = null))
+        assertEquals(11, people.sendSubscriptionId(listOf("111"), sentOrReceived(1, INBOX, subscriptionId = 11)))
+    }
+
+    @Test
+    fun `without a switcher a one-SIM phone or no number leaves the SIM to the system`() {
+        source.subscriptions = twoSims.take(1)
+        assertNull(people.sendSubscriptionId(listOf("111"), lastMessage = null))
+        source.subscriptions = twoSims
+        assertNull(people.sendSubscriptionId(emptyList(), lastMessage = null))
+    }
+
+    @Test
     fun `the timeline labels SIMs by slot only on a two-SIM phone, read once`() {
         source.subscriptions = twoSims.take(1)
         assertEquals(emptyMap<Int, String>(), people.simLabels)

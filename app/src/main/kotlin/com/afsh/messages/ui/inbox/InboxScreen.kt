@@ -112,7 +112,6 @@ import com.afsh.messages.ui.components.EmptyState
 import com.afsh.messages.ui.components.fieldMinHeight
 import com.afsh.messages.ui.components.BarAction
 import com.afsh.messages.ui.components.SelectionBar
-import com.afsh.messages.ui.components.actionLabel
 import com.afsh.messages.ui.components.selectionTitle
 import com.afsh.messages.ui.components.keptWhileLeaving
 import com.afsh.messages.ui.library.LibraryScreen
@@ -702,21 +701,20 @@ private fun NewMessageButton(expanded: Boolean, onClick: () -> Unit) {
 
 @Composable
 private fun InboxSelectionBar(state: InboxUiState, onAction: (InboxAction) -> Unit) {
-    val count = state.selected.size.coerceAtLeast(1)
     val actions = remember(state.selected, state.rows, state.archiveAvailable) {
         availableActions(state.selectedRows, state.archiveAvailable).splitForBar()
     }
     val (bar, overflow) = keptWhileLeaving(actions, empty = state.selected.isEmpty())
     SelectionBar(
-        bar.map { it.toBarAction(count, onAction) },
-        overflow = overflow.map { it.toBarAction(count, onAction) },
+        bar.map { it.toBarAction(onAction) },
+        overflow = overflow.map { it.toBarAction(onAction) },
     )
 }
 
 @Composable
-private fun InboxAction.toBarAction(count: Int, onAction: (InboxAction) -> Unit) =
+private fun InboxAction.toBarAction(onAction: (InboxAction) -> Unit) =
     BarAction(
-        actionLabel(label, count, labelIsQuantity),
+        stringResource(label),
         icon,
         destructive = this == InboxAction.DELETE,
     ) { onAction(this) }

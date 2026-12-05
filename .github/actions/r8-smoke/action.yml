@@ -1,0 +1,41 @@
+name: R8 smoke test
+description: >
+  Boots the CI emulator (tools/ci_emulator.sh, from main's emulator cache when present) and runs
+  tools/ci_smoke.sh: installs an R8-shrunk APK, opens it as the default SMS app, and fails if it
+  crashes. Run from a checkout that contains both scripts, after the APK is built.
+
+inputs:
+  apk:
+    description: Path to the APK
+    required: true
+  package:
+    description: Its application id
+    required: true
+
+runs:
+  using: composite
+  steps:
+    - name: Enable KVM
+      shell: bash
+      run: |
+        echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+        sudo udevadm control --reload-rules
+        sudo udevadm trigger --name-match=kvm
+
+    # Read-only: only testing-build.yml's emulator shard 0 on main saves this cache.
+    - name: Restore emulator
+      uses: actions/cache/restore@v6
+      with:
+        path: ~/.cache/afsh-emulator
+        key: emulator-${{ hashFiles('tools/ci_emulator.sh', 'tools/ci_emulator_config.ini') }}
+
+    - name: Boot emulator and run the APK
+      shell: bash
+      env:
+        EMULATOR_LOG: ${{ runner.temp }}/emulator.log
+        APK: ${{ inputs.apk }}
+        PACKAGE: ${{ inputs.package }}
+      run: |
+        bash tools/ci_emulator.sh fetch
+        bash tools/ci_emulator.sh boot
+        bash tools/ci_smoke.sh "$APK" "$PACKAGE"

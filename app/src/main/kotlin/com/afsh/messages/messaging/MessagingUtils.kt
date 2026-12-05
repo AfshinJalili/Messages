@@ -17,6 +17,7 @@ import com.afsh.messages.R
 import com.afsh.messages.extensions.getThreadId
 import com.afsh.messages.extensions.isPlainTextMimeType
 import com.afsh.messages.extensions.smsSender
+import com.afsh.messages.helpers.TelephonyReader
 import com.afsh.messages.messaging.SmsException.Companion.ERROR_PERSISTING_MESSAGE
 import com.afsh.messages.models.Attachment
 import com.afsh.messages.receivers.MmsSentReceiver
@@ -155,6 +156,15 @@ class MessagingUtils(val context: Context) {
         }
     }
 
+    /**
+     * Records one part's send report on SMS [messageUri] and returns the type the row has now (see
+     * [smsTypeAfterPartReport]). Reports for one message must not run at the same time: the caller serializes them.
+     */
+    fun recordSmsPartReport(messageUri: Uri?, partSent: Boolean): Int {
+        val storedType = messageUri?.lastPathSegment?.toLongOrNull()?.let { TelephonyReader(context).getSmsType(it) }
+        return smsTypeAfterPartReport(storedType, partSent).also { updateSmsMessageSendingStatus(messageUri, it) }
+    }
+
     fun getSmsMessageFromDeliveryReport(intent: Intent): SmsMessage? {
         val pdu = intent.getByteArrayExtra("pdu")
         val format = intent.getStringExtra("format")
@@ -219,3 +229,12 @@ class MessagingUtils(val context: Context) {
         const val ADDRESS_SEPARATOR = "|"
     }
 }
+
+/**
+ * The type an SMS takes when one of its parts reports being sent or not. A long SMS goes as several parts,
+ * each with its own report, so a part that failed leaves the whole message failed and a later part that went
+ * does not mark it sent. [storedType] is the row's type before this report, null when it can't be read; a
+ * resend sets the row back to outbox first, so a resent message can end sent.
+ */
+fun smsTypeAfterPartReport(storedType: Int?, partSent: Boolean): Int =
+    if (partSent && storedType != Sms.MESSAGE_TYPE_FAILED) Sms.MESSAGE_TYPE_SENT else Sms.MESSAGE_TYPE_FAILED

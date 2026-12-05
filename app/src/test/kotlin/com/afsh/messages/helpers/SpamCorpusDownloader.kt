@@ -30,6 +30,10 @@ object SpamCorpusDownloader {
     const val UCI_COLLECTION_SHA256 =
         "7d039a24a6083ed9ef0f806ebad56bbb976e3aeb8de05669173bfdc4996c239d"
 
+    /** An offline or stalled host fails the download instead of hanging the test JVM. */
+    private const val CONNECT_TIMEOUT_MS = 15_000
+    private const val READ_TIMEOUT_MS = 60_000
+
     fun cacheDir(): Path {
         val override = System.getenv("SPAM_CORPORA_CACHE")
         val base = if (!override.isNullOrBlank()) {
@@ -74,7 +78,11 @@ object SpamCorpusDownloader {
         }
         val tmp = dest.resolveSibling("${dest.fileName}.partial")
         try {
-            URI(url).toURL().openStream().use { input ->
+            val connection = URI(url).toURL().openConnection().apply {
+                connectTimeout = CONNECT_TIMEOUT_MS
+                readTimeout = READ_TIMEOUT_MS
+            }
+            connection.getInputStream().use { input ->
                 Files.copy(input, tmp, StandardCopyOption.REPLACE_EXISTING)
             }
             verify(tmp, expectedMd5, expectedSha256)
@@ -116,8 +124,8 @@ object SpamCorpusDownloader {
         error("Zip $zip does not contain $entryName")
     }
 
-    fun md5(path: Path): String = digest(path, "MD5")
-    fun sha256(path: Path): String = digest(path, "SHA-256")
+    private fun md5(path: Path): String = digest(path, "MD5")
+    private fun sha256(path: Path): String = digest(path, "SHA-256")
 
     private fun digest(path: Path, algo: String): String =
         Files.newInputStream(path).use { digest(it, algo) }

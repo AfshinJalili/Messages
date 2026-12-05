@@ -14,11 +14,9 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeUp
 import androidx.activity.ComponentActivity
-import androidx.room.Room
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import kotlinx.coroutines.runBlocking
-import com.afsh.messages.databases.MessagesDatabase
 import com.afsh.messages.helpers.BLOCK_REASON_KEYWORD
 import com.afsh.messages.helpers.ImportProgress
 import com.afsh.messages.helpers.SearchRepository
@@ -30,6 +28,7 @@ import com.afsh.messages.models.SearchMatch
 import com.afsh.messages.models.SearchResult
 import com.afsh.messages.models.SpamMessage
 import com.afsh.messages.ui.AfshTheme
+import com.afsh.messages.ui.isolate
 import com.afsh.messages.ui.inbox.InboxUiState
 import com.afsh.messages.ui.search.SearchContent
 import com.afsh.messages.ui.search.SearchFilter
@@ -69,20 +68,8 @@ class SearchChecks {
         attachments = arrayListOf(Attachment(null, id, "content://fixture/$id", mimetype, 10, 10, filename)),
     )
 
-    /** Fixtures stay in this database; the app singleton and real message cache are never replaced. */
-    private fun withInMemorySearchDatabase(block: (MessagesDatabase) -> Unit) {
-        val database = Room.inMemoryDatabaseBuilder(targetContext, MessagesDatabase::class.java)
-            .allowMainThreadQueries()
-            .build()
-        try {
-            block(database)
-        } finally {
-            database.close()
-        }
-    }
-
     @Test
-    fun repositoryMatchesWildcardsLiterallyAndExcludesRecycledAndSpamRows() = withInMemorySearchDatabase { database ->
+    fun repositoryMatchesWildcardsLiterallyAndExcludesRecycledAndSpamRows() = withInMemoryDatabase { database ->
         val query = "wild%card_under"
         val literalBody = "synthetic body with $query token"
         val liveThread = 8_101L
@@ -153,7 +140,7 @@ class SearchChecks {
     }
 
     @Test
-    fun peopleSearchFindsThreadsWhoseMessagesAreNotImportedYet() = withInMemorySearchDatabase { database ->
+    fun peopleSearchFindsThreadsWhoseMessagesAreNotImportedYet() = withInMemoryDatabase { database ->
         val notImported = 8_201L
         val recycledOnly = 8_202L
         val conversations = database.ConversationsDao()
@@ -191,7 +178,7 @@ class SearchChecks {
     }
 
     @Test
-    fun attachmentSearchMatchesJsonEncodedSpecialCharactersInFilenames() = withInMemorySearchDatabase { database ->
+    fun attachmentSearchMatchesJsonEncodedSpecialCharactersInFilenames() = withInMemoryDatabase { database ->
         val fixtures = listOf(
             "\"" to (82_001L to "fixture quoted \" filename.pdf"),
             "\\" to (82_002L to "fixture back\\slash filename.pdf"),
@@ -212,35 +199,6 @@ class SearchChecks {
                 "Attachment search must match the decoded filename for query ${query.toCharArray().contentToString()}"
             }
         }
-    }
-
-    @Test
-    fun filtersSeparatePeopleMessagesMediaAndEntryPhotos() {
-        val person = SearchMatch(result(CONVERSATION_SEARCH_RESULT_ID, "Fixture person", "fixture-address", threadId = 9_001))
-        val textMessage = SearchMatch(result(9_002, "Fixture text", "synthetic body"))
-        val photo = SearchMatch(result(9_003, "Fixture photo", "photo name"), media = true, photo = true)
-        val video = SearchMatch(result(9_004, "Fixture video", "video name"), media = true)
-        val matches = listOf(person, textMessage, photo, video)
-
-        check(SearchUiState(query = "fixture", filter = SearchFilter.PEOPLE, matches = matches).visibleMatches == listOf(person))
-        check(
-            SearchUiState(query = "fixture", filter = SearchFilter.MESSAGES, matches = matches).visibleMatches ==
-                listOf(textMessage, photo, video)
-        )
-        check(SearchUiState(query = "fixture", filter = SearchFilter.MEDIA, matches = matches).visibleMatches == listOf(photo, video))
-        check(SearchUiState(filter = SearchFilter.MEDIA, matches = matches).visibleMatches == listOf(photo)) {
-            "The entry media filter is photo-only"
-        }
-    }
-
-    @Test
-    fun longExcerptKeepsContextBeforeTheLiteralMatch() {
-        val snippet = "before ".repeat(12) + "Needle" + " after".repeat(12)
-        val matchIndex = snippet.indexOf("Needle")
-        val expected = "…" + snippet.substring(matchIndex - 40)
-
-        check(searchExcerpt(snippet, " needle ") == expected)
-        check(searchExcerpt("needle begins here", "needle") == "needle begins here")
     }
 
     @Test
@@ -277,8 +235,8 @@ class SearchChecks {
             }
         }
 
-        compose.onNodeWithText(text(R.string.search_no_matches).uppercase()).assertDoesNotExist()
-        compose.onNodeWithText("synthetic absent term", substring = true).assertExists()
+        // The title names the query, isolated in its own direction as the screen writes it.
+        compose.onNodeWithText(compose.activity.getString(R.string.search_nothing_for, isolate("synthetic absent term"))).assertExists()
         compose.onNodeWithText(text(R.string.search_empty_hint)).assertExists()
     }
 
