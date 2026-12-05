@@ -113,6 +113,14 @@ class TelephonyReader(context: Context) {
         return cursor.use { if (it.moveToFirst()) it.getLongValue(Sms._ID) else null }
     }
 
+    /** The type of SMS [messageId], such as sent or failed, or null when it is missing or can't be read. */
+    fun getSmsType(messageId: Long): Int? = try {
+        context.contentResolver.query(Sms.CONTENT_URI, arrayOf(Sms.TYPE), "${Sms._ID} = ?", arrayOf(messageId.toString()), null)
+            ?.use { cursor -> if (cursor.moveToFirst()) cursor.getIntValue(Sms.TYPE) else null }
+    } catch (_: Exception) {
+        null
+    }
+
     /** The address of SMS [messageId], or "" when it can't be read. */
     fun getSmsAddress(messageId: Long): String {
         try {
