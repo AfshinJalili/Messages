@@ -1,7 +1,11 @@
 package com.afsh.messages
 
+import android.content.ContentUris
+import android.content.ContentValues
 import android.content.Context
+import android.net.Uri
 import android.provider.Telephony
+import com.afsh.messages.extensions.getThreadId
 import com.afsh.messages.models.Conversation
 import com.afsh.messages.models.Message
 import com.afsh.messages.models.MessageAttachment
@@ -80,3 +84,36 @@ fun localTime(hour: Int, minute: Int = 0, daysAgo: Int = 0): Long = Calendar.get
     set(Calendar.SECOND, 0)
     set(Calendar.MILLISECOND, 0)
 }.timeInMillis
+
+/** A number no real thread uses, different on every call, for checks that write Telephony rows. */
+fun uniqueTestNumber(): String = "555" + (System.nanoTime() % 10_000_000).toString().padStart(7, '0')
+
+/**
+ * An SMS stored in the device's Telephony provider, in the thread of [address]: a received one unless [box] says
+ * otherwise. Only the default SMS app may write it; [delete] it in a finally block. Nothing is sent.
+ */
+class ProviderSms(
+    private val context: Context,
+    val address: String,
+    val body: String,
+    read: Boolean = false,
+    val date: Long = System.currentTimeMillis(),
+    box: Uri = Telephony.Sms.Inbox.CONTENT_URI,
+) {
+    val threadId: Long = context.getThreadId(address).also { check(it != 0L) { "No Telephony thread for $address" } }
+    private val uri: Uri = checkNotNull(
+        context.contentResolver.insert(box, ContentValues().apply {
+            put(Telephony.Sms.ADDRESS, address)
+            put(Telephony.Sms.BODY, body)
+            put(Telephony.Sms.DATE, date)
+            put(Telephony.Sms.READ, if (read) 1 else 0)
+            put(Telephony.Sms.SEEN, if (read) 1 else 0)
+            put(Telephony.Sms.THREAD_ID, threadId)
+        }),
+    ) { "Telephony refused the SMS; is this the default SMS app?" }
+    val id: Long = ContentUris.parseId(uri)
+
+    fun delete() {
+        context.contentResolver.delete(uri, null, null)
+    }
+}
