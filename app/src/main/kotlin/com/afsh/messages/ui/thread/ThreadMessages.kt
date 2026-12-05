@@ -93,10 +93,11 @@ class ThreadMessages(
         )
     }
 
-    /** Replaces the message with [message]'s id, or adds it. */
+    /** Replaces the message with [message]'s identity, or adds it. SMS and MMS ids overlap, so the id alone is not one. */
     fun upsert(message: Message) {
         val updated = ArrayList(list)
-        val index = updated.indexOfFirst { it.id == message.id }
+        val key = message.getStableId()
+        val index = updated.indexOfFirst { it.getStableId() == key }
         if (index >= 0) updated[index] = message else updated.add(message)
         list = updated
     }

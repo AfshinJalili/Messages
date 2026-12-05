@@ -103,6 +103,15 @@ class ThreadMessagesTest {
     }
 
     @Test
+    fun `upsert leaves the other transport's message with the same id alone`() {
+        load(message(1), message(1, isMms = true, body = "picture"))
+        data.upsert(message(1, isMms = true, body = "picture, sent"))
+        assertEquals(listOf("m1" to false, "picture, sent" to true), data.list.map { it.body to it.isMMS })
+        data.upsert(message(1, body = "text, edited"))
+        assertEquals(listOf("text, edited" to false, "picture, sent" to true), data.list.map { it.body to it.isMMS })
+    }
+
+    @Test
     fun `an empty older page means everything is loaded`() {
         load(message(5))
         data.prependOlder(listOf(message(3), message(4)))
