@@ -129,10 +129,10 @@ class SpamClassifierChecks {
     fun editedPatternsPersistAndDriveTheVerdict() {
         context.config.ruleFilterEnabled = true
         // One edited word plus a link goes to Spam; neither alone does.
-        val body = "پیشنهاد ویژه امروز example.ir/x"
+        val body = "جلسه هماهنگی امروز example.ir/x"
         check(RuleBasedFilter.explain(context, body).verdict == FilterVerdict.NO_VERDICT)
-        context.config.spamPatterns = context.config.spamPatterns.with(SpamPatternGroup.MARKETING, listOf("پیشنهاد ویژه"))
-        check(context.config.spamPatterns[SpamPatternGroup.MARKETING] == listOf("پیشنهاد ویژه"))
+        context.config.spamPatterns = context.config.spamPatterns.with(SpamPatternGroup.MARKETING, listOf("جلسه هماهنگی"))
+        check(context.config.spamPatterns[SpamPatternGroup.MARKETING] == listOf("جلسه هماهنگی"))
         check(context.config.spamPatterns[SpamPatternGroup.LINKS] == SpamPatterns.DEFAULT[SpamPatternGroup.LINKS])
         check(RuleBasedFilter.explain(context, body).verdict == FilterVerdict.BLOCK)
         check(context.spamWhy(BLOCK_REASON_RULE, "SHOP", "hello").stale) { "No match now must read as stale" }

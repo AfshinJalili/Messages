@@ -55,16 +55,26 @@ object RuleBasedFilter {
     }
 
     /**
-     * Ordered, high-precision first. A one-time code (a code word and a code) and transactional
-     * bank/receipt/service language are always allowed: service SMS carry links and the mandatory
-     * "لغو11" line, which must not send them to Spam. Marketing scores word and strong-emoji weights
-     * equally, with a link as a companion — never an unsubscribe shortcut. When using
-     * [SpamPatterns.DEFAULT] and explicit rules leave a message undecided, [SpamTextScorer]
-     * provides a pure-text linear fallback.
+     * The explicit rules ([explainRules]) first. When using [SpamPatterns.DEFAULT] and they leave a
+     * message undecided, the on-device model ([SpamTextScorer]) decides, and its matches are the
+     * words and links that weighed most.
      */
     fun explain(patterns: SpamPatterns, body: String): FilterResult {
         if (body.isBlank()) return FilterResult.NONE
         val text = foldSpamText(body)
+        val ruled = explainRules(patterns, text)
+        if (ruled.verdict != FilterVerdict.NO_VERDICT || patterns != SpamPatterns.DEFAULT) return ruled
+        val modelMatches = SpamTextScorer.matchIfSpam(text) ?: return ruled
+        return FilterResult(FilterVerdict.BLOCK, FilterRule.MARKETING, modelMatches)
+    }
+
+    /**
+     * The explicit rules alone, ordered high-precision first. A one-time code (a code word and a
+     * code) and transactional bank/receipt/service language are always allowed: service SMS carry
+     * links and the mandatory "لغو11" line, which must not send them to Spam. Marketing scores word
+     * and strong-emoji weights equally, with a link as a companion — never an unsubscribe shortcut.
+     */
+    internal fun explainRules(patterns: SpamPatterns, text: SpamText): FilterResult {
         val compiled = CompiledPatterns.of(patterns)
         fun find(group: SpamPatternGroup) = compiled.find(group, text.folded)
         // Matches are found in the folded text; the result points into the body as received.
@@ -95,13 +105,6 @@ object RuleBasedFilter {
             val block = weight >= BLOCK_WEIGHT || (weight >= BLOCK_WEIGHT_WITH_COMPANION && links.isNotEmpty())
             if (block) {
                 return result(FilterVerdict.BLOCK, FilterRule.MARKETING, strongWords + marketing + strongEmoji + links)
-            }
-        }
-        if (patterns == SpamPatterns.DEFAULT) {
-            val scoredMatches = SpamTextScorer.matchIfSpam(body, text, links.isNotEmpty())
-            if (scoredMatches != null) {
-                val mappedLinks = links.map { FilterMatch(it.group, text.originalRange(it.range)) }
-                return FilterResult(FilterVerdict.BLOCK, FilterRule.MARKETING, scoredMatches + mappedLinks)
             }
         }
         return FilterResult.NONE
