@@ -1,6 +1,5 @@
 package com.afsh.messages
 
-import android.content.Intent
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -8,6 +7,8 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
+import androidx.test.runner.lifecycle.ActivityLifecycleMonitorRegistry
+import androidx.test.runner.lifecycle.Stage
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.By
@@ -20,6 +21,7 @@ import com.afsh.commons.extensions.appLockManager
 import com.afsh.commons.extensions.baseConfig
 import com.afsh.commons.helpers.PROTECTION_PIN
 import org.junit.After
+import org.junit.Assert.assertFalse
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -42,9 +44,22 @@ class AppLockChecks {
     private val device = UiDevice.getInstance(InstrumentationRegistry.getInstrumentation())
     private var lockScenario: ActivityScenario<AppLockActivity>? = null
 
+    /**
+     * The lock screen reads the app's real settings, so IsolatedPreferences cannot stand in. The previous values
+     * are kept and put back, so a check never leaves the device locked or with another PIN.
+     */
+    private class SavedLock(
+        val on: Boolean, val hash: String, val type: Int, val retries: Int, val countdownStart: Long, val locked: Boolean,
+    )
+    private lateinit var saved: SavedLock
+
     @Before
     fun setUp() {
         device.waitForIdle()
+        saved = SavedLock(
+            config.isAppPasswordProtectionOn, config.appPasswordHash, config.appProtectionType,
+            config.passwordRetryCount, config.passwordCountdownStartMs, context.appLockManager.isLocked(),
+        )
         config.isAppPasswordProtectionOn = false
         config.appPasswordHash = ""
         config.appProtectionType = PROTECTION_PIN
@@ -57,11 +72,23 @@ class AppLockChecks {
     fun tearDown() {
         lockScenario?.close()
         lockScenario = null
-        config.isAppPasswordProtectionOn = false
-        config.appPasswordHash = ""
-        config.passwordRetryCount = 0
-        config.passwordCountdownStartMs = 0
         context.appLockManager.unlock()
+        finishLockScreens()
+        config.isAppPasswordProtectionOn = saved.on
+        config.appPasswordHash = saved.hash
+        config.appProtectionType = saved.type
+        config.passwordRetryCount = saved.retries
+        config.passwordCountdownStartMs = saved.countdownStart
+        if (saved.locked) context.appLockManager.lock()
+    }
+
+    /** App opens the lock screen itself, outside any scenario, so a check closes it here. */
+    private fun finishLockScreens() = InstrumentationRegistry.getInstrumentation().runOnMainSync {
+        val monitor = ActivityLifecycleMonitorRegistry.getInstance()
+        listOf(Stage.PRE_ON_CREATE, Stage.CREATED, Stage.STARTED, Stage.RESUMED, Stage.PAUSED, Stage.STOPPED)
+            .flatMap { monitor.getActivitiesInStage(it) }
+            .filterIsInstance<AppLockActivity>()
+            .forEach { it.finish() }
     }
 
     @Test
@@ -69,15 +96,14 @@ class AppLockChecks {
         enableLock("1234")
 
         // Launching MainActivity while locked should surface AppLockActivity via App lifecycle.
-        val intent = Intent(context, MainActivity::class.java).apply {
-            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
-        }
-        context.startActivity(intent)
-        device.waitForIdle()
-
-        val enterPin = context.getString(CommonsR.string.enter_pin)
-        check(device.wait(Until.hasObject(By.text(enterPin)), 10_000)) {
-            "Lock screen did not appear after launching MainActivity while locked"
+        ActivityScenario.launch(MainActivity::class.java).use {
+            val enterPin = context.getString(CommonsR.string.enter_pin)
+            check(device.wait(Until.hasObject(By.text(enterPin)), 10_000)) {
+                "Lock screen did not appear after launching MainActivity while locked"
+            }
+            // Unlock before the lock screen goes, or MainActivity resuming would open it again.
+            context.appLockManager.unlock()
+            finishLockScreens()
         }
     }
 
@@ -111,7 +137,7 @@ class AppLockChecks {
         composeTestRule.waitUntil(timeoutMillis = 10_000) {
             !context.appLockManager.isLocked()
         }
-        assert(!context.appLockManager.isLocked()) { "App should be unlocked after correct PIN" }
+        assertFalse("App should be unlocked after correct PIN", context.appLockManager.isLocked())
     }
 
     private fun enableLock(pin: String) {
