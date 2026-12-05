@@ -1,8 +1,8 @@
 package com.afsh.messages
 
 import android.content.Intent
-import android.os.SystemClock
-import androidx.recyclerview.widget.RecyclerView
+import androidx.compose.ui.test.junit4.createEmptyComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
@@ -13,11 +13,15 @@ import com.afsh.messages.helpers.ConversationRepository
 import com.afsh.messages.helpers.THREAD_ID
 import com.afsh.messages.helpers.THREAD_NUMBER
 import com.afsh.messages.helpers.THREAD_TITLE
+import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 
 @RunWith(AndroidJUnit4::class)
 class ReadStateChecks {
+    @get:Rule
+    val compose = createEmptyComposeRule()
+
     @Test
     fun completedReadUpdatesInboxFromRoom() {
         val instrumentation = InstrumentationRegistry.getInstrumentation()
@@ -58,8 +62,15 @@ class ReadStateChecks {
                 .putExtra(THREAD_NUMBER, fixture.phoneNumber)
                 .putExtra(THREAD_TITLE, fixture.title)
             ActivityScenario.launch<ThreadActivity>(intent).use {
+                // Read marking waits for the provider's messages; the empty state shows only once they are in.
+                val emptyTitle = context.getString(R.string.thread_empty_title)
+                compose.waitUntil(LOAD_TIMEOUT_MS) {
+                    compose.onAllNodesWithText(emptyTitle, useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()
+                }
+                compose.waitForIdle()
                 instrumentation.waitForIdleSync()
-                check(context.conversationsDB.getConversationWithThreadId(fixture.threadId)?.read == false)
+                val row = checkNotNull(context.conversationsDB.getConversationWithThreadId(fixture.threadId)) { "The fixture row is gone" }
+                check(!row.read) { "Opening a thread with no messages marked it read" }
             }
         } finally {
             context.conversationsDB.deleteThreadId(fixture.threadId)
@@ -69,5 +80,6 @@ class ReadStateChecks {
     private companion object {
         // The emulator in CI is slow to refresh the inbox after a write.
         const val READ_TIMEOUT_MS = 10_000L
+        const val LOAD_TIMEOUT_MS = 10_000L
     }
 }

@@ -101,7 +101,7 @@ class SpamPageChecks {
         compose.onNodeWithText("Last chance", substring = true).performTouchInput { longClick() }
         compose.onNodeWithText(quantity(R.plurals.inbox_selected, 1)).assertExists()
         compose.onNodeWithText(text(R.string.not_spam_short)).assertDoesNotExist()
-        // Not spam acts on the messages at once; the page offers Undo.
+        // Not spam reports the selection at once and clears it; BlockedMessagesActivity moves the messages and offers Undo.
         compose.onNodeWithContentDescription(text(R.string.not_spam_short)).performClick()
         check(events.last() == SpamEvent.NotSpam(listOf(messages[1]))) { "Events $events" }
         compose.onNodeWithContentDescription(text(R.string.not_spam_short)).assertDoesNotExist()
@@ -290,8 +290,9 @@ class SpamPageChecks {
         compose.onNodeWithText(text(R.string.no_current_match)).assertExists()
     }
 
+    /** The screen only reports what was seen; BlockedMessagesActivity.markSeen does the Telephony write. */
     @Test
-    fun newSpamGetsTheDividerAndIsMarkedReadOnScreen() {
+    fun newSpamGetsTheDividerAndIsReportedSeenOnScreen() {
         val unread = messages.map { if (it.id == 2L) it.copy(read = false) else it }
         val events = mutableListOf<SpamEvent>()
         compose.setContent {

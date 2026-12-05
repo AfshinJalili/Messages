@@ -6,7 +6,37 @@ import androidx.room.Room
 import androidx.room.migration.Migration
 import androidx.test.platform.app.InstrumentationRegistry
 import com.afsh.messages.databases.MessagesDatabase
+import com.afsh.messages.helpers.ConversationEffects
+import com.afsh.messages.helpers.ConversationRepository
+import com.afsh.messages.helpers.MessagingEvent
+import com.afsh.messages.helpers.TelephonyConversations
+import com.afsh.messages.models.Conversation
 import org.json.JSONObject
+
+private const val SCHEMAS = "com.afsh.messages.databases.MessagesDatabase"
+
+/** The newest exported Room schema version: the version [MessagesDatabase] is at. */
+fun latestSchemaVersion(): Int =
+    checkNotNull(InstrumentationRegistry.getInstrumentation().context.assets.list(SCHEMAS)) { "No exported schemas" }
+        .mapNotNull { it.removeSuffix(".json").toIntOrNull() }
+        .max()
+
+/**
+ * [migratedDatabase] through every step from [version] to [latestSchemaVersion], as an install at [version]
+ * meets them. A missing step fails the open.
+ */
+fun <T> migratedToLatest(
+    name: String,
+    version: Int,
+    seed: (SQLiteDatabase) -> Unit,
+    block: (MessagesDatabase) -> T,
+): T = migratedDatabase(
+    name = name,
+    version = version,
+    migrations = (version until latestSchemaVersion()).map { "MIGRATION_${it}_${it + 1}" },
+    seed = seed,
+    block = block,
+)
 
 /**
  * A throwaway database file built from the exported Room schema of [version], seeded by [seed],
@@ -24,7 +54,7 @@ fun <T> migratedDatabase(
     val context = instrumentation.targetContext
     context.deleteDatabase(name)
     return try {
-        val schema = instrumentation.context.assets.open("com.afsh.messages.databases.MessagesDatabase/$version.json")
+        val schema = instrumentation.context.assets.open("$SCHEMAS/$version.json")
             .bufferedReader().use { JSONObject(it.readText()).getJSONObject("database") }
         context.openOrCreateDatabase(name, Context.MODE_PRIVATE, null).use { db ->
             val entities = schema.getJSONArray("entities")
@@ -53,4 +83,47 @@ fun <T> migratedDatabase(
     } finally {
         context.deleteDatabase(name)
     }
+}
+
+/**
+ * Runs [block] on an empty in-memory database. Fixtures stay there: the app's database, which a reconcile from a
+ * neighbouring check can rewrite, is never touched.
+ */
+fun withInMemoryDatabase(block: (MessagesDatabase) -> Unit) {
+    val context = InstrumentationRegistry.getInstrumentation().targetContext
+    val database = Room.inMemoryDatabaseBuilder(context, MessagesDatabase::class.java).allowMainThreadQueries().build()
+    return try {
+        block(database)
+    } finally {
+        database.close()
+    }
+}
+
+/**
+ * The conversation owner over [database] and the device's real Telephony provider. Previews refresh in [database];
+ * events, shortcuts and notification channels go nowhere; a sender is named by its address.
+ */
+fun conversationRepository(database: MessagesDatabase): ConversationRepository {
+    val context = InstrumentationRegistry.getInstrumentation().targetContext
+    lateinit var repository: ConversationRepository
+    val effects = object : ConversationEffects {
+        override fun refreshPreview(threadIds: Collection<Long>) = threadIds.distinct().forEach(repository::refreshPreview)
+        override fun publish(event: MessagingEvent) = Unit
+        override fun setManuallyUnread(threadId: Long, messageId: Long, isMms: Boolean) = Unit
+        override fun clearManuallyUnread(threadId: Long) = Unit
+        override fun forgetThread(threadId: Long) = Unit
+        override fun updateShortcut(conversation: Conversation) = Unit
+        override fun sender(address: String) = address to ""
+        override fun photoUri(address: String) = ""
+        override fun onError(e: Exception) = throw e
+        override fun runInTransaction(block: () -> Unit) = database.runInTransaction(block)
+    }
+    repository = ConversationRepository(
+        conversations = database.ConversationsDao(),
+        messages = database.MessagesDao(),
+        drafts = database.DraftsDao(),
+        telephony = TelephonyConversations(context),
+        effects = effects,
+    )
+    return repository
 }
