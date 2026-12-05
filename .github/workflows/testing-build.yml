@@ -86,8 +86,8 @@ jobs:
   # Instrumentation is the slowest part of CI, so it runs as SHARD_COUNT parallel jobs. Each
   # builds the APKs in the background while its emulator boots, then runs one hash-based shard
   # of every instrumented test (AndroidJUnitRunner numShards/shardIndex). Every test runs once.
-  # Only shard 0 of a push writes caches: a PR's entries are visible to that PR alone, and the
-  # 2.3 GB emulator cache must come from main for every PR to reuse it.
+  # Only shard 0 of a push writes caches: a PR's entries are visible to that PR alone. The 2.3 GB
+  # emulator cache comes from main only; every PR can read the default branch's caches.
   emulator:
     needs: changes
     if: needs.changes.outputs.code == 'true'
@@ -105,6 +105,8 @@ jobs:
       SHARD_COUNT: 12
       SHARD_INDEX: ${{ matrix.shard }}
       SAVES_CACHE: ${{ github.event_name == 'push' && matrix.shard == 0 }}
+      # PRs can read the default branch's cache, so other branches need no emulator copy of their own.
+      SAVES_EMULATOR: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' && matrix.shard == 0 }}
     steps:
       - uses: actions/checkout@v7
 
@@ -181,7 +183,7 @@ jobs:
           if-no-files-found: warn
 
       - name: Save emulator
-        if: env.SAVES_CACHE == 'true' && steps.emulator-cache.outputs.cache-hit != 'true'
+        if: env.SAVES_EMULATOR == 'true' && steps.emulator-cache.outputs.cache-hit != 'true'
         uses: actions/cache/save@v6
         with:
           path: ~/.cache/afsh-emulator
