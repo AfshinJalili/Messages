@@ -14,13 +14,10 @@ class DeleteSmsReceiver : BroadcastReceiver() {
 
     override fun onReceive(context: Context, intent: Intent) {
         val threadId = intent.getLongExtra(THREAD_ID, 0L)
-        val ids = intent.getLongArrayExtra(MESSAGE_IDS) ?: return
-        val areMms = intent.getBooleanArrayExtra(MESSAGES_ARE_MMS) ?: return
-        if (ids.size != areMms.size) return
+        val messages = messagesToDelete(intent.getLongArrayExtra(MESSAGE_IDS), intent.getBooleanArrayExtra(MESSAGES_ARE_MMS))
+            ?: return
         MessagingEvents.clearConversationNotification(threadId)
         goAsyncInBackground {
-            // SMS and MMS ids overlap: each id is deleted from its own table.
-            val messages = ids.indices.map { ids[it] to areMms[it] }
             messages.forEach { (id, isMms) -> context.deleteMessage(id, isMms) }
             ConversationRepository.from(context).refreshFromTelephony(listOf(threadId))
             messages.forEach { (id, isMms) ->
@@ -32,6 +29,15 @@ class DeleteSmsReceiver : BroadcastReceiver() {
     companion object {
         private const val MESSAGE_IDS = "message_ids"
         private const val MESSAGES_ARE_MMS = "messages_are_mms"
+
+        /**
+         * Each id paired with whether it is an MMS: SMS and MMS ids overlap, so each id is deleted from its own
+         * table. Null, so nothing is deleted, when either list is missing or they differ in length.
+         */
+        internal fun messagesToDelete(ids: LongArray?, areMms: BooleanArray?): List<Pair<Long, Boolean>>? {
+            if (ids == null || areMms == null || ids.size != areMms.size) return null
+            return ids.indices.map { ids[it] to areMms[it] }
+        }
 
         /** Deletes the messages of [threadId] with [ids], each one an MMS where [areMms] says so. */
         fun intent(context: Context, threadId: Long, ids: LongArray, areMms: BooleanArray): Intent =
