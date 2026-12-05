@@ -34,12 +34,31 @@ object SpamCorpora {
         val mustNotBlock: Boolean,
     )
 
-    /** What PSSC's `&link` mask is read as. */
-    const val PSSC_LINK = "https://example.ir/x"
+    /** What a masked link is read as, in PSSC (`&link`) and Mahdiyar (`[LINK_REMOVED]`). */
+    const val MASKED_LINK = "https://example.ir/x"
+
+    /**
+     * What a masked number is read as: two digits, a number but never a one-time code, so the
+     * code exemption can't fire on a mask. PSSC masks every digit run as `&number`.
+     */
+    private const val MASKED_NUMBER = "12"
+
+    /** Mahdiyar's masks, read back as text of the same kind. A masked name or English run is dropped. */
+    private val MAHDIYAR_MASKS = mapOf(
+        "[RANDOM_NUMBER]" to MASKED_NUMBER,
+        "[LINK_REMOVED]" to MASKED_LINK,
+        "[MASKED_NUMBER]" to "09120000000",
+        "[USSD_REMOVED]" to "*120#",
+        "[DATE]" to "1402/01/01",
+        "[TIME]" to "10:00",
+        "[NAME]" to "",
+        "[ENGLISH]" to "",
+    )
 
     private const val MUST_NOT_FLAG_MIN_ROWS = 20
     private const val PSSC_MIN_ROWS = 4000
     private const val UCI_MIN_ROWS = 5000
+    private const val MAHDIYAR_MIN_ROWS = 7000
 
     fun mustNotFlag(): List<Fixture> {
         val loader = checkNotNull(SpamCorpora::class.java.classLoader)
@@ -68,7 +87,8 @@ object SpamCorpora {
                             "ham" -> false
                             else -> continue
                         }
-                        out += Sample(body = body.replace("&link", PSSC_LINK), spam = spam, source = "pssc")
+                        val unmasked = body.replace("&link", MASKED_LINK).replace("&number", MASKED_NUMBER).replace("&emoji", "")
+                        out += Sample(body = unmasked, spam = spam, source = "pssc")
                     }
                     check(out.size >= PSSC_MIN_ROWS) { "PSSC too small: ${out.size}" }
                     return out
@@ -92,6 +112,26 @@ object SpamCorpora {
             }
             Sample(body = body, spam = spam, source = "uci")
         }.also { check(it.size >= UCI_MIN_ROWS) { "UCI too small: ${it.size}" } }
+    }
+
+    /**
+     * MahdiyarGHD/sms-spam-dataset: Persian ads, scams and nuisance SMS against ordinary messages,
+     * with names, numbers, links and English runs masked ([MAHDIYAR_MASKS]). Label 1 is spam.
+     */
+    fun mahdiyar(): List<Sample> {
+        val file = SpamCorpusDownloader.mahdiyarJson()
+        val text = Files.readString(file.path, StandardCharsets.UTF_8)
+        return Json.parseToJsonElement(text).jsonArray.mapNotNull { row ->
+            val obj = row.jsonObject
+            val raw = obj["Text"]?.jsonPrimitive?.content ?: return@mapNotNull null
+            val spam = when (obj["Label"]?.jsonPrimitive?.intOrNull) {
+                1 -> true
+                0 -> false
+                else -> return@mapNotNull null
+            }
+            val body = MAHDIYAR_MASKS.entries.fold(raw) { acc, (mask, value) -> acc.replace(mask, value) }
+            Sample(body = body, spam = spam, source = "mahdiyar")
+        }.also { check(it.size >= MAHDIYAR_MIN_ROWS) { "Mahdiyar too small: ${it.size}" } }
     }
 
     fun personal(path: Path): List<LabeledPair> =

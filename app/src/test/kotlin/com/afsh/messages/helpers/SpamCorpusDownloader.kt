@@ -30,6 +30,12 @@ object SpamCorpusDownloader {
     const val UCI_COLLECTION_SHA256 =
         "7d039a24a6083ed9ef0f806ebad56bbb976e3aeb8de05669173bfdc4996c239d"
 
+    /** MahdiyarGHD/sms-spam-dataset `data.json`, pinned to the commit that last changed it. */
+    const val MAHDIYAR_URL =
+        "https://raw.githubusercontent.com/MahdiyarGHD/sms-spam-dataset/55769357ce2cf9af3da4bf7988e9d8b0720d7566/data.json"
+    const val MAHDIYAR_SHA256 =
+        "d764da125dd6d4fc9951f9707756a94fa2a2f9b7f8a99103b689ab68dd055a4c"
+
     fun cacheDir(): Path {
         val override = System.getenv("SPAM_CORPORA_CACHE")
         val base = if (!override.isNullOrBlank()) {
@@ -44,6 +50,12 @@ object SpamCorpusDownloader {
     fun psscSqlite(): CorpusFile {
         val dest = cacheDir().resolve("PSSCv0.3.sqlite3")
         downloadIfNeeded(PSSC_URL, dest, expectedMd5 = PSSC_MD5, expectedSha256 = PSSC_SHA256)
+        return CorpusFile(dest, Files.size(dest))
+    }
+
+    fun mahdiyarJson(): CorpusFile {
+        val dest = cacheDir().resolve("mahdiyar-sms-spam-55769357.json")
+        downloadIfNeeded(MAHDIYAR_URL, dest, expectedSha256 = MAHDIYAR_SHA256)
         return CorpusFile(dest, Files.size(dest))
     }
 

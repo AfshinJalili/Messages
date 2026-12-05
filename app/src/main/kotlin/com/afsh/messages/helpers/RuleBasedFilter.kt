@@ -56,17 +56,16 @@ object RuleBasedFilter {
 
     /**
      * The explicit rules ([explainRules]) first. When using [SpamPatterns.DEFAULT] and they leave a
-     * message undecided, [SpamTextScorer] provides a pure-text linear fallback.
+     * message undecided, the on-device model ([SpamTextScorer]) decides, and its matches are the
+     * words and links that weighed most.
      */
     fun explain(patterns: SpamPatterns, body: String): FilterResult {
         if (body.isBlank()) return FilterResult.NONE
         val text = foldSpamText(body)
         val ruled = explainRules(patterns, text)
         if (ruled.verdict != FilterVerdict.NO_VERDICT || patterns != SpamPatterns.DEFAULT) return ruled
-        val links = CompiledPatterns.of(patterns).find(SpamPatternGroup.LINKS, text.folded)
-        val scoredMatches = SpamTextScorer.matchIfSpam(body, text, links.isNotEmpty()) ?: return ruled
-        val mappedLinks = links.map { FilterMatch(it.group, text.originalRange(it.range)) }
-        return FilterResult(FilterVerdict.BLOCK, FilterRule.MARKETING, scoredMatches + mappedLinks)
+        val modelMatches = SpamTextScorer.matchIfSpam(text) ?: return ruled
+        return FilterResult(FilterVerdict.BLOCK, FilterRule.MARKETING, modelMatches)
     }
 
     /**
