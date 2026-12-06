@@ -137,7 +137,7 @@ class ThreadRepository(
      * its own. True when that changed nothing.
      */
     fun loadFromProvider(): Boolean {
-        val cachedCode = ArrayList(messages.list).hashCode()
+        val cachedCode = messages.list.hashCode()
         if (!isRecycleBin) {
             var loaded = platform.providerMessages(threadId, includeAllUnread = true)
             if (platform.useRecycleBin) {
@@ -169,9 +169,9 @@ class ThreadRepository(
 
     /** Loads the next older page, unless one is loading or none is left; [onLoaded] gets the new timeline. */
     fun loadOlder(onLoaded: (ArrayList<ThreadItem>) -> Unit) {
-        if (messages.isEmpty || messages.allFetched || messages.loadingOlder) return
+        if (messages.allFetched || messages.loadingOlder) return
+        val cutoff = messages.oldestDate() ?: return
         val completion = claimPageLoad()
-        val cutoff = messages.list.first().date
         background {
             fetchOlder(cutoff)
             val items = items()
@@ -212,7 +212,7 @@ class ThreadRepository(
                     var loops = 0
                     while (!found && !messages.allFetched && loops < MAX_JUMP_LOOPS) {
                         if (fetchOlder(cutoff).isEmpty()) break
-                        cutoff = messages.list.first().date
+                        cutoff = messages.oldestDate() ?: break
                         found = messages.contains(messageId, isMms)
                         loops++
                     }

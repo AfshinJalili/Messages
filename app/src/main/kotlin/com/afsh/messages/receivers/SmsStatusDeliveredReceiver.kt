@@ -6,7 +6,6 @@ import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.provider.Telephony.Sms
-import com.afsh.commons.helpers.ensureBackgroundThread
 import com.afsh.messages.extensions.messagesDB
 import com.afsh.messages.extensions.messagingUtils
 import com.afsh.messages.helpers.ConversationRepository
@@ -88,16 +87,12 @@ class SmsStatusDeliveredReceiver : SendStatusReceiver() {
     }
 
     override fun updateAppDatabase(context: Context, intent: Intent, receiverResultCode: Int) {
-        val messageUri: Uri? = intent.data
-        if (messageUri != null) {
-            val messageId = messageUri.lastPathSegment?.toLongOrNull() ?: 0L
-            ensureBackgroundThread {
-                if (status != Sms.Sent.STATUS_NONE) {
-                    context.messagesDB.updateStatus(messageId, isMms = false, status = status)
-                }
-                val threadId = ConversationRepository.from(context).smsThreadId(messageId)
-                MessagingEvents.publish(MessagingEvent.DeliveryUpdated(threadId = threadId, messageId = messageId))
-            }
+        val messageUri: Uri = intent.data ?: return
+        val messageId = messageUri.lastPathSegment?.toLongOrNull() ?: 0L
+        if (status != Sms.Sent.STATUS_NONE) {
+            context.messagesDB.updateStatus(messageId, isMms = false, status = status)
         }
+        val threadId = ConversationRepository.from(context).smsThreadId(messageId)
+        MessagingEvents.publish(MessagingEvent.DeliveryUpdated(threadId = threadId, messageId = messageId))
     }
 }

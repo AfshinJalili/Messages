@@ -22,6 +22,7 @@ internal object SpamTextScorer {
 
     private const val MODEL_RESOURCE = "/spam_model.tsv"
     private const val MAX_HIGHLIGHTS = 6
+    private const val INITIAL_WEIGHT_CAPACITY = 28_000
 
     /** Body length is bucketed in steps of this many characters, up to [MAX_LENGTH_BUCKET]. */
     private const val LENGTH_STEP = 40
@@ -43,7 +44,6 @@ internal object SpamTextScorer {
             "\\b(?:/\\S*)?",
     )
     private val TOKEN_RX = Regex("(\\p{N}+(?:[.,/:]\\p{N}+)*)|(\\p{L}[\\p{L}\\p{M}]*)|([^\\p{L}\\p{N}\\p{M}\\s_])")
-    private val URL_PREFIX_RX = Regex("^(?:https?://)?(?:www\\.)?")
 
     /** A model input and, for a word, pair or link, where in [SpamText.folded] it came from. */
     data class Feature(val key: String, val range: IntRange?)
@@ -137,8 +137,24 @@ internal object SpamTextScorer {
 
     /** The last two labels of a link's host: `l.mrbl.it/x` → `mrbl.it`. */
     private fun site(url: String): String {
-        val host = url.replace(URL_PREFIX_RX, "").split('/', '?', '#').first()
-        return host.split('.').takeLast(2).joinToString(".")
+        var start = when {
+            url.startsWith("https://") -> "https://".length
+            url.startsWith("http://") -> "http://".length
+            else -> 0
+        }
+        if (url.startsWith("www.", start)) start += "www.".length
+        var end = url.length
+        for (i in start until url.length) {
+            val c = url[i]
+            if (c == '/' || c == '?' || c == '#') {
+                end = i
+                break
+            }
+        }
+        val lastDot = url.lastIndexOf('.', end - 1)
+        if (lastDot < start) return url.substring(start, end)
+        val prevDot = url.lastIndexOf('.', lastDot - 1)
+        return if (prevDot >= start) url.substring(prevDot + 1, end) else url.substring(start, end)
     }
 
     /** Which alphabet the words are in; links are left out, or every Persian ad with a link is mixed. */
@@ -165,7 +181,7 @@ internal object SpamTextScorer {
             val header = reader.readLine()?.split('\t') ?: return null
             val bias = header.getOrNull(0)?.toIntOrNull() ?: return null
             val threshold = header.getOrNull(1)?.toIntOrNull() ?: return null
-            val weights = HashMap<String, Int>()
+            val weights = HashMap<String, Int>(INITIAL_WEIGHT_CAPACITY)
             reader.forEachLine { line ->
                 val tab = line.lastIndexOf('\t')
                 val weight = if (tab > 0) line.substring(tab + 1).toIntOrNull() else null
