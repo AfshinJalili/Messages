@@ -3,6 +3,7 @@ package com.afsh.messages.ui.components
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
+import android.graphics.Color
 import android.util.LruCache
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Box
@@ -30,7 +31,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
 private const val ASSET_DIR = "illustrations"
-private const val AlphaTrimThreshold = 8
+private const val ALPHA_TRIM_THRESHOLD = 8
 private val FallbackIconSize = 44.dp
 private val FallbackMedallionSize = 96.dp
 
@@ -67,16 +68,14 @@ private fun trimTransparentPadding(bitmap: Bitmap): Bitmap {
     var minY = height
     var maxX = -1
     var maxY = -1
-    for (y in 0 until height) {
-        val row = y * width
-        for (x in 0 until width) {
-            if ((pixels[row + x] ushr 24) > AlphaTrimThreshold) {
-                if (x < minX) minX = x
-                if (x > maxX) maxX = x
-                if (y < minY) minY = y
-                if (y > maxY) maxY = y
-            }
-        }
+    for (index in pixels.indices) {
+        if (Color.alpha(pixels[index]) <= ALPHA_TRIM_THRESHOLD) continue
+        val x = index % width
+        val y = index / width
+        if (x < minX) minX = x
+        if (x > maxX) maxX = x
+        if (y < minY) minY = y
+        if (y > maxY) maxY = y
     }
     if (maxX < minX || maxY < minY) return bitmap
     val trimmed = Bitmap.createBitmap(bitmap, minX, minY, maxX - minX + 1, maxY - minY + 1)
