@@ -36,7 +36,7 @@ import androidx.compose.ui.unit.dp
 import com.afsh.messages.ui.Afsh
 
 private val DestinationHeight = 76.dp
-private val EmptyIllustrationSize = 256.dp
+private val EmptyIllustrationSize = 360.dp
 private val ProminentPanelPadding: PaddingValues
     @Composable get() = PaddingValues(horizontal = Afsh.spacing.md, vertical = Afsh.spacing.lg)
 private val CompactPanelPadding: PaddingValues
@@ -176,13 +176,15 @@ fun EmptyState(
         Column(
             modifier = modifier
                 .fillMaxWidth()
-                .padding(horizontal = Afsh.spacing.xxl, vertical = Afsh.spacing.xxxl),
+                .padding(horizontal = Afsh.spacing.lg, vertical = Afsh.spacing.xxl),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(Afsh.spacing.lg),
         ) {
             AfshIllustrationImage(
                 illustration = illustration,
-                modifier = Modifier.size(EmptyIllustrationSize),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(EmptyIllustrationSize),
             )
             Column(
                 horizontalAlignment = Alignment.CenterHorizontally,
