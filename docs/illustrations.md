@@ -4,78 +4,62 @@ This document locks the official editorial illustration language for **AFSH Mess
 
 ## 1. Visual Language (Locked)
 
-- **Art Style:** Lineless soft matte-gouache editorial illustration (inspired by Google Messages / Pixel Material 3 Expressive).
-- **Linework:** **No black ink outlines.** Forms are defined purely by soft tonal shifts, gentle airbrushed/risograph grain shading, and crisp silhouette edges.
-- **Proportions & Mood:** Warm, modern, human characters with expressive, dynamic poses — never copy-pasted standing poses — paired with serene object-focused spot illustrations where a calmer empty state fits better.
-- **Background:** 100% transparent alpha WebP (`app/src/main/assets/illustrations/<name>.webp`, 448×448 px) so every illustration adapts cleanly to both Light (`#FFFFFF` / `#F0F4F9`) and Dark (`#131314` / `#1E1F20`) Material 3 surfaces.
+- **Art Style:** Soft matte-gouache / textured editorial character illustration with clean, expressive silhouettes and gentle airbrushed/grain shading.
+- **Unified Mascot:** One consistent protagonist across character scenes — a young woman with a blonde bob and dark roots, silver hair clips, burgundy and charcoal-black outfits, and silver accessories — in varied dynamic poses tailored to each screen.
+- **Proportions & Mood:** Expressive, relaxed, modern poses — never copy-pasted standing poses — tailored to every onboarding and empty-state screen.
+- **Background:** 100% transparent alpha WebP (`app/src/main/assets/illustrations/<name>.webp` and `<name>_dark.webp`, 448×448 px, 5% margin) so every illustration adapts to both Light (`#FFFFFF` / `#F0F4F9`) and Dark (`#131314` / `#1E1F20`) Material 3 surfaces.
 - **Typography rule:** Illustrations never contain baked-in text, letters, or numbers so they work identically in English (LTR) and Persian (RTL).
 
-## 2. Palette Mapping (GM3 Tokens)
+## 2. Palette Mapping (Character + GM3 Prop Tokens)
 
-Every character and prop uses the static Material 3 palette defined in `commons/src/main/res/values/colors.xml` and `DESIGN.md`:
+Props and UI accents use the static Material 3 palette defined in `commons/src/main/res/values/colors.xml` and `DESIGN.md`, paired with the mascot's signature burgundy and charcoal wardrobe:
 
 | Role | Hex | Usage in Illustrations |
 | --- | --- | --- |
-| Primary Cobalt | `#0B57D0` | Sweaters, trousers, smartphones, mugs, paper airplanes |
-| Primary Container Sky | `#D3E3FD` | Speech bubbles, soft sweaters, calendar cards, aura glow |
-| Secondary Container Cyan | `#C2E7FF` | Cardigans, wispy motion ribbons, translucent shields |
-| Tertiary Container Mint | `#C4EED0` | Shields, magnifying glasses, padlocks, stars, sprouts, badges |
-| Deep Charcoal-Navy | `#1F2937` | Hair, trousers, sneakers, subtle facial features |
+| Primary Cobalt | `#0B57D0` | Smartphones, paper airplanes, mug (`empty_unread`) |
+| Primary Container Sky | `#D3E3FD` | Speech bubbles, calendar cards, archive boxes, speech-cloud, lounge cushion, spam aura |
+| Secondary Container Cyan | `#C2E7FF` | Wispy motion trails, sparkles, contact card |
+| Tertiary Container Mint | `#C4EED0` | Shields, magnifying glasses, padlocks, clocks, stars, bells, sprouts |
+| Burgundy & Charcoal | `#5C1724` / `#1F2937` | Mascot jacket, knitwear, trousers, boots, and hair roots |
 | Muted Coral-Red | `#B3261E` | Spam/ad envelopes and muted notification bells only |
 
 ## 3. Character Cast & Screen Catalog
 
 All illustrations are owned by `ui/components/AfshIllustration.kt` (`enum class AfshIllustration`).
 
-| Enum Entry | Asset File | Screen(s) | Visual Story |
+| Enum Entry | Asset File (`+ _dark`) | Screen(s) | Visual Story |
 | --- | --- | --- | --- |
-| `OnboardingWelcome` | `onboarding_welcome.webp` | `FirstRunScreen` (Slide 1) | Young woman in an oversized cobalt knit sweater holding her phone surrounded by floating sky-blue and mint speech bubbles. |
-| `OnboardingSpam` | `onboarding_spam.webp` | `FirstRunScreen` (Slide 2), `SpamScreen` (Empty) | Curly-haired young woman wearing white wireless earbuds, eyes peacefully closed in calm focus inside a luminous sky-blue aura while tiny coral-red spam envelopes and bells bounce harmlessly outside. |
-| `OnboardingCalendar` | `onboarding_calendar.webp` | `FirstRunScreen` (Slide 3) | Clean-shaven young man lounging sideways on a geometric cushion, reaching up to tap a floating minimalist calendar card and mint clock as a cobalt paper airplane launches upward. |
-| `OnboardingPrivacy` | `onboarding_privacy.webp` | `FirstRunScreen` (Slide 4) | Young woman with a high ponytail kneeling/sitting comfortably while holding her cobalt smartphone beneath a glowing translucent mint padlock and crossed-out cloud icon. |
-| `EmptySearch` | `empty_search.webp` | `SearchScreen` (No matches) | Curious young woman with a messy bun and round glasses leaning dynamically forward while peering through a large mint-green magnifying glass. |
-| `EmptyArchive` | `empty_archive.webp` | `ArchiveScreen` (Empty), `StarredScreen` (Empty) | Friendly young woman with a high bun wearing a pale-cyan sweater, holding a sky-blue archive box with a glowing mint star and floating speech bubbles. |
-| `EmptyUnread` | `empty_unread.webp` | `InboxScreen` (`Unread` empty) | Minimalist object spot illustration: cozy cobalt-blue ceramic mug with soft steam, folded sky-blue paper airplane, tiny mint sprout, and a glowing scalloped mint double-checkmark badge floating calmly above. |
+| `OnboardingWelcome` | `onboarding_welcome.webp` | `FirstRunScreen` (Slide 1) | Mascot in a burgundy leather jacket and black trousers standing casually while holding her phone surrounded by floating sky-blue and mint speech bubbles. |
+| `OnboardingPrivacy` | `onboarding_privacy.webp` | `FirstRunScreen` (Slide 2) | Mascot in a dark cardigan kneeling comfortably while holding a glowing cobalt smartphone beneath a floating translucent mint padlock and sky-blue crossed-out cloud icon. |
+| `OnboardingSpam` | `onboarding_spam.webp` | `FirstRunScreen` (Slide 3), `SpamScreen` (Empty) | Mascot in a striped burgundy-and-black sweater sitting cross-legged with a white wireless earbud and eyes peacefully closed inside a luminous protective aura sphere while tiny coral-red spam envelopes and bells bounce harmlessly outside. |
+| `OnboardingCalendar` | `onboarding_calendar.webp` | `FirstRunScreen` (Slide 4) | Mascot in a black sweater and burgundy trousers lounging sideways on a sky-blue cushion, reaching up to tap a floating minimalist calendar card and mint clock as a cobalt paper airplane launches upward. |
+| `OnboardingPermissions` | `onboarding_permissions_alt.webp` | `FirstRunScreen` (Step 2: Permissions) | Mascot in a burgundy blazer gesturing casually beside a floating sky-blue contacts card and glowing mint notification bell. |
+| `EmptyInbox` | `empty_inbox.webp` | `InboxScreen` (`All` empty) | Mascot lounging comfortably on a soft sky-blue speech-bubble cloud beside a steaming dark mug as a cobalt paper airplane glides overhead. |
+| `EmptySearch` | `empty_search_alt.webp` | `SearchScreen` (No matches) | Mascot with a high bun and round glasses standing while holding a mint-green magnifying glass surrounded by floating sky-blue speech bubbles. |
+| `EmptyArchive` | `empty_archive.webp` | `ArchiveScreen` (Empty) | Mascot with a high bun in a cable-knit burgundy sweater leaning casually on two stacked sky-blue archive boxes while holding a glowing mint star above her palm. |
+| `EmptyStarred` | `empty_starred.webp` | `StarredScreen` (Empty) | Mascot with a high bun in a cable-knit burgundy sweater standing casually while presenting a glowing mint star surrounded by floating sky-blue speech bubbles. |
+| `EmptyUnread` | `empty_unread.webp` | `InboxScreen` (`Unread` empty) | Mascot in a burgundy sweater sitting relaxed with a steaming dark mug, tiny mint sprout, cobalt paper airplane launching from her hand, and a scalloped mint double-checkmark badge above. |
 
-## 4. Reproducible Generation Prompts
+## 4. Reproducible Generation Guidelines
 
-When adding a new screen illustration (for example, `RecycleBin` or `AppLock`), use `onboarding_welcome` as the visual style reference and follow this base prompt formula:
+When adding a new screen illustration (for example, `RecycleBin`, `AppLock`, or a character-matched `EmptyUnread`), use `onboarding_welcome` as the visual style and character reference:
 
 > **Style Lock Prefix:**
-> *"Match the EXACT lineless soft matte-gouache illustration style, gentle airbrushed grain shading, color palette (cobalt blue `#0B57D0`, soft sky blue `#D3E3FD`, pale cyan `#C2E7FF`, mint green `#C4EED0`, charcoal-navy `#1F2937`), and floating wispy trails and diamond sparkles — NO black ink outlines at all. Isolated on a solid pure white (`#FFFFFF`) background, no text, no letters, no numbers, no watermark."*
-
-### Individual Prompts
-
-1. **`onboarding_welcome` (Style Anchor):**
-   *"Distinctive modern editorial character illustration in the artistic style of Google Messages and Google Pixel Material 3 Expressive onboarding art: a stylish young woman with expressive stylized proportions (sleek elongated silhouette, chic oversized cobalt blue `#0B57D0` knit sweater, flowing dark hair, confident joyful pose) standing playfully while holding her phone as sculptural glowing sky-blue (`#D3E3FD`) and mint-green (`#C4EED0`) speech bubbles float gracefully around her. Tactile matte gouache and subtle risograph grain texture, lineless soft shading, isolated on pure white (`#FFFFFF`), no text."*
-
-2. **`onboarding_spam`:**
-   *"Style Lock Prefix + Use a completely different dynamic pose and character: a stylish young woman with curly dark hair in a calm three-quarter sitting pose, wearing sleek white wireless earbuds, eyes peacefully closed with a serene smile, wearing an oversized soft mint-green (`#C4EED0`) sweater over a cobalt blue (`#0B57D0`) top. Around her is a gentle glowing translucent sky-blue calm aura that effortlessly bounces away tiny muted coral-red (`#B3261E`) spam envelopes and tiny red notification bells floating harmlessly outside."*
-
-3. **`onboarding_calendar`:**
-   *"Style Lock Prefix + Clean-shaven young man with stylish short dark hair wearing a soft sky-blue (`#D3E3FD`) knit sweater and cobalt blue trousers, sitting casually sideways on a floating geometric cushion while reaching up playfully to tap a glowing translucent minimalist calendar card and tiny mint-green clock as a sleek blue paper airplane launches smoothly upward with wispy trails."*
-
-4. **`onboarding_privacy`:**
-   *"Style Lock Prefix + Warm, confident young woman with dark hair in a sleek high ponytail, wearing a pale cyan (`#C2E7FF`) oversized cardigan and dark navy trousers, kneeling/sitting comfortably while gently holding a glowing cobalt blue (`#0B57D0`) smartphone protected by a floating luminous translucent mint-green padlock and a soft tiny cloud-off symbol drifting peacefully above."*
-
-5. **`empty_search`:**
-   *"Style Lock Prefix + Curious young woman with a messy bun, round glasses, oversized sky-blue turtleneck, and wide cobalt blue trousers leaning dynamically forward while peering enthusiastically through a large sculptural mint-green magnifying glass surrounded by floating sky-blue speech bubbles and sparkles."*
-
-6. **`empty_archive`:**
-   *"Style Lock Prefix + Warm, friendly young woman with her dark hair tied up in a high messy bun, wearing a cozy pale-cyan (`#C2E7FF`) knit sweater and cobalt-blue (`#0B57D0`) trousers, holding a neat soft sky-blue archive box with a glowing mint-green star and floating tiny blue speech bubbles."*
-
-7. **`empty_unread`:**
-   *"Style Lock Prefix + NO human character. Serene minimalist 'all caught up' spot illustration: a cozy cobalt-blue ceramic coffee mug with soft rising steam, a neatly folded glowing sky-blue paper airplane resting peacefully beside a small potted mint-green sprout, and a soft luminous scalloped mint-green and pale-cyan badge featuring a sleek double-checkmark floating calmly above with delicate wispy ribbons and sparkles."*
+> *"Match the EXACT soft matte-gouache illustration style, character design (same young woman with blonde bob, dark roots, silver hair clips, burgundy and charcoal-black outfit, silver jewelry), subtle grain shading, GM3 prop palette (cobalt blue `#0B57D0`, soft sky blue `#D3E3FD`, pale cyan `#C2E7FF`, mint green `#C4EED0`), and floating wispy trails and diamond sparkles. Export with clean transparent background (never chroma-key dark backgrounds), no text, no letters, no numbers, no watermark."*
 
 ## 5. Exporting & Installing Assets
 
-1. Export each illustration with a flood-filled transparent alpha background (448×448 px, 5% transparent margin) as lossy WebP (`quality = 86`, `method = 6`).
-2. Place the `.webp` files in `app/src/main/assets/illustrations/`:
-   - `onboarding_welcome.webp`
-   - `onboarding_spam.webp`
-   - `onboarding_calendar.webp`
-   - `onboarding_privacy.webp`
-   - `empty_search.webp`
-   - `empty_archive.webp`
-   - `empty_unread.webp`
+1. Export each illustration with a clean transparent alpha background (448×448 px, 5% transparent margin) as lossy WebP (`quality = 86`, `method = 6`), in both light (`<name>.webp`) and dark-surface-tuned (`<name>_dark.webp`) variants.
+2. Place all `.webp` files in `app/src/main/assets/illustrations/`:
+   - `onboarding_welcome.webp` / `onboarding_welcome_dark.webp`
+   - `onboarding_privacy.webp` / `onboarding_privacy_dark.webp`
+   - `onboarding_spam.webp` / `onboarding_spam_dark.webp`
+   - `onboarding_calendar.webp` / `onboarding_calendar_dark.webp`
+   - `onboarding_permissions.webp` / `onboarding_permissions_dark.webp` (`onboarding_permissions_alt.webp` / `onboarding_permissions_alt_dark.webp`)
+   - `empty_inbox.webp` / `empty_inbox_dark.webp`
+   - `empty_search.webp` / `empty_search_dark.webp` (`empty_search_alt.webp` / `empty_search_alt_dark.webp`)
+   - `empty_archive.webp` / `empty_archive_dark.webp`
+   - `empty_starred.webp` / `empty_starred_dark.webp`
+   - `empty_unread.webp` / `empty_unread_dark.webp` (`empty_unread_alt.webp` / `empty_unread_alt_dark.webp`)
 3. `AfshIllustrationImage` loads each `.webp` once off the main thread through an in-memory `LruCache` and gracefully falls back to a Material 3 icon medallion if an asset file is absent (e.g. in Compose previews).
+4. `.github/workflows/pages.yml` automatically copies `app/src/main/assets/illustrations/*.webp` into `site/assets/cast/` on deploy.

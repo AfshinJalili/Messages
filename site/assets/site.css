@@ -447,6 +447,12 @@ html:not(.story) .step-art picture:not(.on) { display: none; }
 .panel img { width: 100%; height: auto; }
 .panel h3 { font-size: clamp(1.5rem, 1.1rem + 1.4vw, 2.25rem); line-height: 1.35; font-weight: 900; }
 .panel p { margin-block-start: var(--s3); font-size: 1.0625rem; color: color-mix(in srgb, var(--on-tone) 82%, var(--tone)); }
+@media (prefers-color-scheme: dark) {
+  /* Same as .closing: dark illustrations are matted for dark surfaces, so the card uses surfaceContainer and the accent moves to headline and border. */
+  .panel { background: var(--sc); color: var(--on-surface); border: 1px solid color-mix(in srgb, var(--tone) 55%, var(--outline-variant)); }
+  .panel h3 { color: var(--on-tone); }
+  .panel p { color: var(--on-surface-variant); }
+}
 
 .story .cast { padding: 0; }
 .story .cast .stage { display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto auto; align-content: center; padding-block: 72px var(--s5); }
@@ -537,10 +543,10 @@ html:not(.story) .step-art picture:not(.on) { display: none; }
 .dl .wrap { width: min(100% - 2 * var(--gutter), 44rem); }
 .dl h1 { font-size: clamp(2rem, 1.4rem + 2.4vw, 3.25rem); }
 .dl-hero { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--s5); align-items: center; }
-.dl-hero picture { width: clamp(140px, 22vw, 220px); }
+.dl-hero picture { width: clamp(220px, 32vw, 300px); }
 .dl-hero img { width: 100%; height: auto; }
 .dl h1 { font-weight: 900; }
-@media (max-width: 560px) { .dl-hero { grid-template-columns: minmax(0, 1fr); } .dl-hero picture { grid-row: 1; justify-self: center; } }
+@media (max-width: 560px) { .dl-hero { grid-template-columns: minmax(0, 1fr); } .dl-hero picture { grid-row: 1; justify-self: center; width: clamp(220px, 62vw, 280px); } }
 .dl .intro { margin-block-start: var(--s3); color: var(--on-surface-variant); font-size: 1.125rem; }
 
 .status {

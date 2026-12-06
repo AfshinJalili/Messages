@@ -64,7 +64,7 @@ fun StarredScreen(
                 state.loading -> item(key = "loading") { LinearProgressIndicator(Modifier.fillMaxWidth()) }
                 state.messages.isEmpty() -> item(key = "empty") {
                     EmptyState(
-                        illustration = AfshIllustration.EmptyArchive,
+                        illustration = AfshIllustration.EmptyStarred,
                         title = stringResource(R.string.no_starred_messages),
                         text = stringResource(R.string.starred_empty_text),
                         actionLabel = stringResource(R.string.back_to_inbox),
