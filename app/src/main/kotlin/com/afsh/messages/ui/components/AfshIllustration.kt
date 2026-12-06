@@ -1,7 +1,9 @@
 package com.afsh.messages.ui.components
 
 import android.content.Context
+import android.graphics.Bitmap
 import android.graphics.BitmapFactory
+import android.graphics.Color
 import android.util.LruCache
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Box
@@ -29,6 +31,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
 private const val ASSET_DIR = "illustrations"
+private const val ALPHA_TRIM_THRESHOLD = 8
 private val FallbackIconSize = 44.dp
 private val FallbackMedallionSize = 96.dp
 
@@ -42,10 +45,11 @@ enum class AfshIllustration(val assetName: String, val fallbackIcon: AfshIcon) {
     OnboardingPrivacy("onboarding_privacy", AfshIcon.Lock),
     OnboardingSpam("onboarding_spam", AfshIcon.SpamShield),
     OnboardingCalendar("onboarding_calendar", AfshIcon.Calendar),
-    OnboardingPermissions("onboarding_permissions", AfshIcon.Notifications),
+    OnboardingPermissions("onboarding_permissions_alt", AfshIcon.Notifications),
     EmptyInbox("empty_inbox", AfshIcon.Chat),
-    EmptySearch("empty_search", AfshIcon.Search),
+    EmptySearch("empty_search_alt", AfshIcon.Search),
     EmptyArchive("empty_archive", AfshIcon.Archive),
+    EmptyStarred("empty_starred", AfshIcon.Star),
     EmptyUnread("empty_unread", AfshIcon.CheckAll),
 }
 
@@ -54,9 +58,34 @@ private data class IllustrationCacheKey(val illustration: AfshIllustration, val 
 private val illustrationCache =
     object : LruCache<IllustrationCacheKey, ImageBitmap>(AfshIllustration.entries.size * 2) {}
 
+private fun trimTransparentPadding(bitmap: Bitmap): Bitmap {
+    val width = bitmap.width
+    val height = bitmap.height
+    if (width <= 0 || height <= 0) return bitmap
+    val pixels = IntArray(width * height)
+    bitmap.getPixels(pixels, 0, width, 0, 0, width, height)
+    var minX = width
+    var minY = height
+    var maxX = -1
+    var maxY = -1
+    for (index in pixels.indices) {
+        if (Color.alpha(pixels[index]) <= ALPHA_TRIM_THRESHOLD) continue
+        val x = index % width
+        val y = index / width
+        if (x < minX) minX = x
+        if (x > maxX) maxX = x
+        if (y < minY) minY = y
+        if (y > maxY) maxY = y
+    }
+    if (maxX < minX || maxY < minY) return bitmap
+    val trimmed = Bitmap.createBitmap(bitmap, minX, minY, maxX - minX + 1, maxY - minY + 1)
+    if (trimmed !== bitmap) bitmap.recycle()
+    return trimmed
+}
+
 private fun openAssetBitmap(context: Context, path: String): ImageBitmap? = runCatching {
     context.assets.open(path).use { stream ->
-        BitmapFactory.decodeStream(stream)?.asImageBitmap()
+        BitmapFactory.decodeStream(stream)?.let(::trimTransparentPadding)?.asImageBitmap()
     }
 }.getOrNull()
 

@@ -74,10 +74,10 @@ import com.afsh.messages.ui.tabular
 import kotlinx.coroutines.launch
 import java.util.Locale
 
-private val OnboardingIllustrationHeight = 280.dp
-private val PermissionsIllustrationHeight = 230.dp
+private val OnboardingIllustrationHeight = 420.dp
+private val PermissionsIllustrationHeight = 350.dp
 private val OnboardingHeadlineMaxWidth = 320.dp
-private val OnboardingHeadlineMinHeight = 76.dp
+private val OnboardingHeadlineMinHeight = 56.dp
 private val ActiveDotWidth = 24.dp
 private val InactiveDotWidth = 8.dp
 private val DotHeight = 6.dp
@@ -225,9 +225,9 @@ private fun OnboardingTourPage(
                 modifier = Modifier
                     .fillMaxSize()
                     .verticalScroll(rememberScrollState())
-                    .padding(top = Afsh.spacing.md, bottom = Afsh.spacing.sm),
+                    .padding(bottom = Afsh.spacing.xs),
                 horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(Afsh.spacing.md),
+                verticalArrangement = Arrangement.spacedBy(Afsh.spacing.sm),
             ) {
                 AfshIllustrationImage(
                     illustration = page.illustration,
