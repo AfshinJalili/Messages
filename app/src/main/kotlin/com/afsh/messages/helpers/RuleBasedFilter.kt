@@ -159,7 +159,7 @@ object RuleBasedFilter {
             private var cached: Pair<SpamPatterns, CompiledPatterns>? = null
 
             fun of(patterns: SpamPatterns): CompiledPatterns {
-                cached?.let { (key, value) -> if (key == patterns) return value }
+                cached?.let { (key, value) -> if (key === patterns || key == patterns) return value }
                 val compiled = CompiledPatterns(
                     patterns.groups.mapValues { (_, list) ->
                         list.mapNotNull { runCatching { SpamPatterns.compile(it) }.getOrNull() }

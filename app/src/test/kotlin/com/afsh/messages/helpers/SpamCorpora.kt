@@ -10,6 +10,7 @@ import java.nio.charset.StandardCharsets
 import java.nio.file.Files
 import java.nio.file.Path
 import java.sql.DriverManager
+import java.sql.ResultSet
 
 /**
  * The labeled SMS corpora the spam tests read, loaded one way for every test. Public corpora come
@@ -59,26 +60,36 @@ object SpamCorpora {
     fun pssc(): List<Sample> {
         Class.forName("org.sqlite.JDBC")
         val file = SpamCorpusDownloader.psscSqlite()
-        DriverManager.getConnection("jdbc:sqlite:${file.path}").use { conn ->
+        val out = DriverManager.getConnection("jdbc:sqlite:${file.path}").use { conn ->
             conn.createStatement().use { st ->
-                st.executeQuery("SELECT text, label FROM SMS").use { rs ->
-                    val out = mutableListOf<Sample>()
-                    while (rs.next()) {
-                        val label = rs.getString("label")?.trim()?.lowercase()
-                        val body = rs.getString("text") ?: continue
-                        val spam = when (label) {
-                            "spam" -> true
-                            "ham" -> false
-                            else -> continue
-                        }
-                        val unmasked = body.replace("&link", MASKED_LINK).replace("&number", MASKED_NUMBER).replace("&emoji", "")
-                        out += Sample(body = unmasked, spam = spam, source = "pssc")
-                    }
-                    check(out.size >= PSSC_MIN_ROWS) { "PSSC too small: ${out.size}" }
-                    return out
-                }
+                st.executeQuery("SELECT text, label FROM SMS").use(::readPsscRows)
             }
         }
+        check(out.size >= PSSC_MIN_ROWS) { "PSSC too small: ${out.size}" }
+        return out
+    }
+
+    private fun readPsscRows(rs: ResultSet): List<Sample> {
+        val out = mutableListOf<Sample>()
+        while (rs.next()) {
+            val sample = parsePsscRow(rs.getString("text"), rs.getString("label"))
+            if (sample != null) out += sample
+        }
+        return out
+    }
+
+    private fun parsePsscRow(body: String?, rawLabel: String?): Sample? {
+        if (body == null) return null
+        val spam = when (rawLabel?.trim()?.lowercase()) {
+            "spam" -> true
+            "ham" -> false
+            else -> return null
+        }
+        val unmasked = body
+            .replace("&link", MASKED_LINK)
+            .replace("&number", MASKED_NUMBER)
+            .replace("&emoji", "")
+        return Sample(body = unmasked, spam = spam, source = "pssc")
     }
 
     fun uci(): List<Sample> {

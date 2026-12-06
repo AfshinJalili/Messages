@@ -122,7 +122,9 @@ object InboxImport {
     // [ledgerLock] makes that check and the ledger writes one step against [reopen].
     private val generation = AtomicInteger(0)
     private val ledgerLock = Any()
+    @Volatile
     private var peakPercent = 0
+    @Volatile
     private var conversationsShareDone = false
 
     /** [done] is the zero-based position of the thread being read. */
@@ -206,6 +208,7 @@ object InboxImport {
                 if (showProgress) {
                     publish(ImportProgressMath.messagesPercent(0, pending.size.coerceAtLeast(1), afterConversations))
                 }
+                val telephony = TelephonyReader(app)
                 // One bad thread must not abort the rest, and a permanently failing thread must
                 // not restart the whole import after every reconcile: only [pending] is visited,
                 // failures are counted, and abandoned threads are skipped forever.
@@ -213,7 +216,7 @@ object InboxImport {
                     val fetched = ArrayList<Message>()
                     ids.forEach { threadId ->
                         try {
-                            val messages = TelephonyReader(app).getMessages(threadId, includeScheduledMessages = false)
+                            val messages = telephony.getMessages(threadId, includeScheduledMessages = false)
                             fetched += messages
                             failures = ImportFailureLedger.clearFailure(failures, threadId)
                             handled = handled + threadId

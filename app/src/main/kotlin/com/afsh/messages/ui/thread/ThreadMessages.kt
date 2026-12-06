@@ -33,6 +33,7 @@ class ThreadMessages(
     var providerReady = false
 
     /** Every older page has been loaded. */
+    @Volatile
     var allFetched = false
 
     @Volatile
@@ -130,7 +131,7 @@ class ThreadMessages(
     }
 
     /** The date before which the next older page starts. */
-    fun oldestDate(): Int? = list.firstOrNull()?.date
+    fun oldestDate(): Int? = list.minOfOrNull { it.date }
 
     fun contains(messageId: Long, isMms: Boolean?) = list.any { it.id == messageId && (isMms == null || it.isMMS == isMms) }
 }

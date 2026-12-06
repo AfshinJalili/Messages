@@ -36,7 +36,8 @@ object SpamCorpusDownloader {
 
     /** MahdiyarGHD/sms-spam-dataset `data.json`, pinned to the commit that last changed it. */
     const val MAHDIYAR_URL =
-        "https://raw.githubusercontent.com/MahdiyarGHD/sms-spam-dataset/55769357ce2cf9af3da4bf7988e9d8b0720d7566/data.json"
+        "https://raw.githubusercontent.com/MahdiyarGHD/sms-spam-dataset/" +
+            "55769357ce2cf9af3da4bf7988e9d8b0720d7566/data.json"
     const val MAHDIYAR_SHA256 =
         "d764da125dd6d4fc9951f9707756a94fa2a2f9b7f8a99103b689ab68dd055a4c"
 

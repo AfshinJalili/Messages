@@ -86,6 +86,12 @@ class ThreadMessagesTest {
     }
 
     @Test
+    fun `oldestDate returns the minimum date even when unsorted`() {
+        load(message(5), message(2), message(4))
+        assertEquals(2 * 60, data.oldestDate())
+    }
+
+    @Test
     fun `items and mutations do not mutate a previously read list in place`() {
         load(message(3), message(2))
         val snapshot = data.list
