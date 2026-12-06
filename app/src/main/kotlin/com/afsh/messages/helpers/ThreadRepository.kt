@@ -206,13 +206,13 @@ class ThreadRepository(
             val completion = claimPageLoad()
             background {
                 val items = try {
-                    var cutoff = messages.oldestDate() ?: Int.MAX_VALUE
+                    var cutoff: Int? = messages.oldestDate() ?: Int.MAX_VALUE
                     var found = messages.contains(messageId, isMms)
                     // Bounded, in case the message never turns up.
                     var loops = 0
-                    while (!found && !messages.allFetched && loops < MAX_JUMP_LOOPS) {
+                    while (cutoff != null && !found && !messages.allFetched && loops < MAX_JUMP_LOOPS) {
                         if (fetchOlder(cutoff).isEmpty()) break
-                        cutoff = messages.oldestDate() ?: break
+                        cutoff = messages.oldestDate()
                         found = messages.contains(messageId, isMms)
                         loops++
                     }
