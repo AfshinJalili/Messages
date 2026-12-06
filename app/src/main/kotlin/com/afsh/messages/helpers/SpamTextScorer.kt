@@ -39,8 +39,8 @@ internal object SpamTextScorer {
 
     private val URL_RX = Regex(
         "(?:https?://|www\\.)\\S+|(?<![\\p{L}\\p{N}_.@])(?:[a-z0-9-]+\\.)+" +
-            "(?:ir|com|net|org|me|ly|app|io|co|info|xyz|link|click|site|online|shop|store|tv|cc|to|ai|dev|vip|club|pro)" +
-            "\\b(?:/\\S*)?",
+            "(?:ir|com|net|org|me|ly|app|io|co|info|xyz|link|click|site|online|shop|" +
+            "store|tv|cc|to|ai|dev|vip|club|pro)\\b(?:/\\S*)?",
     )
     private val TOKEN_RX = Regex("(\\p{N}+(?:[.,/:]\\p{N}+)*)|(\\p{L}[\\p{L}\\p{M}]*)|([^\\p{L}\\p{N}\\p{M}\\s_])")
     private val URL_PREFIX_RX = Regex("^(?:https?://)?(?:www\\.)?")

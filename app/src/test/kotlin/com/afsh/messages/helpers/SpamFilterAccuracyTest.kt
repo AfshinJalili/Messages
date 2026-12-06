@@ -49,10 +49,21 @@ class SpamFilterAccuracyTest {
         assertMeetsFloors("PSSC", psscSamples, PSSC_PRECISION_FLOOR, PSSC_RECALL_FLOOR, PSSC_FPR_CEILING)
 
     @Test
-    fun mahdiyarAccuracyMeetsFloor() =
-        assertMeetsFloors("Mahdiyar", mahdiyarSamples, MAHDIYAR_PRECISION_FLOOR, MAHDIYAR_RECALL_FLOOR, MAHDIYAR_FPR_CEILING)
+    fun mahdiyarAccuracyMeetsFloor() = assertMeetsFloors(
+        "Mahdiyar",
+        mahdiyarSamples,
+        MAHDIYAR_PRECISION_FLOOR,
+        MAHDIYAR_RECALL_FLOOR,
+        MAHDIYAR_FPR_CEILING,
+    )
 
-    private fun assertMeetsFloors(corpus: String, samples: List<Sample>, precision: Double, recall: Double, fpr: Double) {
+    private fun assertMeetsFloors(
+        corpus: String,
+        samples: List<Sample>,
+        precision: Double,
+        recall: Double,
+        fpr: Double,
+    ) {
         val counts = score(samples)
         report(corpus, samples, counts)
         assertTrue(
@@ -78,7 +89,9 @@ class SpamFilterAccuracyTest {
     fun modelHoldsOnlyPublicStrings() {
         val public = (psscSamples + mahdiyarSamples + uciSamples)
             .flatMapTo(HashSet()) { sample -> SpamTextScorer.features(foldSpamText(sample.body)).map { it.key } }
-        val stream = checkNotNull(SpamTextScorer::class.java.getResourceAsStream("/spam_model.tsv")) { "missing spam_model.tsv" }
+        val stream = checkNotNull(SpamTextScorer::class.java.getResourceAsStream("/spam_model.tsv")) {
+            "missing spam_model.tsv"
+        }
         val private = stream.bufferedReader(Charsets.UTF_8).useLines { lines ->
             lines.drop(1)
                 .map { it.substringBeforeLast('\t') }
