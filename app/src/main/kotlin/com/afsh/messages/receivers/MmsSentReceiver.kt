@@ -8,7 +8,6 @@ import android.database.sqlite.SQLiteException
 import android.net.Uri
 import android.provider.Telephony
 import com.afsh.commons.extensions.showErrorToast
-import com.afsh.commons.helpers.ensureBackgroundThread
 import com.afsh.messages.R
 import com.afsh.messages.extensions.conversationsDB
 import com.afsh.messages.extensions.deleteMessage
@@ -23,7 +22,7 @@ import java.io.IOException
 class MmsSentReceiver : SendStatusReceiver() {
 
     override fun updateAndroidDatabase(context: Context, intent: Intent, receiverResultCode: Int) {
-        val uri = Uri.parse(intent.getStringExtra(EXTRA_CONTENT_URI))
+        val uri = intent.getStringExtra(EXTRA_CONTENT_URI)?.let(Uri::parse)
         val originalResentMessageId = intent.getLongExtra(EXTRA_ORIGINAL_RESENT_MESSAGE_ID, -1L)
         val messageBox = if (receiverResultCode == Activity.RESULT_OK) {
             Telephony.Mms.MESSAGE_BOX_SENT
@@ -35,10 +34,13 @@ class MmsSentReceiver : SendStatusReceiver() {
             put(Telephony.Mms.MESSAGE_BOX, messageBox)
         }
 
-        try {
-            context.contentResolver.update(uri, values, null, null)
-        } catch (e: SQLiteException) {
-            context.showErrorToast(e)
+        // Without the message's uri there is no row to mark; the resent original and the PDU file still go.
+        if (uri != null) {
+            try {
+                context.contentResolver.update(uri, values, null, null)
+            } catch (e: SQLiteException) {
+                context.showErrorToast(e)
+            }
         }
 
         // In case of resent message, delete original to prevent duplication
@@ -53,35 +55,34 @@ class MmsSentReceiver : SendStatusReceiver() {
     }
 
     override fun updateAppDatabase(context: Context, intent: Intent, receiverResultCode: Int) {
-        val uri = intent.getStringExtra(EXTRA_CONTENT_URI)?.let(Uri::parse)
-        val messageId = uri?.lastPathSegment?.toLongOrNull() ?: 0L
-        ensureBackgroundThread {
-            // Without a full reconcile, Room still needs this thread's snippet/date/unread.
-            val threadId = ConversationSync.syncThreadForMmsUri(context, uri) ?: 0L
-            if (receiverResultCode == Activity.RESULT_OK) {
-                MessagingEvents.publish(
-                    MessagingEvent.MessageSent(
-                        threadId = threadId,
-                        messageId = messageId,
-                        isMms = true,
-                    )
+        // No uri, no message or thread to report on: an event for thread 0 would notify about nothing.
+        val uri = intent.getStringExtra(EXTRA_CONTENT_URI)?.let(Uri::parse) ?: return
+        val messageId = uri.lastPathSegment?.toLongOrNull() ?: 0L
+        // Without a full reconcile, Room still needs this thread's snippet/date/unread.
+        val threadId = ConversationSync.syncThreadForMmsUri(context, uri) ?: 0L
+        if (receiverResultCode == Activity.RESULT_OK) {
+            MessagingEvents.publish(
+                MessagingEvent.MessageSent(
+                    threadId = threadId,
+                    messageId = messageId,
+                    isMms = true,
                 )
-            } else {
-                val recipientName = context.conversationsDB.getConversationWithThreadId(threadId)?.title
-                    ?.ifEmpty { null }
-                    ?: ConversationRepository.from(context).conversation(threadId)?.title
-                    ?: ""
-                val reason = context.getString(R.string.unknown_error_occurred_sending_message, receiverResultCode)
-                MessagingEvents.publish(
-                    MessagingEvent.SendFailed(
-                        threadId = threadId,
-                        messageId = messageId,
-                        isMms = true,
-                        recipientName = recipientName,
-                        reason = reason,
-                    )
+            )
+        } else {
+            val recipientName = context.conversationsDB.getConversationWithThreadId(threadId)?.title
+                ?.ifEmpty { null }
+                ?: ConversationRepository.from(context).conversation(threadId)?.title
+                ?: ""
+            val reason = context.getString(R.string.unknown_error_occurred_sending_message, receiverResultCode)
+            MessagingEvents.publish(
+                MessagingEvent.SendFailed(
+                    threadId = threadId,
+                    messageId = messageId,
+                    isMms = true,
+                    recipientName = recipientName,
+                    reason = reason,
                 )
-            }
+            )
         }
     }
 

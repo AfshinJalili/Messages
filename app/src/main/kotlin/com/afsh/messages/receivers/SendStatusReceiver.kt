@@ -3,7 +3,6 @@ package com.afsh.messages.receivers
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
-import com.afsh.commons.helpers.ensureBackgroundThread
 
 abstract class SendStatusReceiver : BroadcastReceiver() {
     // Updates the status of the message in the internal database
@@ -14,7 +13,7 @@ abstract class SendStatusReceiver : BroadcastReceiver() {
 
     override fun onReceive(context: Context, intent: Intent) {
         val resultCode = resultCode
-        ensureBackgroundThread {
+        goAsyncInBackground {
             updateAndroidDatabase(context, intent, resultCode)
             updateAppDatabase(context, intent, resultCode)
         }
