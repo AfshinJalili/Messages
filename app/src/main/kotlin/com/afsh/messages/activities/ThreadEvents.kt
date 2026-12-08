@@ -4,7 +4,6 @@ import android.content.Intent
 import android.telephony.SmsMessage
 import com.afsh.commons.extensions.copyToClipboard
 import com.afsh.commons.extensions.hideKeyboard
-import com.afsh.commons.extensions.notificationManager
 import com.afsh.commons.extensions.shareTextIntent
 import com.afsh.messages.R
 import com.afsh.messages.extensions.config
@@ -15,6 +14,7 @@ import com.afsh.messages.extensions.launchConversationDetails
 import com.afsh.messages.extensions.launchViewIntent
 import com.afsh.messages.extensions.removeDiacriticsIfNeeded
 import com.afsh.messages.helpers.EXTRA_VCARD_URI
+import com.afsh.messages.helpers.MessagingEvents
 import com.afsh.messages.models.Attachment
 import com.afsh.messages.models.Message
 import com.afsh.messages.ui.components.inform
@@ -58,7 +58,7 @@ internal class ThreadEvents(private val visit: ThreadVisit) : ThreadStateHolder.
             is ThreadEvent.OpenAttachment -> openAttachment(event.message, event.attachment)
             is ThreadEvent.CopyText -> activity.copyToClipboard(event.text)
             ThreadEvent.JumpToLatest -> {
-                activity.notificationManager.cancel(visit.threadId.hashCode())
+                MessagingEvents.clearConversationNotification(visit.threadId)
                 holder.scrollToBottom()
             }
             ThreadEvent.LoadOlder -> visit.loader.loadOlder()
