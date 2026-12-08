@@ -28,6 +28,7 @@ object UndoDeletion {
     }
 
     fun offer(activity: Activity, undo: () -> Unit, commit: () -> Unit, completed: () -> Unit = {}) {
+        val appContext = activity.applicationContext
         activity.runOnUiThread {
             version++
             val durationMs = (testUndoDurationMs ?: SWIPE_UNDO_DURATION_MS).toLong()
@@ -40,24 +41,28 @@ object UndoDeletion {
                 val batch = batches.remove(taskId)
                 batch?.dismiss?.invoke()
                 ensureBackgroundThread {
-                    actions.forEach { action ->
-                        try {
+                    // Only an Exception undoes one action; an Error still crashes with its own report.
+                    val outcomes = actions.map { action ->
+                        val error = try {
                             action.commit()
-                            handler.post {
-                                version++
-                                action.completed()
-                                (batch?.activity?.get() as? com.afsh.messages.activities.SimpleActivity)?.refreshAfterDeletion()
-                                MessagingEvents.publish(MessagingEvent.ConversationsChanged(reconcile = true))
-                            }
+                            null
                         } catch (e: Exception) {
-                            handler.post {
-                                version++
+                            e
+                        }
+                        action to error
+                    }
+                    handler.post {
+                        version++
+                        outcomes.forEach { (action, error) ->
+                            if (error == null) {
+                                action.completed()
+                            } else {
                                 action.undo()
-                                activity.showErrorToast(e)
-                                (batch?.activity?.get() as? com.afsh.messages.activities.SimpleActivity)?.refreshAfterDeletion()
-                                MessagingEvents.publish(MessagingEvent.ConversationsChanged(reconcile = true))
+                                appContext.showErrorToast(error)
                             }
                         }
+                        (batch?.activity?.get() as? com.afsh.messages.activities.SimpleActivity)?.refreshAfterDeletion()
+                        MessagingEvents.publish(MessagingEvent.ConversationsChanged(reconcile = true))
                     }
                 }
             }
