@@ -50,6 +50,7 @@ import com.afsh.messages.ui.isolate
 import com.afsh.messages.ui.schedule.ScheduleTarget
 import com.afsh.messages.ui.thread.AttachOption
 import java.io.File
+import java.io.IOException
 
 /**
  * The composer's platform side: its draft, attachments from pickers and the camera (compressed for MMS),
@@ -77,25 +78,36 @@ internal class ThreadComposerActions(private val visit: ThreadVisit) {
         }
         val intent = activity.intent
         intent.getStringExtra(THREAD_TEXT)?.let { holder.setText(it) }
-        if (intent.extras?.containsKey(THREAD_ATTACHMENT_URI) == true) {
-            addAttachment(intent.getStringExtra(THREAD_ATTACHMENT_URI)!!.toUri())
+        val singleAttachment = intent.getStringExtra(THREAD_ATTACHMENT_URI)?.takeIf { it.isNotEmpty() }
+        if (singleAttachment != null) {
+            addAttachment(singleAttachment.toUri())
         } else if (intent.extras?.containsKey(THREAD_ATTACHMENT_URIS) == true) {
             @Suppress("UNCHECKED_CAST", "DEPRECATION")
             (intent.getSerializableExtra(THREAD_ATTACHMENT_URIS) as? ArrayList<Uri>)?.forEach(::addAttachment)
         }
     }
 
+    /** The draft is read once per visit; after that the composer holds it and [saveDraft] keeps it. */
+    private var draftLoaded = false
+
     fun loadDraft() {
-        ensureBackgroundThread {
+        if (draftLoaded) return
+        draftLoaded = true
+        DraftsRepository.inOrder {
             val draft = drafts.get(visit.threadId)
-            if (draft.isNotEmpty()) activity.runOnUiThread { holder.setText(draft) }
+            if (draft.isEmpty()) return@inOrder
+            activity.runOnUiThread {
+                if (activity.isDestroyed) return@runOnUiThread
+                val text = DraftsRepository.withDraft(holder.text, draft)
+                if (text != holder.text) holder.setText(text)
+            }
         }
     }
 
     fun saveDraft() {
         val text = holder.text
         val hasAttachments = holder.attachments.isNotEmpty()
-        ensureBackgroundThread { drafts.store(visit.threadId, text, hasAttachments) }
+        DraftsRepository.inOrder { drafts.store(visit.threadId, text, hasAttachments) }
     }
 
     // endregion
@@ -142,8 +154,13 @@ internal class ThreadComposerActions(private val visit: ThreadVisit) {
     }
 
     private fun launchCapturePhoto() {
-        val dir = File(activity.cacheDir, "attachments").apply { if (!exists()) mkdirs() }
-        val imageFile = File.createTempFile("attachment_", ".jpg", dir)
+        val imageFile = try {
+            val dir = File(activity.cacheDir, "attachments").apply { if (!exists()) mkdirs() }
+            File.createTempFile("attachment_", ".jpg", dir)
+        } catch (e: IOException) {
+            activity.showErrorToast(e)
+            return
+        }
         capturedImageUri = activity.getMyFileUri(imageFile)
         launchForResult(Intent(MediaStore.ACTION_IMAGE_CAPTURE).putExtra(MediaStore.EXTRA_OUTPUT, capturedImageUri), CAPTURE_PHOTO_INTENT)
     }
@@ -227,9 +244,15 @@ internal class ThreadComposerActions(private val visit: ThreadVisit) {
     }
 
     private fun saveAttachmentsTo(destination: Uri) {
-        activity.applicationContext.contentResolver.takePersistableUriPermission(
-            destination, FLAG_GRANT_READ_URI_PERMISSION or FLAG_GRANT_WRITE_URI_PERMISSION,
-        )
+        // Some third-party document providers grant only temporary access; saveTo works with that too.
+        try {
+            activity.applicationContext.contentResolver.takePersistableUriPermission(
+                destination,
+                FLAG_GRANT_READ_URI_PERMISSION or FLAG_GRANT_WRITE_URI_PERMISSION,
+            )
+        } catch (_: SecurityException) {
+            // Not persistable: the temporary grant from the picker is enough for this save.
+        }
         sender.saveTo(destination)
     }
 
