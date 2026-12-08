@@ -5,6 +5,7 @@ import com.afsh.commons.extensions.showErrorToast
 import com.afsh.messages.extensions.getMessagesDB
 import com.afsh.messages.interfaces.DraftsDao
 import com.afsh.messages.models.Draft
+import java.util.concurrent.Executors
 
 /**
  * Owns the unsent text of each conversation, keyed by Telephony thread id. Reads never throw: a
@@ -58,6 +59,25 @@ class DraftsRepository(
     }
 
     companion object {
+        /**
+         * One thread for every draft read and write from the composer, so they run in the order they
+         * were asked for: a read queued after a write sees that write.
+         */
+        private val ordered = Executors.newSingleThreadExecutor()
+
+        /** Runs [work] after every draft read or write queued before it. */
+        fun inOrder(work: () -> Unit) = ordered.execute(work)
+
+        /**
+         * The composer's text once [draft] is loaded into it. Text already there (shared in, restored
+         * or dictated) is kept; a draft it does not already hold goes first, on its own line.
+         */
+        fun withDraft(composer: String, draft: String): String = when {
+            draft.isEmpty() || composer.contains(draft) -> composer
+            composer.isEmpty() -> draft
+            else -> draft + "\n" + composer
+        }
+
         fun from(context: Context): DraftsRepository {
             val app = context.applicationContext
             return DraftsRepository(

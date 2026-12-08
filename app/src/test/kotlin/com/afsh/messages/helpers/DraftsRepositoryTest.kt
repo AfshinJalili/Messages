@@ -4,6 +4,8 @@ import com.afsh.messages.interfaces.DraftsDao
 import com.afsh.messages.models.Draft
 import org.junit.Assert.assertEquals
 import org.junit.Test
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
 
 class DraftsRepositoryTest {
 
@@ -80,5 +82,41 @@ class DraftsRepositoryTest {
         failing.delete(threadId = 7)
 
         assertEquals(listOf("write", "delete"), errors.map { it.message })
+    }
+
+    @Test
+    fun `loading a draft into an empty composer shows the draft`() {
+        assertEquals("meet at 5", DraftsRepository.withDraft(composer = "", draft = "meet at 5"))
+    }
+
+    @Test
+    fun `loading a draft keeps text already in the composer and puts the draft first`() {
+        assertEquals("meet at 5\nhello", DraftsRepository.withDraft(composer = "hello", draft = "meet at 5"))
+    }
+
+    @Test
+    fun `loading a draft the composer already holds changes nothing`() {
+        assertEquals("meet at 5", DraftsRepository.withDraft(composer = "meet at 5", draft = "meet at 5"))
+        assertEquals("meet at 5 ok", DraftsRepository.withDraft(composer = "meet at 5 ok", draft = "meet at 5"))
+        assertEquals("hello", DraftsRepository.withDraft(composer = "hello", draft = ""))
+    }
+
+    @Test
+    fun `a draft read queued after a write sees that write`() {
+        repository.save(threadId = 7, body = "abc")
+        val release = CountDownLatch(1)
+        // Hold the queue so the write and the read are both waiting, as on a quick pause and resume.
+        DraftsRepository.inOrder { release.await(5, TimeUnit.SECONDS) }
+        DraftsRepository.inOrder { repository.store(threadId = 7, text = "", hasAttachments = false) }
+        var read: String? = null
+        val done = CountDownLatch(1)
+        DraftsRepository.inOrder {
+            read = repository.get(7)
+            done.countDown()
+        }
+        release.countDown()
+
+        assertEquals(true, done.await(5, TimeUnit.SECONDS))
+        assertEquals("", read)
     }
 }
