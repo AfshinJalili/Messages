@@ -122,7 +122,9 @@ object InboxImport {
     // [ledgerLock] makes that check and the ledger writes one step against [reopen].
     private val generation = AtomicInteger(0)
     private val ledgerLock = Any()
+    @Volatile
     private var peakPercent = 0
+    @Volatile
     private var conversationsShareDone = false
 
     /** [done] is the zero-based position of the thread being read. */
