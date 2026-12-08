@@ -686,7 +686,7 @@ class MainActivity : SimpleActivity(), UndoDeletion.UndoHost {
         val threadId = pending.conversation.threadId
         archiving += threadId
         publish()
-        notificationManager.cancel(threadId.hashCode())
+        MessagingEvents.clearConversationNotification(threadId)
         ensureBackgroundThread {
             if (pending.action == SwipeAction.ARCHIVE) {
                 conversationRepository.setArchived(threadId, true)
@@ -715,7 +715,7 @@ class MainActivity : SimpleActivity(), UndoDeletion.UndoHost {
             commit = {
                 ids.forEach {
                     conversationRepository.delete(it)
-                    notificationManager.cancel(it.hashCode())
+                    MessagingEvents.clearConversationNotification(it)
                 }
             },
             completed = {
@@ -805,7 +805,7 @@ class MainActivity : SimpleActivity(), UndoDeletion.UndoHost {
     private fun archive(conversations: List<Conversation>) = updateInBackground {
         conversations.forEach {
             conversationRepository.setArchived(it.threadId, true)
-            notificationManager.cancel(it.threadId.hashCode())
+            MessagingEvents.clearConversationNotification(it.threadId)
         }
     }
 
