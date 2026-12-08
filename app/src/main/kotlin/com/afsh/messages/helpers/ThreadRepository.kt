@@ -137,7 +137,7 @@ class ThreadRepository(
      * its own. True when that changed nothing.
      */
     fun loadFromProvider(): Boolean {
-        val cachedCode = ArrayList(messages.list).hashCode()
+        val cachedCode = messages.list.hashCode()
         if (!isRecycleBin) {
             var loaded = platform.providerMessages(threadId, includeAllUnread = true)
             if (platform.useRecycleBin) {
