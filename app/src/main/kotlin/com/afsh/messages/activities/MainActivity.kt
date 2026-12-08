@@ -50,7 +50,6 @@ import com.afsh.commons.extensions.copyToClipboard
 import com.afsh.commons.extensions.hideKeyboard
 import com.afsh.commons.extensions.isSystemInDarkMode
 import com.afsh.commons.extensions.launchActivityIntent
-import com.afsh.commons.extensions.notificationManager
 import com.afsh.commons.extensions.openNotificationSettings
 import com.afsh.commons.extensions.syncGlobalConfig
 import com.afsh.commons.extensions.toast
@@ -669,7 +668,10 @@ class MainActivity : SimpleActivity(), UndoDeletion.UndoHost {
         val base = testUndoDurationMs ?: SWIPE_UNDO_DURATION_MS
         if (!isQPlus()) return base.toLong()
         val flags = AccessibilityManager.FLAG_CONTENT_TEXT or AccessibilityManager.FLAG_CONTENT_CONTROLS
-        return getSystemService(AccessibilityManager::class.java).getRecommendedTimeoutMillis(base, flags).toLong()
+        return getSystemService(AccessibilityManager::class.java)
+            ?.getRecommendedTimeoutMillis(base, flags)
+            ?.toLong()
+            ?: base.toLong()
     }
 
     private fun undoSwipe(pending: PendingSwipe) {
@@ -840,7 +842,7 @@ class MainActivity : SimpleActivity(), UndoDeletion.UndoHost {
         if (config.lastHandledShortcutColor != appIconColor) {
             val newConversation = getCreateNewContactShortcut(appIconColor)
 
-            val manager = getSystemService(ShortcutManager::class.java)
+            val manager = getSystemService(ShortcutManager::class.java) ?: return
             try {
                 manager.dynamicShortcuts = listOf(newConversation)
                 config.lastHandledShortcutColor = appIconColor
