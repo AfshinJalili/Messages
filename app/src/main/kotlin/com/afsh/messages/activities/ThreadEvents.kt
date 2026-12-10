@@ -15,9 +15,6 @@ import com.afsh.messages.extensions.launchViewIntent
 import com.afsh.messages.extensions.removeDiacriticsIfNeeded
 import com.afsh.messages.helpers.EXTRA_VCARD_URI
 import com.afsh.messages.helpers.MessagingEvents
-import com.afsh.messages.helpers.THREAD_ID
-import com.afsh.messages.helpers.THREAD_NUMBER
-import com.afsh.messages.helpers.THREAD_TITLE
 import com.afsh.messages.models.Attachment
 import com.afsh.messages.models.Message
 import com.afsh.messages.ui.components.inform
@@ -64,16 +61,7 @@ internal class ThreadEvents(private val visit: ThreadVisit) : ThreadStateHolder.
                 MessagingEvents.clearConversationNotification(visit.threadId)
                 holder.scrollToBottom()
             }
-            is ThreadEvent.OpenNextUnread -> {
-                // ThreadActivity is singleTop: delivering this intent hits onNewIntent, which swaps
-                // the ThreadVisit in place via switchVisit(intent) without recreating the Activity.
-                val intent = Intent(activity, ThreadActivity::class.java).apply {
-                    putExtra(THREAD_ID, event.next.threadId)
-                    putExtra(THREAD_TITLE, event.next.title)
-                    if (event.next.phoneNumber.isNotEmpty()) putExtra(THREAD_NUMBER, event.next.phoneNumber)
-                }
-                activity.startActivity(intent)
-            }
+            is ThreadEvent.OpenNextUnread -> activity.openNextUnread(event.next)
             ThreadEvent.LoadOlder -> visit.loader.loadOlder()
             // The rest is the holder's own.
             else -> Unit

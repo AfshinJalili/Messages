@@ -5,6 +5,8 @@ import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedContentTransitionScope
 import androidx.compose.animation.AnimatedContentTransitionScope.SlideDirection
 import androidx.compose.animation.ContentTransform
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.SizeTransform
 import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.SeekableTransitionState
@@ -123,6 +125,51 @@ private fun AnimatedContentTransitionScope<*>.tabSwitch(
         ) using SizeTransform(clip = true) { _, _ -> snap() }
     transform.targetContentZIndex = 1f
     return transform
+}
+
+/**
+ * Next conversation: it rises from the bottom over the current one, which lifts by
+ * [NavigationMotionTokens.parallax] of its height. Open timing and easing. No alpha.
+ */
+private fun AnimatedContentTransitionScope<*>.conversationRise(tokens: NavigationMotionTokens): ContentTransform {
+    val transform = (
+        slideIntoContainer(SlideDirection.Up, openSpec(tokens.openMs)) togetherWith
+            slideOutOfContainer(
+                SlideDirection.Up,
+                openSpec(tokens.openMs),
+                targetOffset = { fullHeight -> (fullHeight * tokens.parallax).roundToInt() },
+            )
+        ) using SizeTransform(clip = false) { _, _ -> snap() }
+    transform.targetContentZIndex = 1f
+    return transform
+}
+
+/**
+ * The conversation one screen shows, replaced in place. When [rises] is true the new one rises from
+ * the bottom over the old one (pulling up into the next unread conversation); otherwise it replaces
+ * it at once. Each conversation paints an opaque surface, so the old one never shows through.
+ */
+@Composable
+fun <T : Any> ConversationSwitch(
+    conversation: T,
+    rises: Boolean,
+    modifier: Modifier = Modifier,
+    content: @Composable (T) -> Unit,
+) {
+    val tokens = rememberNavigationMotionTokens()
+    val surface = MaterialTheme.colorScheme.surface
+    AnimatedContent(
+        targetState = conversation,
+        modifier = modifier.clipToBounds(),
+        transitionSpec = {
+            if (rises) conversationRise(tokens) else ContentTransform(EnterTransition.None, ExitTransition.None)
+        },
+        label = "conversation switch",
+    ) { shown ->
+        Surface(Modifier.fillMaxSize(), color = surface) {
+            content(shown)
+        }
+    }
 }
 
 /**

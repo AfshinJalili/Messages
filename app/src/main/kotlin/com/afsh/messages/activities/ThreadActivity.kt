@@ -7,10 +7,11 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.VisibleForTesting
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
+import androidx.lifecycle.lifecycleScope
 import androidx.compose.ui.platform.ComposeView
 import androidx.core.net.toUri
 import com.afsh.commons.extensions.toast
@@ -22,29 +23,46 @@ import com.afsh.messages.helpers.OPEN_THREAD_SEARCH
 import com.afsh.messages.helpers.SEARCHED_MESSAGE_ID
 import com.afsh.messages.helpers.SEARCHED_MESSAGE_IS_MMS
 import com.afsh.messages.helpers.THREAD_ID
+import com.afsh.messages.helpers.THREAD_NUMBER
 import com.afsh.messages.helpers.THREAD_TITLE
 import com.afsh.messages.helpers.UndoDeletion
 import com.afsh.messages.ui.AfshSystemBars
 import com.afsh.messages.ui.AfshTheme
 import com.afsh.messages.ui.afshDark
 import com.afsh.messages.ui.afshTextScale
+import com.afsh.messages.ui.components.ConversationSwitch
+import com.afsh.messages.ui.thread.NextUnreadThread
 import com.afsh.messages.ui.thread.ThreadRoute
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 
 /**
  * The conversation screen's Android shell: lifecycle, window insets, intents, permissions, activity results and
  * Back. Everything else belongs to one part of the [visit] (see [ThreadVisit]).
  */
 class ThreadActivity : SimpleActivity(), UndoDeletion.UndoHost {
-    private var visitState by mutableStateOf<ThreadVisit?>(null)
+    /** The conversation the lifecycle, intents and results drive. Replaced in place by [switchVisit]. */
+    private var currentVisit: ThreadVisit? = null
     private val visit: ThreadVisit
-        get() = visitState ?: ThreadVisit(this).also { visitState = it }
+        get() = currentVisit ?: ThreadVisit(this).also { currentVisit = it }
     private val holder get() = visit.holder
+
+    /** The conversation on screen. It trails [visit] while a pulled-up next conversation loads its first page. */
+    private var shownVisit by mutableStateOf<ThreadVisit?>(null)
+
+    /** Whether the last in-place switch came from pulling up into the next unread conversation. */
+    private var switchRises = false
 
     private var darkTheme by mutableStateOf(false)
     private var textScale by mutableFloatStateOf(1f)
 
     @VisibleForTesting
     internal val snackbarHost = SnackbarHostState()
+    @VisibleForTesting
+    internal val shownThreadId get() = visit.threadId
+    @VisibleForTesting
+    internal val nextUnreadThreadId get() = holder.ui.nextUnread?.threadId
     @VisibleForTesting
     internal val timelineItems get() = holder.ui.items
     @VisibleForTesting
@@ -80,10 +98,22 @@ class ThreadActivity : SimpleActivity(), UndoDeletion.UndoHost {
         }
         // Swap the visit in place instead of finish() + startActivity(): on API 36+, launching a
         // singleTop activity while it is finishing is skipped as a pre-destroyed transaction.
-        switchVisit(intent)
+        switchVisit(intent, rises = false)
     }
 
-    private fun switchVisit(newIntent: Intent) {
+    /**
+     * Opens [next] in place of this conversation, rising from the bottom. Synchronous, so the pulled-up
+     * conversation hands over in the same frame instead of springing back while an intent round-trips.
+     */
+    internal fun openNextUnread(next: NextUnreadThread) {
+        val intent = Intent(this, ThreadActivity::class.java)
+            .putExtra(THREAD_ID, next.threadId)
+            .putExtra(THREAD_TITLE, next.title)
+        if (next.phoneNumber.isNotEmpty()) intent.putExtra(THREAD_NUMBER, next.phoneNumber)
+        switchVisit(intent, rises = true)
+    }
+
+    private fun switchVisit(newIntent: Intent, rises: Boolean) {
         val previous = visit
         val wasVisible = previous.isVisible
         if (wasVisible) previous.pause()
@@ -91,15 +121,38 @@ class ThreadActivity : SimpleActivity(), UndoDeletion.UndoHost {
         setIntent(newIntent)
 
         val next = ThreadVisit(this)
-        visitState = next
+        currentVisit = next
         backCallback.isEnabled = next.holder.handlesBack
         newIntent.getStringExtra(THREAD_TITLE)?.let { next.holder.showTitle(it) }
         next.startObserving()
         next.showFacts()
-        if (wasVisible) next.resume()
+        if (wasVisible) {
+            next.publish()
+            next.resume()
+        }
         handlePermission(PERMISSION_READ_PHONE_STATE) { granted ->
             if (granted) open(savedInstanceState = null) else finish()
         }
+        if (rises) showWhenLoaded(next) else show(next, rises = false)
+    }
+
+    /**
+     * Keeps the pulled-up conversation on screen until [next] has its first page, so the next one rises in
+     * with its messages instead of an empty timeline. Gives up waiting after [FIRST_PAGE_WAIT_MS].
+     */
+    private fun showWhenLoaded(next: ThreadVisit) {
+        lifecycleScope.launch {
+            withTimeoutOrNull(FIRST_PAGE_WAIT_MS) {
+                snapshotFlow { next.holder.ui.items.isNotEmpty() || next.holder.ui.empty }.first { it }
+            }
+            // Another switch may have replaced [next] meanwhile; that one shows itself.
+            if (currentVisit === next) show(next, rises = true)
+        }
+    }
+
+    private fun show(visit: ThreadVisit, rises: Boolean) {
+        switchRises = rises
+        shownVisit = visit
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -107,15 +160,17 @@ class ThreadActivity : SimpleActivity(), UndoDeletion.UndoHost {
         visit.data.newOnOpen = savedInstanceState?.getLongArray(SAVED_NEW_ON_OPEN)?.toSet()
         // The camera may outlive this process; its result comes back to the recreated screen.
         savedInstanceState?.getString(SAVED_CAPTURED_IMAGE)?.let { visit.composer.capturedImageUri = it.toUri() }
+        shownVisit = visit
         setContentView(root)
         onBackPressedDispatcher.addCallback(this, backCallback)
         refreshAfshTheme()
         root.setContent {
             AfshTheme(dark = darkTheme, textScale = textScale) {
                 AfshSystemBars(window)
-                val current = visit
-                key(current) {
-                    ThreadRoute(current.holder, snackbarHost, sendOnEnter = config.sendOnEnter)
+                shownVisit?.let { onScreen ->
+                    ConversationSwitch(onScreen, rises = switchRises) { shown ->
+                        ThreadRoute(shown.holder, snackbarHost, sendOnEnter = config.sendOnEnter)
+                    }
                 }
             }
         }
@@ -218,6 +273,8 @@ class ThreadActivity : SimpleActivity(), UndoDeletion.UndoHost {
     }
 
     private companion object {
+        /** Enough for a cached first page on a slow phone; past it the next conversation rises anyway. */
+        const val FIRST_PAGE_WAIT_MS = 300L
         const val SAVED_COMPOSER_TEXT = "composer_text"
         const val SAVED_NEW_ON_OPEN = "new_on_open"
         const val SAVED_COMPOSER_ATTACHMENTS = "composer_attachments"

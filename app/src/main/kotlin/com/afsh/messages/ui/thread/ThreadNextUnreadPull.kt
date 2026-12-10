@@ -58,7 +58,7 @@ private const val CIRCLE_FADE_END = 0.25f
 private const val LABEL_FADE_START = 0.35f
 private const val LABEL_FADE_SPAN = 0.35f
 
-private val PullTriggerDistance = 88.dp
+private val PullTriggerDistance = 72.dp
 private val PullMaxDistance = 180.dp
 private val CircleSize = 44.dp
 private val IconSize = 24.dp
@@ -86,12 +86,16 @@ internal class NextUnreadPullState(
     private val maxPullPx: Float,
     private val scope: CoroutineScope,
     private val onHapticTick: () -> Unit,
-    private val onTrigger: () -> Unit,
+    /** Opens the next conversation; false when there is none to open. */
+    private val onTrigger: () -> Boolean,
 ) {
     var enabled by mutableStateOf(false)
     private var rawPullPx by mutableFloatStateOf(0f)
     private var wasArmed = false
     private var springJob: Job? = null
+
+    /** Released armed and handed over: the list stays lifted while the next conversation rises over it. */
+    private var opened = false
 
     val visualPullPx: Float get() = dampedPullPx(rawPullPx, maxPullPx)
     val progress: Float get() = pullProgress(visualPullPx, triggerPx)
@@ -128,18 +132,14 @@ internal class NextUnreadPullState(
 
         override suspend fun onPreFling(available: Velocity): Velocity {
             if (rawPullPx <= 0f) return Velocity.Zero
-            val shouldOpen = enabled && armed
-            if (shouldOpen) {
-                reset()
-                onTrigger()
-            } else {
-                springBack()
-            }
+            // Opening keeps the list lifted: the next conversation rises over it from there.
+            opened = enabled && armed && onTrigger()
+            if (!opened) springBack()
             return available
         }
 
         override suspend fun onPostFling(consumed: Velocity, available: Velocity): Velocity {
-            if (rawPullPx > 0f) springBack()
+            if (rawPullPx > 0f && !opened) springBack()
             return Velocity.Zero
         }
     }
@@ -148,6 +148,7 @@ internal class NextUnreadPullState(
         springJob?.cancel()
         rawPullPx = 0f
         wasArmed = false
+        opened = false
     }
 
     private fun updateRawPull(value: Float) {
@@ -193,8 +194,8 @@ internal fun rememberNextUnreadPullState(
             triggerPx = triggerPx,
             maxPullPx = maxPullPx,
             scope = scope,
-            onHapticTick = { haptic.performHapticFeedback(HapticFeedbackType.LongPress) },
-            onTrigger = { latestNext?.let(latestOpen) },
+            onHapticTick = { haptic.performHapticFeedback(HapticFeedbackType.GestureThresholdActivate) },
+            onTrigger = { latestNext?.let(latestOpen) != null },
         )
     }
     val active = enabled && nextUnread != null

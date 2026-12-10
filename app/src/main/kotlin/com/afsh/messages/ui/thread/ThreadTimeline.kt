@@ -46,6 +46,7 @@ import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.layout.LayoutCoordinates
@@ -53,8 +54,10 @@ import androidx.compose.ui.layout.positionOnScreen
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
@@ -119,11 +122,18 @@ fun ThreadTimeline(
     val showSearchPills = searchActive && state.search.searched
     TimelineEffects(state, newestFirst, listState, stableOnEvent)
     val stickyDate = rememberStickyDateState(newestFirst, listState)
+    // Off while selecting, searching (the pills sit where it reveals) or landing on a message.
+    val nextUnreadEnabled = !state.selecting && !searchActive && !hideForLanding && !state.isRecycleBin &&
+        state.initialScroll == null
     val nextUnreadPull = rememberNextUnreadPullState(
         nextUnread = state.nextUnread,
-        enabled = !state.selecting && !state.isRecycleBin && state.initialScroll == null,
+        enabled = nextUnreadEnabled,
         onOpenNext = { stableOnEvent(ThreadEvent.OpenNextUnread(it)) },
     )
+    // The pull is a gesture; screen readers get the same move as an action.
+    val openNextUnreadLabel = state.nextUnread?.let {
+        stringResource(R.string.thread_open_next_unread, isolate(it.title))
+    }
     var lifted by remember { mutableStateOf<LiftedBubble?>(null) }
     // The sheet's own message: the lift can land and clear before the sheet's dismissal settles, and the sheet
     // must stay composed until then or a dismissThen action (Delete, Forward) is cancelled with its scope.
@@ -147,7 +157,18 @@ fun ThreadTimeline(
                 .weight(1f)
                 .fillMaxWidth()
                 .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal))
-                .nestedScroll(nextUnreadPull.nestedScrollConnection),
+                .nestedScroll(nextUnreadPull.nestedScrollConnection)
+                .semantics {
+                    val next = state.nextUnread
+                    if (nextUnreadEnabled && next != null && openNextUnreadLabel != null) {
+                        customActions = listOf(
+                            CustomAccessibilityAction(openNextUnreadLabel) {
+                                stableOnEvent(ThreadEvent.OpenNextUnread(next))
+                                true
+                            },
+                        )
+                    }
+                },
             contentAlignment = Alignment.Center,
         ) {
             LazyColumn(
@@ -157,6 +178,8 @@ fun ThreadTimeline(
                 modifier = Modifier
                     .widthIn(max = 720.dp)
                     .fillMaxSize()
+                    // Clipped before the lift, so the lifted list slides under the top bar instead of over it.
+                    .clipToBounds()
                     .graphicsLayer {
                         // Keep layout running while landing positions the list so it reveals directly at the target.
                         alpha = if (hideForLanding) 0f else 1f
