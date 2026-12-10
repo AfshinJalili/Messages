@@ -6,6 +6,8 @@ import android.os.Looper
 import androidx.annotation.VisibleForTesting
 import com.afsh.commons.helpers.ensureBackgroundThread
 import com.afsh.messages.extensions.config
+import com.afsh.messages.extensions.conversationsDB
+import com.afsh.messages.models.Conversation
 import java.util.concurrent.atomic.AtomicBoolean
 
 /**
@@ -118,6 +120,17 @@ object InboxRepository {
     fun bumpAfterOutgoing(context: Context, threadId: Long, snippet: String) {
         val app = resolveContext(context) ?: return
         ensureBackgroundThread { ConversationRepository.from(app).bumpAfterOutgoing(threadId, snippet) }
+    }
+
+    /**
+     * Blocking. The next unread inbox conversation other than [currentThreadId], in inbox order, leaving out
+     * conversations whose deletion is waiting on Undo.
+     */
+    fun nextUnreadConversation(context: Context, currentThreadId: Long): Conversation? {
+        val app = resolveContext(context) ?: return null
+        return app.conversationsDB.getNonArchived()
+            .filter { it.threadId !in UndoDeletion.threads }
+            .nextUnreadConversation(currentThreadId, app.config.pinnedConversations)
     }
 
     private fun runProviderReconcile(context: Context, force: Boolean) {

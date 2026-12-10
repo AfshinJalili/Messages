@@ -47,6 +47,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.positionOnScreen
 import androidx.compose.ui.platform.testTag
@@ -118,6 +119,11 @@ fun ThreadTimeline(
     val showSearchPills = searchActive && state.search.searched
     TimelineEffects(state, newestFirst, listState, stableOnEvent)
     val stickyDate = rememberStickyDateState(newestFirst, listState)
+    val nextUnreadPull = rememberNextUnreadPullState(
+        nextUnread = state.nextUnread,
+        enabled = !state.selecting && !state.isRecycleBin && state.initialScroll == null,
+        onOpenNext = { stableOnEvent(ThreadEvent.OpenNextUnread(it)) },
+    )
     var lifted by remember { mutableStateOf<LiftedBubble?>(null) }
     // The sheet's own message: the lift can land and clear before the sheet's dismissal settles, and the sheet
     // must stay composed until then or a dismissThen action (Delete, Forward) is cancelled with its scope.
@@ -136,7 +142,14 @@ fun ThreadTimeline(
     val liftedId = lifted?.message?.getStableId()
 
     Column(modifier.background(MaterialTheme.colorScheme.surface)) {
-        Box(Modifier.weight(1f).fillMaxWidth().windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal)), contentAlignment = Alignment.Center) {
+        Box(
+            Modifier
+                .weight(1f)
+                .fillMaxWidth()
+                .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal))
+                .nestedScroll(nextUnreadPull.nestedScrollConnection),
+            contentAlignment = Alignment.Center,
+        ) {
             LazyColumn(
                 state = listState,
                 reverseLayout = true,
@@ -144,8 +157,11 @@ fun ThreadTimeline(
                 modifier = Modifier
                     .widthIn(max = 720.dp)
                     .fillMaxSize()
-                    // Keep layout running while landing positions the list so it reveals directly at the target.
-                    .graphicsLayer { alpha = if (hideForLanding) 0f else 1f }
+                    .graphicsLayer {
+                        // Keep layout running while landing positions the list so it reveals directly at the target.
+                        alpha = if (hideForLanding) 0f else 1f
+                        translationY = -nextUnreadPull.listLiftPx
+                    }
                     .testTag(THREAD_LIST_TAG),
             ) {
                 items(newestFirst.size, key = { newestFirst[it].key() }, contentType = { newestFirst[it]::class }) { index ->
@@ -190,6 +206,16 @@ fun ThreadTimeline(
             if (!hideForLanding) {
                 StickyDate(stickyDate, Modifier.align(Alignment.TopCenter))
                 SearchResultPills(showSearchPills, state.search, stableOnEvent, Modifier.align(Alignment.BottomCenter))
+                val nextUnread = state.nextUnread
+                if (nextUnread != null && nextUnreadPull.visualPullPx > 0f) {
+                    NextUnreadPullIndicator(
+                        next = nextUnread,
+                        progress = nextUnreadPull.progress,
+                        armed = nextUnreadPull.armed,
+                        visualPullPx = nextUnreadPull.visualPullPx,
+                        modifier = Modifier.align(Alignment.BottomCenter),
+                    )
+                }
                 if (!showSearchPills) {
                     JumpToLatest(state, newestFirst, listState, stableOnEvent, Modifier.align(Alignment.BottomEnd))
                 }
