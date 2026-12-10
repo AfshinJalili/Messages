@@ -68,6 +68,24 @@ internal class ThreadVisit(val activity: ThreadActivity) {
     @Volatile
     var threadItems = ArrayList<ThreadItem>()
 
+    /** Starts collecting messaging events and send failures for this visit. */
+    fun startObserving() = loader.observeMessagingEvents()
+
+    /** Resumes this visit: registers presence, refreshes unread targets, and loads its draft. */
+    fun resume() {
+        loader.resumed()
+        composer.loadDraft()
+    }
+
+    /** Pauses this visit: saves its draft and flushes read state. */
+    fun pause() {
+        composer.saveDraft()
+        loader.paused()
+    }
+
+    /** Tears down this visit and cancels its in-flight coroutines and listeners. */
+    fun destroy() = loader.destroyed()
+
     /** Builds the timeline again and shows it. Main thread. */
     fun refreshTimeline() {
         threadItems = repository.items()
