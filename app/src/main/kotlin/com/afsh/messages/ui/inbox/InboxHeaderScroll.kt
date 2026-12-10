@@ -19,13 +19,19 @@ import androidx.compose.runtime.getValue
  *
  * [enabled] is false while searching or selecting; [listCanScroll] keeps a list that fits on
  * screen from collapsing the header over nothing.
+ *
+ * A header already part-way collapsed may always move. Collapsing it makes the list taller, so a
+ * page that overflows only while the header is open (an empty filter with its illustration) stops
+ * being scrollable mid-collapse. Asking only [listCanScroll] then froze the header mid-gesture and
+ * never let it open again.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun rememberInboxHeaderScroll(enabled: Boolean, listCanScroll: () -> Boolean): TopAppBarScrollBehavior {
     val linked by rememberUpdatedState(enabled)
-    val canScroll = remember { { linked && listCanScroll() } }
-    return TopAppBarDefaults.enterAlwaysScrollBehavior(rememberTopAppBarState(), canScroll)
+    val state = rememberTopAppBarState()
+    val canScroll = remember(state) { { linked && (listCanScroll() || state.heightOffset < 0f) } }
+    return TopAppBarDefaults.enterAlwaysScrollBehavior(state, canScroll)
 }
 
 /**

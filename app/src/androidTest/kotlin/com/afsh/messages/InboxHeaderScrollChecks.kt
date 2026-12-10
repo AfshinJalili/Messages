@@ -1,10 +1,16 @@
 package com.afsh.messages
 
 import androidx.activity.ComponentActivity
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.requiredHeight
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
@@ -14,7 +20,9 @@ import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeDown
 import androidx.compose.ui.test.swipeUp
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.afsh.messages.helpers.InboxFilter
 import com.afsh.messages.ui.inbox.InboxUiState
 import org.junit.Rule
 import org.junit.Test
@@ -120,5 +128,43 @@ class InboxHeaderScrollChecks {
         restoration.emulateSavedInstanceStateRestore()
         settle()
         check(near(fieldTop(), collapsed)) { "A restored inbox keeps its collapse: $collapsed → ${fieldTop()}" }
+    }
+
+    /**
+     * A page that overflows only while the header is open (an empty filter with its illustration): collapsing
+     * the header makes it fit, so "can the list scroll" turns false mid-collapse. The header must still follow
+     * the finger and come back. The window height decides whether a page lands in that range, so this walks
+     * heights in steps smaller than the header's collapsible part: at least one of them does.
+     */
+    @Test
+    fun aPageThatFitsOnceCollapsedStillBringsTheHeaderBack() {
+        var height by mutableStateOf(MIN_HEIGHT.dp)
+        compose.setContent {
+            // Top-aligned and allowed past the window, so the tall heights still keep the header on screen.
+            Box(Modifier.fillMaxWidth().wrapContentHeight(Alignment.Top, unbounded = true).requiredHeight(height)) {
+                Inbox(InboxUiState(filter = InboxFilter.UNREAD))
+            }
+        }
+        var collapsedAt: Int? = null
+        for (dp in MIN_HEIGHT..MAX_HEIGHT step HEIGHT_STEP) {
+            height = dp.dp
+            settle()
+            val open = fieldTop()
+            compose.onRoot().performTouchInput { scrollList() }
+            settle()
+            if (fieldTop() < open - Dp(20f)) collapsedAt = dp
+            compose.onRoot().performTouchInput { swipeDown(startY = centerY - 200f, endY = centerY + 600f) }
+            settle()
+            check(near(fieldTop(), open)) { "At ${dp}dp, scrolling back up brings the header back: $open → ${fieldTop()}" }
+        }
+        checkNotNull(collapsedAt) { "No height between $MIN_HEIGHT and ${MAX_HEIGHT}dp let the empty page collapse the header" }
+    }
+
+    private companion object {
+        // The window's middle must fall on the list at the shortest height; the tallest is past any phone's window.
+        const val MIN_HEIGHT = 600
+        const val MAX_HEIGHT = 1200
+        // Smaller than the header's collapsible part (subtitle and search field), so no height range is skipped.
+        const val HEIGHT_STEP = 40
     }
 }
