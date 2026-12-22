@@ -64,7 +64,8 @@ internal fun SimpleActivity.forwardedPreview(messages: List<Message>): String {
     val lines = messages.take(PREVIEWED_MESSAGES).map { message ->
         val text = message.body.ifBlank { message.attachment?.attachments?.firstOrNull()?.filename.orEmpty() }
         val line = text.replace('\n', ' ')
-        isolate(if (line.length > PREVIEW_LENGTH) line.take(PREVIEW_LENGTH).trimEnd() + "…" else line)
+        val bullet = if (messages.size > 1) "• " else ""
+        bullet + isolate(if (line.length > PREVIEW_LENGTH) line.take(PREVIEW_LENGTH).trimEnd() + "…" else line)
     }
     val left = messages.size - lines.size
     val more = if (left > 0) resources.getQuantityString(R.plurals.forward_more, left, left) else null
