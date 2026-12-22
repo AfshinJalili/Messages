@@ -17,6 +17,7 @@ import com.afsh.messages.extensions.config
 import com.afsh.messages.extensions.conversationsDB
 import com.afsh.messages.extensions.getThreadId
 import com.afsh.messages.helpers.CalendarSystem
+import com.afsh.messages.helpers.ConversationRepository
 import com.afsh.messages.helpers.DEMO_SIM_2
 import java.util.Random
 
@@ -126,7 +127,7 @@ object DemoSeed {
             var balance = start
             var date = now - 2 * HOUR
             repeat(130) { index ->
-                val deposit = index % 6 == 5
+                val deposit = index % 6 == 1
                 val amount = if (deposit) (20 + random.nextInt(250)) * 1_000_000L else (15 + random.nextInt(900)) * 10_000L
                 val body = if (bank == BANK) {
                     "${if (deposit) "واریز" else "برداشت"}:${grouped(amount)}\nحساب:$account\nمانده:${grouped(balance)}"
@@ -135,7 +136,7 @@ object DemoSeed {
                 }
                 result += Text(bank, body, date, sent = false)
                 balance += if (deposit) -amount else amount
-                date -= (5 + random.nextInt(40)) * HOUR
+                date -= (if (index < 4) 1L + random.nextInt(3) else 5L + random.nextInt(40)) * HOUR
             }
         }
         return result
@@ -181,6 +182,8 @@ object DemoSeed {
             }
             context.contentResolver.applyBatch("sms", operations)
         }
+        // Telephony dates a thread by when a row was added; a restored backup needs the same repair.
+        ConversationRepository.from(context).refreshFromTelephony(threads.values)
     }
 
     private fun contacts() {

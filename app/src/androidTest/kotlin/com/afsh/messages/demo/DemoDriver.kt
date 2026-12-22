@@ -186,7 +186,26 @@ object DemoDriver {
         pause(900)
     }
 
-    fun row(title: String) = tap(title)
+    /** Scrolls a list until [text] is well inside it, then returns it. */
+    fun scrollTo(text: String): UiObject2 {
+        repeat(14) {
+            findOrNull(text, 400)?.takeIf { it.visibleBounds.centerY() in 330..1230 }?.let { return it }
+            swipe(1080, 560, 16)
+        }
+        error("Not in the list: $text")
+    }
+
+    fun tapRow(title: String) {
+        scrollTo(title)
+        pause(500)
+        tapAt(scrollTo(title).visibleBounds)
+    }
+
+    fun holdRow(title: String) {
+        scrollTo(title)
+        pause(500)
+        scrollTo(title).visibleBounds.let { holdAt(it.centerX(), it.centerY()) }
+    }
 
     // region The dot under the finger
 

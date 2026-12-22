@@ -26,6 +26,9 @@ import com.afsh.messages.demo.DemoDriver.tap
 import com.afsh.messages.demo.DemoDriver.tapAt
 import com.afsh.messages.demo.DemoDriver.tapComposer
 import com.afsh.messages.demo.DemoDriver.tapRes
+import com.afsh.messages.demo.DemoDriver.tapRow
+import com.afsh.messages.demo.DemoDriver.holdRow
+import com.afsh.messages.demo.DemoDriver.scrollTo
 import com.afsh.messages.demo.DemoDriver.type
 import com.afsh.messages.extensions.config
 import com.afsh.messages.helpers.Reminder
@@ -38,6 +41,10 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.junit.runners.MethodSorters
 
+/** The kinds of number as Android words them in Persian. */
+private const val MOBILE = "تلفن همراه"
+private const val WORK = "کاری"
+
 private typealias Commons = com.afsh.commons.R.string
 
 
@@ -49,12 +56,12 @@ abstract class DemoPart {
     }
 
     protected fun openAli(label: String) {
-        tap(DemoSeed.ALI + " · " + label)
+        tapRow(DemoSeed.ALI + " · " + label)
         pause(1500)
     }
 
     protected fun openChat(title: String) {
-        tap(title)
+        tapRow(title)
         pause(1500)
     }
 
@@ -87,7 +94,7 @@ class DemoNumbers : DemoPart() {
     }
 
     @Test fun a2_switch() = record("a2_switch_number") {
-        openAli("موبایل")
+        openAli(MOBILE)
         repeat(4) { swipe(450, 1150, 8) }
         pause(700)
         findOrNull(fa(R.string.scroll_to_latest_message), 1500)?.let { tapAt(it.visibleBounds) } ?: repeat(5) { swipe(1150, 400, 6) }
@@ -96,14 +103,14 @@ class DemoNumbers : DemoPart() {
         pause(800)
         tapRes(R.string.change_number)
         pause(2200)
-        tap("کار")
+        tap(WORK)
         pause(2500)
         send()
         pause(1800)
     }
 
     @Test fun a3_wrong_number() = record("a3_send_to_other_number") {
-        openAli("موبایل")
+        openAli(MOBILE)
         tapComposer()
         type("نسخه‌ی نهایی قرارداد رو فرستادم")
         send()
@@ -118,12 +125,12 @@ class DemoNumbers : DemoPart() {
     }
 
     @Test fun a4_default() = record("a4_default_number") {
-        openAli("موبایل")
+        openAli(MOBILE)
         tap(DemoSeed.ALI)
         pause(1500)
         swipe(1150, 500)
         pause(800)
-        tap("کار")
+        tap(WORK)
         pause(1500)
         back()
         back()
@@ -164,6 +171,8 @@ class DemoSims : DemoPart() {
         tapComposer()
         type("رسیدم")
         pause(2000)
+        send()
+        pause(1000)
     }
 
     @Test fun b2_once_or_always() = record("b2_sim_once_or_always") {
@@ -198,7 +207,7 @@ class DemoSims : DemoPart() {
         pause(2500)
         device.pressBack()
         openInbox()
-        openAli("کار")
+        openAli(WORK)
         pause(2000)
     }
 }
@@ -228,11 +237,9 @@ class DemoSafety : DemoPart() {
         openInbox()
         tap("+989017770011")
         pause(3500)
-        val body = bubble("ابلاغیه")
-        // The link is on the bubble's last lines.
-        val link = device.findObjects(By.clickable(true)).map { it.visibleBounds }
-            .filter { body.contains(it.centerX(), it.centerY()) && it.height() < 120 && it.width() < body.width() }.minByOrNull { it.height() * it.width() }
-        if (link != null) tapAt(link)
+        // The link's last line sits just over the warning.
+        val warning = bubble(fa(R.string.scam_title))
+        tapAt(warning.right - 90, warning.top - 42)
         pause(3000)
         findOrNull(fa(Commons.cancel), 1500)?.let { tapAt(it.visibleBounds) }
         pause(900)
@@ -241,8 +248,8 @@ class DemoSafety : DemoPart() {
     }
 
     @Test fun c3_old_codes() = record("c3_clear_old_codes") {
-        tap("MailBox")
-        pause(1800)
+        openChat("MailBox")
+        pause(1200)
         back()
         tab(Commons.settings)
         tapRes(R.string.settings_privacy)
@@ -262,6 +269,7 @@ class DemoSafety : DemoPart() {
     @Test fun c4_recents() {
         record("c4_recents_hidden") {
             openChat(DemoSeed.MINA)
+            home()
             device.pressRecentApps()
             pause(2500)
             device.pressHome()
@@ -273,6 +281,7 @@ class DemoSafety : DemoPart() {
             openInbox()
             openChat(DemoSeed.MINA)
             pause(1200)
+            home()
             device.pressRecentApps()
             pause(3000)
         }
@@ -306,7 +315,7 @@ class DemoSafety : DemoPart() {
     }
 
     @Test fun c6_bin() = record("c6_recycle_bin") {
-        hold("Kelinik")
+        holdRow("Kelinik")
         tap(fa(Commons.delete))
         pause(1800)
         find(fa(Commons.cancel))
@@ -317,7 +326,7 @@ class DemoSafety : DemoPart() {
         swipe(1100, 600)
         tap(fa(Commons.recycle_bin))
         pause(1500)
-        tap("Kelinik")
+        tapRow("Kelinik")
         pause(2000)
         tap(fa(Commons.more_options))
         pause(900)
@@ -401,6 +410,9 @@ class DemoCompose : DemoPart() {
     @Test fun d5_group() = record("d5_group_notice") {
         tapRes(R.string.new_message)
         pause(1200)
+        device.pressBack()
+        pause(700)
+        scrollTo(fa(R.string.start_a_group))
         tapRes(R.string.start_a_group)
         pause(1200)
         listOf("مینا" to DemoSeed.MINA, "سارا" to DemoSeed.SARA, "رضا مح" to DemoSeed.REZA).forEach { (query, name) ->
@@ -486,7 +498,7 @@ class DemoChat : DemoPart() {
     }
 
     @Test fun e3_pin() = record("e3_pinned_message") {
-        openAli("موبایل")
+        openAli(MOBILE)
         repeat(9) { swipe(420, 1200, 6) }
         val wanted = listOf("ساعت ده، دفتر", "رمز وای‌فای", "ساعت شش صبح", "تولد مامان", "بلیت‌ها رو")
         var target: String? = null
@@ -528,23 +540,19 @@ class DemoChat : DemoPart() {
     }
 
     @Test fun e5_snooze() = record("e5_snooze_chat") {
-        hold("مدیر ساختمان".takeIf { findOrNull(it, 500) != null } ?: DemoSeed.SARA)
+        holdRow(DemoSeed.SARA)
         pause(900)
         tapRes(R.string.mute_conversation)
         pause(2200)
         tapRes(R.string.mute_eight_hours)
         pause(3000)
-        hold(DemoSeed.SARA)
-        pause(600)
-        findOrNull(fa(R.string.unmute_conversation), 1500)
-        device.pressBack()
-        pause(900)
+        pause(800)
     }
 
     @Test fun e6_folders() = record("e6_folders") {
-        hold(DemoSeed.MINA)
-        tap(DemoSeed.SARA)
-        tap(DemoSeed.MOM)
+        holdRow(DemoSeed.MINA)
+        tapRow(DemoSeed.SARA)
+        tapRow(DemoSeed.MOM)
         pause(900)
         tap(fa(Commons.more_options))
         pause(1000)
