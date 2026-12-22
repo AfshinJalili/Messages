@@ -1,6 +1,7 @@
 package com.afsh.messages.helpers
 
 import android.content.Context
+import com.afsh.messages.ui.inbox.titleWithNumber
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
@@ -45,9 +46,14 @@ class SearchRepository(
     ): SearchResults = withContext(Dispatchers.IO) {
         val wanted = SearchQuery(query)
         val browsePhotos = wanted.isBlank && includeMessageResults
-        val people = if (browsePhotos) emptyList() else findPeople(wanted)
+        val locked = ChatLock.from(context).threads
+        val book = contacts()
+        val labels = ContactNumbers(book).labelsToTellApart(
+            conversations.getAll().filterNot { it.isGroupConversation }.associate { it.threadId to it.phoneNumber },
+        )
+        val people = if (browsePhotos) emptyList() else findPeople(wanted, book, labels)
         ensureActive()
-        if (!includeMessageResults) return@withContext SearchResults(people)
+        if (!includeMessageResults) return@withContext SearchResults(people.filterNot { it.result.threadId in locked })
 
         val kind = when {
             browsePhotos -> MessageKind.WITH_PHOTO
@@ -55,23 +61,23 @@ class SearchRepository(
             else -> MessageKind.ALL
         }
         val found = messages.find(wanted, limit, kind) { ensureActive() }
-        val messageMatches = messages.load(found.hits).map { messageMatch(it, wanted) }
-        SearchResults(people + messageMatches, found.more, found.historyFailed)
+        val messageMatches = messages.load(found.hits).filterNot { it.threadId in locked }.map { messageMatch(it, wanted, labels[it.threadId]) }
+        SearchResults(people.filterNot { it.result.threadId in locked } + messageMatches, found.more, found.historyFailed)
     }
 
-    private fun findPeople(query: SearchQuery): List<SearchMatch> {
+    private fun findPeople(query: SearchQuery, book: List<ContactNumber>, labels: Map<Long, String>): List<SearchMatch> {
         val all = conversations.getSearchablePeople().map { it.toConversation() }
-        if (query.isBlank) return all.map(::conversationMatch)
+        if (query.isBlank) return all.map { conversationMatch(it, labels[it.threadId]) }
         val found = all.filter { it.isFoundBy(query) }
         val shown = found.filterNot { it.isGroupConversation }.map { it.phoneNumber }
-        return found.map(::conversationMatch) +
-            contactsWithoutConversation(contacts(), shown, query).map(::contactMatch)
+        return found.map { conversationMatch(it, labels[it.threadId]) } +
+            contactsWithoutConversation(book, shown, query).map(::contactMatch)
     }
 
-    private fun conversationMatch(conversation: Conversation) = SearchMatch(
+    private fun conversationMatch(conversation: Conversation, numberLabel: String?) = SearchMatch(
         SearchResult(
             messageId = CONVERSATION_SEARCH_RESULT_ID,
-            title = conversation.title,
+            title = titleWithNumber(conversation.title, numberLabel),
             snippet = conversation.phoneNumber,
             date = conversationListTimestamp(context, conversation.date * 1000L),
             threadId = conversation.threadId,
@@ -91,13 +97,15 @@ class SearchRepository(
         )
     )
 
-    private fun messageMatch(message: Message, query: SearchQuery): SearchMatch {
+    private fun messageMatch(message: Message, query: SearchQuery, numberLabel: String?): SearchMatch {
         val attachments = message.attachment?.attachments.orEmpty()
         val filename = attachments.firstOrNull { query.isBlank || query.matches(it.filename) }?.filename
         val bodyMatches = query.isBlank || query.matches(message.body)
         val snippet = if (bodyMatches && message.body.isNotBlank()) message.body else filename.orEmpty()
         return SearchMatch(
-            result = context.messageSearchResult(message).copy(snippet = snippet),
+            result = context.messageSearchResult(message).let {
+                it.copy(title = titleWithNumber(it.title, numberLabel), snippet = snippet)
+            },
             media = attachments.isNotEmpty(),
             photo = attachments.any { it.isPhoto() },
         )

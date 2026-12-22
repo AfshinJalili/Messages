@@ -1,5 +1,7 @@
 package com.afsh.messages.ui.thread
 
+import androidx.compose.material3.Badge
+import androidx.compose.ui.res.pluralStringResource
 import com.afsh.messages.ui.Afsh
 import com.afsh.messages.ui.AfshCorners
 import com.afsh.messages.ui.components.AfshButton
@@ -122,7 +124,6 @@ private val FieldInset = 56.dp
 // How far the 48 dp remove target reaches past a tile's end and top edges, keeping the dot 4 dp inside the corner.
 private val BadgeOverhang = 9.dp
 private const val MAX_FIELD_LINES = 5
-private const val SWITCHER_MS = 220
 private const val ATTACH_IME_SETTLE_MS = 260L
 private const val THUMBNAIL_OVERSAMPLE = 3
 
@@ -130,7 +131,7 @@ const val COMPOSER_FIELD_TAG = "composer_field"
 const val COMPOSER_SEND_TAG = "composer_send"
 
 /**
- * Design 81 and Round 6: attachment tray, then one row of 56 dp controls: + · SIM switcher (dual SIM, empty field only) ·
+ * Design 81 and Round 6: attachment tray, then one row of 56 dp controls: + · SIM switcher (dual SIM) ·
  * field · send, with the length pill above send. Design 78 when the sender cannot receive replies, 67 when
  * the sender is blocked.
  */
@@ -170,8 +171,20 @@ fun ThreadComposer(
                 return@Column
             }
             if (composer.alwaysSpam) {
-                AlwaysSpamNotice(onChange = { onEvent(ComposerEvent.SpamAndBlocking) })
+                ComposerNotice(
+                    AfshIcon.SpamShield,
+                    stringResource(R.string.always_spam_notice),
+                    stringResource(R.string.always_spam_notice_text),
+                ) { onEvent(ComposerEvent.SpamAndBlocking) }
             }
+            if (composer.separateSms > 0) {
+                ComposerNotice(
+                    AfshIcon.People,
+                    pluralStringResource(R.plurals.separate_sms_notice, composer.separateSms, composer.separateSms),
+                    stringResource(R.string.separate_sms_notice_text),
+                ) { onEvent(ComposerEvent.GroupMode) }
+            }
+            composer.pendingSend?.let { PendingSendRow(it) { onEvent(ComposerEvent.UndoSend) } }
             if (composer.attachments.isNotEmpty()) {
                 AttachmentTray(composer.attachments, onEvent)
             }
@@ -179,7 +192,6 @@ fun ThreadComposer(
             if (composer.scheduledAt != null) {
                 ScheduledChip(composer.scheduledAt, onEvent, Modifier.padding(start = FieldInset))
             }
-            // No spacedBy: the collapsed switcher would still leave its gap.
             Row(verticalAlignment = Alignment.Bottom) {
                 val attachLabel = stringResource(R.string.attachment)
                 IconButton(
@@ -189,16 +201,10 @@ fun ThreadComposer(
                     Icon(AfshIcon.Add.painter(), contentDescription = attachLabel, tint = colors.primary)
                 }
                 Spacer(Modifier.width(Afsh.spacing.sm))
-                // R6-42: collapses on the first character and the field grows into its place.
-                AnimatedVisibility(
-                    visible = composer.sims.size > 1 && text.text.isEmpty(),
-                    enter = expandHorizontally(tween(SWITCHER_MS)) + fadeIn(tween(SWITCHER_MS)),
-                    exit = shrinkHorizontally(tween(SWITCHER_MS)) + fadeOut(tween(SWITCHER_MS)),
-                ) {
-                    val sim = composer.sims.getOrNull(composer.simIndex)
-                    if (sim != null) {
-                        SimSwitcher(sim.slot, sim.label, onClick = { onEvent(ComposerEvent.NextSim) }, modifier = Modifier.padding(end = Afsh.spacing.sm))
-                    }
+                // Stays while writing: which SIM a message goes from matters most just before it goes.
+                val sim = composer.sims.getOrNull(composer.simIndex).takeIf { composer.sims.size > 1 }
+                if (sim != null) {
+                    SimSwitcher(sim.slot, sim.label, onClick = { onEvent(ComposerEvent.NextSim) }, modifier = Modifier.padding(end = Afsh.spacing.sm))
                 }
                 EntryField(composer, firstName, text, sendOnEnter, onTextChange, onEvent, Modifier.weight(1f))
                 Spacer(Modifier.width(Afsh.spacing.sm))
@@ -282,21 +288,49 @@ private fun BlockedBar(onUnblock: () -> Unit) {
     }
 }
 
-/** Over the field while the sender is always spam: their messages skip the inbox, replies still go. */
+/**
+ * Over the field, what is unusual about where messages go here: the sender is always spam (their messages skip the
+ * inbox, replies still go), or each person in the group gets an SMS of their own.
+ */
 @Composable
-private fun AlwaysSpamNotice(onChange: () -> Unit) {
+private fun ComposerNotice(icon: AfshIcon, title: String, text: String, onChange: () -> Unit) {
     val colors = MaterialTheme.colorScheme
     Row(
         Modifier.fillMaxWidth().padding(start = Afsh.spacing.xs),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(Afsh.spacing.md),
     ) {
-        Icon(AfshIcon.SpamShield.painter(), contentDescription = null, tint = colors.onSurfaceVariant)
+        Icon(icon.painter(), contentDescription = null, tint = colors.onSurfaceVariant)
         Column(Modifier.weight(1f)) {
-            Text(stringResource(R.string.always_spam_notice), style = MaterialTheme.typography.titleSmall, color = colors.onSurface)
-            Text(stringResource(R.string.always_spam_notice_text), style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
+            Text(title, style = MaterialTheme.typography.titleSmall, color = colors.onSurface)
+            Text(text, style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
         }
         TextAction(stringResource(R.string.change), onClick = onChange)
+    }
+}
+
+/** After Send with a wait on: what goes, in how long, and the way to stop it. */
+@Composable
+private fun PendingSendRow(pending: PendingSend, onUndo: () -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    Surface(Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.medium, color = colors.secondaryContainer, contentColor = colors.onSecondaryContainer) {
+        Row(
+            Modifier.padding(start = Afsh.spacing.lg, end = Afsh.spacing.sm),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(Afsh.spacing.md),
+        ) {
+            Icon(AfshIcon.Schedule.painter(), contentDescription = null)
+            Column(Modifier.weight(1f).padding(vertical = Afsh.spacing.sm)) {
+                Text(
+                    pluralStringResource(R.plurals.sending_in, pending.secondsLeft, pending.secondsLeft),
+                    style = MaterialTheme.typography.titleSmall,
+                )
+                if (pending.text.isNotEmpty()) {
+                    ContentText(pending.text, style = MaterialTheme.typography.bodySmall, color = colors.onSecondaryContainer, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                }
+            }
+            TextAction(stringResource(com.afsh.commons.R.string.undo), onClick = onUndo)
+        }
     }
 }
 
@@ -390,26 +424,39 @@ private fun ComposerSendButton(composer: ComposerState, text: String, onEvent: (
     // Mic while the field is empty and nothing is ready to send; dictation inserts, it never sends. A picked send time keeps
     // the schedule-send icon, disabled until there is content.
     val dictate = text.isEmpty() && !canSend && composer.scheduledAt == null
-    val label = when {
+    val sim = composer.sims.getOrNull(composer.simIndex).takeIf { composer.sims.size > 1 && !dictate }
+    val action = when {
         dictate -> stringResource(R.string.speak_message)
         composer.scheduledAt != null -> stringResource(R.string.schedule_message)
         composer.isMms -> stringResource(R.string.composer_send_mms)
         else -> stringResource(R.string.send_message)
     }
+    val label = sim?.let { stringResource(R.string.detail_pair, action, stringResource(R.string.message_sim_label, "%d".format(it.slot))) } ?: action
     val icon = when {
         dictate -> AfshIcon.Microphone
         composer.scheduledAt != null -> AfshIcon.ScheduleSend
         else -> AfshIcon.SendArrow
     }
-    SendButton(
-        icon = icon,
-        description = label,
-        onClick = { onEvent(if (dictate) ComposerEvent.Dictate else ComposerEvent.Send) },
-        enabled = dictate || canSend,
-        modifier = Modifier
-            .size(SendWidth, fieldMinHeight())
-            .testTag(COMPOSER_SEND_TAG),
-    )
+    Box {
+        SendButton(
+            icon = icon,
+            description = label,
+            onClick = { onEvent(if (dictate) ComposerEvent.Dictate else ComposerEvent.Send) },
+            enabled = dictate || canSend,
+            modifier = Modifier
+                .size(SendWidth, fieldMinHeight())
+                .testTag(COMPOSER_SEND_TAG),
+        )
+        if (sim != null) {
+            Badge(
+                Modifier.align(Alignment.TopEnd).padding(Afsh.spacing.xs).clearAndSetSemantics {},
+                containerColor = Afsh.colors.badge.container,
+                contentColor = Afsh.colors.badge.content,
+            ) {
+                Text("%d".format(sim.slot))
+            }
+        }
+    }
 }
 
 /** R6-45: "2 · 18" (SMS parts · characters left) near the limit, or "MMS". Always Latin digits, never wider than send. */

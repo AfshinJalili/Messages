@@ -10,4 +10,8 @@ enum class BackupType {
 
     @SerialName("mms")
     MMS,
+
+    /** Not a message: what the app itself keeps about them, see [AppBackup]. */
+    @SerialName("app")
+    APP,
 }

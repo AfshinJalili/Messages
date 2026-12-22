@@ -7,6 +7,7 @@ import android.content.Intent
 import android.provider.Telephony
 import androidx.core.app.AlarmManagerCompat
 import com.afsh.commons.extensions.showErrorToast
+import com.afsh.messages.extensions.config
 import com.afsh.messages.extensions.deleteScheduledMessage
 import com.afsh.messages.extensions.getAddresses
 import com.afsh.messages.extensions.getThreadId
@@ -16,9 +17,11 @@ import com.afsh.messages.helpers.ConversationRepository
 import com.afsh.messages.helpers.MessagingEvent
 import com.afsh.messages.helpers.MessagingEvents
 import com.afsh.messages.helpers.SCHEDULED_MESSAGE_ID
+import com.afsh.messages.helpers.repeatOf
 import com.afsh.messages.models.Message
 import com.afsh.messages.receivers.ScheduledMessageReceiver
 import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.TimeUnit
 
 /**
  * All things related to scheduled messages are here.
@@ -63,6 +66,8 @@ class ScheduledMessageSender(private val platform: Platform) {
          */
         fun send(message: Message)
         fun dropScheduled(messageId: Long)
+        /** Queues a repeating [message] that just went for its next time. False when it does not repeat. */
+        fun scheduleNext(message: Message): Boolean
         /** Drops temporary scheduled thread [threadId] once no scheduled message is left in it; a real thread stays. */
         fun dropEmptyTemporaryThread(threadId: Long)
         /** The scheduled message went; the app reconciles so the real Telephony thread shows up. */
@@ -107,7 +112,8 @@ class ScheduledMessageSender(private val platform: Platform) {
             return false
         }
         // On the device now, sent or failed there: the scheduled copy, and a temporary thread it leaves empty, go.
-        platform.dropScheduled(messageId)
+        // A repeating one moves on to its next time instead.
+        if (!platform.scheduleNext(message)) platform.dropScheduled(messageId)
         platform.dropEmptyTemporaryThread(message.threadId)
         platform.publishSent(message.threadId, messageId)
         if (failure != null) platform.publishFailed(message, failure, inTelephony = true)
@@ -136,6 +142,26 @@ class ScheduledMessageSender(private val platform: Platform) {
         }
 
         override fun dropScheduled(messageId: Long) = app.deleteScheduledMessage(messageId)
+
+        override fun scheduleNext(message: Message): Boolean {
+            val config = app.config
+            val next = config.repeatOf(message.id).next(message.millis(), System.currentTimeMillis(), config.calendarSystem)
+                ?: return false
+            return try {
+                // It went, so the conversation is a real one now, whatever thread it waited in.
+                val moved = message.copy(
+                    date = TimeUnit.MILLISECONDS.toSeconds(next).toInt(),
+                    threadId = app.getThreadId(message.participants.getAddresses().toSet()),
+                    type = Telephony.Sms.MESSAGE_TYPE_QUEUED,
+                )
+                app.messagesDB.insertOrUpdate(moved)
+                app.scheduleMessage(moved)
+                true
+            } catch (e: Exception) {
+                app.showErrorToast(e)
+                false
+            }
+        }
 
         override fun dropEmptyTemporaryThread(threadId: Long) {
             try {

@@ -6,6 +6,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.ViewCompositionStrategy
 import com.afsh.messages.R
+import com.afsh.messages.helpers.MuteDuration
 import com.afsh.messages.models.Conversation
 import com.afsh.messages.ui.AfshTheme
 import com.afsh.messages.ui.afshDark
@@ -74,6 +75,16 @@ fun <T> Activity.choose(title: String, choices: List<Choice<T>>, onChoose: (T) -
         onDismiss = dismiss,
     )
 }
+
+/** How long to mute for; [onChoose] gets when alerts come back, or null for never. */
+fun Activity.chooseMute(onChoose: (until: Long?) -> Unit) = choose(
+    title = getString(R.string.mute_conversation),
+    choices = MuteDuration.entries.map { Choice(it, getString(it.label)) },
+) { onChoose(it.until(System.currentTimeMillis())) }
+
+/** What a mute that ends by itself says: "Muted until 15:30". */
+fun Activity.mutedText(until: Long?): String =
+    if (until == null) resources.getQuantityString(R.plurals.conversation_muted, 1, 1) else getString(R.string.muted_until, upcomingDayAndTime(this, until))
 
 /** 39 · Rename, prefilled with the custom name if there is one; [onRename] gets the trimmed name. */
 fun Activity.showRenameDialog(conversation: Conversation, onRename: (String) -> Unit) = showAfshDialog { dismiss ->

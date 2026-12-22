@@ -18,6 +18,7 @@ import com.afsh.messages.activities.AppLockActivity
 import com.afsh.messages.extensions.config
 import com.afsh.messages.extensions.getNotificationBitmap
 import com.afsh.messages.extensions.notificationHelper
+import com.afsh.messages.ui.inbox.titleWithNumber
 import com.bumptech.glide.Glide
 import kotlinx.coroutines.channels.BufferOverflow
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -45,6 +46,8 @@ sealed interface MessagingEvent {
         val body: String,
         val photoUri: String = "",
         val attachmentUri: String? = null,
+        /** The SIM it came in on, or -1 when the system does not say. */
+        val subscriptionId: Int = -1,
     ) : MessagingEvent
 
     data class MessageSent(
@@ -381,8 +384,12 @@ object MessagingEvents {
                     body = event.body,
                     threadId = event.threadId,
                     bitmap = loadIncomingBitmap(event),
-                    sender = event.senderName,
+                    sender = titleWithNumber(event.senderName, context.numberLabel(event.threadId, event.address)),
+                    sim = ParticipantResolver.from(context).simLabels[event.subscriptionId],
                     continuing = event.threadId !in cancelledThreads,
+                    hidden = ChatLock.from(context).isLocked(event.threadId),
+                    warning = ScamCheck.sign(event.body, event.address, savedContact = event.senderName != event.address)
+                        ?.let { context.getString(R.string.scam_notification) },
                     stillAlerts = { stillAlerts(event) },
                 )
                 if (posted) cancelledThreads.remove(event.threadId)

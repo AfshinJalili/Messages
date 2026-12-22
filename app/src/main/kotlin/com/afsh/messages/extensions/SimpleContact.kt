@@ -55,10 +55,11 @@ fun SimpleContact.loadIcon(context: Context): IconCompat {
 
 
 /** The contact as the people picker shows it: one row per person, each distinct number labelled "Mobile", "Work"…. */
-fun SimpleContact.toPickerPerson(resources: Resources) = com.afsh.messages.ui.newmessage.Person(
+fun SimpleContact.toPickerPerson(resources: Resources, defaultNumber: (List<String>) -> String? = { null }) = com.afsh.messages.ui.newmessage.Person(
     name = name,
     photoUri = photoUri,
     phones = phoneNumbers.distinctBy { it.normalizedNumber }.map { phone ->
         PhoneChoice(phone.normalizedNumber.ifEmpty { phone.value }, Phone.getTypeLabel(resources, phone.type, phone.label).toString())
     },
+    defaultNumber = defaultNumber(phoneNumbers.map { it.normalizedNumber.ifEmpty { it.value } }),
 )

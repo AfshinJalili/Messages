@@ -87,6 +87,7 @@ internal fun LiftOverlay(
     sendSim: Int,
     isRecycleBin: Boolean,
     strings: BubbleStrings,
+    extras: BubbleExtras,
     onDim: (Float) -> Unit,
     onGone: () -> Unit,
 ) {
@@ -167,6 +168,7 @@ internal fun LiftOverlay(
                     strings = strings,
                     onEvent = NoOpThreadEvent,
                     groupedBelow = lift.groupedBelow,
+                    extras = extras,
                 )
             }
         }

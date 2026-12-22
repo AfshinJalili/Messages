@@ -14,6 +14,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.withLink
 import androidx.core.text.util.LinkifyCompat
+import com.afsh.commons.extensions.canonicalNumber
 
 /** A link in a message body: web links and email addresses open, standalone numbers copy. [end] is exclusive. */
 internal data class DetectedLink(val start: Int, val end: Int, val value: String, val isUrl: Boolean)
@@ -73,11 +74,16 @@ private val NUMBER = Regex(
     "(?<![\\p{L}\\p{N}]|\\p{N}$NUMBER_SEPARATOR)\\+?\\p{Nd}+(?:$NUMBER_SEPARATOR\\p{Nd}+)*(?![\\p{L}\\p{N}]|$NUMBER_SEPARATOR\\p{N})"
 )
 
-/** [body] with each of [links] bold, underlined and isolated left to right; a URL opens, a number calls [onCopy]. */
+/**
+ * [body] with each of [links] bold, underlined and isolated left to right; a URL opens, or calls [onRisky] when
+ * [isRisky] says to ask first, and a number calls [onCopy].
+ */
 internal fun buildLinkifiedText(
     body: String,
     links: List<DetectedLink>,
     linkColor: Color = Color.Unspecified,
+    isRisky: (String) -> Boolean = { false },
+    onRisky: (String) -> Unit = {},
     onCopy: (String) -> Unit,
 ): AnnotatedString {
     val style = TextLinkStyles(SpanStyle(color = linkColor, fontWeight = FontWeight.Bold, textDecoration = TextDecoration.Underline))
@@ -85,10 +91,10 @@ internal fun buildLinkifiedText(
         var cursor = 0
         links.forEach { (start, end, value, isUrl) ->
             append(body, cursor, start)
-            val link = if (isUrl) {
-                LinkAnnotation.Url(value, style)
-            } else {
-                LinkAnnotation.Clickable(value, style) { onCopy(value) }
+            val link = when {
+                !isUrl -> LinkAnnotation.Clickable(value, style) { onCopy(value) }
+                isRisky(value) -> LinkAnnotation.Clickable(value, style) { onRisky(value) }
+                else -> LinkAnnotation.Url(value, style)
             }
             // Isolated left to right, so a spaced phone number or a URL keeps its order inside Persian text.
             append('\u2066')
@@ -102,5 +108,16 @@ internal fun buildLinkifiedText(
 
 internal fun linkify(body: String, linkColor: Color = Color.Unspecified, onCopy: (String) -> Unit): AnnotatedString {
     val links = detectLinks(body)
-    return if (links.isEmpty()) AnnotatedString(body) else buildLinkifiedText(body, links, linkColor, onCopy)
+    return if (links.isEmpty()) AnnotatedString(body) else buildLinkifiedText(body, links, linkColor, onCopy = onCopy)
+}
+
+private val PHONE_DIGITS = 7..15
+
+/**
+ * Whether a number found in a message can be called or written to: "0912 345 6789" and "+98 21 …" can; an amount, a
+ * code or a card number, which carry no leading 0 or +, are only good for copying.
+ */
+internal fun isPhoneNumber(value: String): Boolean {
+    val number = value.canonicalNumber() ?: return false
+    return (number.startsWith('+') || number.startsWith('0')) && number.count { it.isDigit() } in PHONE_DIGITS
 }

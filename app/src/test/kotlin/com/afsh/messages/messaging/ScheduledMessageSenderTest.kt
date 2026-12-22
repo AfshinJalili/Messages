@@ -27,6 +27,14 @@ private class FakeScheduledPlatform : ScheduledMessageSender.Platform {
         scheduled.remove(messageId)
         steps += "drop $messageId"
     }
+    /** Repeating messages by id, with the time each goes next. */
+    val nextTimes = HashMap<Long, Int>()
+    override fun scheduleNext(message: Message): Boolean {
+        val next = nextTimes[message.id] ?: return false
+        scheduled[message.id] = message.copy(date = next)
+        steps += "next ${message.id} at $next"
+        return true
+    }
     override fun dropEmptyTemporaryThread(threadId: Long) {
         steps += "drop thread $threadId if empty"
     }
@@ -52,6 +60,26 @@ private fun scheduled(id: Long, threadId: Long) = Message(
 class ScheduledMessageSenderTest {
     private val platform = FakeScheduledPlatform()
     private val sender = ScheduledMessageSender(platform)
+
+    @Test
+    fun `a repeating message waits for its next time instead of going away`() {
+        platform.scheduled[7] = scheduled(7, threadId = 3)
+        platform.nextTimes[7] = 99
+
+        assertTrue(sender.send(messageId = 7))
+        assertEquals(99, platform.scheduled[7]?.date)
+        assertEquals(listOf("send 7 on SIM 1", "next 7 at 99", "drop thread 3 if empty", "sent 7 in 3"), platform.steps)
+    }
+
+    @Test
+    fun `a repeating message that could not be sent stays as it was`() {
+        platform.scheduled[7] = scheduled(7, threadId = 3)
+        platform.nextTimes[7] = 99
+        platform.sendError = IllegalStateException("no signal")
+
+        assertFalse(sender.send(messageId = 7))
+        assertEquals(1, platform.scheduled[7]?.date)
+    }
 
     @Test
     fun `a due message is sent, dropped with its temporary thread, and announced`() {

@@ -94,7 +94,18 @@ enum class AfshIcon(@DrawableRes val resource: Int, @DrawableRes val filledResou
     ZipFile(R.drawable.ic_msym_folder_zip),
     DragHandle(R.drawable.ic_msym_drag_handle),
     RemoveCircle(R.drawable.ic_msym_do_not_disturb_on),
-    Donate(R.drawable.ic_msym_volunteer_activism);
+    Donate(R.drawable.ic_msym_volunteer_activism),
+    ChevronDown(R.drawable.ic_msym_keyboard_arrow_down),
+    Swap(R.drawable.ic_msym_swap_horiz),
+    Snooze(R.drawable.ic_msym_snooze),
+    Folder(R.drawable.ic_msym_folder),
+    FolderAdd(R.drawable.ic_msym_create_new_folder),
+    Repeat(R.drawable.ic_msym_repeat),
+    Alarm(R.drawable.ic_msym_alarm),
+    Bank(R.drawable.ic_msym_account_balance),
+    QuickReply(R.drawable.ic_msym_quickreply),
+    Unlock(R.drawable.ic_msym_lock_open),
+    ScamWarning(R.drawable.ic_msym_gpp_maybe);
 
     /**
      * The icon painter. Pass `filled = true` to request the filled variant (FILL 1) for selected/active states; the

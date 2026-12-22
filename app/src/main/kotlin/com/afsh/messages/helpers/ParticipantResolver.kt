@@ -150,10 +150,10 @@ class ParticipantResolver(
 
     /**
      * The send-SIM switcher's cards and the one to start on, or null on a one-SIM phone or before anyone is
-     * found. The start is the SIM picked for the first number, else the one [lastMessage] came in on, else
-     * the system default, else the first.
+     * found. The start is the SIM picked for the first number, else the conversation's own (see
+     * [conversationSimIndex]), else the system default, else the first.
      */
-    fun sendSims(lastMessage: Message?): Pair<List<SIMCard>, Int>? {
+    fun sendSims(messages: List<Message>): Pair<List<SIMCard>, Int>? {
         val sims = source.activeSubscriptions()
         if (sims.size < 2) return null
         val cards = sims.mapIndexed { index, sim ->
@@ -164,28 +164,22 @@ class ParticipantResolver(
         }
         val numbers = addresses
         if (numbers.isEmpty()) return null
-        return cards to properSimIndex(sims, numbers.first(), lastMessage)
+        return cards to properSimIndex(sims, numbers.first(), messages)
     }
 
     /**
      * The subscription that sends to [numbers] where no switcher is shown, such as a notification's inline reply:
      * the one [sendSims] would start on. Null on a one-SIM phone or for no numbers, where the system default sends.
      */
-    fun sendSubscriptionId(numbers: List<String>, lastMessage: Message?): Int? {
+    fun sendSubscriptionId(numbers: List<String>, messages: List<Message>): Int? {
         val sims = source.activeSubscriptions()
         if (sims.size < 2 || numbers.isEmpty()) return null
-        return sims[properSimIndex(sims, numbers.first(), lastMessage)].subscriptionId
+        return sims[properSimIndex(sims, numbers.first(), messages)].subscriptionId
     }
 
-    private fun properSimIndex(sims: List<SimSubscription>, firstNumber: String, lastMessage: Message?): Int {
+    private fun properSimIndex(sims: List<SimSubscription>, firstNumber: String, messages: List<Message>): Int {
         val userPreferredSimId = source.preferredSimId(firstNumber)
         val userPreferredSimIdx = sims.indexOfFirstOrNull { it.subscriptionId == userPreferredSimId }
-
-        val senderPreferredSimIdx = if (lastMessage?.isReceivedMessage() == true) {
-            sims.indexOfFirstOrNull { it.subscriptionId == lastMessage.subscriptionId }
-        } else {
-            null
-        }
 
         val defaultSmsSubscriptionId = source.defaultSmsSubscriptionId()
         val systemPreferredSimIdx = if (defaultSmsSubscriptionId >= 0) {
@@ -194,7 +188,19 @@ class ParticipantResolver(
             null
         }
 
-        return userPreferredSimIdx ?: senderPreferredSimIdx ?: systemPreferredSimIdx ?: 0
+        return userPreferredSimIdx ?: conversationSimIndex(sims, messages) ?: systemPreferredSimIdx ?: 0
+    }
+
+    /**
+     * The SIM the other side writes to: the newest received message's, whatever was sent since, else the one last
+     * written from. Messages of a SIM no longer in the phone say nothing.
+     */
+    private fun conversationSimIndex(sims: List<SimSubscription>, messages: List<Message>): Int? {
+        val (received, sent) = messages.filterNot { it.isScheduled }.sortedByDescending { it.date }
+            .partition { it.isReceivedMessage() }
+        return (received + sent).firstNotNullOfOrNull { message ->
+            sims.indexOfFirstOrNull { it.subscriptionId == message.subscriptionId }
+        }
     }
 
     /** Who a scheduled message goes to: the conversation's own title, else each person's name or number. */
@@ -214,10 +220,7 @@ class ParticipantResolver(
             return MyContactsContentProvider.getSimpleContacts(context, cursor)
         }
 
-        @SuppressLint("MissingPermission")
-        override fun activeSubscriptions() = context.subscriptionManagerCompat().activeSubscriptionInfoList.orEmpty().map {
-            SimSubscription(it.subscriptionId, it.simSlotIndex, it.displayName?.toString().orEmpty(), it.number.orEmpty())
-        }
+        override fun activeSubscriptions() = context.activeSims()
 
         override fun defaultSmsSubscriptionId() = SmsManager.getDefaultSmsSubscriptionId()
 
@@ -225,6 +228,12 @@ class ParticipantResolver(
 
         override fun savePreferredSim(number: String, subscriptionId: Int) = context.config.saveUseSIMIdAtNumber(number, subscriptionId)
     }
+}
+
+/** The SIMs in the phone now. Blocking. */
+@SuppressLint("MissingPermission")
+fun Context.activeSims(): List<SimSubscription> = subscriptionManagerCompat().activeSubscriptionInfoList.orEmpty().map {
+    SimSubscription(it.subscriptionId, it.simSlotIndex, it.displayName?.toString().orEmpty(), it.number.orEmpty())
 }
 
 /** The person Manage people shows for this contact: its first number and its name. */

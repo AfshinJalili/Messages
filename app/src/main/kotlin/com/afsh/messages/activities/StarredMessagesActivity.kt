@@ -9,6 +9,7 @@ import androidx.compose.runtime.setValue
 import com.afsh.commons.helpers.ensureBackgroundThread
 import com.afsh.messages.extensions.config
 import com.afsh.messages.extensions.messagesDB
+import com.afsh.messages.helpers.ChatLock
 import com.afsh.messages.helpers.SEARCHED_MESSAGE_ID
 import com.afsh.messages.helpers.SEARCHED_MESSAGE_IS_MMS
 import com.afsh.messages.helpers.THREAD_ID
@@ -44,11 +45,12 @@ class StarredMessagesActivity : ComposePageActivity() {
 
     private fun loadStarredMessages() {
         ensureBackgroundThread {
+            val locked = ChatLock.from(this).threads
             val messages = config.starredMessages.mapNotNull { it.removePrefix("mms:").toLongOrNull() }
                 .distinct()
                 .chunked(ROOM_MAX_BIND_ARGS)
                 .flatMap { messagesDB.getMessagesWithIds(it) }
-                .filter { config.isMessageStarred(it.id, it.isMMS) }
+                .filter { config.isMessageStarred(it.id, it.isMMS) && it.threadId !in locked }
                 .sortedByDescending { it.date }
                 .map { it.toStarred() }
             runOnUiThread { state = StarredUiState(loading = false, messages = messages) }

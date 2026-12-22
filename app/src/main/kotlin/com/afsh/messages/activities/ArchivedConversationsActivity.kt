@@ -13,6 +13,7 @@ import com.afsh.messages.R
 import com.afsh.messages.extensions.config
 import com.afsh.messages.extensions.conversationsDB
 import com.afsh.commons.extensions.notificationManager
+import com.afsh.messages.helpers.ChatLock
 import com.afsh.messages.helpers.ConversationRepository
 import com.afsh.messages.helpers.MessagingEvent
 import com.afsh.messages.helpers.MessagingEvents
@@ -90,7 +91,7 @@ class ArchivedConversationsActivity : ComposePageActivity() {
     }
 
     private fun publish() {
-        val hidden = UndoDeletion.threads + unarchiving
+        val hidden = UndoDeletion.threads + unarchiving + ChatLock.from(this).threads
         val pinned = config.pinnedConversations
         val rows = ArrayList(archived.filter { it.threadId !in hidden }).sortedForInbox(pinned).map {
             InboxRow(

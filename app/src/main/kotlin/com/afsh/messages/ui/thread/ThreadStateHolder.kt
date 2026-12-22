@@ -8,10 +8,12 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.TextFieldValue
+import com.afsh.messages.helpers.ScheduleRepeat
 import com.afsh.messages.models.AttachmentSelection
 import com.afsh.messages.models.Message
 import com.afsh.messages.models.SIMCard
 import com.afsh.messages.models.ThreadItem
+import com.afsh.messages.ui.ltr
 import com.afsh.messages.ui.newmessage.NewMessageUiState
 import com.afsh.messages.ui.newmessage.Recipient
 
@@ -60,14 +62,20 @@ data class ThreadFacts(
     /** Android blocks the single sender. */
     val blockedOnPhone: Boolean = false,
     val muted: Boolean = false,
+    /** Behind the chat lock's code. */
+    val locked: Boolean = false,
     /** A letter short code, which cannot receive replies. */
     val specialNumber: Boolean = false,
     val hasSpam: Boolean = false,
+    /** Group messages go as MMS, so everyone shares one conversation. */
+    val groupAsMms: Boolean = false,
     /** A whole-thread delete is waiting for its Undo. */
     val deletePending: Boolean = false,
     /** Already worded by the host: "3 people" and "Automated sender". */
     val groupSubtitle: String = "",
     val specialSubtitle: String = "",
+    /** The contact's numbers when it has more than one. */
+    val numbers: List<NumberOption> = emptyList(),
 )
 
 /** Same visibility rules as the old toolbar menu. */
@@ -87,6 +95,8 @@ fun threadMenuActions(facts: ThreadFacts): List<ThreadMenuAction> = with(facts) 
             ThreadMenuAction.COPY_NUMBER -> single && !firstNumber.isNullOrEmpty() && !isRecycleBin
             ThreadMenuAction.ARCHIVE -> hasItems && archived == false && !isRecycleBin && archiveAvailable
             ThreadMenuAction.UNARCHIVE -> hasItems && archived == true && !isRecycleBin && archiveAvailable
+            ThreadMenuAction.LOCK -> hasConversation && !isRecycleBin && !locked
+            ThreadMenuAction.UNLOCK -> !isRecycleBin && locked
             ThreadMenuAction.SPAM_AND_BLOCKING -> !isRecycleBin
             ThreadMenuAction.RESTORE -> hasItems && isRecycleBin
             ThreadMenuAction.DELETE -> hasItems
@@ -102,7 +112,8 @@ fun threadHeader(facts: ThreadFacts, fallbackTitle: String): ThreadHeaderState =
         subtitle = when {
             participantCount > 1 -> groupSubtitle
             specialNumber -> specialSubtitle
-            firstNumber != null && firstNumber != title -> firstNumber
+            firstNumber != null && firstNumber != title ->
+                numbers.firstOrNull { it.current }?.let { "${it.label} · ${ltr(firstNumber)}" } ?: firstNumber
             else -> ""
         },
         photoUri = photoUri,
@@ -110,6 +121,7 @@ fun threadHeader(facts: ThreadFacts, fallbackTitle: String): ThreadHeaderState =
         // A participant list is required before any action can run.
         canDial = participantCount == 1 && !specialNumber && !isRecycleBin,
         actions = if (participantCount == 0) emptyList() else threadMenuActions(facts),
+        numbers = if (isRecycleBin) emptyList() else numbers,
     )
 }
 
@@ -181,7 +193,7 @@ class ThreadStateHolder(private val host: Host) : ThreadScreenModel {
         fun viewportChanged()
         /** Back is handled here while this is true. */
         fun backEnabledChanged(enabled: Boolean)
-        /** The send SIM was switched by hand; the host remembers it for the participants. */
+        /** The send SIM was switched by hand, for the next message; the host offers to keep it for good. */
         fun simChosen(subscriptionId: Int)
         /** Whether [text] goes as MMS (attachments, group MMS, long text). */
         fun isMms(text: String, hasAttachments: Boolean): Boolean
@@ -237,6 +249,10 @@ class ThreadStateHolder(private val host: Host) : ThreadScreenModel {
     // Send SIM.
     private var sims: List<SIMCard> = emptyList()
     private var simIndex = 0
+    /** The SIM switched to by hand; it holds until a message goes, whatever reloads meanwhile. */
+    private var chosenSim: Int? = null
+    /** The SIM to go back to once the message sent on [chosenSim] is away. */
+    private var usualSimIndex = 0
     val sendSubscriptionId: Int? get() = sims.getOrNull(simIndex)?.subscriptionId
 
     /** [Message.getStableId]s of failed messages whose Retry is in flight. */
@@ -244,6 +260,10 @@ class ThreadStateHolder(private val host: Host) : ThreadScreenModel {
 
     /** The picked send time, or null when sending now. */
     var scheduledMillis: Long? = null
+        private set
+
+    /** How often the message scheduled at [scheduledMillis] goes again. */
+    var scheduledRepeat = ScheduleRepeat.NEVER
         private set
 
     val text get() = composerText.text
@@ -362,6 +382,7 @@ class ThreadStateHolder(private val host: Host) : ThreadScreenModel {
             canReply = !facts.specialNumber,
             blocked = facts.blockedOnPhone,
             alwaysSpam = facts.alwaysSpam && !facts.blockedOnPhone,
+            separateSms = if (facts.participantCount > 1 && !facts.groupAsMms) facts.participantCount else 0,
         )
     }
 
@@ -392,6 +413,10 @@ class ThreadStateHolder(private val host: Host) : ThreadScreenModel {
                 empty = empty,
             ),
         )
+    }
+
+    fun showExtras(extras: ThreadExtras) {
+        if (ui.extras != extras) setUi(ui.copy(extras = extras))
     }
 
     fun showNextUnread(next: NextUnreadThread?) {
@@ -532,19 +557,26 @@ class ThreadStateHolder(private val host: Host) : ThreadScreenModel {
     /** The phone's SIMs, in toggle order, with [index] the one sending. Fewer than two shows no switcher. */
     fun showSims(cards: List<SIMCard>, index: Int) {
         sims = cards
-        simIndex = index
-        composerValue = composer.copy(sims = cards.map { SimOption(it.id, it.label) }, simIndex = index)
-        cards.getOrNull(index)?.let { setUi(ui.copy(sendSim = it.id)) }
+        usualSimIndex = index
+        val chosen = cards.indexOfFirst { it.subscriptionId == chosenSim }
+        composerValue = composer.copy(sims = cards.map { SimOption(it.id, it.label) })
+        useSim(if (chosen >= 0) chosen else index)
     }
 
     /** The switcher is a toggle (R6-42): each tap moves to the next SIM. */
     fun nextSim() {
         if (sims.size < 2) return
-        simIndex = (simIndex + 1) % sims.size
-        val card = sims[simIndex]
-        host.simChosen(card.subscriptionId)
-        composerValue = composer.copy(simIndex = simIndex)
-        setUi(ui.copy(sendSim = card.id))
+        val next = (simIndex + 1) % sims.size
+        val subscriptionId = sims[next].subscriptionId
+        chosenSim = subscriptionId
+        useSim(next)
+        host.simChosen(subscriptionId)
+    }
+
+    private fun useSim(index: Int) {
+        simIndex = index
+        composerValue = composer.copy(simIndex = index)
+        sims.getOrNull(index)?.let { setUi(ui.copy(sendSim = it.id)) }
     }
 
     // endregion
@@ -585,6 +617,27 @@ class ThreadStateHolder(private val host: Host) : ThreadScreenModel {
     fun clearMessage() {
         setText("")
         setAttachments(emptyList())
+        if (chosenSim != null) {
+            chosenSim = null
+            useSim(usualSimIndex)
+        }
+    }
+
+    /** The SIM in use is the conversation's own from now on, not only for the next message. */
+    fun keepSim() {
+        usualSimIndex = simIndex
+        chosenSim = null
+    }
+
+    /** A message on its way after Send, with the seconds Undo is left; null once it went or was taken back. */
+    fun showPendingSend(pending: PendingSend?) {
+        composerValue = composer.copy(pendingSend = pending)
+    }
+
+    /** Undo after Send: the message is back in the composer, before anything written since. */
+    fun takeBack(text: String, attachments: List<AttachmentSelection>) {
+        setText(listOf(text, this.text).filter { it.isNotEmpty() }.joinToString("\n"))
+        setAttachments(attachments + this.attachments)
     }
 
     /** Moves focus to the field and opens the keyboard. */
@@ -592,17 +645,19 @@ class ThreadStateHolder(private val host: Host) : ThreadScreenModel {
         composerValue = composer.copy(focusRequest = composer.focusRequest + 1)
     }
 
-    fun setSchedule(millis: Long, label: String) {
+    fun setSchedule(millis: Long, label: String, repeat: ScheduleRepeat = ScheduleRepeat.NEVER) {
         scheduledMillis = millis
+        scheduledRepeat = repeat
         composerValue = composer.copy(scheduledAt = label)
     }
 
     fun clearSchedule() {
         scheduledMillis = null
+        scheduledRepeat = ScheduleRepeat.NEVER
         composerValue = composer.copy(scheduledAt = null)
     }
 
-    /** Length pill (R6-45): only with the counter setting on (off by default); an MMS shows "MMS" instead. */
+    /** Length pill (R6-45): only with the counter setting on; an MMS shows "MMS" instead. */
     fun refreshComposer() {
         val text = text
         val mms = host.isMms(text, attachments.isNotEmpty()) && (text.isNotEmpty() || attachments.isNotEmpty())

@@ -86,13 +86,17 @@ private val LockPreviewIconSize = 20.dp
 /** Inset of the miniature page drawn inside a theme swatch; swatch geometry, not page spacing. */
 private val PreviewPageInset = 6.dp
 
+private const val UNDO_SEND_SHORT = 3
+private const val UNDO_SEND_MEDIUM = 5
+private const val UNDO_SEND_LONG = 10
+
 private val dateFormats = listOf(
     DATE_FORMAT_ONE, DATE_FORMAT_TWO, DATE_FORMAT_THREE, DATE_FORMAT_FOUR,
     DATE_FORMAT_FIVE, DATE_FORMAT_SIX, DATE_FORMAT_SEVEN, DATE_FORMAT_EIGHT,
 )
 
 /** Which picker a page has open; saved so it survives rotation. */
-private enum class Picker { FONT_SIZE, CALENDAR, DATE_FORMAT, MMS_LIMIT, LOCK_SCREEN, EMPTY_BIN, CLEAR_SEARCHES }
+private enum class Picker { UNDO_SEND, FONT_SIZE, CALENDAR, DATE_FORMAT, MMS_LIMIT, LOCK_SCREEN, EMPTY_BIN, CLEAR_SEARCHES }
 
 @Composable
 private fun cancel() = stringResource(com.afsh.commons.R.string.cancel)
@@ -302,6 +306,37 @@ internal fun WritingPage(state: SettingsUiState, onEvent: (SettingsEvent) -> Uni
             { onEvent(SettingsEvent.SetSimpleCharacters(it)) },
         )
     }
+    val waits = mapOf(
+        0 to stringResource(R.string.setting_off),
+        UNDO_SEND_SHORT to pluralStringResource(R.plurals.seconds, UNDO_SEND_SHORT, UNDO_SEND_SHORT),
+        UNDO_SEND_MEDIUM to pluralStringResource(R.plurals.seconds, UNDO_SEND_MEDIUM, UNDO_SEND_MEDIUM),
+        UNDO_SEND_LONG to pluralStringResource(R.plurals.seconds, UNDO_SEND_LONG, UNDO_SEND_LONG),
+    )
+    ListGroup(Modifier.padding(top = Afsh.spacing.sm)) {
+        NavigationSetting(
+            stringResource(R.string.undo_send),
+            onClick = { picker = Picker.UNDO_SEND },
+            value = waits[state.undoSendSeconds],
+        )
+        NavigationSetting(
+            stringResource(R.string.quick_replies),
+            onClick = { onEvent(SettingsEvent.EditQuickReplies) },
+            value = stringResource(R.string.quick_replies_text),
+        )
+    }
+    if (picker == Picker.UNDO_SEND) {
+        ChoiceDialog(
+            title = stringResource(R.string.undo_send),
+            choices = waits.map { (seconds, label) -> Choice(seconds, label) },
+            selected = state.undoSendSeconds,
+            dismissLabel = cancel(),
+            onChoose = {
+                picker = null
+                onEvent(SettingsEvent.SetUndoSend(it))
+            },
+            onDismiss = { picker = null },
+        )
+    }
     val limits = listOf(
         FILE_SIZE_NONE to R.string.mms_file_size_limit_none,
         FILE_SIZE_2_MB to R.string.mms_file_size_limit_2mb,
@@ -446,6 +481,11 @@ internal fun PrivacyPage(state: SettingsUiState, onEvent: (SettingsEvent) -> Uni
             onCheckedChange = { onEvent(SettingsEvent.ToggleAppLock) },
             value = stringResource(if (state.appLock) R.string.app_lock_on else R.string.app_lock_off),
         )
+        NavigationSetting(
+            stringResource(R.string.locked_chats),
+            onClick = { onEvent(SettingsEvent.OpenLockedChats) },
+            value = stringResource(R.string.locked_chats_setting),
+        )
     }
     SectionHeading(stringResource(R.string.settings_data))
     ListGroup {
@@ -465,6 +505,12 @@ internal fun PrivacyPage(state: SettingsUiState, onEvent: (SettingsEvent) -> Uni
                 enabled = state.recycleBinMessages > 0,
             )
         }
+        SwitchSetting(
+            stringResource(R.string.delete_old_codes),
+            checked = state.deleteOldCodes,
+            onCheckedChange = { onEvent(SettingsEvent.SetDeleteOldCodes(it)) },
+            value = stringResource(R.string.delete_old_codes_text),
+        )
         NavigationSetting(
             stringResource(R.string.clear_recent_searches),
             onClick = { if (state.recentSearches > 0) picker = Picker.CLEAR_SEARCHES },
@@ -479,6 +525,20 @@ internal fun PrivacyPage(state: SettingsUiState, onEvent: (SettingsEvent) -> Uni
         modifier = Modifier.padding(top = Afsh.spacing.md),
         prominent = true,
     )
+    if (state.oldCodes > 0) {
+        ConfirmationDialog(
+            title = stringResource(R.string.delete_old_codes),
+            explanation = pluralStringResource(
+                if (state.useRecycleBin) R.plurals.old_codes_to_bin else R.plurals.old_codes_forever,
+                state.oldCodes,
+                state.oldCodes,
+            ),
+            confirmLabel = stringResource(R.string.turn_on),
+            dismissLabel = cancel(),
+            onConfirm = { onEvent(SettingsEvent.ConfirmDeleteOldCodes) },
+            onDismiss = { onEvent(SettingsEvent.KeepOldCodes) },
+        )
+    }
     when (picker) {
         Picker.EMPTY_BIN -> ConfirmationDialog(
             title = stringResource(R.string.empty_bin_title),

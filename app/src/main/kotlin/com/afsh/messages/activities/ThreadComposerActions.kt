@@ -11,7 +11,10 @@ import android.provider.MediaStore
 import android.speech.RecognizerIntent
 import android.widget.Toast
 import androidx.annotation.StringRes
+import androidx.compose.material3.SnackbarDuration
+import androidx.compose.material3.SnackbarResult
 import androidx.core.net.toUri
+import androidx.lifecycle.lifecycleScope
 import com.afsh.commons.extensions.getFilenameFromUri
 import com.afsh.commons.extensions.getMyFileUri
 import com.afsh.commons.extensions.hideKeyboard
@@ -37,20 +40,28 @@ import com.afsh.messages.helpers.PICK_PHOTO_INTENT
 import com.afsh.messages.helpers.PICK_SAVE_DIR_INTENT
 import com.afsh.messages.helpers.PICK_SAVE_FILE_INTENT
 import com.afsh.messages.helpers.PICK_VIDEO_INTENT
+import com.afsh.messages.helpers.ScheduleRepeat
 import com.afsh.messages.helpers.THREAD_ATTACHMENT_URI
 import com.afsh.messages.helpers.THREAD_ATTACHMENT_URIS
 import com.afsh.messages.helpers.THREAD_TEXT
 import com.afsh.messages.helpers.contactAsText
 import com.afsh.messages.helpers.insertBlock
+import com.afsh.messages.helpers.repeatOf
 import com.afsh.messages.models.Attachment
 import com.afsh.messages.models.AttachmentSelection
 import com.afsh.messages.models.Message
+import com.afsh.messages.ui.components.showQuickReplies
 import com.afsh.messages.ui.components.upcomingDayAndTime
 import com.afsh.messages.ui.isolate
 import com.afsh.messages.ui.schedule.ScheduleTarget
 import com.afsh.messages.ui.thread.AttachOption
+import com.afsh.messages.ui.thread.PendingSend
 import java.io.File
 import java.io.IOException
+import kotlin.time.Duration.Companion.seconds
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 
 /**
  * The composer's platform side: its draft, attachments from pickers and the camera (compressed for MMS),
@@ -115,7 +126,7 @@ internal class ThreadComposerActions(private val visit: ThreadVisit) {
     // region Attachments
 
     fun attach(option: AttachOption) = when (option) {
-        AttachOption.PHOTO -> launchGetContent(arrayOf("image/*"), PICK_PHOTO_INTENT)
+        AttachOption.PHOTO -> launchGetContent(arrayOf("image/*"), PICK_PHOTO_INTENT, several = true)
         AttachOption.CAMERA -> launchCapturePhoto()
         AttachOption.VIDEO -> launchGetContent(arrayOf("video/*"), PICK_VIDEO_INTENT)
         AttachOption.RECORD_VIDEO -> launchForResult(Intent(MediaStore.ACTION_VIDEO_CAPTURE), CAPTURE_VIDEO_INTENT)
@@ -124,14 +135,18 @@ internal class ThreadComposerActions(private val visit: ThreadVisit) {
         AttachOption.CONTACT ->
             launchForResult(Intent(Intent.ACTION_PICK).setType(ContactsContract.Contacts.CONTENT_TYPE), PICK_CONTACT_INTENT)
         AttachOption.SEND_LATER -> launchScheduleSendDialog(holder.scheduledMillis)
+        AttachOption.QUICK_REPLY -> activity.showQuickReplies { holder.insertAtCursor(it) }
     }
 
     /** A result from a picker, the camera or a save location. */
     fun onResult(requestCode: Int, resultCode: Int, resultData: Intent?) {
         if (resultCode != Activity.RESULT_OK) return
         val data = resultData?.data
+        val several = resultData?.clipData
         if (requestCode == CAPTURE_PHOTO_INTENT && capturedImageUri != null) {
             addAttachment(capturedImageUri!!)
+        } else if (requestCode == PICK_PHOTO_INTENT && several != null) {
+            repeat(several.itemCount) { addAttachment(several.getItemAt(it).uri) }
         } else if (data != null) {
             when (requestCode) {
                 CAPTURE_VIDEO_INTENT, PICK_DOCUMENT_INTENT, CAPTURE_AUDIO_INTENT, PICK_PHOTO_INTENT, PICK_VIDEO_INTENT -> addAttachment(data)
@@ -165,11 +180,13 @@ internal class ThreadComposerActions(private val visit: ThreadVisit) {
         launchForResult(Intent(MediaStore.ACTION_IMAGE_CAPTURE).putExtra(MediaStore.EXTRA_OUTPUT, capturedImageUri), CAPTURE_PHOTO_INTENT)
     }
 
-    private fun launchGetContent(mimeTypes: Array<String>, requestCode: Int) {
+    private fun launchGetContent(mimeTypes: Array<String>, requestCode: Int, several: Boolean = false) {
         val intent = Intent(Intent.ACTION_GET_CONTENT).apply {
             addCategory(Intent.CATEGORY_OPENABLE)
-            type = "*/*"
+            // One type opens Android's photo picker on phones that have it; a list of types opens the file browser.
+            type = mimeTypes.singleOrNull() ?: "*/*"
             putExtra(Intent.EXTRA_MIME_TYPES, mimeTypes)
+            putExtra(Intent.EXTRA_ALLOW_MULTIPLE, several)
         }
         launchForResult(intent, requestCode)
     }
@@ -280,36 +297,109 @@ internal class ThreadComposerActions(private val visit: ThreadVisit) {
 
     // region Sending and scheduling
 
+    private var simOffer: Job? = null
+
+    /** A switched SIM sends the next message only; the snackbar offers to keep it for this conversation. */
+    fun offerToKeepSim(subscriptionId: Int) {
+        val sim = visit.people.simLabels[subscriptionId] ?: return
+        simOffer?.cancel()
+        simOffer = activity.lifecycleScope.launch {
+            val result = activity.snackbarHost.showSnackbar(
+                message = activity.getString(R.string.sim_for_next_message, sim),
+                actionLabel = activity.getString(R.string.sim_always),
+                duration = SnackbarDuration.Long,
+            )
+            if (result == SnackbarResult.ActionPerformed) {
+                visit.people.chooseSim(subscriptionId)
+                holder.keepSim()
+            }
+        }
+    }
+
     fun send() {
         // Also while an image is still compressing: the original may be over the MMS limit.
         if (!holder.composer.hasContent(holder.text)) return
         holder.scrollToBottom()
-        sender.send(holder.text, holder.attachments, holder.sendSubscriptionId, holder.scheduledMillis)
+        val wait = activity.config.undoSendSeconds
+        if (wait > 0 && holder.scheduledMillis == null) {
+            sendAfter(wait)
+        } else {
+            sender.send(holder.text, holder.attachments, holder.sendSubscriptionId, holder.scheduledMillis, holder.scheduledRepeat)
+        }
+    }
+
+    /** What left the composer but has not gone: Undo puts it back, and leaving the conversation sends it. */
+    private class Outgoing(val text: String, val attachments: List<AttachmentSelection>, val subscriptionId: Int?)
+
+    private var outgoing: Outgoing? = null
+    private var countdown: Job? = null
+
+    private fun sendAfter(seconds: Int) {
+        // One at a time: sending the next message lets the one before it go.
+        finishPendingSend()
+        val message = Outgoing(holder.text, holder.attachments, holder.sendSubscriptionId)
+        outgoing = message
+        holder.clearMessage()
+        countdown = activity.lifecycleScope.launch {
+            for (left in seconds downTo 1) {
+                holder.showPendingSend(PendingSend(message.text, left))
+                delay(1.seconds)
+            }
+            finishPendingSend()
+        }
+    }
+
+    fun undoSend() {
+        val message = outgoing ?: return
+        stopCountdown()
+        holder.takeBack(message.text, message.attachments)
+    }
+
+    /** Sends what is still waiting at once. */
+    fun finishPendingSend() {
+        val message = outgoing ?: return
+        // Still set while it goes, so [sent] leaves alone what was written meanwhile.
+        sender.send(message.text, message.attachments, message.subscriptionId, scheduledMillis = null)
+        stopCountdown()
+    }
+
+    private fun stopCountdown() {
+        outgoing = null
+        holder.showPendingSend(null)
+        countdown?.cancel()
+        countdown = null
+    }
+
+    /** A message went: the composer is done with it, unless it had been cleared for a waiting one already. */
+    fun sent() {
+        if (outgoing == null) holder.clearMessage()
     }
 
     fun launchScheduleSendDialog(originalMillis: Long? = null) {
         sender.whenExactAlarmsAllowed {
             val subscriptionId = holder.sendSubscriptionId ?: -1
             val target = ScheduleTarget(holder.text.trim(), scheduleRecipient(subscriptionId))
-            activity.sendLater.launch(SendLaterActivity.Request(target, originalMillis))
+            activity.sendLater.launch(SendLaterActivity.Request(target, originalMillis, holder.scheduledRepeat))
         }
     }
 
     /** 12 returned a time: with something written it is scheduled at once; otherwise the composer waits for it. */
-    fun onSendTimeChosen(millis: Long) {
-        holder.setSchedule(millis, upcomingDayAndTime(activity, millis))
+    fun onSendTimeChosen(chosen: SendLaterActivity.Chosen) {
+        val time = upcomingDayAndTime(activity, chosen.millis)
+        val label = if (chosen.repeat == ScheduleRepeat.NEVER) time else activity.getString(R.string.detail_pair, activity.getString(chosen.repeat.label), time)
+        holder.setSchedule(chosen.millis, label, chosen.repeat)
         if (holder.composer.hasContent(holder.text)) send()
     }
 
     fun editScheduled(message: Message) = activity.editScheduled.launch(
-        ScheduledMessageActivity.Request(message.id, ScheduleTarget(message.body, scheduleRecipient(message.subscriptionId)), message.millis()),
+        ScheduledMessageActivity.Request(message.id, ScheduleTarget(message.body, scheduleRecipient(message.subscriptionId)), message.millis(), activity.config.repeatOf(message.id)),
     )
 
     /** 47 decided: save the new text and time, send now, or cancel. */
     fun onScheduledDecision(messageId: Long, decision: ScheduledMessageActivity.Decision) {
         val message = visit.data.list.firstOrNull { it.id == messageId && it.isScheduled } ?: return
         when (decision) {
-            is ScheduledMessageActivity.Decision.Save -> sender.updateScheduled(message, decision.text, decision.time)
+            is ScheduledMessageActivity.Decision.Save -> sender.updateScheduled(message, decision.text, decision.time, decision.repeat)
             ScheduledMessageActivity.Decision.SendNow -> sendScheduledNow(message)
             ScheduledMessageActivity.Decision.Cancel -> visit.deletion.deleteMessages(listOf(message), toRecycleBin = false, fromRecycleBin = false)
         }

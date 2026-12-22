@@ -30,7 +30,8 @@ object NavBadges {
             runCatching {
                 navCounts(
                     unreadSpam = ConversationRepository.from(app).unreadSpamCounts().values.sum(),
-                    unreadMessages = app.conversationsDB.getNonArchived().unreadMessageCount(),
+                    unreadMessages = app.conversationsDB.getNonArchived()
+                        .filterNot { ChatLock.from(app).isLocked(it.threadId) }.unreadMessageCount(),
                     inboxCountShown = app.config.showInboxUnreadCount,
                 )
             }.onSuccess(::publish)

@@ -11,6 +11,7 @@ import com.afsh.commons.helpers.TEXT_COLOR
 import com.afsh.messages.R
 import com.afsh.messages.extensions.getDefaultKeyboardHeight
 import com.afsh.messages.models.Conversation
+import kotlinx.serialization.KSerializer
 import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.builtins.serializer
 import kotlinx.serialization.json.Json
@@ -54,6 +55,20 @@ class Config(context: Context) : BaseConfig(context) {
 
     fun getUseSIMIdAtNumber(number: String) = prefs.getInt(USE_SIM_ID_PREFIX + number, 0)
 
+    /** The number a new message to a contact with several goes to, one per contact at most. */
+    private var defaultNumbers: Set<String>
+        get() = prefs.getStringSet(DEFAULT_NUMBERS, emptySet())!!
+        set(value) = prefs.edit().putStringSet(DEFAULT_NUMBERS, value).apply()
+
+    /** The default among one contact's [numbers], or null to ask. */
+    fun defaultNumber(numbers: List<String>): String? =
+        defaultNumbers.let { chosen -> numbers.firstOrNull { chosen.containsNumber(it) } }
+
+    /** Makes [number] the default among one contact's [numbers]; null asks every time again. */
+    fun setDefaultNumber(numbers: List<String>, number: String?) {
+        defaultNumbers = defaultNumbers.filterNot { numbers.containsNumber(it) }.toSet() + setOfNotNull(number)
+    }
+
     /**
      * The calendar dates are written in, independent of the app language. Stored on the first run (see
      * [applyCalendarDefault]), so changing the language later never changes it.
@@ -67,8 +82,9 @@ class Config(context: Context) : BaseConfig(context) {
         if (!prefs.contains(CALENDAR_SYSTEM)) calendarSystem = defaultCalendarSystem(deviceLanguage)
     }
 
+    /** On by default: Persian text fills an SMS at 70 characters, and each further part costs another SMS. */
     var showCharacterCounter: Boolean
-        get() = prefs.getBoolean(SHOW_CHARACTER_COUNTER, false)
+        get() = prefs.getBoolean(SHOW_CHARACTER_COUNTER, true)
         set(showCharacterCounter) = prefs.edit()
             .putBoolean(SHOW_CHARACTER_COUNTER, showCharacterCounter).apply()
 
@@ -260,8 +276,9 @@ class Config(context: Context) : BaseConfig(context) {
         get() = prefs.getInt(SOFT_KEYBOARD_HEIGHT, context.getDefaultKeyboardHeight())
         set(keyboardHeight) = prefs.edit().putInt(SOFT_KEYBOARD_HEIGHT, keyboardHeight).apply()
 
+    /** On unless the person turned it off: a deletion can then be undone for 30 days. */
     var useRecycleBin: Boolean
-        get() = prefs.getBoolean(USE_RECYCLE_BIN, false)
+        get() = prefs.getBoolean(USE_RECYCLE_BIN, true)
         set(useRecycleBin) = prefs.edit().putBoolean(USE_RECYCLE_BIN, useRecycleBin).apply()
 
     var lastRecycleBinCheck: Long
@@ -344,6 +361,34 @@ class Config(context: Context) : BaseConfig(context) {
         spamNumbers = spamNumbers.filterNot { setOf(it).containsNumber(number) }.toSet()
     }
 
+    /** The locked chats' code, as "salt:hash"; see [ChatLock]. */
+    var chatLockHash: String
+        get() = prefs.getString(CHAT_LOCK_HASH, "")!!
+        set(value) = prefs.edit().putString(CHAT_LOCK_HASH, value).apply()
+
+    /** One-time codes go to the recycle bin a day after they came; see [CodeCleanup]. Off by default. */
+    var deleteOldCodes: Boolean
+        get() = prefs.getBoolean(DELETE_OLD_CODES, false)
+        set(value) = prefs.edit().putBoolean(DELETE_OLD_CODES, value).apply()
+
+    var lastCodeCleanup: Long
+        get() = prefs.getLong(LAST_CODE_CLEANUP, 0)
+        set(value) = prefs.edit().putLong(LAST_CODE_CLEANUP, value).apply()
+
+    /** Seconds a message waits after Send, while Undo can still stop it; 0 sends at once. */
+    var undoSendSeconds: Int
+        get() = prefs.getInt(UNDO_SEND_SECONDS, 0)
+        set(value) = prefs.edit().putInt(UNDO_SEND_SECONDS, value).apply()
+
+    /** The folder a backup is written to every week, or empty when that is off; see [WeeklyBackup]. */
+    var weeklyBackupFolder: String
+        get() = prefs.getString(WEEKLY_BACKUP_FOLDER, "")!!
+        set(value) = prefs.edit().putString(WEEKLY_BACKUP_FOLDER, value).apply()
+
+    var lastWeeklyBackup: Long
+        get() = prefs.getLong(LAST_WEEKLY_BACKUP, 0)
+        set(value) = prefs.edit().putLong(LAST_WEEKLY_BACKUP, value).apply()
+
     var swipeLeftAction: SwipeAction
         get() = SwipeAction.fromId(prefs.getInt(SWIPE_LEFT_ACTION, SwipeAction.ARCHIVE.id))
         set(swipeLeftAction) = prefs.edit().putInt(SWIPE_LEFT_ACTION, swipeLeftAction.id).apply()
@@ -356,11 +401,23 @@ class Config(context: Context) : BaseConfig(context) {
         get() = prefs.getStringSet(MUTED_CONVERSATIONS, HashSet<String>())!!
         set(mutedConversations) = prefs.edit().putStringSet(MUTED_CONVERSATIONS, mutedConversations).apply()
 
-    fun isConversationMuted(threadId: Long) = mutedConversations.contains(threadId.toString())
+    /** "threadId:millis" for the muted conversations whose alerts come back by themselves. */
+    private var mutedUntil: Set<String>
+        get() = prefs.getStringSet(MUTED_UNTIL, emptySet())!!
+        set(value) = prefs.edit().putStringSet(MUTED_UNTIL, value).apply()
 
-    fun setConversationMuted(threadId: Long, muted: Boolean) {
+    /** When [threadId]'s alerts come back, or null when it is not muted for a time. */
+    fun mutedUntil(threadId: Long): Long? =
+        mutedUntil.firstOrNull { it.startsWith("$threadId:") }?.substringAfter(':')?.toLongOrNull()
+
+    fun isConversationMuted(threadId: Long, now: Long = System.currentTimeMillis()): Boolean =
+        mutedConversations.contains(threadId.toString()) && (mutedUntil(threadId) ?: Long.MAX_VALUE) > now
+
+    /** Mutes or unmutes [threadId]; a mute with [until] ends by itself at that time. */
+    fun setConversationMuted(threadId: Long, muted: Boolean, until: Long? = null) {
         val id = threadId.toString()
         mutedConversations = if (muted) mutedConversations.plus(id) else mutedConversations.minus(id)
+        mutedUntil = mutedUntil.filterNot { it.startsWith("$id:") }.toSet() + setOfNotNull(until?.takeIf { muted }?.let { "$id:$it" })
     }
 
     // ponytail: entries are not pruned when a message is deleted. Prune on delete if these ever grow large.
@@ -393,6 +450,16 @@ class Config(context: Context) : BaseConfig(context) {
         val others = messageReactions.filterNotTo(HashSet()) { it.startsWith(prefix) }
         messageReactions = if (emoji == null) others else others.plus("$prefix$emoji")
     }
+
+    /** A list a feature keeps as JSON under [key]; empty when nothing is stored or it cannot be read. */
+    internal fun <T> storedList(key: String, item: KSerializer<T>): List<T> = prefs.getString(key, null)
+        ?.let { stored -> runCatching { Json.decodeFromString(ListSerializer(item), stored) }.getOrNull() }
+        .orEmpty()
+
+    internal fun hasStored(key: String) = prefs.contains(key)
+
+    internal fun <T> storeList(key: String, item: KSerializer<T>, list: List<T>) =
+        prefs.edit().putString(key, Json.encodeToString(ListSerializer(item), list)).apply()
 
     var recentSearches: List<String>
         get() = prefs.getString(RECENT_SEARCHES, "")!!.split('\n').filter { it.isNotBlank() }
