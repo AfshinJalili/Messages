@@ -119,7 +119,6 @@ fun ThreadTimeline(
     var tappedNumber by remember { mutableStateOf<String?>(null) }
     val stableOnEvent = remember {
         { e: ThreadEvent ->
-            if (e is ThreadEvent.CopyText) android.util.Log.i("DEMO", "link tapped ${e.text} phone=${isPhoneNumber(e.text)}")
             if (e is ThreadEvent.CopyText && isPhoneNumber(e.text)) tappedNumber = e.text else event(e)
         }
     }
@@ -275,7 +274,6 @@ fun ThreadTimeline(
             }
         }
     }
-    androidx.compose.runtime.SideEffect { android.util.Log.i("DEMO", "timeline composed tapped=$tappedNumber sheetFor=${sheetFor?.id}") }
     tappedNumber?.let { number ->
         AfshSheet(title = ltr(number), onDismiss = { tappedNumber = null }) {
             NumberAction.entries.forEach { action ->

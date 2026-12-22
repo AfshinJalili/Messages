@@ -241,11 +241,17 @@ fun Context.backgroundSubscriptionId(threadId: Long, recipients: List<String>): 
 
 /** The SIMs in the phone now. Blocking. */
 @SuppressLint("MissingPermission")
+<<<<<<< HEAD
 fun Context.activeSims(): List<SimSubscription> =
     listOf(SimSubscription(1, 0, "همراه اول", ""), SimSubscription(2, 1, "ایرانسل", ""))
 
 /** Demo branch only: marks a row as SIM 2's. */
 const val DEMO_SIM_2 = 702
+=======
+fun Context.activeSims(): List<SimSubscription> = subscriptionManagerCompat().activeSubscriptionInfoList.orEmpty().map {
+    SimSubscription(it.subscriptionId, it.simSlotIndex, it.displayName?.toString().orEmpty(), it.number.orEmpty())
+}
+>>>>>>> origin/main
 
 /** The person Manage people shows for this contact: its first number and its name. */
 fun SimpleContact.toRecipient(): Recipient {
