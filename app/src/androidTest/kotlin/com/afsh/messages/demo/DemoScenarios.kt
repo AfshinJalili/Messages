@@ -515,6 +515,31 @@ class DemoChat : DemoPart() {
         pause(2500)
     }
 
+    @Test fun e2x_why() = record("e2x_why") {
+        fun log(text: String) = android.util.Log.i("DEMO", text)
+        fun attempt(name: String) {
+            val body = bubble("شماره‌ی تعمیرکار")
+            log("$name tap ${body.left + 125},${body.top + 90} in $body")
+            DemoDriver.tapAt(body.left + 125, body.top + 90)
+            pause(1500)
+            val shown = findOrNull(fa(R.string.message_number), 1500) != null
+            log("$name number sheet=$shown")
+            if (shown) back()
+        }
+        openChat(DemoSeed.REZA)
+        attempt("still")
+        attempt("still again")
+        swipe(600, 800)
+        attempt("scrolled")
+        attempt("scrolled again")
+        back()
+        openChat(DemoSeed.REZA)
+        swipe(600, 800)
+        attempt("scrolled first")
+        pause(3000)
+        attempt("scrolled second")
+    }
+
     @Test fun e3_pin() = record("e3_pinned_message") {
         openAli(MOBILE)
         repeat(9) { swipe(420, 1200, 6) }
