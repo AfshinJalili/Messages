@@ -62,7 +62,7 @@ jobs:
           for task in build fetch emulator; do
             for _ in $(seq 1200); do [ -f $task.status ] && break; sleep 1; done
             [ -f $task.status ] || echo 124 > $task.status
-            echo "::group::$task"; tail -60 $task.log 2>/dev/null; tail -40 $task.out 2>/dev/null || true; echo "::endgroup::"
+            echo "::group::$task"; cat $task.log $task.out 2>/dev/null | tail -60 || true; echo "::endgroup::"
             [ "$(cat $task.status)" = 0 ] || { echo "::error::$task failed"; exit 1; }
           done
       - name: Record
