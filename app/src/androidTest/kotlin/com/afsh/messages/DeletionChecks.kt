@@ -7,10 +7,14 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.afsh.messages.activities.MainActivity
 import com.afsh.messages.extensions.conversationsDB
+import com.afsh.messages.extensions.messagesDB
+import com.afsh.messages.helpers.ConversationRepository
 import com.afsh.messages.helpers.InboxRepository
 import com.afsh.messages.helpers.MessagingEvent
 import com.afsh.messages.helpers.MessagingEvents
+import com.afsh.messages.helpers.RecycleBinRepository
 import com.afsh.messages.helpers.UndoDeletion
+import com.afsh.messages.helpers.deleteConversation
 import com.afsh.messages.helpers.testUndoDurationMs
 import org.junit.After
 import org.junit.Test
@@ -98,6 +102,33 @@ class DeletionChecks {
             }
         } finally {
             room.delete()
+        }
+    }
+
+    /** What the confirmation promises: out of the inbox, whole in the recycle bin, and back with one restore. */
+    @Test
+    fun aDeletedConversationWaitsInTheRecycleBin() {
+        val context = instrumentation.targetContext
+        val address = "555${System.currentTimeMillis() % 100000000}77"
+        val sms = List(3) { ProviderSms(context, address, body = "kept $it", read = true) }
+        val threadId = sms.first().threadId
+        fun listed() = context.conversationsDB.getNonArchived().any { it.threadId == threadId }
+        val conversations = ConversationRepository.from(context)
+        try {
+            conversations.refreshFromTelephony(listOf(threadId))
+            conversations.conversation(threadId)?.let(conversations::insertOrUpdate)
+            check(listed()) { "The conversation must start in the inbox" }
+
+            context.deleteConversation(threadId, toRecycleBin = true)
+            check(!listed()) { "A deleted conversation must leave the inbox" }
+            val binned = context.messagesDB.getThreadMessagesFromRecycleBin(threadId).map { it.id }.toSet()
+            check(binned == sms.map { it.id }.toSet()) { "The bin must hold every message, got $binned" }
+
+            RecycleBinRepository.from(context).restoreConversation(threadId)
+            check(listed()) { "A restored conversation must be back in the inbox" }
+        } finally {
+            conversations.delete(threadId)
+            sms.forEach { it.delete() }
         }
     }
 
