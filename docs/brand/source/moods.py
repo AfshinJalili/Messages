@@ -59,7 +59,7 @@ def spam(res,spp,out):
     lw=nt.nodes.new('ShaderNodeLayerWeight'); lw.inputs[0].default_value=.22; nt.links.new(lw.outputs[1],mix.inputs[0]); nt.links.new(tr.outputs[0],mix.inputs[1]); nt.links.new(gl.outputs[0],mix.inputs[2]); nt.links.new(mix.outputs[0],o.inputs[0])
     bpy.ops.mesh.primitive_uv_sphere_add(segments=96,ring_count=48,radius=1.36,location=(0,-.02,.45)); b=bpy.context.object; b.data.materials.append(g); b.data.shade_smooth()
     for l,r,k in [((-1.62,.92,.5),(-10,24,22),.30),((1.60,.98,.4),(-10,-20,-18),.34),((1.72,-.62,.6),(-6,-24,14),.27),((-1.70,-.72,.6),(-6,26,-16),.32)]: noise(l,r,k)
-    light(); cam(s,lens=66,to=(0,.02,.45)); render(s,out)
+    light(); cam(s,lens=62,to=(-.02,.02,.45)); render(s,out)
 def privacy(res,spp,out):
     s=base(res,spp,'#8FA4FF',.7,transparent=True)
     U=[(-.52,y,0) for y in np.linspace(-.2,.62,10)]+[(-.52*math.cos(t),.62+.52*math.sin(t),0) for t in np.linspace(0,math.pi,40)[1:-1]]+[(.52,y,0) for y in np.linspace(.62,-.2,10)]

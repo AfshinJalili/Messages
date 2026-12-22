@@ -10,6 +10,7 @@ The name joins «هیس» (hush) and «اسمس» (SMS). The picture is the app'
 - `logo/wordmark-*.svg`: the name, with a weight that falls from 900 to 100.
 - `logo/mark-*.svg`: the one-color mark for small sizes and themed icons.
 - `boards/logo`, `boards/phone`: the design boards as plain HTML pages. Open them in a browser. The other app icons on the phone boards are invented.
+- `boards/compare`: four app screens with today's character art next to the bubble.
 - `illustrations/`: the bubble in four app scenes (empty inbox, search, spam, privacy). A proposal, not used in the app.
 - `previews/`: pictures of the boards, and of the website before and after.
 - `source/`: the scripts behind the renders.
