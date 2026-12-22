@@ -58,8 +58,11 @@ data class InboxUiState(
 sealed interface FolderEvent {
     data class Show(val id: Long) : FolderEvent
     data object Create : FolderEvent
-    /** Rename or delete; the conversations in it stay in the inbox. */
-    data class Edit(val folder: InboxFolder) : FolderEvent
+    data class Rename(val folder: InboxFolder) : FolderEvent
+    /** The conversations in it stay in the inbox. */
+    data class Delete(val folder: InboxFolder) : FolderEvent
+    /** The folders' chips, in their new order. */
+    data class Reorder(val ids: List<Long>) : FolderEvent
 }
 
 enum class InboxSection(@StringRes val label: Int) {

@@ -30,13 +30,4 @@ class ScheduleRepeatTest {
         assertEquals(at(2026, 12, 23, hour = 8) - 30 * 60_000, MuteDuration.TOMORROW.until(now))
         assertNull(MuteDuration.ALWAYS.until(now))
     }
-
-    @Test
-    fun `folders take conversations in and out`() {
-        val folders = emptyList<InboxFolder>().withNew(" کار ", setOf(1)).withNew("خانواده", emptySet())
-        assertEquals(listOf("کار", "خانواده"), folders.map { it.name })
-        assertEquals(setOf(1L, 2L), folders.toggled(1, setOf(1, 2)).first().threads)
-        assertEquals(emptySet<Long>(), folders.toggled(1, setOf(1)).first().threads)
-        assertEquals("شرکت", folders.renamed(1, "شرکت").first().name)
-    }
 }

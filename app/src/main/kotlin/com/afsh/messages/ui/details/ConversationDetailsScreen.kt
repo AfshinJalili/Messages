@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHostState
@@ -45,7 +44,6 @@ import com.afsh.messages.ui.components.NavigationSetting
 import com.afsh.messages.ui.components.PageCanvas
 import com.afsh.messages.ui.components.PageContentPadding
 import com.afsh.messages.ui.components.PageScaffold
-import com.afsh.messages.ui.components.RadioSetting
 import com.afsh.messages.ui.components.SectionHeading
 import com.afsh.messages.ui.components.SwitchSetting
 import com.afsh.messages.ui.ltr
@@ -115,6 +113,7 @@ fun ConversationDetailsScreen(
     snackbarHostState: SnackbarHostState? = null,
 ) {
     var choosingSim by rememberSaveable { mutableStateOf(false) }
+    var choosingNumber by rememberSaveable { mutableStateOf(false) }
     PageScaffold(
         title = stringResource(R.string.conversation_details),
         snackbarHostState = snackbarHostState,
@@ -159,6 +158,14 @@ fun ConversationDetailsScreen(
                             ?: stringResource(R.string.sim_default),
                     )
                 }
+                if (state.numbers.size > 1) {
+                    NavigationSetting(
+                        stringResource(R.string.default_number),
+                        onClick = { choosingNumber = true },
+                        value = state.numbers.firstOrNull { it.number == state.defaultNumber }?.label
+                            ?: stringResource(R.string.no_default_number),
+                    )
+                }
                 if (state.canAddPeople) {
                     NavigationSetting(
                         stringResource(R.string.add_people),
@@ -167,7 +174,6 @@ fun ConversationDetailsScreen(
                     )
                 }
             }
-            if (state.numbers.size > 1) DefaultNumber(state, onEvent)
             state.spam?.let { spam ->
                 // The sheet owns the sender's rules; this row only says where they stand, in words and, when Android
                 // blocks the sender, in the error colour too.
@@ -207,33 +213,19 @@ fun ConversationDetailsScreen(
             onDismiss = { choosingSim = false },
         )
     }
-}
-
-/** Every number of the contact, and the one a new message goes to. This conversation stays on its own number. */
-@Composable
-private fun DefaultNumber(state: ConversationDetailsUiState, onEvent: (DetailsEvent) -> Unit) {
-    Column {
-        SectionHeading(stringResource(R.string.default_number))
-        ListGroup(Modifier.selectableGroup()) {
-            RadioSetting(
-                stringResource(R.string.no_default_number),
-                selected = state.defaultNumber == null,
-                onClick = { onEvent(DetailsEvent.SetDefaultNumber(null)) },
-            )
-            state.numbers.forEach { option ->
-                RadioSetting(
-                    option.label,
-                    selected = option.number == state.defaultNumber,
-                    onClick = { onEvent(DetailsEvent.SetDefaultNumber(option.number)) },
-                    value = ltr(option.number),
-                )
-            }
-        }
-        Text(
-            stringResource(R.string.default_number_text),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.padding(Afsh.spacing.xs),
+    if (choosingNumber) {
+        // Only where a new message goes: this conversation stays on its own number.
+        ChoiceDialog(
+            title = stringResource(R.string.default_number),
+            choices = listOf(Choice<String?>(null, stringResource(R.string.no_default_number))) +
+                state.numbers.map { Choice(it.number, it.label, ltr(it.number)) },
+            selected = state.defaultNumber,
+            dismissLabel = stringResource(com.afsh.commons.R.string.cancel),
+            onChoose = {
+                choosingNumber = false
+                onEvent(DetailsEvent.SetDefaultNumber(it))
+            },
+            onDismiss = { choosingNumber = false },
         )
     }
 }

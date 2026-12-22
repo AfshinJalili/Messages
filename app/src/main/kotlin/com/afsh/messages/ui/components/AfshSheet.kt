@@ -279,17 +279,19 @@ private fun SheetDragHandle(
 /**
  * One row of a sheet, built on the shared [AfshListRow]: a 24dp leading icon (or 48dp [ListLeadingTile]
  * when [tile] is true), a `titleMedium` label, and an optional `bodySmall` [supporting] line.
- * [danger] draws the icon and label in the error colour (Delete).
+ * [danger] draws the icon and label in the error colour (Delete). [trailing] holds a control of the row's own.
+ * A null [onClick] leaves only that control to act.
  */
 @Composable
 fun AfshSheetItem(
     label: String,
     icon: AfshIcon,
-    onClick: () -> Unit,
+    onClick: (() -> Unit)?,
     modifier: Modifier = Modifier,
     supporting: String? = null,
     danger: Boolean = false,
     tile: Boolean = false,
+    trailing: (@Composable () -> Unit)? = null,
 ) {
     val colors = MaterialTheme.colorScheme
     val spacing = Afsh.spacing
@@ -304,10 +306,20 @@ fun AfshSheetItem(
                 Icon(icon.painter(), contentDescription = null, modifier = Modifier.size(ListRowTokens.IconSize))
             }
         },
+        trailing = trailing,
         headlineColor = if (danger) colors.error else colors.onSurface,
         supportingColor = colors.onSurfaceVariant,
         leadingColor = iconTint,
         contentPadding = PaddingValues(horizontal = spacing.xxl, vertical = spacing.md),
-        modifier = modifier.clickable(role = Role.Button, onClick = onClick),
+        modifier = if (onClick != null) modifier.clickable(role = Role.Button, onClick = onClick) else modifier,
     )
 }
+
+/** At the end of a sheet row that is on already. */
+@Composable
+internal fun CheckedMark() = Icon(
+    AfshIcon.Check.painter(),
+    contentDescription = stringResource(R.string.option_on),
+    tint = MaterialTheme.colorScheme.primary,
+    modifier = Modifier.size(ListRowTokens.IconSize),
+)

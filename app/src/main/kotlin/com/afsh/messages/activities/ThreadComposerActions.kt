@@ -11,8 +11,6 @@ import android.provider.MediaStore
 import android.speech.RecognizerIntent
 import android.widget.Toast
 import androidx.annotation.StringRes
-import androidx.compose.material3.SnackbarDuration
-import androidx.compose.material3.SnackbarResult
 import androidx.core.net.toUri
 import androidx.lifecycle.lifecycleScope
 import com.afsh.commons.extensions.getFilenameFromUri
@@ -297,24 +295,6 @@ internal class ThreadComposerActions(private val visit: ThreadVisit) {
 
     // region Sending and scheduling
 
-    private var simOffer: Job? = null
-
-    /** A switched SIM sends the next message only; the snackbar offers to keep it for this conversation. */
-    fun offerToKeepSim(subscriptionId: Int) {
-        val sim = visit.people.simLabels[subscriptionId] ?: return
-        simOffer?.cancel()
-        simOffer = activity.lifecycleScope.launch {
-            val result = activity.snackbarHost.showSnackbar(
-                message = activity.getString(R.string.sim_for_next_message, sim),
-                actionLabel = activity.getString(R.string.sim_always),
-                duration = SnackbarDuration.Long,
-            )
-            if (result == SnackbarResult.ActionPerformed) {
-                visit.people.chooseSim(subscriptionId)
-                holder.keepSim()
-            }
-        }
-    }
 
     fun send() {
         // Also while an image is still compressing: the original may be over the MMS limit.

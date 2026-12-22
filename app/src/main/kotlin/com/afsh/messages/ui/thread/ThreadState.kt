@@ -89,6 +89,8 @@ data class ThreadUiState(
     /** The next unread inbox conversation to jump to when pulling up at the bottom; null when none. */
     val nextUnread: NextUnreadThread? = null,
     val extras: ThreadExtras = ThreadExtras(),
+    /** The pinned message the banner shows for where the reader is; null when none is above. */
+    val pinnedShown: PinnedMessage? = null,
 ) {
     val selecting get() = selected.isNotEmpty()
     val hideForLanding get() = awaitingLanding || initialScroll != null
@@ -96,15 +98,15 @@ data class ThreadUiState(
 
     fun isStarred(message: Message) = message.starKey() in starred
     fun isPinned(message: Message) =
-        extras.pinned?.let { it.messageId == message.id && it.isMms == message.isMMS } == true
+        extras.pinned.any { it.messageId == message.id && it.isMms == message.isMMS }
     fun spamReason(message: Message) = if (message.isMMS) null else spamReasons[message.id]
 }
 
 /** What the conversation keeps beside its messages. */
 @Immutable
 data class ThreadExtras(
-    /** The message pinned over the timeline. */
-    val pinned: PinnedMessage? = null,
+    /** The conversation's pinned messages, oldest first. */
+    val pinned: List<PinnedMessage> = emptyList(),
     /** How often each repeating scheduled message goes, by message id. */
     val repeats: Map<Long, ScheduleRepeat> = emptyMap(),
     /** The one other person is in contacts, so their messages are not doubted as scams. */
@@ -230,7 +232,9 @@ sealed interface ThreadEvent {
     /** A link whose address is odd, or in a message that looks like a scam: ask before it opens. */
     data class RiskyLink(val url: String) : ThreadEvent
     data class OpenPinned(val pinned: PinnedMessage) : ThreadEvent
-    data object Unpin : ThreadEvent
+    data class Unpin(val pinned: PinnedMessage) : ThreadEvent
+    /** The dates of the oldest and newest messages on screen. */
+    data class VisibleDates(val dates: IntRange) : ThreadEvent
     /** The failed bubble's switcher (R6-46): changes the SIM a retry uses, never sends. */
     data object NextSim : ThreadEvent
     data class OpenAttachment(val message: Message, val attachment: Attachment) : ThreadEvent

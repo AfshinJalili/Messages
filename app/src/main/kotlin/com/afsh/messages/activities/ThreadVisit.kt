@@ -15,7 +15,7 @@ import com.afsh.messages.helpers.ThreadRepository
 import com.afsh.messages.helpers.UndoDeletion
 import com.afsh.messages.helpers.containsNumber
 import com.afsh.messages.helpers.isBlockedOnPhone
-import com.afsh.messages.helpers.pinnedMessage
+import com.afsh.messages.helpers.pinnedMessages
 import com.afsh.messages.helpers.repeats
 import com.afsh.messages.models.Conversation
 import com.afsh.messages.models.Message
@@ -143,7 +143,7 @@ internal class ThreadVisit(val activity: ThreadActivity) {
         val person = people.participants.singleOrNull()
         holder.showExtras(
             ThreadExtras(
-                pinned = config.pinnedMessage(threadId),
+                pinned = config.pinnedMessages(threadId),
                 repeats = config.repeats(),
                 savedContact = person != null && !person.doesHavePhoneNumber(person.name),
             ),

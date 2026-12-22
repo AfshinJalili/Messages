@@ -4,18 +4,24 @@ import com.afsh.messages.R
 import com.afsh.messages.extensions.config
 import com.afsh.messages.helpers.InboxFolder
 import com.afsh.messages.helpers.folders
+import com.afsh.messages.helpers.inOrder
 import com.afsh.messages.helpers.renamed
 import com.afsh.messages.helpers.toggled
 import com.afsh.messages.helpers.withNew
-import com.afsh.messages.ui.components.Choice
+import com.afsh.messages.ui.components.AfshIcon
 import com.afsh.messages.ui.components.RenameDialog
-import com.afsh.messages.ui.components.choose
+import com.afsh.messages.ui.components.SheetOption
+import com.afsh.messages.ui.components.pick
 import com.afsh.messages.ui.components.showAfshDialog
 
 private const val NEW_FOLDER = -1L
 
-/** The inbox's folder dialogs: make one, put conversations in, rename and delete. [onChanged] shows the result. */
-internal class InboxFolders(private val activity: SimpleActivity, private val onChanged: () -> Unit) {
+/** The inbox's folders: make one, put conversations in, rename, move and delete. [onChanged] shows the result. */
+internal class InboxFolders(
+    private val activity: SimpleActivity,
+    private val offerUndo: (message: String, undo: () -> Unit) -> Unit,
+    private val onChanged: () -> Unit,
+) {
     private val config get() = activity.config
 
     /** Asks for a name and makes a folder with [threads] in it. */
@@ -23,14 +29,15 @@ internal class InboxFolders(private val activity: SimpleActivity, private val on
         config.folders = config.folders.withNew(name, threads)
     }
 
-    /** Which folder [threads] go in; one they are all in already is left instead. */
+    /** Which folder [threads] go in. A check marks one they are all in already, which takes them out. */
     fun choose(threads: Set<Long>) {
         val folders = config.folders
         if (folders.isEmpty()) return create(threads)
-        activity.choose(
+        activity.pick(
             title = activity.getString(R.string.add_to_folder),
-            choices = folders.map { Choice(it.id, it.name) } +
-                Choice(NEW_FOLDER, activity.getString(R.string.new_folder)),
+            options = folders.map {
+                SheetOption(it.id, it.name, AfshIcon.Folder, checked = it.threads.containsAll(threads))
+            } + SheetOption(NEW_FOLDER, activity.getString(R.string.new_folder), AfshIcon.FolderAdd),
         ) { id ->
             if (id == NEW_FOLDER) {
                 create(threads)
@@ -41,19 +48,25 @@ internal class InboxFolders(private val activity: SimpleActivity, private val on
         }
     }
 
-    fun edit(folder: InboxFolder) = activity.choose(
-        title = folder.name,
-        choices = listOf(
-            Choice(true, activity.getString(R.string.rename_folder)),
-            Choice(false, activity.getString(R.string.delete_folder), activity.getString(R.string.folder_name_text)),
-        ),
-    ) { rename ->
-        if (rename) {
-            askName(folder.name, R.string.folder_name) { config.folders = config.folders.renamed(folder.id, it) }
-        } else {
-            config.folders = config.folders.filterNot { it.id == folder.id }
+    fun rename(folder: InboxFolder) = askName(folder.name, R.string.rename_folder) {
+        config.folders = config.folders.renamed(folder.id, it)
+    }
+
+    /** Only the folder goes; [offerUndo] brings it back where it was. */
+    fun delete(folder: InboxFolder) {
+        val place = config.folders.indexOfFirst { it.id == folder.id }
+        if (place < 0) return
+        config.folders = config.folders.filterNot { it.id == folder.id }
+        onChanged()
+        offerUndo(activity.getString(R.string.folder_deleted)) {
+            config.folders = config.folders.toMutableList().apply { add(place.coerceAtMost(size), folder) }
             onChanged()
         }
+    }
+
+    fun reorder(ids: List<Long>) {
+        config.folders = config.folders.inOrder(ids)
+        onChanged()
     }
 
     private fun askName(current: String, title: Int, save: (String) -> Unit) = activity.showAfshDialog { dismiss ->

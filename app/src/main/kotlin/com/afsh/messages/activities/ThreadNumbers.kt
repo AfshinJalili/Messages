@@ -7,16 +7,16 @@ import com.afsh.commons.extensions.launchActivityIntent
 import com.afsh.commons.helpers.KEY_PHONE
 import com.afsh.commons.helpers.ensureBackgroundThread
 import com.afsh.messages.R
-import com.afsh.messages.extensions.config
 import com.afsh.messages.extensions.conversationsDB
 import com.afsh.messages.extensions.dialNumber
 import com.afsh.messages.extensions.getAddresses
 import com.afsh.messages.extensions.getThreadId
 import com.afsh.messages.helpers.ContactNumbers
 import com.afsh.messages.models.Message
-import com.afsh.messages.ui.components.Choice
-import com.afsh.messages.ui.components.choose
+import com.afsh.messages.ui.components.AfshIcon
+import com.afsh.messages.ui.components.SheetOption
 import com.afsh.messages.ui.components.dayLabel
+import com.afsh.messages.ui.components.pick
 import com.afsh.messages.ui.ltr
 import com.afsh.messages.ui.thread.NumberAction
 import com.afsh.messages.ui.thread.NumberOption
@@ -77,9 +77,9 @@ internal class ThreadNumbers(private val visit: ThreadVisit) {
             open(others.single().number, message.body, attachments)
             return
         }
-        activity.choose(
+        activity.pick(
             title = activity.getString(R.string.send_to_other_number),
-            choices = others.map { Choice(it.number, it.label, ltr(it.number)) },
+            options = others.map { SheetOption(it.number, it.label, AfshIcon.Swap, ltr(it.number)) },
         ) { open(it, message.body, attachments) }
     }
 

@@ -1,7 +1,10 @@
 package com.afsh.messages.ui.thread
 
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -20,12 +23,16 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import com.afsh.messages.helpers.PinnedMessage
 import com.afsh.messages.ui.Afsh
 import com.afsh.messages.ui.components.SELECTION_ENTER_MS
 import com.afsh.messages.ui.components.SELECTION_EXIT_MS
+import com.afsh.messages.ui.components.keptWhileLeaving
 
 /** How far, as a share of its height, the composer sinks while the selection bar rises over it. */
 private const val COMPOSER_SINK = 0.5f
+
+private val NoPin = PinnedMessage(threadId = 0, messageId = 0, isMms = false, text = "")
 
 /** The whole conversation screen: top bar, timeline (with Manage people over it) and the composer frame. */
 @Composable
@@ -38,12 +45,15 @@ fun ThreadRoute(model: ThreadScreenModel, snackbarHost: SnackbarHostState, sendO
             drawContent()
             drawRect(scrim, alpha = model.headerDim)
         })
-        val pinned = ui.extras.pinned.takeIf { ui.topBarMode == ThreadTopBarMode.CONVERSATION && !ui.isRecycleBin }
-        if (pinned != null) {
+        val pinned = ui.pinnedShown.takeIf { ui.topBarMode == ThreadTopBarMode.CONVERSATION && !ui.isRecycleBin }
+        // The timeline is held from the bottom, so the banner comes and goes without moving what is being read.
+        val shown = keptWhileLeaving(pinned ?: NoPin, empty = pinned == null)
+        AnimatedVisibility(pinned != null, enter = expandVertically(), exit = shrinkVertically()) {
             PinnedBanner(
-                pinned,
-                onOpen = { model.onEvent(ThreadEvent.OpenPinned(pinned)) },
-                onUnpin = { model.onEvent(ThreadEvent.Unpin) },
+                shown,
+                all = ui.extras.pinned,
+                onOpen = { model.onEvent(ThreadEvent.OpenPinned(it)) },
+                onUnpin = { model.onEvent(ThreadEvent.Unpin(it)) },
             )
         }
         Box(Modifier.weight(1f)) {

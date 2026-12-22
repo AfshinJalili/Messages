@@ -4,16 +4,14 @@ import android.content.Intent
 import com.afsh.commons.extensions.hasPermission
 import com.afsh.commons.helpers.PERMISSION_READ_CONTACTS
 import com.afsh.commons.helpers.SimpleContactsHelper
-import com.afsh.messages.R
 import com.afsh.messages.extensions.config
 import com.afsh.messages.extensions.getThreadId
 import com.afsh.messages.extensions.toPickerPerson
 import com.afsh.messages.helpers.THREAD_ID
-import com.afsh.messages.ui.components.Choice
-import com.afsh.messages.ui.components.ChoiceDialog
 import com.afsh.messages.ui.components.showAfshDialog
 import com.afsh.messages.ui.newmessage.NewMessageUiState
 import com.afsh.messages.ui.newmessage.Recipient
+import com.afsh.messages.ui.thread.GroupModeSheet
 
 /** Manage people: a different set of people is a different conversation, which opens in this one's place. */
 internal class ThreadPeopleActions(private val visit: ThreadVisit) {
@@ -76,24 +74,9 @@ internal class ThreadPeopleActions(private val visit: ThreadVisit) {
 
     /** One SMS each or one group MMS, for every group, as the setting under Writing says. */
     fun chooseGroupMode() = activity.showAfshDialog { dismiss ->
-        ChoiceDialog(
-            title = activity.getString(R.string.group_mode_title),
-            choices = listOf(
-                Choice(
-                    false,
-                    activity.getString(R.string.group_mode_sms),
-                    activity.getString(R.string.group_mode_sms_text),
-                ),
-                Choice(
-                    true,
-                    activity.getString(R.string.group_mode_mms),
-                    activity.getString(R.string.group_mode_mms_text),
-                ),
-            ),
-            selected = activity.config.sendGroupMessageMMS,
-            dismissLabel = activity.getString(com.afsh.commons.R.string.cancel),
+        GroupModeSheet(
+            asMms = activity.config.sendGroupMessageMMS,
             onChoose = { asMms ->
-                dismiss()
                 activity.config.sendGroupMessageMMS = asMms
                 visit.showFacts()
                 holder.refreshComposer()

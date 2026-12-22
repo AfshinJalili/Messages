@@ -90,6 +90,9 @@ class ThreadActivity : SimpleActivity(), UndoDeletion.UndoHost {
         val (message, title) = reminderFor ?: return@registerForActivityResult
         if (chosen != null) setReminder(message, title, chosen.millis)
     }
+    internal val forward = registerForActivityResult(ForwardActivity.Contract()) { count ->
+        if (count != null) sayForwarded(count)
+    }
     internal val editScheduled = registerForActivityResult(ScheduledMessageActivity.Contract()) { result ->
         result?.let { (messageId, decision) -> visit.composer.onScheduledDecision(messageId, decision) }
     }
@@ -243,6 +246,7 @@ class ThreadActivity : SimpleActivity(), UndoDeletion.UndoHost {
         val searchedIsMms = intent.getBooleanExtra(SEARCHED_MESSAGE_IS_MMS, false)
         intent.removeExtra(SEARCHED_MESSAGE_ID)
         if (searchedMessageId != -1L) visit.loader.jumpTo(searchedMessageId, searchedIsMms)
+        visit.askToForward()
         if (intent.getBooleanExtra(OPEN_THREAD_SEARCH, false)) {
             intent.removeExtra(OPEN_THREAD_SEARCH)
             holder.openSearch()

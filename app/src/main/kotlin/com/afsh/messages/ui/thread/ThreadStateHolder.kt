@@ -9,6 +9,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.TextFieldValue
 import com.afsh.messages.helpers.ScheduleRepeat
+import com.afsh.messages.helpers.nearestAbove
 import com.afsh.messages.models.AttachmentSelection
 import com.afsh.messages.models.Message
 import com.afsh.messages.models.SIMCard
@@ -193,7 +194,7 @@ class ThreadStateHolder(private val host: Host) : ThreadScreenModel {
         fun viewportChanged()
         /** Back is handled here while this is true. */
         fun backEnabledChanged(enabled: Boolean)
-        /** The send SIM was switched by hand, for the next message; the host offers to keep it for good. */
+        /** The send SIM was switched by hand; the host remembers it for the participants. */
         fun simChosen(subscriptionId: Int)
         /** Whether [text] goes as MMS (attachments, group MMS, long text). */
         fun isMms(text: String, hasAttachments: Boolean): Boolean
@@ -246,13 +247,12 @@ class ThreadStateHolder(private val host: Host) : ThreadScreenModel {
     var searchEdit = 0
         private set
 
+    /** The dates of the messages on screen; null until the timeline is laid out. */
+    private var visibleDates: IntRange? = null
+
     // Send SIM.
     private var sims: List<SIMCard> = emptyList()
     private var simIndex = 0
-    /** The SIM switched to by hand; it holds until a message goes, whatever reloads meanwhile. */
-    private var chosenSim: Int? = null
-    /** The SIM to go back to once the message sent on [chosenSim] is away. */
-    private var usualSimIndex = 0
     val sendSubscriptionId: Int? get() = sims.getOrNull(simIndex)?.subscriptionId
 
     /** [Message.getStableId]s of failed messages whose Retry is in flight. */
@@ -314,6 +314,10 @@ class ThreadStateHolder(private val host: Host) : ThreadScreenModel {
                 listNewestVisible = event.newestVisible
                 listScrolling = event.scrolling
                 host.viewportChanged()
+            }
+            is ThreadEvent.VisibleDates -> {
+                visibleDates = event.dates
+                showNearestPinned()
             }
             // An older jump's scroll can settle while a newer jump is still walking pages.
             is ThreadEvent.JumpSettled -> if (event.nonce == activeJump) {
@@ -417,6 +421,12 @@ class ThreadStateHolder(private val host: Host) : ThreadScreenModel {
 
     fun showExtras(extras: ThreadExtras) {
         if (ui.extras != extras) setUi(ui.copy(extras = extras))
+        showNearestPinned()
+    }
+
+    private fun showNearestPinned() {
+        val nearest = visibleDates?.let { ui.extras.pinned.nearestAbove(it) }
+        if (ui.pinnedShown != nearest) setUi(ui.copy(pinnedShown = nearest))
     }
 
     fun showNextUnread(next: NextUnreadThread?) {
@@ -557,20 +567,15 @@ class ThreadStateHolder(private val host: Host) : ThreadScreenModel {
     /** The phone's SIMs, in toggle order, with [index] the one sending. Fewer than two shows no switcher. */
     fun showSims(cards: List<SIMCard>, index: Int) {
         sims = cards
-        usualSimIndex = index
-        val chosen = cards.indexOfFirst { it.subscriptionId == chosenSim }
         composerValue = composer.copy(sims = cards.map { SimOption(it.id, it.label) })
-        useSim(if (chosen >= 0) chosen else index)
+        useSim(index)
     }
 
     /** The switcher is a toggle (R6-42): each tap moves to the next SIM. */
     fun nextSim() {
         if (sims.size < 2) return
-        val next = (simIndex + 1) % sims.size
-        val subscriptionId = sims[next].subscriptionId
-        chosenSim = subscriptionId
-        useSim(next)
-        host.simChosen(subscriptionId)
+        useSim((simIndex + 1) % sims.size)
+        host.simChosen(sims[simIndex].subscriptionId)
     }
 
     private fun useSim(index: Int) {
@@ -617,16 +622,6 @@ class ThreadStateHolder(private val host: Host) : ThreadScreenModel {
     fun clearMessage() {
         setText("")
         setAttachments(emptyList())
-        if (chosenSim != null) {
-            chosenSim = null
-            useSim(usualSimIndex)
-        }
-    }
-
-    /** The SIM in use is the conversation's own from now on, not only for the next message. */
-    fun keepSim() {
-        usualSimIndex = simIndex
-        chosenSim = null
     }
 
     /** A message on its way after Send, with the seconds Undo is left; null once it went or was taken back. */
@@ -657,7 +652,7 @@ class ThreadStateHolder(private val host: Host) : ThreadScreenModel {
         composerValue = composer.copy(scheduledAt = null)
     }
 
-    /** Length pill (R6-45): only with the counter setting on; an MMS shows "MMS" instead. */
+    /** The length in the field's corner (R6-45): only with the counter setting on; an MMS shows "MMS" instead. */
     fun refreshComposer() {
         val text = text
         val mms = host.isMms(text, attachments.isNotEmpty()) && (text.isNotEmpty() || attachments.isNotEmpty())
