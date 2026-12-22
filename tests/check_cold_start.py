@@ -8,6 +8,8 @@ Fails on:
 - Android backup or device transfer restoring a stale cache or import flag
 - ensureBackgroundThread spawning an unbounded Thread instead of a bounded executor
 - SplashActivity still present as a launcher hop
+- a launcher entry that is not an icon of AppIcon.kt, opens something else than MainActivity, or is
+  enabled next to another one (two icons on the home screen)
 - Loading gate that waits on provider reconcile while Room is empty
 - InboxRepository dropping the recent-window sync that runs when the dirty-check is clean
 - baseline-prof.txt method rules that omit a (...) descriptor (breaks
@@ -112,11 +114,16 @@ if "SplashActivity" in manifest:
     violations.append(f"{rel(MANIFEST)}: SplashActivity must not remain in the manifest")
 if 'android:name=".activities.MainActivity"' not in manifest:
     violations.append(f"{rel(MANIFEST)}: MainActivity must be declared")
-if not re.search(
-    r'android:name="\.activities\.MainActivity"[\s\S]*?android\.intent\.action\.MAIN',
-    manifest,
-):
-    violations.append(f"{rel(MANIFEST)}: MainActivity must hold the MAIN/LAUNCHER intent-filter")
+entries = re.findall(r"<(activity|activity-alias)\b([^>]*)>((?:(?!</?activity)[\s\S])*)</\1>", manifest)
+launchers = [(kind, dict(re.findall(r'android:(\w+)="([^"]*)"', attrs))) for kind, attrs, body in entries
+             if "android.intent.category.LAUNCHER" in body]
+icons = re.findall(r'^    [A-Z]+\(AppPalette\.\w+, "(\w+)"', (APP_KT / "helpers/AppIcon.kt").read_text(), re.M)
+if [(kind, attrs["name"]) for kind, attrs in launchers] != [("activity-alias", f".activities.{icon}") for icon in icons]:
+    violations.append(f"{rel(MANIFEST)}: the launcher entries must be the aliases of AppIcon.kt, in its order: {icons}")
+if any(attrs.get("targetActivity") != ".activities.MainActivity" for _, attrs in launchers):
+    violations.append(f"{rel(MANIFEST)}: every launcher entry must open MainActivity")
+if [attrs.get("enabled") for _, attrs in launchers] != ["true"] + ["false"] * (len(launchers) - 1):
+    violations.append(f"{rel(MANIFEST)}: only the first launcher entry (AppIcon.DEFAULT) may be enabled")
 if "Theme.Afsh.Splash" not in manifest:
     violations.append(f"{rel(MANIFEST)}: MainActivity must use Theme.Afsh.Splash")
 

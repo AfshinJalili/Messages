@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Red plate, a white bubble over a pink one. -->
+<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+    <background android:drawable="@drawable/ic_launcher_red_background" />
+    <foreground android:drawable="@drawable/ic_launcher_red_foreground" />
+    <!-- Flat silhouette for themed icons; the system reads only its alpha. -->
+    <monochrome android:drawable="@drawable/ic_launcher_mark" />
+</adaptive-icon>

@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Composes the shared brand mark with the debug DEV pill without duplicating the brand path. -->
+<!-- The shared bubbles with the DEV pill on top. -->
 <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
     <item android:drawable="@drawable/ic_launcher_foreground" />
     <item android:drawable="@drawable/ic_launcher_dev_badge" />

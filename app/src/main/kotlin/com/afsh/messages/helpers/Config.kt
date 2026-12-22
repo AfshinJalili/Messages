@@ -39,10 +39,16 @@ class Config(context: Context) : BaseConfig(context) {
             }
             prefs.edit().putBoolean(THEME_DEFAULTS_APPLIED, true).apply()
         }
+        if (!prefs.contains(APP_ICON)) appIcon = AppIcon.shown(context)
         syncAccentWithTheme()
     }
 
-    /** Commons' accent follows the theme's primary role; call after the light or dark choice changes. */
+    /** The chosen launcher icon, which also picks the palette; [AppIcon.show] puts it on the home screen. */
+    var appIcon: AppIcon
+        get() = AppIcon.entries.firstOrNull { it.name == prefs.getString(APP_ICON, null) } ?: AppIcon.DEFAULT
+        set(appIcon) = prefs.edit().putString(APP_ICON, appIcon.name).apply()
+
+    /** Commons' accent follows the theme's primary role; call after the light or dark choice or the icon changes. */
     fun syncAccentWithTheme() {
         val primary = context.primaryRoleColor()
         if (primaryColor != primary) primaryColor = primary

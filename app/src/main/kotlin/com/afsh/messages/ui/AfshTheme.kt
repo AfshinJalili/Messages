@@ -46,6 +46,8 @@ import androidx.compose.ui.unit.sp
 import com.afsh.commons.extensions.baseConfig
 import com.afsh.commons.extensions.getTextSize
 import com.afsh.messages.R
+import com.afsh.messages.helpers.AppPalette
+import com.afsh.messages.helpers.afshPalette
 
 private const val DARK_LUMINANCE = 0.5
 
@@ -142,6 +144,9 @@ val LocalAfshColors = staticCompositionLocalOf {
 /** Whether the active [AfshTheme] is rendering in dark mode (follows the app setting, not only system). */
 val LocalAfshDark = staticCompositionLocalOf { false }
 
+/** The active [AfshTheme]'s palette, for what is drawn once per palette, such as the illustrations. */
+val LocalAfshPalette = staticCompositionLocalOf { AppPalette.BLUE }
+
 /** The shared spacing scale for gaps and padding; see Spacing in DESIGN.md for when to use each step. */
 @Immutable
 data class AfshSpacing(
@@ -164,6 +169,8 @@ object Afsh {
         @Composable get() = LocalAfshSpacing.current
     val dark: Boolean
         @Composable get() = LocalAfshDark.current
+    val palette: AppPalette
+        @Composable get() = LocalAfshPalette.current
 }
 
 @OptIn(androidx.compose.ui.text.ExperimentalTextApi::class)
@@ -450,11 +457,20 @@ private fun typography(rtl: Boolean): Typography {
 }
 
 /**
- * The one palette: Compose screens read it through [AfshTheme], and the XML theme, Commons'
+ * The app's colors: Compose screens read them through [AfshTheme], and the XML theme, Commons'
  * stored accent and notifications read the same roles through [com.afsh.messages.helpers.primaryRoleColor].
- * Always the static GM3 tokens in `commons/.../res/values/colors.xml` — never wallpaper / Material You.
+ * Always the static tokens in `commons/.../res/values/colors.xml` — never wallpaper / Material You.
+ * The [palette] follows the chosen launcher icon; coral replaces only the roles where it differs from blue.
  */
-fun Context.afshColorScheme(dark: Boolean): ColorScheme {
+fun Context.afshColorScheme(dark: Boolean, palette: AppPalette = afshPalette()): ColorScheme = when (palette) {
+    AppPalette.BLUE -> blueColorScheme(dark)
+    AppPalette.CORAL -> if (dark) coralDark(blueColorScheme(dark = true)) else coralLight(blueColorScheme(dark = false))
+}
+
+/** Fills a letter avatar picks from, in the app and in the pictures Commons draws for notifications. */
+fun ColorScheme.avatarFills(): List<Color> = listOf(secondaryContainer, tertiaryContainer, primaryContainer)
+
+private fun Context.blueColorScheme(dark: Boolean): ColorScheme {
     fun color(id: Int) = Color(getColor(id))
     return if (dark) {
         darkColorScheme(
@@ -537,6 +553,73 @@ fun Context.afshColorScheme(dark: Boolean): ColorScheme {
     }
 }
 
+private fun Context.coralLight(blue: ColorScheme): ColorScheme {
+    fun color(id: Int) = Color(getColor(id))
+    return blue.copy(
+        primary = color(com.afsh.commons.R.color.m3_coral_primary),
+        onPrimary = color(com.afsh.commons.R.color.m3_coral_on_primary),
+        primaryContainer = color(com.afsh.commons.R.color.m3_coral_primary_container),
+        onPrimaryContainer = color(com.afsh.commons.R.color.m3_coral_on_primary_container),
+        secondary = color(com.afsh.commons.R.color.m3_coral_secondary),
+        onSecondary = color(com.afsh.commons.R.color.m3_coral_on_secondary),
+        secondaryContainer = color(com.afsh.commons.R.color.m3_coral_secondary_container),
+        onSecondaryContainer = color(com.afsh.commons.R.color.m3_coral_on_secondary_container),
+        tertiary = color(com.afsh.commons.R.color.m3_coral_tertiary),
+        onTertiary = color(com.afsh.commons.R.color.m3_coral_on_tertiary),
+        tertiaryContainer = color(com.afsh.commons.R.color.m3_coral_tertiary_container),
+        onTertiaryContainer = color(com.afsh.commons.R.color.m3_coral_on_tertiary_container),
+        error = color(com.afsh.commons.R.color.m3_coral_error),
+        onError = color(com.afsh.commons.R.color.m3_coral_on_error),
+        errorContainer = color(com.afsh.commons.R.color.m3_coral_error_container),
+        onErrorContainer = color(com.afsh.commons.R.color.m3_coral_on_error_container),
+        inversePrimary = color(com.afsh.commons.R.color.m3_coral_inverse_primary),
+        surfaceDim = color(com.afsh.commons.R.color.m3_coral_surface_dim),
+        surfaceContainerLow = color(com.afsh.commons.R.color.m3_coral_surface_container_low),
+        surfaceContainer = color(com.afsh.commons.R.color.m3_coral_surface_container),
+        surfaceContainerHigh = color(com.afsh.commons.R.color.m3_coral_surface_container_high),
+        surfaceContainerHighest = color(com.afsh.commons.R.color.m3_coral_surface_container_highest),
+        surfaceTint = color(com.afsh.commons.R.color.m3_coral_surface_tint),
+        surfaceVariant = color(com.afsh.commons.R.color.m3_coral_surface_variant),
+        onSurfaceVariant = color(com.afsh.commons.R.color.m3_coral_on_surface_variant),
+        outline = color(com.afsh.commons.R.color.m3_coral_outline),
+        outlineVariant = color(com.afsh.commons.R.color.m3_coral_outline_variant),
+    )
+}
+
+private fun Context.coralDark(blue: ColorScheme): ColorScheme {
+    fun color(id: Int) = Color(getColor(id))
+    return blue.copy(
+        primary = color(com.afsh.commons.R.color.m3_coral_primary_dark),
+        onPrimary = color(com.afsh.commons.R.color.m3_coral_on_primary_dark),
+        primaryContainer = color(com.afsh.commons.R.color.m3_coral_primary_container_dark),
+        onPrimaryContainer = color(com.afsh.commons.R.color.m3_coral_on_primary_container_dark),
+        secondary = color(com.afsh.commons.R.color.m3_coral_secondary_dark),
+        onSecondary = color(com.afsh.commons.R.color.m3_coral_on_secondary_dark),
+        secondaryContainer = color(com.afsh.commons.R.color.m3_coral_secondary_container_dark),
+        onSecondaryContainer = color(com.afsh.commons.R.color.m3_coral_on_secondary_container_dark),
+        tertiary = color(com.afsh.commons.R.color.m3_coral_tertiary_dark),
+        onTertiary = color(com.afsh.commons.R.color.m3_coral_on_tertiary_dark),
+        tertiaryContainer = color(com.afsh.commons.R.color.m3_coral_tertiary_container_dark),
+        onTertiaryContainer = color(com.afsh.commons.R.color.m3_coral_on_tertiary_container_dark),
+        error = color(com.afsh.commons.R.color.m3_coral_error_dark),
+        onError = color(com.afsh.commons.R.color.m3_coral_on_error_dark),
+        errorContainer = color(com.afsh.commons.R.color.m3_coral_error_container_dark),
+        onErrorContainer = color(com.afsh.commons.R.color.m3_coral_on_error_container_dark),
+        inversePrimary = color(com.afsh.commons.R.color.m3_coral_inverse_primary_dark),
+        surfaceBright = color(com.afsh.commons.R.color.m3_coral_surface_bright_dark),
+        surfaceContainerLowest = color(com.afsh.commons.R.color.m3_coral_surface_container_lowest_dark),
+        surfaceContainerLow = color(com.afsh.commons.R.color.m3_coral_surface_container_low_dark),
+        surfaceContainer = color(com.afsh.commons.R.color.m3_coral_surface_container_dark),
+        surfaceContainerHigh = color(com.afsh.commons.R.color.m3_coral_surface_container_high_dark),
+        surfaceContainerHighest = color(com.afsh.commons.R.color.m3_coral_surface_container_highest_dark),
+        surfaceTint = color(com.afsh.commons.R.color.m3_coral_surface_tint_dark),
+        surfaceVariant = color(com.afsh.commons.R.color.m3_coral_surface_variant_dark),
+        onSurfaceVariant = color(com.afsh.commons.R.color.m3_coral_on_surface_variant_dark),
+        outline = color(com.afsh.commons.R.color.m3_coral_outline_dark),
+        outlineVariant = color(com.afsh.commons.R.color.m3_coral_outline_variant_dark),
+    )
+}
+
 /**
  * [textScale] carries the app's own font-size setting on top of the system font scale, so Compose
  * screens honour it the same way the XML screens do.
@@ -581,17 +664,24 @@ object AfshCorners {
 }
 
 @Composable
-fun AfshTheme(dark: Boolean, textScale: Float = 1f, content: @Composable () -> Unit) {
+fun AfshTheme(
+    dark: Boolean,
+    textScale: Float = 1f,
+    palette: AppPalette = LocalContext.current.afshPalette(),
+    content: @Composable () -> Unit,
+) {
     val density = LocalDensity.current
     val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
     val context = LocalContext.current
-    val scheme = remember(context, dark) { context.afshColorScheme(dark) }
+    val light = remember(context, palette) { context.afshColorScheme(dark = false, palette) }
+    val night = remember(context, palette) { context.afshColorScheme(dark = true, palette) }
+    val scheme = if (dark) night else light
     val primaryContainer = ColorRole(scheme.primaryContainer, scheme.onPrimaryContainer)
     val extras = AfshColors(
         accent = scheme.primary,
         onAccent = scheme.onPrimary,
         onBandVariant = scheme.onSurfaceVariant,
-        avatars = listOf(scheme.secondaryContainer, scheme.tertiaryContainer, scheme.primaryContainer),
+        avatars = scheme.avatarFills(),
         onAvatar = scheme.onSurface,
         onSecondaryContainerVariant = scheme.onSecondaryContainer,
         inverseAccent = scheme.inversePrimary,
@@ -610,8 +700,8 @@ fun AfshTheme(dark: Boolean, textScale: Float = 1f, content: @Composable () -> U
         searchMatch = ColorRole(scheme.tertiaryContainer, scheme.onTertiaryContainer),
         searchMatchActive = ColorRole(scheme.primary, scheme.onPrimary),
         themePreview = ThemePreview(
-            light = ColorRole(colorResource(com.afsh.commons.R.color.m3_surface), colorResource(com.afsh.commons.R.color.m3_primary)),
-            dark = ColorRole(colorResource(com.afsh.commons.R.color.m3_surface_dark), colorResource(com.afsh.commons.R.color.m3_primary_dark)),
+            light = ColorRole(light.surface, light.primary),
+            dark = ColorRole(night.surface, night.primary),
         ),
     )
     MaterialTheme(
@@ -622,6 +712,7 @@ fun AfshTheme(dark: Boolean, textScale: Float = 1f, content: @Composable () -> U
         CompositionLocalProvider(
             LocalAfshColors provides extras,
             LocalAfshDark provides dark,
+            LocalAfshPalette provides palette,
             LocalAfshSpacing provides AfshSpacing(),
             LocalDensity provides Density(density.density, density.fontScale * textScale),
             content = content,

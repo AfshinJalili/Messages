@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Plate of the white icon. The bubbles in front are rendered by tools/render_icons.py. -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="rectangle">
+    <gradient
+        android:angle="270"
+        android:centerColor="@color/launcher_white_middle"
+        android:endColor="@color/launcher_white_bottom"
+        android:startColor="@color/launcher_white_top" />
+</shape>

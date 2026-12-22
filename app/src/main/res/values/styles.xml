@@ -67,11 +67,63 @@
         <item name="android:windowAnimationStyle">@null</item>
     </style>
 
+    <!-- The coral palette: the same themes with the roles that differ. -->
+    <style name="AppTheme.Afsh.Coral.Dark" parent="AppTheme.Afsh.Dark">
+        <item name="colorPrimary">@color/m3_coral_primary_dark</item>
+        <item name="colorOnPrimary">@color/m3_coral_on_primary_dark</item>
+        <item name="colorPrimaryDark">@color/m3_coral_primary_dark</item>
+        <item name="colorAccent">@color/m3_coral_primary_dark</item>
+        <item name="colorSecondary">@color/m3_coral_secondary_dark</item>
+        <item name="colorOnSecondary">@color/m3_coral_on_secondary_dark</item>
+        <item name="colorPrimaryContainer">@color/m3_coral_primary_container_dark</item>
+        <item name="colorOnPrimaryContainer">@color/m3_coral_on_primary_container_dark</item>
+        <item name="colorSecondaryContainer">@color/m3_coral_secondary_container_dark</item>
+        <item name="colorOnSecondaryContainer">@color/m3_coral_on_secondary_container_dark</item>
+        <item name="android:colorControlActivated">@color/m3_coral_primary_dark</item>
+        <item name="colorControlActivated">@color/m3_coral_primary_dark</item>
+    </style>
+
+    <style name="AppTheme.Afsh.Coral.Light" parent="AppTheme.Afsh.Light">
+        <item name="colorPrimary">@color/m3_coral_primary</item>
+        <item name="colorOnPrimary">@color/m3_coral_on_primary</item>
+        <item name="colorPrimaryDark">@color/m3_coral_primary</item>
+        <item name="colorAccent">@color/m3_coral_primary</item>
+        <item name="colorSecondary">@color/m3_coral_secondary</item>
+        <item name="colorOnSecondary">@color/m3_coral_on_secondary</item>
+        <item name="colorPrimaryContainer">@color/m3_coral_primary_container</item>
+        <item name="colorOnPrimaryContainer">@color/m3_coral_on_primary_container</item>
+        <item name="colorSecondaryContainer">@color/m3_coral_secondary_container</item>
+        <item name="colorOnSecondaryContainer">@color/m3_coral_on_secondary_container</item>
+        <item name="android:colorControlActivated">@color/m3_coral_primary</item>
+        <item name="colorControlActivated">@color/m3_coral_primary</item>
+    </style>
+
+    <style name="AppTheme.Afsh.Coral.Root.Dark" parent="AppTheme.Afsh.Coral.Dark">
+        <item name="android:windowAnimationStyle">@null</item>
+    </style>
+
+    <style name="AppTheme.Afsh.Coral.Root.Light" parent="AppTheme.Afsh.Coral.Light">
+        <item name="android:windowAnimationStyle">@null</item>
+    </style>
+
     <!-- Launcher theme: system splash until the first Room snapshot, then AppTheme.Afsh.Root_*. Light default; values-night overrides for dark. -->
     <style name="Theme.Afsh.Splash" parent="Theme.SplashScreen">
         <item name="windowSplashScreenBackground">@color/m3_surface</item>
         <item name="windowSplashScreenAnimatedIcon">@mipmap/ic_launcher</item>
         <item name="postSplashScreenTheme">@style/AppTheme.Afsh.Root.Light</item>
+    </style>
+
+    <!-- The same splash with the chosen icon, set by applyAppIcon (Android 12+); older versions keep the default icon. -->
+    <style name="Theme.Afsh.Splash.Red">
+        <item name="windowSplashScreenAnimatedIcon">@mipmap/ic_launcher_red</item>
+    </style>
+
+    <style name="Theme.Afsh.Splash.Single">
+        <item name="windowSplashScreenAnimatedIcon">@mipmap/ic_launcher_single</item>
+    </style>
+
+    <style name="Theme.Afsh.Splash.White">
+        <item name="windowSplashScreenAnimatedIcon">@mipmap/ic_launcher_white</item>
     </style>
 
 </resources>

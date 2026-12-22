@@ -1,6 +1,6 @@
 # هیسمس (Hissmes)
 
-Brand files for the website name. The app on the phone is still called پیام‌ها, and its icon has not changed.
+Brand files for the website name. The app on the phone is still called پیام‌ها, and has icons of its own: see Settings → Appearance → App icon, and `tools/render_icons.py`.
 
 The name joins «هیس» (hush) and «اسمس» (SMS). The picture is the app's own bubble shape, asleep, with a loud orange bubble behind it.
 

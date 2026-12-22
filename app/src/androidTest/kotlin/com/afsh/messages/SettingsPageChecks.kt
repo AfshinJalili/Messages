@@ -12,6 +12,7 @@ import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.assertIsSelected
@@ -28,6 +29,7 @@ import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.afsh.commons.helpers.DATE_FORMAT_ONE
 import com.afsh.commons.helpers.FONT_SIZE_LARGE
+import com.afsh.messages.helpers.AppIcon
 import com.afsh.messages.helpers.CalendarSystem
 import com.afsh.messages.helpers.SwipeAction
 import com.afsh.messages.helpers.formatDate
@@ -118,6 +120,16 @@ class SettingsPageChecks {
         compose.onAllNodesWithText(DATE_FORMAT_ONE).assertCountEquals(0)
         choice(text(R.string.theme_dark)).performScrollTo().performClick()
         check(events.last() == SettingsEvent.SetTheme(ThemeChoice.DARK)) { "Events $events" }
+    }
+
+    @Test
+    fun appearancePicksAnAppIcon() {
+        val events = mutableListOf<SettingsEvent>()
+        show(SettingsPage.APPEARANCE, sample.copy(appIcon = AppIcon.WHITE)) { events += it }
+        choice(text(R.string.app_icon_white)).performScrollTo().assertIsSelected().assertTarget()
+        choice(text(R.string.app_icon_blue)).assertIsNotSelected()
+        AppIcon.entries.forEach { choice(text(it.label)).performClick() }
+        check(events == AppIcon.entries.map { SettingsEvent.SetAppIcon(it) }) { "Events $events" }
     }
 
     /** The calendar is its own choice, beside the language, and the date-format sample is written in it. */

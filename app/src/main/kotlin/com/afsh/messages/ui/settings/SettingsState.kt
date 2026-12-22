@@ -4,6 +4,7 @@ import com.afsh.messages.helpers.CalendarSystem
 import androidx.annotation.StringRes
 import androidx.compose.runtime.Immutable
 import com.afsh.messages.R
+import com.afsh.messages.helpers.AppIcon
 import com.afsh.messages.helpers.SwipeAction
 
 /** The Settings pages, each reached from the overview (24) by a row of the same name (R5-35). */
@@ -47,6 +48,7 @@ data class ImportReview(
 @Immutable
 data class SettingsUiState(
     val theme: ThemeChoice = ThemeChoice.SYSTEM,
+    val appIcon: AppIcon = AppIcon.DEFAULT,
     val fontSize: Int = 1,
     val language: String = "",
     val languagePicker: Boolean = false,
@@ -92,6 +94,7 @@ data class SettingsUiState(
 sealed interface SettingsEvent {
     data class Open(val page: SettingsPage) : SettingsEvent
     data class SetTheme(val theme: ThemeChoice) : SettingsEvent
+    data class SetAppIcon(val icon: AppIcon) : SettingsEvent
     data class SetFontSize(val size: Int) : SettingsEvent
     data object ChangeLanguage : SettingsEvent
     data class SetUseEnglish(val enabled: Boolean) : SettingsEvent

@@ -4,9 +4,6 @@ import android.annotation.SuppressLint
 import android.app.role.RoleManager
 import android.content.Context
 import android.content.Intent
-import android.content.pm.ShortcutInfo
-import android.content.pm.ShortcutManager
-import android.graphics.drawable.Icon
 import android.graphics.drawable.LayerDrawable
 import android.net.Uri
 import android.os.Build
@@ -24,10 +21,16 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.core.content.pm.ShortcutInfoCompat
+import androidx.core.content.pm.ShortcutManagerCompat
+import androidx.core.graphics.drawable.IconCompat
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
+import com.afsh.messages.helpers.AppPalette
+import com.afsh.messages.helpers.afshPalette
+import com.afsh.messages.helpers.primaryRoleColor
 import com.afsh.messages.helpers.ChatLock
 import com.afsh.messages.helpers.CodeCleanup
 import com.afsh.messages.helpers.ContactNumbers
@@ -170,6 +173,7 @@ class MainActivity : SimpleActivity(), UndoDeletion.UndoHost {
 
     private var inbox by mutableStateOf(InboxUiState())
     private var darkTheme by mutableStateOf(false)
+    private var palette by mutableStateOf(AppPalette.BLUE)
     private var textScale by mutableFloatStateOf(1f)
     private var topDestination by mutableStateOf(TopDestination.INBOX)
     // 32 or 33 while the app cannot work yet; null once the inbox can load.
@@ -233,7 +237,7 @@ class MainActivity : SimpleActivity(), UndoDeletion.UndoHost {
             // A split starts or ends with a configuration change, so this is read again then.
             val listPane = remember(LocalConfiguration.current) { ListDetail.isPane(this) }
             CompositionLocalProvider(LocalListPane provides listPane) {
-                AfshTheme(dark = darkTheme, textScale = textScale) {
+                AfshTheme(dark = darkTheme, textScale = textScale, palette = palette) {
                     AfshSystemBars(window)
                     val step = firstRun
                     if (step != null) {
@@ -367,6 +371,7 @@ class MainActivity : SimpleActivity(), UndoDeletion.UndoHost {
     /** The AFSH palette follows the app's light/dark choice, not the Commons accent. */
     private fun refreshInboxTheme() {
         darkTheme = afshDark()
+        palette = afshPalette()
         textScale = afshTextScale()
     }
 
@@ -915,40 +920,37 @@ class MainActivity : SimpleActivity(), UndoDeletion.UndoHost {
         }
     }
 
-    @SuppressLint("NewApi")
     private fun checkShortcut() {
-        val appIconColor = config.appIconColor
-        if (config.lastHandledShortcutColor != appIconColor) {
-            val newConversation = getCreateNewContactShortcut(appIconColor)
-
-            val manager = getSystemService(ShortcutManager::class.java) ?: return
+        val color = primaryRoleColor(dark = false)
+        // A shortcut belongs to a launcher entry and wears its color, so it is made again for each icon.
+        val made = "$color ${config.appIcon}".hashCode()
+        if (config.lastHandledShortcutColor != made) {
             try {
-                manager.dynamicShortcuts = listOf(newConversation)
-                config.lastHandledShortcutColor = appIconColor
+                ShortcutManagerCompat.pushDynamicShortcut(this, getCreateNewContactShortcut(color))
+                config.lastHandledShortcutColor = made
             } catch (e: Exception) {
                 android.util.Log.w(TAG, "Failed to update dynamic shortcuts", e)
             }
         }
     }
 
-    @SuppressLint("NewApi")
-    private fun getCreateNewContactShortcut(appIconColor: Int): ShortcutInfo {
+    private fun getCreateNewContactShortcut(color: Int): ShortcutInfoCompat {
         val newEvent = getString(R.string.new_conversation)
         val drawable =
             AppCompatResources.getDrawable(this, R.drawable.shortcut_new_conversation)
 
         (drawable as LayerDrawable).findDrawableByLayerId(
             R.id.shortcut_new_conversation_background
-        ).applyColorFilter(appIconColor)
+        ).applyColorFilter(color)
 
         val bmp = drawable.convertToBitmap()
 
         val intent = Intent(this, NewConversationActivity::class.java)
         intent.action = Intent.ACTION_VIEW
-        return ShortcutInfo.Builder(this, "new_conversation")
+        return ShortcutInfoCompat.Builder(this, "new_conversation")
             .setShortLabel(newEvent)
             .setLongLabel(newEvent)
-            .setIcon(Icon.createWithBitmap(bmp))
+            .setIcon(IconCompat.createWithBitmap(bmp))
             .setIntent(intent)
             .setRank(0)
             .build()

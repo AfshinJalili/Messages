@@ -13,6 +13,9 @@ open class AfshApp : Application() {
     /** The app's own theme for Commons screens such as app lock, or null for Commons' palette themes. */
     open fun themeId(activity: Activity): Int? = null
 
+    /** Fills of the letter avatars Commons draws for notifications and shortcuts, from the app's theme. */
+    open fun avatarFills(dark: Boolean): List<Int> = emptyList()
+
     override fun onCreate() {
         super.onCreate()
         checkUseEnglish()

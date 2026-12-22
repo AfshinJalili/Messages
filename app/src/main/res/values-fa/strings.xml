@@ -421,6 +421,12 @@
     <string name="theme_system">سیستم</string>
     <string name="theme_dark">تیره</string>
     <string name="theme_light">روشن</string>
+    <string name="settings_app_icon">نماد برنامه</string>
+    <string name="settings_app_icon_hint">رنگ‌ها و نقاشی‌های برنامه هم با نماد عوض می‌شوند. شاید چند لحظه طول بکشد تا صفحهٔ اصلی گوشی به‌روز شود.</string>
+    <string name="app_icon_blue">آبی</string>
+    <string name="app_icon_red">قرمز</string>
+    <string name="app_icon_single">تک‌حباب</string>
+    <string name="app_icon_white">سفید</string>
     <string name="settings_reading">خواندن</string>
     <string name="text_size">اندازهٔ نوشته</string>
     <string name="text_size_value">%s · همراه با اندازهٔ نوشتهٔ گوشی</string>

@@ -122,6 +122,8 @@ internal fun AppearancePage(state: SettingsUiState, onEvent: (SettingsEvent) -> 
             ThemeCard(theme, selected = theme == state.theme, onClick = { onEvent(SettingsEvent.SetTheme(theme)) }, Modifier.weight(1f))
         }
     }
+    SectionHeading(stringResource(R.string.settings_app_icon))
+    AppIconPicker(state.appIcon, onChoose = { onEvent(SettingsEvent.SetAppIcon(it)) })
     SectionHeading(stringResource(R.string.settings_reading))
     ListGroup {
         NavigationSetting(

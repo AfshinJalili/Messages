@@ -107,38 +107,93 @@
     <color name="m3_transparent">#00000000</color>
 
     <!--
-      Launcher artwork palette for release, debug and nightly build types, so all three
-      can sit side by side on one phone and still be told apart. Read only by the launcher
-      drawables in app/src/<type>; m3_primary stays the app's GM3 accent role.
+      Coral: the second palette, used when the launcher icon is one of the red or white ones
+      (AppIcon.palette in helpers/AppIcon.kt). Only the roles that differ are here; background,
+      surface, their on-colors, inverse surface and scrim are shared with the blue palette above.
+
+      Tones follow GM3's own steps (light 40/90/30, dark 80/30/90), in HCT:
+      primary hue 30, the red of the icon; secondary hue 48, apricot; tertiary hue 82, the amber
+      of the coral drawings; neutrals hue 35. Error moves to hue 358, a rose, so that Delete
+      never looks like Send. DesignChecks holds every text pair at 4.5:1 or more.
     -->
-    <color name="launcher_release_bg_start">#1E78FF</color>
-    <color name="launcher_release_bg_end">#052770</color>
-    <color name="launcher_release_bloom_center">#AD70C6FF</color>
-    <color name="launcher_release_bloom_mid">#422D87FF</color>
-    <color name="launcher_release_bloom_edge">#000B57D0</color>
-    <color name="launcher_release_silk_a_start">#3D85D2FF</color>
-    <color name="launcher_release_silk_a_mid">#24A8C7FA</color>
-    <color name="launcher_release_silk_a_end">#08388BFF</color>
-    <color name="launcher_release_silk_b_start">#24FFFFFF</color>
-    <color name="launcher_release_silk_b_mid">#0F7FCFFF</color>
-    <color name="launcher_release_silk_b_end">#00062B7A</color>
-    <color name="launcher_release_sheen_start">#33FFFFFF</color>
-    <color name="launcher_release_sheen_mid">#0FA8D4FF</color>
-    <color name="launcher_release_sheen_end">#000B57D0</color>
-    <color name="launcher_release_core_center">#9E58BDFF</color>
-    <color name="launcher_release_core_mid">#3D196AE6</color>
-    <color name="launcher_release_core_edge">#00062B7A</color>
-    <color name="launcher_release_shadow">#021238</color>
-    <color name="launcher_release_dot_shadow">#031B54</color>
-    <color name="launcher_bubble_top">#FFFFFF</color>
-    <color name="launcher_bubble_mid">#F5F9FF</color>
-    <color name="launcher_bubble_bottom">#DCE7FC</color>
+    <!-- ===== Coral, light ===== -->
+    <color name="m3_coral_primary">#C02508</color>
+    <color name="m3_coral_on_primary">#FFFFFF</color>
+    <color name="m3_coral_primary_container">#FFDBD1</color>
+    <color name="m3_coral_on_primary_container">#861200</color>
+    <color name="m3_coral_secondary">#954915</color>
+    <color name="m3_coral_on_secondary">#FFFFFF</color>
+    <color name="m3_coral_secondary_container">#FFDCC4</color>
+    <color name="m3_coral_on_secondary_container">#6F2F00</color>
+    <color name="m3_coral_tertiary">#765300</color>
+    <color name="m3_coral_on_tertiary">#FFFFFF</color>
+    <color name="m3_coral_tertiary_container">#FFDB92</color>
+    <color name="m3_coral_on_tertiary_container">#583D00</color>
+    <color name="m3_coral_error">#AA1962</color>
+    <color name="m3_coral_on_error">#FFFFFF</color>
+    <color name="m3_coral_error_container">#FFD5E1</color>
+    <color name="m3_coral_on_error_container">#7D0D47</color>
+    <color name="m3_coral_inverse_primary">#FFB4A5</color>
+    <color name="m3_coral_surface_dim">#EAD6D0</color>
+    <color name="m3_coral_surface_container_low">#FFF8F6</color>
+    <color name="m3_coral_surface_container">#FFF1ED</color>
+    <color name="m3_coral_surface_container_high">#FFE9E4</color>
+    <color name="m3_coral_surface_container_highest">#F5DED7</color>
+    <color name="m3_coral_surface_tint">#E96A51</color>
+    <color name="m3_coral_surface_variant">#EFDFDB</color>
+    <color name="m3_coral_on_surface_variant">#504441</color>
+    <color name="m3_coral_outline">#827470</color>
+    <color name="m3_coral_outline_variant">#D4C3BE</color>
+
+    <!-- ===== Coral, dark ===== -->
+    <color name="m3_coral_primary_dark">#FFB4A5</color>
+    <color name="m3_coral_on_primary_dark">#650B00</color>
+    <color name="m3_coral_primary_container_dark">#8D1E0A</color>
+    <color name="m3_coral_on_primary_container_dark">#FFDBD1</color>
+    <color name="m3_coral_secondary_dark">#FFB688</color>
+    <color name="m3_coral_on_secondary_dark">#532200</color>
+    <color name="m3_coral_secondary_container_dark">#73360B</color>
+    <color name="m3_coral_on_secondary_container_dark">#FFDCC4</color>
+    <color name="m3_coral_tertiary_dark">#FDBB28</color>
+    <color name="m3_coral_on_tertiary_dark">#412D00</color>
+    <color name="m3_coral_tertiary_container_dark">#5B4000</color>
+    <color name="m3_coral_on_tertiary_container_dark">#FFDB92</color>
+    <color name="m3_coral_error_dark">#FFB0CB</color>
+    <color name="m3_coral_on_error_dark">#640036</color>
+    <color name="m3_coral_error_container_dark">#831D4D</color>
+    <color name="m3_coral_on_error_container_dark">#FFD9E3</color>
+    <color name="m3_coral_inverse_primary_dark">#C02508</color>
+    <color name="m3_coral_surface_bright_dark">#3F3735</color>
+    <color name="m3_coral_surface_container_lowest_dark">#100E0D</color>
+    <color name="m3_coral_surface_container_low_dark">#1F1A19</color>
+    <color name="m3_coral_surface_container_dark">#251E1C</color>
+    <color name="m3_coral_surface_container_high_dark">#312826</color>
+    <color name="m3_coral_surface_container_highest_dark">#3D322F</color>
+    <color name="m3_coral_surface_tint_dark">#FFDAD3</color>
+    <color name="m3_coral_surface_variant_dark">#504441</color>
+    <color name="m3_coral_on_surface_variant_dark">#D4C3BE</color>
+    <color name="m3_coral_outline_dark">#9D8D89</color>
+    <color name="m3_coral_outline_variant_dark">#504441</color>
+
+    <!--
+      Launcher plates: the stops of a vertical gradient, as tools/render_icons.py lights them (`plates`
+      prints them). The release app has one per icon color, and blue is the default icon; debug and nightly have their own, so all three builds can sit side by
+      side on one phone and still be told apart. Read only by the ic_launcher_* drawables; the bubbles
+      in front are pictures rendered by tools/render_icons.py.
+    -->
+    <color name="launcher_blue_top">#65B3FF</color>
+    <color name="launcher_blue_middle">#4B88FD</color>
+    <color name="launcher_blue_bottom">#3159E1</color>
+    <color name="launcher_red_top">#FF8D76</color>
+    <color name="launcher_red_middle">#FD6756</color>
+    <color name="launcher_red_bottom">#DF3C32</color>
+    <color name="launcher_white_top">#FFFFFF</color>
+    <color name="launcher_white_middle">#FFFFFF</color>
+    <color name="launcher_white_bottom">#EBEDF2</color>
 
     <color name="launcher_dev_background">#121A22</color>
     <color name="launcher_dev_background_end">#1E2D3D</color>
     <color name="launcher_dev_accent">#6DD58C</color>
-    <color name="launcher_dev_glow_center">#D96DD58C</color>
-    <color name="launcher_dev_glow_edge">#00146C2E</color>
 
     <color name="launcher_nightly_background">#070B22</color>
     <color name="launcher_nightly_background_mid">#19164B</color>

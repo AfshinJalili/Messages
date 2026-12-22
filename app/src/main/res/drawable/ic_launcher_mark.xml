@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  The two bubbles as a flat silhouette, for themed icons. tools/export_icon.py makes the notification icon
+  (ic_message_bubble.xml) from it. Same places and sizes as ICONS in tools/render_icons.py; the gap between
+  the bubbles is 2.2 dp, so they stay two when one color fills both.
+-->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path
+        android:fillColor="@color/m3_on_primary"
+        android:pathData="M41.99 42.33H56.04A12.49 12.49 0 0 1 68.53 54.82V61.85A12.49 12.49 0 0 1 56.04 74.34H32.81A3.32 3.32 0 0 1 29.49 71.02V54.82A12.49 12.49 0 0 1 41.99 42.33Z" />
+    <path
+        android:fillColor="@color/m3_on_primary"
+        android:pathData="M45.19 40.13A11.1 11.1 0 0 1 55.77 32.4H68.27A11.1 11.1 0 0 1 79.37 43.5V57.9A2.95 2.95 0 0 1 76.42 60.85H70.73V54.82A14.69 14.69 0 0 0 56.04 40.13Z" />
+</vector>

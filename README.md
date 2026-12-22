@@ -1,6 +1,6 @@
 # Messages
 
-<img alt="Messages" src="graphics/icon.svg" width="96" />
+<img alt="Messages" src="graphics/icon.webp" width="96" />
 
 Private SMS and MMS for Android. The launcher name is Messages. English and Persian.
 

@@ -22,7 +22,7 @@
         </aapt:attr>
     </path>
 
-    <!-- Teal-to-violet aurora passing behind the three cut-out dots of ic_launcher_foreground. -->
+    <!-- Teal-to-violet aurora passing behind the bubbles. -->
     <path
         android:fillAlpha="0.65"
         android:pathData="M12,58 Q38,42 56,54 T98,46 L98,66 Q70,72 52,60 T12,72 Z">
@@ -40,7 +40,7 @@
         </aapt:attr>
     </path>
 
-    <!-- Stars & 4-point sparkle inside the 66dp safe zone. -->
+    <!-- Stars & 4-point sparkle around the bubbles. -->
     <path
         android:fillAlpha="0.85"
         android:fillColor="@color/launcher_nightly_star_primary"
@@ -51,5 +51,5 @@
         android:pathData="M78,74.9 A1.1,1.1 0 1,0 78,77.1 A1.1,1.1 0 1,0 78,74.9 Z" />
     <path
         android:fillColor="@color/launcher_nightly_sparkle"
-        android:pathData="M74,26 L75.1,28.8 L77.9,29.9 L75.1,31.0 L74,33.8 L72.9,31.0 L70.1,29.9 L72.9,28.8 Z" />
+        android:pathData="M77,23 L78.1,25.8 L80.9,26.9 L78.1,28.0 L77,30.8 L75.9,28.0 L73.1,26.9 L75.9,25.8 Z" />
 </vector>

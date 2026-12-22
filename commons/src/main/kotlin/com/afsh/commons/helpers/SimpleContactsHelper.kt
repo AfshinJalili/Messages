@@ -26,6 +26,7 @@ import com.bumptech.glide.load.DecodeFormat
 import com.bumptech.glide.load.engine.DiskCacheStrategy
 import com.bumptech.glide.load.resource.drawable.DrawableTransitionOptions
 import com.bumptech.glide.request.RequestOptions
+import com.afsh.commons.AfshApp
 import com.afsh.commons.R
 import com.afsh.commons.extensions.applyColorFilter
 import com.afsh.commons.extensions.baseConfig
@@ -341,27 +342,10 @@ class SimpleContactsHelper(val context: Context) {
         return icon
     }
 
-    /**
-     * Same trio as in-app [com.afsh.messages.ui.AfshColors.avatars]: secondary / tertiary /
-     * primary container from the app's GM3 color resources (resolved by name so commons has no hex).
-     */
-    private fun avatarLetterFills(): IntArray {
-        val dark = avatarDark()
-        val names = if (dark) {
-            arrayOf(
-                "m3_secondary_container_dark",
-                "m3_tertiary_container_dark",
-                "m3_primary_container_dark",
-            )
-        } else {
-            arrayOf(
-                "m3_secondary_container",
-                "m3_tertiary_container",
-                "m3_primary_container",
-            )
-        }
-        return IntArray(names.size) { i -> appColor(names[i]) }
-    }
+    /** Same trio as in-app `AfshColors.avatars`; the app answers, because its colors follow the launcher icon. */
+    private fun avatarLetterFills(): List<Int> =
+        (context.applicationContext as AfshApp).avatarFills(avatarDark())
+            .ifEmpty { error("AfshApp.avatarFills must return the theme's avatar colors") }
 
     private fun avatarLetterContent(): Int =
         appColor(if (avatarDark()) "m3_on_surface_dark" else "m3_on_surface")

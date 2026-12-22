@@ -7,7 +7,7 @@ This document locks the official editorial illustration language for **AFSH Mess
 - **Art Style:** Soft matte-gouache / textured editorial character illustration with clean, expressive silhouettes and gentle airbrushed/grain shading.
 - **Unified Mascot:** One consistent protagonist across character scenes — a young woman with a blonde bob and dark roots, silver hair clips, burgundy and charcoal-black outfits, and silver accessories — in varied dynamic poses tailored to each screen.
 - **Proportions & Mood:** Expressive, relaxed, modern poses — never copy-pasted standing poses — tailored to every onboarding and empty-state screen.
-- **Background:** 100% transparent alpha WebP (`app/src/main/assets/illustrations/<name>.webp` and `<name>_dark.webp`, 448×448 px, 5% margin) so every illustration adapts to both Light (`#FFFFFF` / `#F0F4F9`) and Dark (`#131314` / `#1E1F20`) Material 3 surfaces.
+- **Background:** 100% transparent alpha WebP (`app/src/main/assets/illustrations/<name>.webp` and `<name>_dark.webp`, and the same names in `illustrations/coral/`; 448×448 px, 5% margin) so every illustration adapts to both Light (`#FFFFFF` / `#F0F4F9`) and Dark (`#131314` / `#1E1F20`) Material 3 surfaces.
 - **Typography rule:** Illustrations never contain baked-in text, letters, or numbers so they work identically in English (LTR) and Persian (RTL).
 
 ## 2. Palette Mapping (Character + GM3 Prop Tokens)
@@ -22,6 +22,23 @@ Props and UI accents use the static Material 3 palette defined in `commons/src/m
 | Tertiary Container Mint | `#C4EED0` | Shields, magnifying glasses, padlocks, clocks, stars, bells, sprouts |
 | Burgundy & Charcoal | `#5C1724` / `#1F2937` | Mascot jacket, knitwear, trousers, boots, and hair roots |
 | Muted Coral-Red | `#B3261E` | Spam/ad envelopes and muted notification bells only |
+
+### The coral set
+
+With a red, single or white launcher icon the app uses its coral palette, and the drawings follow. `tools/export_coral_illustrations.py` makes that set from the files above: it changes only blue and mint pixels, so the character, her clothes and the shading stay identical.
+
+| Blue set | Coral set |
+| --- | --- |
+| Cobalt | Crimson |
+| Sky, cyan | Blush |
+| Mint | Amber |
+| Sky aura in `onboarding_spam` | Gold, so it stays apart from the red spam envelopes |
+
+Never edit a file in `illustrations/coral/` by hand: change the blue one and run the tool.
+
+### One body size
+
+The figure fills the 448 px square differently in each pose, so her size in the file differs too: sitting or lying she is drawn up to 21% larger than standing. `AfshIllustration.characterScale` records that, and `AfshIllustrationImage` divides by it, so she is equally tall everywhere in the app. For a new drawing, measure her face (brow to chin) against `onboarding_welcome` and set `characterScale` to the ratio; `drawnHeight` is the height of the drawing in the file, without its margin. Do not compare the height of the whole figure; it changes with the pose. `IllustrationChecks` fails if the numbers do not match the file, or if the drawing is wider or taller than the shared slot.
 
 ## 3. Character Cast & Screen Catalog
 
@@ -61,4 +78,5 @@ When adding a new screen illustration (for example, `RecycleBin`, `AppLock`, or 
    - `empty_archive.webp` / `empty_archive_dark.webp`
    - `empty_starred.webp` / `empty_starred_dark.webp`
    - `empty_unread.webp` / `empty_unread_dark.webp` (`empty_unread_alt.webp` / `empty_unread_alt_dark.webp`)
-3. `AfshIllustrationImage` loads each `.webp` once off the main thread through an in-memory `LruCache` and gracefully falls back to a Material 3 icon medallion if an asset file is absent (e.g. in Compose previews).
+3. Run `tools/export_coral_illustrations.py <name> <name>_dark` for the coral set, and set the entry's `characterScale` and `drawnHeight` (section 2).
+4. `AfshIllustrationImage` loads each `.webp` once off the main thread through an in-memory `LruCache` and gracefully falls back to a Material 3 icon medallion if an asset file is absent (e.g. in Compose previews).
