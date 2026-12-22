@@ -186,6 +186,8 @@ class NotificationHelper(private val context: Context) {
             setCategory(Notification.CATEGORY_MESSAGE)
             setAutoCancel(true)
             setSound(soundUri, AudioManager.STREAM_NOTIFICATION)
+            // Android adds an "Open link" button of its own, the last thing a scam's notification should offer.
+            if (warning != null) setAllowSystemGeneratedContextualActions(false)
         }
 
         if (replyAction != null) {

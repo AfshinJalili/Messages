@@ -56,6 +56,7 @@ class ConversationRepositoryTest {
     private class FakeMessagesDao : MessagesDao by unsupported() {
         val messages = LinkedHashMap<Pair<Long, Boolean>, Message>()
         val spam = LinkedHashMap<Long, SpamMessage>()
+        val bin = LinkedHashSet<Pair<Long, Boolean>>()
 
         override fun getSpamIds(): List<Long> = spam.keys.toList()
         override fun getSpamMarkers(): List<SpamMessage> = spam.values.toList()
@@ -86,8 +87,10 @@ class ConversationRepositoryTest {
         override fun getScheduledThreadMessages(threadId: Long): List<Message> =
             messages.values.filter { it.threadId == threadId && it.isScheduled }
         override fun getThreadSpamCount(threadId: Long): Int = spam.values.count { it.threadId == threadId }
+        override fun getThreadRecycledCount(threadId: Long): Int =
+            bin.count { (id, isMms) -> messages[id to isMms]?.threadId == threadId && !(!isMms && id in spam) }
         override fun getLatestVisiblePreview(threadId: Long): MessagePreview? =
-            messages.values.filter { it.threadId == threadId && !(!it.isMMS && it.id in spam) }
+            messages.values.filter { it.threadId == threadId && (it.id to it.isMMS) !in bin && !(!it.isMMS && it.id in spam) }
                 .maxByOrNull { it.date }?.let { MessagePreview(it.body, it.date) }
         override fun getThreadLatestDate(threadId: Long): Int? =
             messages.values.filter { it.threadId == threadId && !it.isScheduled }.maxOfOrNull { it.date }
@@ -1162,6 +1165,24 @@ class ConversationRepositoryTest {
         assertNull(conversations.rows.getValue(8).previewSnippet)
         assertEquals("hi", conversations.rows.getValue(9).previewSnippet)
         assertNull(conversations.rows.getValue(9).previewDate)
+    }
+
+    @Test
+    fun `a thread wholly in the recycle bin leaves the inbox, and one restored message brings it back`() {
+        conversations.insertOrUpdate(conversation(8, date = 20).copy(messageCount = 3, snippet = "code 1234"))
+        message(1, threadId = 8, date = 10, body = "code 9876")
+        message(2, threadId = 8, date = 20, body = "code 1234")
+        message(3, threadId = 8, date = 15, body = "buy now")
+        spam(3, threadId = 8)
+        messages.bin += listOf(1L to false, 2L to false)
+
+        repository.refreshPreview(8)
+        assertTrue(conversations.rows.getValue(8).allSpam)
+
+        messages.bin -= 1L to false
+        repository.refreshPreview(8)
+        assertFalse(conversations.rows.getValue(8).allSpam)
+        assertEquals("code 9876", conversations.rows.getValue(8).previewSnippet)
     }
 
     @Test

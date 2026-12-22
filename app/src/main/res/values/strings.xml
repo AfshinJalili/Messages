@@ -220,7 +220,7 @@
     <string name="thread_empty_text">Say hello to %s.</string>
     <string name="attach_title">Add to message</string>
     <string name="attach_photos">Photos</string>
-    <string name="attach_photos_text">Choose an image</string>
+    <string name="attach_photos_text">Choose one or more photos</string>
     <string name="attach_camera">Camera</string>
     <string name="attach_camera_text">Take a photo now</string>
     <string name="attach_video">Video</string>

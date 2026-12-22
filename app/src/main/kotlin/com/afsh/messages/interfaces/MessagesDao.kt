@@ -29,6 +29,9 @@ interface MessagesDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     fun insertRecycleBinEntry(recycleBinMessage: RecycleBinMessage)
 
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    fun insertRecycleBinEntries(entries: List<RecycleBinMessage>)
+
     @Insert(onConflict = OnConflictStrategy.IGNORE)
     fun insertSpamMarker(spamMessage: SpamMessage)
 
@@ -93,6 +96,14 @@ interface MessagesDao {
 
     @Query("SELECT COUNT(*) FROM spam_messages WHERE thread_id = :threadId")
     fun getThreadSpamCount(threadId: Long): Int
+
+    /** How many messages of [threadId] are in the recycle bin, spam left out: [getThreadSpamCount] has it. */
+    @Query(
+        """SELECT COUNT(*) FROM messages $JOIN_RECYCLE_BIN
+        WHERE recycle_bin_messages.id IS NOT NULL AND messages.thread_id = :threadId
+        AND NOT (messages.is_mms = 0 AND messages.id IN (SELECT id FROM spam_messages))"""
+    )
+    fun getThreadRecycledCount(threadId: Long): Int
 
     @Query("SELECT thread_id FROM messages WHERE id = :id AND is_mms = :isMms")
     fun getThreadIdForMessage(id: Long, isMms: Boolean): Long?

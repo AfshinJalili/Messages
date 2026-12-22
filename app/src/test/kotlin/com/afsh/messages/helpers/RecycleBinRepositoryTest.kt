@@ -21,6 +21,8 @@ class RecycleBinRepositoryTest {
         override fun insertRecycleBinEntry(recycleBinMessage: RecycleBinMessage) {
             bin[recycleBinMessage.id to recycleBinMessage.isMMS] = recycleBinMessage.deletedTS
         }
+        override fun insertRecycleBinEntries(entries: List<RecycleBinMessage>) = entries.forEach(::insertRecycleBinEntry)
+        override fun insertMessages(vararg message: Message) = message.forEach { messages[it.id to it.isMMS] = it }
         override fun deleteFromRecycleBin(id: Long, isMms: Boolean) {
             bin.remove(id to isMms)
         }
@@ -38,11 +40,15 @@ class RecycleBinRepositoryTest {
     private val refreshed = ArrayList<Long>()
     private val deleted = ArrayList<Pair<Long, Boolean>>()
     private val errors = ArrayList<Exception>()
+    private val provider = ArrayList<Message>()
+    private val cancelled = ArrayList<Long>()
     private var now = 1_000_000L
     private val repository = RecycleBinRepository(
         dao = dao,
         deleteMessage = { id, isMms -> deleted += id to isMms },
         refreshPreview = { refreshed += it },
+        loadConversation = { threadId -> provider.filter { it.threadId == threadId } },
+        dropScheduled = { cancelled += it },
         clock = { now },
         onError = { errors += it },
     )
@@ -52,6 +58,23 @@ class RecycleBinRepositoryTest {
         threadId = threadId, isMMS = isMms, attachment = null, senderPhoneNumber = "", senderName = "",
         senderPhotoUri = "", subscriptionId = 0,
     ).also { dao.messages[id to isMms] = it }
+
+    @Test
+    fun `a deleted conversation goes to the bin whole, uncached messages too, and comes back whole`() {
+        val cached = message(id = 5, threadId = 9)
+        provider += listOf(cached, cached.copy(id = 6), cached.copy(id = 5, isMMS = true), cached.copy(id = 7, isScheduled = true), cached.copy(id = 8, threadId = 10))
+
+        repository.moveConversationToRecycleBin(9)
+
+        assertEquals(setOf(5L to false, 6L to false, 5L to true), dao.bin.keys)
+        assertEquals(dao.bin.keys, dao.messages.keys)
+        assertEquals(listOf(7L), cancelled)
+        assertEquals(listOf(9L), refreshed)
+        assertEquals("nothing is erased", emptyList<Any>(), deleted)
+
+        repository.restoreConversation(9)
+        assertEquals(emptySet<Any>(), dao.bin.keys)
+    }
 
     @Test
     fun `moving a message stamps the deletion time and refreshes its conversation`() {
@@ -164,6 +187,8 @@ class RecycleBinRepositoryTest {
             dao = unsupported(),
             deleteMessage = { _, _ -> },
             refreshPreview = {},
+            loadConversation = { emptyList() },
+            dropScheduled = {},
             onError = { errors += it },
         )
 

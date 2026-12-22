@@ -12,7 +12,7 @@ internal fun askNewCode(activity: SimpleActivity, chatLock: ChatLock, onSet: () 
         title = activity.getString(R.string.chat_code_new),
         current = "",
         explanation = activity.getString(R.string.chat_code_new_text),
-        confirmLabel = activity.getString(R.string.save_name),
+        confirmLabel = activity.getString(com.afsh.commons.R.string.save),
         dismissLabel = activity.getString(com.afsh.commons.R.string.cancel),
         error = { code -> activity.getString(R.string.chat_code_short, CHAT_CODE_MIN_LENGTH).takeIf { code.trim().length < CHAT_CODE_MIN_LENGTH } },
         onSave = { code ->

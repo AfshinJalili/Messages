@@ -193,7 +193,7 @@
     <string name="thread_empty_text">به %s سلام کنید.</string>
     <string name="attach_title">افزودن به پیام</string>
     <string name="attach_photos">عکس</string>
-    <string name="attach_photos_text">یک عکس انتخاب کنید</string>
+    <string name="attach_photos_text">یک یا چند عکس انتخاب کنید</string>
     <string name="attach_camera">دوربین</string>
     <string name="attach_camera_text">همین حالا عکس بگیرید</string>
     <string name="attach_video">ویدیو</string>

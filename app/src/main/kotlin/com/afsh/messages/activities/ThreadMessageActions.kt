@@ -1,6 +1,7 @@
 package com.afsh.messages.activities
 
 import com.afsh.commons.extensions.launchViewIntent
+import com.afsh.messages.helpers.RecycleBinRepository
 import com.afsh.messages.helpers.ScamCheck
 import com.afsh.messages.helpers.formatDate
 import android.content.Intent
@@ -37,7 +38,7 @@ internal fun SimpleActivity.confirmDeleteMessages(
     delete: (messages: List<Message>, toRecycleBin: Boolean) -> Unit,
 ) {
     val count = messages.size
-    val toRecycleBin = config.useRecycleBin && !isRecycleBin
+    val toRecycleBin = !isRecycleBin && messages.all { RecycleBinRepository.takes(this, it.threadId) }
     confirm(
         title = resources.getQuantityString(R.plurals.delete_messages_title, count, count),
         explanation = resources.getQuantityString(
