@@ -49,6 +49,10 @@ object DemoDriver {
         context.startActivity(
             Intent(context, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK),
         )
+        // Android can drop a start from the background after the long seeding; the shell's start always counts.
+        if (findOrNull(fa(com.afsh.messages.R.string.inbox_all), 20_000) == null) {
+            device.executeShellCommand("am start --user 0 -n ${context.packageName}/com.afsh.messages.activities.MainActivity")
+        }
         if (findOrNull(fa(com.afsh.messages.R.string.inbox_all), 90_000) == null) {
             Log.e("DEMO", "inbox did not open")
             device.takeScreenshot(File(context.cacheDir, "inbox.png"))
