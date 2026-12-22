@@ -114,6 +114,8 @@ private val SendWidth = 64.dp
 private val TileSize = 72.dp
 // The tray and the schedule chip line up with the field, past the 48 dp attach button and its gap.
 private val FieldInset = 56.dp
+// With the field's own end padding, the room the SIM and the length take at the end of each line.
+private val CornerInset = 24.dp
 // How far the 48 dp remove target reaches past a tile's end and top edges, keeping the dot 4 dp inside the corner.
 private val BadgeOverhang = 9.dp
 private const val MAX_FIELD_LINES = 5
@@ -384,8 +386,8 @@ private fun EntryField(
             textStyle = fieldStyle,
             // The placeholder belongs to the edit box's own node, and TalkBack reads it only while empty.
             placeholder = { MixedLocaleText(hint, style = bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis) },
-            // Only keeps the text clear of the corner: the slot itself centres its content in a tall field.
-            trailingIcon = if (hasCorner) ({ Spacer(Modifier.width(TargetSize)) }) else null,
+            // Only keeps the text clear of the corner, and takes less of the line than a trailing icon would.
+            suffix = if (hasCorner) ({ Spacer(Modifier.width(CornerInset)) }) else null,
             visualTransformation = ContentFontVisualTransformation,
             keyboardOptions = KeyboardOptions(
                 capitalization = KeyboardCapitalization.Sentences,
