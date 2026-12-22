@@ -34,14 +34,14 @@ class ThreadActionRulesTest {
 
     @Test
     fun `sending to another number is offered on my own message to someone with more than one`() {
-        val sent = one.copy(type = SENT)
+        val sent = one.copy(type = 2)
         fun state(vararg numbers: String) = ThreadUiState(
             header = ThreadHeaderState(numbers = numbers.map { NumberOption(it, it, lastMessage = null, current = false) }),
             items = listOf(sent),
         )
         assertTrue(MessageAction.OTHER_NUMBER in tapActions(sent, state("1", "2")))
         assertFalse(MessageAction.OTHER_NUMBER in tapActions(sent, state()))
-        assertFalse(MessageAction.OTHER_NUMBER in tapActions(one.copy(type = INBOX), state("1", "2")))
+        assertFalse(MessageAction.OTHER_NUMBER in tapActions(one.copy(type = 1), state("1", "2")))
     }
 
     @Test
