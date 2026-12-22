@@ -77,9 +77,9 @@ fun ConversationRow(
     val mutedLabel = if (row.muted) stringResource(R.string.muted) else null
     val pinnedLabel = if (row.pinned) stringResource(R.string.inbox_section_pinned) else null
     val time = rememberRowTime(conversation.date)
-    val description = remember(conversation.title, unreadLabel, row.draft, conversation.snippet, time, mutedLabel, pinnedLabel) {
+    val description = remember(row.title, unreadLabel, row.draft, conversation.snippet, time, mutedLabel, pinnedLabel) {
         listOfNotNull(
-            conversation.title, unreadLabel, row.draft ?: conversation.snippet, time,
+            row.title, unreadLabel, row.draft ?: conversation.snippet, time,
             mutedLabel, pinnedLabel,
         ).joinToString(", ")
     }
@@ -96,7 +96,7 @@ fun ConversationRow(
         headlineContent = {
             Box(Modifier.clearAndSetSemantics { }) {
                 ContentText(
-                    conversation.title,
+                    row.title,
                     style = MaterialTheme.typography.titleMedium,
                     color = colors.onSurface,
                     maxLines = titleMaxLines,
@@ -152,7 +152,8 @@ private fun rememberRowTime(seconds: Int): String {
     val configuration = LocalConfiguration.current
     val calendar = appCalendar(context)
     return remember(seconds, calendar, configuration) {
-        conversationListTimestamp(context, seconds * 1000L)
+        // Someone with no conversation yet, in Forward to.
+        if (seconds == 0) "" else conversationListTimestamp(context, seconds * 1000L)
     }
 }
 
@@ -234,7 +235,7 @@ private fun RowMetadata(row: InboxRow, time: String, inline: Boolean = false) {
     val signals: @Composable () -> Unit = {
         Row(horizontalArrangement = Arrangement.spacedBy(Afsh.spacing.xs), verticalAlignment = Alignment.CenterVertically) {
             if (row.pinned) SignalIcon(AfshIcon.Pin, filled = true)
-            if (row.muted) SignalIcon(AfshIcon.NotificationsOff)
+            if (row.muted) SignalIcon(if (row.snoozed) AfshIcon.Snooze else AfshIcon.NotificationsOff)
             if (unread) UnreadSignal(row.conversation.unreadCount)
         }
     }

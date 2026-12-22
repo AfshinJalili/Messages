@@ -35,11 +35,13 @@ A Persian-aware spam filter that works with no internet permission at all. No ac
 - Local backup file for moving phones; no cloud.
 - Gregorian or Jalali calendar, chosen in Settings.
 - Android 8 or newer.
-- Site: static HTML/CSS/JS in `site/`, Vazirmatn self-hosted, Material Symbols in `site/assets/icons.svg`, no external CDN or third-party scripts.
+- Site: static HTML/CSS/JS in `site/`, Vazirmatn and Lalezar self-hosted, a hand-written WebGL scene, no external CDN or third-party scripts.
 
 ## Brand Commitments
 
 - Name: Messages (English launcher), پیام‌ها (Persian). AFSH is the product and design-system name.
+- Marketing name on the website: هیسمس (Hissmes), from «هیس» and «اسمس». The app itself is still called پیام‌ها.
+- Website mark: a sleeping white message bubble in front of an orange one.
 - App palette: Material 3 tokens in `commons/src/main/res/values/colors.xml` (primary cobalt `#0B57D0`).
 - Official character illustration system in `docs/illustrations.md`: matte-gouache protagonist with GM3 prop accents (cobalt, sky, cyan, mint), with light and dark variants in `app/src/main/assets/illustrations/`. Illustrations never contain text.
 - Voice: plain, warm, conversational Persian; short answers; no hype.

@@ -1,5 +1,6 @@
 package com.afsh.messages.interfaces
 
+import com.afsh.messages.models.ThreadSentCount
 import com.afsh.messages.models.ThreadUnreadCount
 import androidx.lifecycle.LiveData
 import androidx.room.Dao
@@ -52,14 +53,19 @@ interface ConversationsDao {
     @Query("SELECT * FROM conversations WHERE thread_id = :threadId")
     fun getConversationWithThreadId(threadId: Long): Conversation?
 
+    /** Conversations people search may show, newest first: not spam, and not with every message recycled. */
     @Query(
         """SELECT $PREVIEW_COLUMNS FROM conversations WHERE all_spam = 0
-        AND (title LIKE :pattern ESCAPE '\' OR phone_number LIKE :pattern ESCAPE '\')
-        AND (preview_snippet IS NOT NULL
-            OR NOT EXISTS (SELECT 1 FROM messages WHERE messages.thread_id = conversations.thread_id))
+        AND (NOT EXISTS (SELECT 1 FROM messages WHERE messages.thread_id = conversations.thread_id)
+            OR EXISTS (SELECT 1 FROM messages $JOIN_RECYCLE_BIN
+                WHERE recycle_bin_messages.id IS NULL AND messages.thread_id = conversations.thread_id))
         ORDER BY date DESC"""
     )
-    fun searchPeople(pattern: String): List<ConversationWithSnippetOverride>
+    fun getSearchablePeople(): List<ConversationWithSnippetOverride>
+
+    /** Threads with a cached message from the user; type 2 is "sent" for SMS and MMS alike. */
+    @Query("SELECT thread_id, COUNT(*) AS sent_count FROM messages WHERE type = 2 GROUP BY thread_id")
+    fun getSentCounts(): List<ThreadSentCount>
 
     @Query("UPDATE conversations SET read = 1, unread_count = 0 WHERE thread_id = :threadId")
     fun markRead(threadId: Long)

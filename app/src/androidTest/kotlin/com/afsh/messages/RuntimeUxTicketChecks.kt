@@ -217,7 +217,7 @@ class RuntimeUxTicketChecks {
             val smsMessages = TelephonyReader(context).getMessages(threadId).filterNot { it.isMMS }
             val visible = smsMessages.single { it.id == visibleId }
             val unseen = smsMessages.single { it.id == unseenId }
-            context.messagesDB.insertMessages(visible, unseen)
+            context.messagesDB.insertMessages(listOf(visible, unseen))
             ConversationRepository.from(context).conversation(threadId)?.let { ConversationRepository.from(context).insertOrUpdate(it) }
             val mms = visible.copy(id = ContentUris.parseId(mmsUri), isMMS = true)
             ConversationRepository.from(context).markVisibleMessagesRead(threadId, listOf(visible, mms))

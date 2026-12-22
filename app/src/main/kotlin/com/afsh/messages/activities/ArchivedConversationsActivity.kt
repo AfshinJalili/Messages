@@ -13,6 +13,7 @@ import com.afsh.messages.R
 import com.afsh.messages.extensions.config
 import com.afsh.messages.extensions.conversationsDB
 import com.afsh.commons.extensions.notificationManager
+import com.afsh.messages.helpers.ChatLock
 import com.afsh.messages.helpers.ConversationRepository
 import com.afsh.messages.helpers.MessagingEvent
 import com.afsh.messages.helpers.MessagingEvents
@@ -20,6 +21,7 @@ import com.afsh.messages.helpers.THREAD_ID
 import com.afsh.messages.helpers.THREAD_TITLE
 import com.afsh.messages.helpers.UndoDeletion
 import com.afsh.messages.helpers.affectsConversationList
+import com.afsh.messages.helpers.deleteConversation
 import com.afsh.messages.helpers.sortedForInbox
 import com.afsh.messages.models.Conversation
 import com.afsh.messages.ui.components.ConfirmationDialog
@@ -41,7 +43,7 @@ class ArchivedConversationsActivity : ComposePageActivity() {
     private var confirm by mutableStateOf<DeleteRequest?>(null)
 
     /** A deletion waiting for its confirmation dialog. */
-    private class DeleteRequest(val conversations: List<Conversation>, val all: Boolean)
+    private class DeleteRequest(val conversations: List<Conversation>, val all: Boolean, val toRecycleBin: Boolean)
 
     @Composable
     override fun Page() {
@@ -54,17 +56,19 @@ class ArchivedConversationsActivity : ComposePageActivity() {
                 } else {
                     pluralStringResource(R.plurals.delete_conversations, count, count)
                 },
-                explanation = stringResource(
-                    if (request.all) R.string.empty_archive_confirmation else R.string.delete_forever_conversation_text,
-                ),
+                explanation = when {
+                    request.toRecycleBin -> pluralStringResource(R.plurals.delete_conversations_to_bin_text, count)
+                    request.all -> stringResource(R.string.empty_archive_confirmation)
+                    else -> stringResource(R.string.delete_forever_conversation_text)
+                },
                 confirmLabel = stringResource(com.afsh.commons.R.string.delete),
                 dismissLabel = stringResource(com.afsh.commons.R.string.cancel),
                 onConfirm = {
                     confirm = null
-                    delete(request.conversations)
+                    delete(request)
                 },
                 onDismiss = { confirm = null },
-                destructive = true,
+                destructive = !request.toRecycleBin,
             )
         }
     }
@@ -90,7 +94,7 @@ class ArchivedConversationsActivity : ComposePageActivity() {
     }
 
     private fun publish() {
-        val hidden = UndoDeletion.threads + unarchiving
+        val hidden = UndoDeletion.threads + unarchiving + ChatLock.from(this).threads
         val pinned = config.pinnedConversations
         val rows = ArrayList(archived.filter { it.threadId !in hidden }).sortedForInbox(pinned).map {
             InboxRow(
@@ -116,8 +120,16 @@ class ArchivedConversationsActivity : ComposePageActivity() {
             ArchiveEvent.SelectAll -> state = state.copy(selected = state.rows.map { it.threadId }.toSet())
             ArchiveEvent.ClearSelection -> state = state.copy(selected = emptySet())
             is ArchiveEvent.Unarchive -> unarchive(event.conversations)
-            is ArchiveEvent.Delete -> confirm = DeleteRequest(event.conversations, all = false)
-            ArchiveEvent.DeleteAll -> confirm = DeleteRequest(state.rows.map { it.conversation }, all = true)
+            is ArchiveEvent.Delete -> confirm = DeleteRequest(
+                event.conversations,
+                all = false,
+                toRecycleBin = config.useRecycleBin,
+            )
+            ArchiveEvent.DeleteAll -> confirm = DeleteRequest(
+                state.rows.map { it.conversation },
+                all = true,
+                toRecycleBin = config.useRecycleBin,
+            )
         }
     }
 
@@ -159,10 +171,10 @@ class ArchivedConversationsActivity : ComposePageActivity() {
         )
     }
 
-    private fun delete(conversations: List<Conversation>) {
+    private fun delete(request: DeleteRequest) {
         state = state.copy(selected = emptySet())
-        deleteConversationsWithUndo(conversations.map { it.threadId }) { threadId ->
-            conversationRepository.delete(threadId)
+        deleteConversationsWithUndo(request.conversations.map { it.threadId }) { threadId ->
+            deleteConversation(threadId, request.toRecycleBin)
             notificationManager.cancel(threadId.hashCode())
         }
     }

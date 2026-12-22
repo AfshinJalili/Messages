@@ -1,6 +1,7 @@
 package com.afsh.messages.ui.thread
 
 import android.provider.Telephony
+import android.util.LruCache
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -11,6 +12,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
@@ -45,7 +47,12 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.afsh.commons.extensions.formatTime
 import com.afsh.messages.R
+import com.afsh.messages.helpers.BankTransaction
+import com.afsh.messages.helpers.ScamCheck
+import com.afsh.messages.helpers.ScamSign
+import com.afsh.messages.helpers.ScheduleRepeat
 import com.afsh.messages.helpers.findSearchRanges
+import com.afsh.messages.helpers.parseBankSms
 import com.afsh.messages.models.Message
 import com.afsh.messages.models.ThreadItem
 import com.afsh.messages.models.spamReasonLabel
@@ -59,8 +66,10 @@ import com.afsh.messages.ui.components.SelectableBubbleRow
 import com.afsh.messages.ui.components.longPressToSelect
 import com.afsh.messages.ui.components.messageBubbleShape
 import com.afsh.messages.ui.components.role
+import java.util.Optional
 
 private const val GROUPING_WINDOW_SECS = 60
+private const val BANK_CACHE_SIZE = 256
 private val TargetSize = 48.dp
 private val SearchFocusRingWidth = 2.dp
 
@@ -159,9 +168,36 @@ internal fun rememberBubbleStrings(): BubbleStrings {
     }
 }
 
+/** What a bubble shows beyond its message, worked out once per message. */
+@Immutable
+internal data class BubbleExtras(
+    val scam: ScamSign? = null,
+    val bank: BankTransaction? = null,
+    val repeat: ScheduleRepeat = ScheduleRepeat.NEVER,
+    /** The only selected message: a second long press selects words in it, to copy a part. */
+    val selectWords: Boolean = false,
+)
+
+private val bankCache = LruCache<String, Optional<BankTransaction>>(BANK_CACHE_SIZE)
+
+internal fun ThreadUiState.bubbleExtras(message: Message): BubbleExtras {
+    val received = message.isReceivedMessage()
+    return BubbleExtras(
+        scam = if (received) ScamCheck.sign(message.body, message.senderPhoneNumber, extras.savedContact) else null,
+        bank = if (received && !extras.savedContact) bankTransaction(message.body) else null,
+        repeat = extras.repeats[message.id]?.takeIf { message.isScheduled } ?: ScheduleRepeat.NEVER,
+        selectWords = selected.size == 1 && message.getStableId() in selected,
+    )
+}
+
+private fun bankTransaction(body: String): BankTransaction? =
+    (bankCache.get(body) ?: Optional.ofNullable(parseBankSms(body)).also { bankCache.put(body, it) }).orElse(null)
+
 internal fun groupedWith(message: Message, other: ThreadItem?) = other is Message &&
     other.isReceivedMessage() == message.isReceivedMessage() &&
     other.senderPhoneNumber == message.senderPhoneNumber &&
+    // Only a run's last bubble names its SIM, so a change of SIM ends the run.
+    other.subscriptionId == message.subscriptionId &&
     kotlin.math.abs(other.date - message.date) <= GROUPING_WINDOW_SECS
 
 @Composable
@@ -182,6 +218,7 @@ internal fun MessageRow(
     onEvent: (ThreadEvent) -> Unit,
     onOpen: (Message, Boolean, LayoutCoordinates) -> Unit,
     searchHighlight: BubbleSearchHighlight = BubbleSearchHighlight.None,
+    extras: BubbleExtras = BubbleExtras(),
 ) {
     val incoming = message.isReceivedMessage()
     val groupedAbove = groupedWith(message, older)
@@ -230,6 +267,7 @@ internal fun MessageRow(
             groupedBelow = groupedBelow,
             hidden = hidden,
             searchHighlight = searchHighlight,
+            extras = extras,
             onOpen = openBubble,
         )
     }
@@ -261,6 +299,7 @@ internal fun Bubble(
     groupedBelow: Boolean,
     hidden: Boolean = false,
     searchHighlight: BubbleSearchHighlight = BubbleSearchHighlight.None,
+    extras: BubbleExtras = BubbleExtras(),
     onOpen: ((LayoutCoordinates) -> Unit)? = null,
 ) {
     val colors = MaterialTheme.colorScheme
@@ -303,7 +342,16 @@ internal fun Bubble(
                 .then(focusModifier)
                 .onGloballyPositioned { coordinates[0] = it }
                 .clip(shape)
-                .longPressToSelect(strings.selectLabel) { onEvent(ThreadEvent.ToggleSelection(message)) }
+                .then(
+                    // The text takes the long press while its words can be selected.
+                    if (extras.selectWords) {
+                        Modifier
+                    } else {
+                        Modifier.longPressToSelect(strings.selectLabel) {
+                            onEvent(ThreadEvent.ToggleSelection(message))
+                        }
+                    },
+                )
                 .clickable(enabled = onOpen != null) {
                     if (selecting) {
                         onEvent(ThreadEvent.ToggleSelection(message))
@@ -321,21 +369,30 @@ internal fun Bubble(
                     if (selecting) onEvent(ThreadEvent.ToggleSelection(message)) else onEvent(ThreadEvent.OpenAttachment(message, attachment))
                 }
             }
+            extras.bank?.let { BankSummary(it) }
             if (hasBody) {
                 val textModifier = if (fullWidth) {
                     Modifier.fillMaxWidth()
                 } else {
                     Modifier.align(if (isRtlParagraph(message.body)) AbsoluteAlignment.Right else AbsoluteAlignment.Left)
                 }
-                MessageText(
-                    body = message.body,
-                    color = content,
-                    linkColor = colors.primary,
-                    links = !selecting,
-                    modifier = textModifier,
-                    searchHighlight = searchHighlight,
-                    onCopy = onCopy,
-                )
+                val text: @Composable () -> Unit = {
+                    MessageText(
+                        body = message.body,
+                        color = content,
+                        linkColor = colors.primary,
+                        links = !selecting && extras.bank == null,
+                        modifier = textModifier,
+                        searchHighlight = searchHighlight,
+                        isRisky = { incoming && (extras.scam != null || ScamCheck.isOddLink(it)) },
+                        onRiskyLink = { onEvent(ThreadEvent.RiskyLink(it)) },
+                        onCopy = onCopy,
+                    )
+                }
+                if (extras.selectWords) SelectionContainer { text() } else text()
+            }
+            extras.scam?.let {
+                ScamWarning(it, onBlock = { onEvent(ThreadEvent.Menu(ThreadMenuAction.SPAM_AND_BLOCKING)) })
             }
             // Never hide a failure, in-flight send, scheduled time, star, or spam explanation in a run.
             if (!groupedBelow || failed || message.isScheduled || message.type == Telephony.Sms.MESSAGE_TYPE_OUTBOX || starred || spamReason != null) {
@@ -347,6 +404,7 @@ internal fun Bubble(
                     simLabel = simLabel,
                     strings = strings,
                     content = content,
+                    repeat = extras.repeat,
                     modifier = Modifier.align(if (failed) Alignment.Start else Alignment.End),
                 )
             }
@@ -388,9 +446,13 @@ internal fun MessageText(
     links: Boolean,
     modifier: Modifier = Modifier,
     searchHighlight: BubbleSearchHighlight = BubbleSearchHighlight.None,
+    isRisky: (String) -> Boolean = { false },
+    onRiskyLink: (String) -> Unit = {},
     onCopy: (String) -> Unit,
 ) {
     val currentOnCopy by rememberUpdatedState(onCopy)
+    val currentIsRisky by rememberUpdatedState(isRisky)
+    val currentOnRiskyLink by rememberUpdatedState(onRiskyLink)
     val detected = remember(body, links) { if (links) detectLinks(body) else emptyList() }
     val matchRole = Afsh.colors.searchMatch
     val activeRole = Afsh.colors.searchMatchActive
@@ -403,7 +465,13 @@ internal fun MessageText(
             val base = if (detected.isEmpty()) {
                 AnnotatedString(body)
             } else {
-                buildLinkifiedText(body, detected, linkColor) { currentOnCopy(it) }
+                buildLinkifiedText(
+                    body,
+                    detected,
+                    linkColor,
+                    { currentIsRisky(it) },
+                    { currentOnRiskyLink(it) },
+                ) { currentOnCopy(it) }
             }
             if (searchHighlight.query.isEmpty()) {
                 base
@@ -438,6 +506,7 @@ private fun Metadata(
     simLabel: String?,
     strings: BubbleStrings,
     content: Color,
+    repeat: ScheduleRepeat,
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
@@ -454,6 +523,7 @@ private fun Metadata(
     val sending = message.type == Telephony.Sms.MESSAGE_TYPE_OUTBOX && !message.isScheduled
     val spamKind = spamReason?.let { stringResource(spamReasonLabel(it)) }
     val simPart = simLabel?.let { stringResource(R.string.message_sim_label, it) }
+    val repeatLabel = repeat.takeIf { it != ScheduleRepeat.NEVER }?.let { stringResource(it.label) }
     val parts = buildList {
         if (failed) add(strings.notSentLabel)
         if (spamKind != null) {
@@ -462,7 +532,7 @@ private fun Metadata(
         }
         if (!sending) add(time)
         if (simPart != null) add(simPart)
-        if (message.isScheduled) add(strings.scheduledLabel)
+        if (message.isScheduled) add(repeatLabel ?: strings.scheduledLabel)
     }
     val delivered = message.status == Telephony.Sms.STATUS_COMPLETE
     val sent = message.type == Telephony.Sms.MESSAGE_TYPE_SENT && !message.isScheduled
@@ -478,7 +548,12 @@ private fun Metadata(
         if (starred) Icon(AfshIcon.Star.painter(filled = true), null, tint = metaColor, modifier = Modifier.size(14.dp))
         when {
             message.isScheduled ->
-                Icon(AfshIcon.Schedule.painter(), null, tint = metaColor, modifier = Modifier.size(14.dp))
+                Icon(
+                    (if (repeatLabel != null) AfshIcon.Repeat else AfshIcon.Schedule).painter(),
+                    null,
+                    tint = metaColor,
+                    modifier = Modifier.size(14.dp),
+                )
 
             failed -> Icon(AfshIcon.Warning.painter(), null, tint = colors.error, modifier = Modifier.size(18.dp))
         }

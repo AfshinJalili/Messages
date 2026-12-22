@@ -76,7 +76,7 @@ fun SettingsScreen(
                 SettingsPage.NOTIFICATIONS -> NotificationsPage(state, onEvent)
                 SettingsPage.INTERACTIONS -> InteractionsPage(state, onEvent)
                 SettingsPage.PRIVACY -> PrivacyPage(state, onEvent)
-                SettingsPage.BACKUP -> BackupPage(onEvent)
+                SettingsPage.BACKUP -> BackupPage(state, onEvent)
                 SettingsPage.EXPORT -> ExportPage(state, onEvent)
                 SettingsPage.IMPORT_REVIEW -> ImportReviewPage(state, onEvent)
                 SettingsPage.ABOUT -> AboutPage(state, onEvent)

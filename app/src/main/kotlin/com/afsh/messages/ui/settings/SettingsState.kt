@@ -78,6 +78,14 @@ data class SettingsUiState(
     val review: ImportReview? = null,
     val busy: Boolean = false,
     val version: String = "",
+    val undoSendSeconds: Int = 0,
+    val quickReplies: Int = 0,
+    val deleteOldCodes: Boolean = false,
+    /** Set while turning that on would clear codes at once: how many, for the person to agree to. */
+    val oldCodes: Int = 0,
+    val weeklyBackup: Boolean = false,
+    /** When the last weekly backup was written, already worded; empty before the first. */
+    val lastBackup: String = "",
 )
 
 /** Everything the Settings pages can ask their activity to do. */
@@ -111,6 +119,14 @@ sealed interface SettingsEvent {
     data class SetExportMms(val enabled: Boolean) : SettingsEvent
     data class SetExportName(val name: String) : SettingsEvent
     data object CreateBackup : SettingsEvent
+    data class SetUndoSend(val seconds: Int) : SettingsEvent
+    data object EditQuickReplies : SettingsEvent
+    /** Asks first when there are old codes to clear. */
+    data class SetDeleteOldCodes(val enabled: Boolean) : SettingsEvent
+    data object ConfirmDeleteOldCodes : SettingsEvent
+    data object KeepOldCodes : SettingsEvent
+    data object OpenLockedChats : SettingsEvent
+    data class SetWeeklyBackup(val enabled: Boolean) : SettingsEvent
     data object ChooseBackup : SettingsEvent
     data class SetRestoreSms(val enabled: Boolean) : SettingsEvent
     data class SetRestoreMms(val enabled: Boolean) : SettingsEvent

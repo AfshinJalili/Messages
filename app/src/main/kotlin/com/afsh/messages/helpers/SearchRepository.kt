@@ -1,14 +1,14 @@
 package com.afsh.messages.helpers
 
 import android.content.Context
-import com.google.gson.Gson
+import com.afsh.messages.ui.inbox.titleWithNumber
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
+import com.afsh.messages.extensions.config
 import com.afsh.messages.extensions.conversationsDB
+import com.afsh.messages.extensions.extractOtpCode
 import com.afsh.messages.extensions.messageSearchResult
-import com.afsh.messages.extensions.messagesDB
-import com.afsh.messages.interfaces.MessagesDao
 import com.afsh.messages.interfaces.ConversationsDao
 import com.afsh.messages.models.CONVERSATION_SEARCH_RESULT_ID
 import com.afsh.messages.models.Conversation
@@ -16,47 +16,132 @@ import com.afsh.messages.models.Message
 import com.afsh.messages.models.SearchMatch
 import com.afsh.messages.models.SearchResult
 import com.afsh.messages.ui.components.conversationListTimestamp
+import com.afsh.messages.ui.search.SEARCH_PAGE
 
-/** Local cache search. Recycled and spam messages are excluded before results reach the UI. */
+/** In the order of [orderSearchResults]; browsed photos newest first. The flags are as in [MessageHits]. */
+class SearchResults(val matches: List<SearchMatch>, val more: Boolean = false, val historyFailed: Boolean = false)
+
+/** Whether [query] is in the conversation's title, or in its number or sender name. */
+internal fun Conversation.isFoundBy(query: SearchQuery) =
+    query.matches(title) || query.matches(phoneNumber) || query.matchesNumber(phoneNumber)
+
+/**
+ * The inbox's search over conversations, contacts and messages. Recycled and spam messages are excluded before
+ * results reach the UI.
+ */
 class SearchRepository(
     context: Context,
-    private val messages: MessagesDao = context.messagesDB,
+    private val messages: MessageSearch = MessageSearch.from(context.applicationContext),
     private val conversations: ConversationsDao = context.conversationsDB,
+    private val contacts: () -> List<ContactNumber> = context.applicationContext::readContactNumbers,
+    private val pinned: () -> Set<String> = { context.config.pinnedConversations },
 ) {
     private val context = context.applicationContext
-    private val gson = Gson()
 
+    /**
+     * The newest [limit] messages with [query] in their text or an attachment's name, and everyone it names. A
+     * blank query browses instead: conversations, or photos when messages are asked for. [opened] is how often each
+     * conversation was opened from this query before.
+     */
     suspend fun search(
         query: String,
         includeMessageResults: Boolean = true,
-    ): List<SearchMatch> = withContext(Dispatchers.IO) {
-        val text = query.trim()
-        val pattern = literalPattern(text)
-        val browsePhotos = text.isEmpty() && includeMessageResults
-        val people = if (browsePhotos) {
-            emptyList()
-        } else {
-            conversations.searchPeople(pattern).map { row ->
-                ensureActive()
-                conversationMatch(row.toConversation())
-            }
+        mediaOnly: Boolean = false,
+        limit: Int = Int.MAX_VALUE,
+        opened: Map<Long, Int> = emptyMap(),
+    ): SearchResults = withContext(Dispatchers.IO) {
+        val wanted = SearchQuery(query)
+        val browsePhotos = wanted.isBlank && includeMessageResults
+        // A locked chat is found by its code alone.
+        val locked = ChatLock.from(context).threads
+        val book = contacts()
+        val labels = ContactNumbers(book).labelsToTellApart(
+            conversations.getAll().filterNot { it.isGroupConversation }.associate { it.threadId to it.phoneNumber },
+        )
+        val ranker = if (browsePhotos) null else Ranker(wanted, opened, book, labels)
+        val people = ranker?.people().orEmpty().filterNot { it.match.result.threadId in locked }
+        ensureActive()
+        if (!includeMessageResults) {
+            return@withContext SearchResults(orderSearchResults(people, emptyList(), SEARCH_PAGE))
         }
-        if (!includeMessageResults) return@withContext people
 
-        // Attachment filenames live inside JSON. Match decoded names, never JSON escape sequences.
-        val attachmentPattern = filenamePattern(text)
-        val candidates = messages.searchCandidates(pattern, attachmentPattern, mediaOnly = browsePhotos)
-        val messageMatches = candidates.mapNotNull { message ->
-            ensureActive()
-            messageMatch(message, text)
+        val kind = when {
+            browsePhotos -> MessageKind.WITH_PHOTO
+            mediaOnly -> MessageKind.WITH_MEDIA
+            else -> MessageKind.ALL
         }
-        people + messageMatches
+        val found = messages.find(wanted, limit, kind) { ensureActive() }
+        val loaded = messages.load(found.hits).filterNot { it.threadId in locked }
+        val matches = if (ranker == null) {
+            loaded.map { messageMatch(it, wanted, labels[it.threadId]) }
+        } else {
+            orderSearchResults(people, loaded.map(ranker::message), SEARCH_PAGE)
+        }
+        SearchResults(matches, found.more, found.historyFailed)
     }
 
-    private fun conversationMatch(conversation: Conversation) = SearchMatch(
+    /** Scores what [query] finds. Blocking: reads the conversations and what is known of each. */
+    private inner class Ranker(
+        private val query: SearchQuery,
+        private val opened: Map<Long, Int>,
+        private val book: List<ContactNumber>,
+        private val labels: Map<Long, String>,
+    ) {
+        private val now = System.currentTimeMillis()
+        private val all = conversations.getSearchablePeople().map { it.toConversation() }
+        private val byThread = all.associateBy { it.threadId }
+        private val sent = conversations.getSentCounts().associate { it.threadId to it.sentCount }
+        private val pinnedThreads = pinned()
+
+        fun people(): List<RankedMatch> {
+            if (query.isBlank) return all.map(::person)
+            val found = all.filter { it.isFoundBy(query) }
+            val shown = found.filterNot { it.isGroupConversation }.map { it.phoneNumber }
+            return found.map(::person) + contactsWithoutConversation(book, shown, query).map(::contact)
+        }
+
+        fun message(message: Message): RankedMatch {
+            val match = messageMatch(message, query, labels[message.threadId])
+            val conversation = byThread[message.threadId]
+            val age = now - message.millis()
+            val strength = textStrength(query, match.result.snippet)
+            val score = searchScore(strength, tie(message.threadId, conversation), age)
+            val oneTimeCode = message.isReceivedMessage() &&
+                conversation?.category() == InboxFilter.BUSINESS && message.body.extractOtpCode() != null
+            return RankedMatch(match, strength, if (oneTimeCode) oneTimeCodeScore(score, age) else score)
+        }
+
+        private fun person(conversation: Conversation): RankedMatch {
+            // The date the row shows: the conversation's own may be that of a hidden spam message.
+            val age = now - conversation.date * MILLIS_PER_SECOND
+            val strength = personStrength(conversation.title)
+            val score = searchScore(strength, tie(conversation.threadId, conversation), age)
+            return RankedMatch(conversationMatch(conversation, labels[conversation.threadId]), strength, score)
+        }
+
+        private fun contact(contact: ContactNumber): RankedMatch {
+            val strength = personStrength(contact.name)
+            return RankedMatch(contactMatch(contact), strength, searchScore(strength, SearchTie(personal = true), null))
+        }
+
+        /** Someone the query finds but does not name was found by their number. */
+        private fun personStrength(name: String) = when (val strength = nameStrength(query, name)) {
+            0.0 -> if (query.isBlank) 0.0 else NUMBER_STRENGTH
+            else -> strength
+        }
+
+        private fun tie(threadId: Long, conversation: Conversation?) = SearchTie(
+            personal = conversation?.category() == InboxFilter.PERSONAL,
+            pinned = threadId.toString() in pinnedThreads,
+            sent = sent[threadId] ?: 0,
+            opened = opened[threadId] ?: 0,
+        )
+    }
+
+    private fun conversationMatch(conversation: Conversation, numberLabel: String?) = SearchMatch(
         SearchResult(
             messageId = CONVERSATION_SEARCH_RESULT_ID,
-            title = conversation.title,
+            title = titleWithNumber(conversation.title, numberLabel),
             snippet = conversation.phoneNumber,
             date = conversationListTimestamp(context, conversation.date * 1000L),
             threadId = conversation.threadId,
@@ -64,28 +149,33 @@ class SearchRepository(
         )
     )
 
-    private fun messageMatch(message: Message, text: String): SearchMatch? {
-        val attachments = message.attachment?.attachments.orEmpty()
-        val filename = attachments.firstOrNull { text.isEmpty() || it.filename.containsSearchQuery(text) }?.filename
-        val bodyMatches = text.isEmpty() || message.body.containsSearchQuery(text)
-        if (!bodyMatches && filename == null) return null
+    private fun contactMatch(contact: ContactNumber) = SearchMatch(
+        SearchResult(
+            messageId = CONVERSATION_SEARCH_RESULT_ID,
+            title = contact.name,
+            snippet = contact.number,
+            date = "",
+            threadId = 0L,
+            photoUri = contact.photoUri,
+            contactNumber = contact.number,
+        )
+    )
 
+    private fun messageMatch(message: Message, query: SearchQuery, numberLabel: String?): SearchMatch {
+        val attachments = message.attachment?.attachments.orEmpty()
+        val filename = attachments.firstOrNull { query.isBlank || query.matches(it.filename) }?.filename
+        val bodyMatches = query.isBlank || query.matches(message.body)
         val snippet = if (bodyMatches && message.body.isNotBlank()) message.body else filename.orEmpty()
         return SearchMatch(
-            result = context.messageSearchResult(message).copy(snippet = snippet),
+            result = context.messageSearchResult(message).let {
+                it.copy(title = titleWithNumber(it.title, numberLabel), snippet = snippet)
+            },
             media = attachments.isNotEmpty(),
-            photo = attachments.any { it.mimetype.startsWith("image/") },
+            photo = attachments.any { it.isPhoto() },
         )
     }
 
-    private fun filenamePattern(text: String): String {
-        val encoded = gson.toJson(text).removeSurrounding("\"")
-        // Anchor the candidate to filename values so common letters do not match every JSON key.
-        return "%\"filename\":\"${literalPattern(encoded)}\"%"
-    }
-
-    private fun literalPattern(text: String): String {
-        val escaped = text.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
-        return "%$escaped%"
+    private companion object {
+        const val MILLIS_PER_SECOND = 1000L
     }
 }

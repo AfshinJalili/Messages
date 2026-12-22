@@ -17,23 +17,22 @@
     <ID>CyclomaticComplexMethod:ConversationDetailsActivity.kt$ConversationDetailsActivity$private fun onEvent(event: DetailsEvent)</ID>
     <ID>CyclomaticComplexMethod:ConversationTelephony.kt$TelephonyConversations$override fun conversations( threadId: Long?, privateContacts: List&lt;SimpleContact&gt;, unreadCounts: Map&lt;Long, Int&gt;, draftDates: Map&lt;Long, Long&gt;, failOnError: Boolean, onProgress: ((done: Int, total: Int) -&gt; Unit)?, limit: Int?, ): ArrayList&lt;Conversation&gt;</ID>
     <ID>CyclomaticComplexMethod:InboxImport.kt$InboxImport$fun importMessagesIfNeeded(context: Context)</ID>
-    <ID>CyclomaticComplexMethod:InboxScreen.kt$@Composable private fun InboxList( state: InboxUiState, listState: LazyListState, onOpen: (InboxRow) -&gt; Unit, onToggleSelection: (InboxRow) -&gt; Unit, onSwipe: (InboxRow, SwipeAction) -&gt; Unit, onFilter: (InboxFilter) -&gt; Unit, onRetryRefresh: () -&gt; Unit, modifier: Modifier = Modifier, )</ID>
-    <ID>CyclomaticComplexMethod:InboxScreen.kt$@OptIn(ExperimentalMaterial3Api::class) @Composable fun InboxScreen( state: InboxUiState, snackbarHostState: SnackbarHostState, onOpen: (InboxRow) -&gt; Unit, onToggleSelection: (InboxRow) -&gt; Unit, onSelectAll: () -&gt; Unit, onClearSelection: () -&gt; Unit, onAction: (InboxAction) -&gt; Unit, onSwipe: (InboxRow, SwipeAction) -&gt; Unit, onFilter: (InboxFilter) -&gt; Unit, onSearch: () -&gt; Unit, onNewMessage: () -&gt; Unit, onLibrary: (LibraryDestination) -&gt; Unit, selectedTab: TopDestination = TopDestination.INBOX, onSelectTab: (TopDestination) -&gt; Unit = {}, settingsContent: @Composable () -&gt; Unit = {}, modifier: Modifier = Modifier, search: SearchUiState = SearchUiState(), onSearchQuery: (String) -&gt; Unit = {}, onSearchFilter: (SearchFilter) -&gt; Unit = {}, onSearchResult: (SearchResult) -&gt; Unit = {}, onSearchBack: () -&gt; Unit = {}, onSearchRetry: () -&gt; Unit = {}, onRetryRefresh: () -&gt; Unit = {}, )</ID>
+    <ID>CyclomaticComplexMethod:InboxScreen.kt$@Composable private fun InboxList( state: InboxUiState, listState: LazyListState, onOpen: (InboxRow) -&gt; Unit, onToggleSelection: (InboxRow) -&gt; Unit, onSwipe: (InboxRow, SwipeAction) -&gt; Unit, onFilter: (InboxFilter) -&gt; Unit, onFolder: (FolderEvent) -&gt; Unit, onRetryRefresh: () -&gt; Unit, modifier: Modifier = Modifier, )</ID>
+    <ID>CyclomaticComplexMethod:InboxScreen.kt$@OptIn(ExperimentalMaterial3Api::class) @Composable fun InboxScreen( state: InboxUiState, snackbarHostState: SnackbarHostState, onOpen: (InboxRow) -&gt; Unit, onToggleSelection: (InboxRow) -&gt; Unit, onSelectAll: () -&gt; Unit, onClearSelection: () -&gt; Unit, onAction: (InboxAction) -&gt; Unit, onSwipe: (InboxRow, SwipeAction) -&gt; Unit, onFilter: (InboxFilter) -&gt; Unit, onSearch: () -&gt; Unit, onNewMessage: () -&gt; Unit, onLibrary: (LibraryDestination) -&gt; Unit, selectedTab: TopDestination = TopDestination.INBOX, onSelectTab: (TopDestination) -&gt; Unit = {}, settingsContent: @Composable () -&gt; Unit = {}, modifier: Modifier = Modifier, search: SearchUiState = SearchUiState(), onSearchQuery: (String) -&gt; Unit = {}, onSearchFilter: (SearchFilter) -&gt; Unit = {}, onSearchResult: (SearchResult) -&gt; Unit = {}, onSearchBack: () -&gt; Unit = {}, onSearchRetry: () -&gt; Unit = {}, onSearchMore: () -&gt; Unit = {}, onRetryRefresh: () -&gt; Unit = {}, onFolder: (FolderEvent) -&gt; Unit = {}, )</ID>
     <ID>CyclomaticComplexMethod:InboxScreen.kt$@OptIn(ExperimentalMaterial3Api::class) @Composable private fun IdentityBand( state: InboxUiState, compactHeight: Boolean, forcedCollapsed: Boolean, header: TopAppBarScrollBehavior, onSearch: () -&gt; Unit, onSelectAll: () -&gt; Unit, onClearSelection: () -&gt; Unit, search: SearchUiState, onSearchQuery: (String) -&gt; Unit, onSearchBack: () -&gt; Unit, )</ID>
     <ID>CyclomaticComplexMethod:InboxState.kt$fun availableActions( selected: List&lt;InboxRow&gt;, archiveAvailable: Boolean, ): List&lt;InboxAction&gt;</ID>
     <ID>CyclomaticComplexMethod:ListRow.kt$@Composable fun AfshListRow( headline: @Composable () -&gt; Unit, modifier: Modifier = Modifier, supporting: (@Composable () -&gt; Unit)? = null, leading: (@Composable () -&gt; Unit)? = null, trailing: (@Composable () -&gt; Unit)? = null, headlineStyle: TextStyle = MaterialTheme.typography.titleMedium, supportingStyle: TextStyle = MaterialTheme.typography.bodySmall, headlineColor: Color = MaterialTheme.colorScheme.onSurface, supportingColor: Color = MaterialTheme.colorScheme.onSurfaceVariant, leadingColor: Color = MaterialTheme.colorScheme.primary, trailingColor: Color = MaterialTheme.colorScheme.onSurfaceVariant, minHeight: Dp = ListRowTokens.MinHeight, contentPadding: PaddingValues = PaddingValues(horizontal = Afsh.spacing.lg, vertical = Afsh.spacing.md), )</ID>
     <ID>CyclomaticComplexMethod:MainActivity.kt$MainActivity$@SuppressLint("InlinedApi") override fun onCreate(savedInstanceState: Bundle?)</ID>
     <ID>CyclomaticComplexMethod:MainActivity.kt$MainActivity$private fun handleAction(action: InboxAction)</ID>
-    <ID>CyclomaticComplexMethod:MessageBubble.kt$@Composable internal fun Bubble( message: Message, selecting: Boolean, selected: Boolean, starred: Boolean, spamReason: Int?, simLabel: String?, sendSim: Int, isRecycleBin: Boolean, strings: BubbleStrings, onEvent: (ThreadEvent) -&gt; Unit, groupedBelow: Boolean, hidden: Boolean = false, searchHighlight: BubbleSearchHighlight = BubbleSearchHighlight.None, onOpen: ((LayoutCoordinates) -&gt; Unit)? = null, )</ID>
-    <ID>CyclomaticComplexMethod:MessageBubble.kt$@Composable private fun Metadata( message: Message, selected: Boolean, starred: Boolean, spamReason: Int?, simLabel: String?, strings: BubbleStrings, content: Color, modifier: Modifier = Modifier, )</ID>
+    <ID>CyclomaticComplexMethod:MessageBubble.kt$@Composable internal fun Bubble( message: Message, selecting: Boolean, selected: Boolean, starred: Boolean, spamReason: Int?, simLabel: String?, sendSim: Int, isRecycleBin: Boolean, strings: BubbleStrings, onEvent: (ThreadEvent) -&gt; Unit, groupedBelow: Boolean, hidden: Boolean = false, searchHighlight: BubbleSearchHighlight = BubbleSearchHighlight.None, extras: BubbleExtras = BubbleExtras(), onOpen: ((LayoutCoordinates) -&gt; Unit)? = null, )</ID>
+    <ID>CyclomaticComplexMethod:MessageBubble.kt$@Composable private fun Metadata( message: Message, selected: Boolean, starred: Boolean, spamReason: Int?, simLabel: String?, strings: BubbleStrings, content: Color, repeat: ScheduleRepeat, modifier: Modifier = Modifier, )</ID>
     <ID>CyclomaticComplexMethod:MessageLinkifier.kt$internal fun detectLinks(body: String, findUrls: (String) -&gt; List&lt;DetectedLink&gt;): List&lt;DetectedLink&gt;</ID>
     <ID>CyclomaticComplexMethod:MessageText.kt$fun Context.messageFacts(message: Message, simLabels: Map&lt;Int, String&gt;): MessageFacts</ID>
     <ID>CyclomaticComplexMethod:NewMessageScreen.kt$@Composable fun NewMessageScreen(state: NewMessageUiState, onEvent: (NewMessageEvent) -&gt; Unit, modifier: Modifier = Modifier)</ID>
-    <ID>CyclomaticComplexMethod:NotificationHelper.kt$NotificationHelper$@SuppressLint("NewApi") fun showMessageNotification( messageId: Long, isMms: Boolean, address: String, body: String, threadId: Long, bitmap: Bitmap?, sender: String, continuing: Boolean, stillAlerts: () -&gt; Boolean, ): Boolean</ID>
+    <ID>CyclomaticComplexMethod:NotificationHelper.kt$NotificationHelper$@SuppressLint("NewApi") fun showMessageNotification( messageId: Long, isMms: Boolean, address: String, body: String, threadId: Long, bitmap: Bitmap?, source: MessageSource, continuing: Boolean, stillAlerts: () -&gt; Boolean, ): Boolean</ID>
     <ID>CyclomaticComplexMethod:PageScaffold.kt$@OptIn(ExperimentalMaterial3Api::class) @Composable fun PageScaffold( title: String, modifier: Modifier = Modifier, subtitle: String? = null, onBack: (() -&gt; Unit)? = null, upAction: UpAction = UpAction.BACK, canvas: PageCanvas = PageCanvas.SURFACE, navigation: PageNavigation? = null, snackbarHostState: SnackbarHostState? = null, selection: PageSelection? = null, actions: @Composable RowScope.() -&gt; Unit = {}, bottomBar: (@Composable () -&gt; Unit)? = null, /** When set, replaces the default inset rule (use zero insets when a parent scaffold already cleared the nav bar). */ contentWindowInsets: WindowInsets? = null, content: @Composable () -&gt; Unit, )</ID>
     <ID>CyclomaticComplexMethod:PatternInput.kt$@Composable fun PatternInput( onPatternComplete: (hash: String) -&gt; Unit, state: PatternState, enabled: Boolean, modifier: Modifier = Modifier, )</ID>
     <ID>CyclomaticComplexMethod:SettingsController.kt$SettingsController$private fun onEvent(event: SettingsEvent)</ID>
-    <ID>CyclomaticComplexMethod:SpamTextScorer.kt$SpamTextScorer$fun matchIfSpam( rawBody: String, text: SpamText, hasKnownLink: Boolean, ): List&lt;FilterMatch&gt;?</ID>
     <ID>CyclomaticComplexMethod:ThreadEvents.kt$ThreadEvents$override fun onEvent(event: ThreadEvent)</ID>
     <ID>CyclomaticComplexMethod:ThreadEvents.kt$ThreadEvents$private fun onMenuAction(action: ThreadMenuAction)</ID>
     <ID>CyclomaticComplexMethod:ThreadEvents.kt$ThreadEvents$private fun onMessageAction(action: MessageAction, selected: List&lt;Message&gt;)</ID>
@@ -54,11 +53,10 @@
     <ID>ImplicitDefaultLocale:SecuritySetupDialog.kt$String.format("%0${digest.size * 2}x", bigInt)</ID>
     <ID>LargeClass:ConversationRepositoryTest.kt$ConversationRepositoryTest</ID>
     <ID>LargeClass:MainActivity.kt$MainActivity : SimpleActivityUndoHost</ID>
-    <ID>LongMethod:NotificationHelper.kt$NotificationHelper$@SuppressLint("NewApi") fun showMessageNotification( messageId: Long, isMms: Boolean, address: String, body: String, threadId: Long, bitmap: Bitmap?, sender: String, continuing: Boolean, stillAlerts: () -&gt; Boolean, ): Boolean</ID>
+    <ID>LongMethod:NotificationHelper.kt$NotificationHelper$@SuppressLint("NewApi") fun showMessageNotification( messageId: Long, isMms: Boolean, address: String, body: String, threadId: Long, bitmap: Bitmap?, source: MessageSource, continuing: Boolean, stillAlerts: () -&gt; Boolean, ): Boolean</ID>
     <ID>LoopWithTooManyJumpStatements:RuleBasedFilter.kt$RuleBasedFilter$for</ID>
     <ID>LoopWithTooManyJumpStatements:RuleBasedFilter.kt$RuleBasedFilter.CompiledPatterns$for</ID>
     <ID>LoopWithTooManyJumpStatements:SelectableBubbleRow.kt$while</ID>
-    <ID>LoopWithTooManyJumpStatements:SpamFilterAccuracyTest.kt$SpamFilterAccuracyTest.Companion$while</ID>
     <ID>MagicNumber:AfshTheme.kt$100</ID>
     <ID>MagicNumber:AfshTheme.kt$14</ID>
     <ID>MagicNumber:AfshTheme.kt$16</ID>
@@ -115,19 +113,6 @@
     <ID>MagicNumber:SpamBackfill.kt$SpamBackfill$3</ID>
     <ID>MagicNumber:SpamBackfill.kt$SpamBackfill$4</ID>
     <ID>MagicNumber:SpamScreen.kt$8</ID>
-    <ID>MagicNumber:SpamTextScorer.kt$SpamTextScorer$0x1F300</ID>
-    <ID>MagicNumber:SpamTextScorer.kt$SpamTextScorer$0x1FAFF</ID>
-    <ID>MagicNumber:SpamTextScorer.kt$SpamTextScorer$0x2600</ID>
-    <ID>MagicNumber:SpamTextScorer.kt$SpamTextScorer$0x27BF</ID>
-    <ID>MagicNumber:SpamTextScorer.kt$SpamTextScorer$140</ID>
-    <ID>MagicNumber:SpamTextScorer.kt$SpamTextScorer$16</ID>
-    <ID>MagicNumber:SpamTextScorer.kt$SpamTextScorer$20</ID>
-    <ID>MagicNumber:SpamTextScorer.kt$SpamTextScorer$2048</ID>
-    <ID>MagicNumber:SpamTextScorer.kt$SpamTextScorer$3</ID>
-    <ID>MagicNumber:SpamTextScorer.kt$SpamTextScorer$4</ID>
-    <ID>MagicNumber:SpamTextScorer.kt$SpamTextScorer$40</ID>
-    <ID>MagicNumber:SpamTextScorer.kt$SpamTextScorer$6</ID>
-    <ID>MagicNumber:SpamTextScorer.kt$SpamTextScorer$8</ID>
     <ID>MagicNumber:SystemBars.kt$0.05f</ID>
     <ID>MagicNumber:SystemBars.kt$1.05f</ID>
     <ID>MagicNumber:ThreadPreviews.kt$3</ID>
@@ -199,7 +184,6 @@
     <ID>MaxLineLength:ConversationCacheMergeTest.kt$ConversationCacheMergeTest$val incoming = conversation(date = 1_010, snippet = "New message", read = false, unreadCount = 1, messageCount = 6)</ID>
     <ID>MaxLineLength:ConversationCacheMergeTest.kt$ConversationCacheMergeTest$val laggingProvider = conversation(date = 1_500, snippet = "Earlier", read = false, unreadCount = 1, messageCount = 5)</ID>
     <ID>MaxLineLength:ConversationCacheMergeTest.kt$ConversationCacheMergeTest$val staleProvider = conversation(date = 1_000, snippet = "Already read", read = false, unreadCount = 2, messageCount = 5)</ID>
-    <ID>MaxLineLength:ConversationDetailsActivity.kt$ConversationDetailsActivity$SimChoice(info.subscriptionId, getString(R.string.detail_pair, slot, isolate(info.displayName?.toString().orEmpty())))</ID>
     <ID>MaxLineLength:ConversationDetailsActivity.kt$ConversationDetailsActivity$ensureBackgroundThread { conversation = ConversationRepository.from(this).rename(current, newTitle = title) }</ID>
     <ID>MaxLineLength:ConversationDetailsScreen.kt$ActionPill(AfshIcon.Call, stringResource(com.afsh.commons.R.string.call), { onEvent(DetailsEvent.Call) }, pill)</ID>
     <ID>MaxLineLength:ConversationDetailsScreen.kt$ActionPill(AfshIcon.Person, stringResource(R.string.contact), { onEvent(DetailsEvent.OpenContact(single)) }, pill)</ID>
@@ -241,7 +225,6 @@
     <ID>MaxLineLength:ConversationRow.kt$Surface</ID>
     <ID>MaxLineLength:ConversationRow.kt$Text(time, style = MaterialTheme.typography.bodySmall.withLabelDirection(time, LocalLayoutDirection.current), color = colors.onSurfaceVariant, maxLines = 1)</ID>
     <ID>MaxLineLength:ConversationRow.kt$trailingContent = if (inlineMetadata) null else ({ Box(Modifier.clearAndSetSemantics { }) { RowMetadata(row, time) } })</ID>
-    <ID>MaxLineLength:ConversationRow.kt$val</ID>
     <ID>MaxLineLength:ConversationTelephony.kt$TelephonyConversations$if (inboxShows(recipientIds(cursor.getStringValue(Threads.RECIPIENT_IDS)), lookups::address, blocked)) count++</ID>
     <ID>MaxLineLength:ConversationTelephony.kt$TelephonyConversations$resolver</ID>
     <ID>MaxLineLength:ConversationTelephony.kt$TelephonyConversations$return conversations(threadId, privateContacts, unreadCounts, draftDates, failOnError, onProgress = null, limit = limit)</ID>
@@ -263,7 +246,6 @@
     <ID>MaxLineLength:ImageCompressor.kt$ImageCompressor$private</ID>
     <ID>MaxLineLength:ImageCompressor.kt$ImageCompressor$var imageFile = File(outputDirectory, System.currentTimeMillis().toString().plus(mimeType.getExtensionFromMimeType()))</ID>
     <ID>MaxLineLength:InboxActionVisibilityTest.kt$InboxActionVisibilityTest$val (bar, overflow) = availableActions(listOf(row(1, "0912"), row(2, "0913")), archiveAvailable = true).splitForBar()</ID>
-    <ID>MaxLineLength:InboxImport.kt$InboxImport$fetched.chunked(INSERT_CHUNK).forEach { app.messagesDB.insertMessages(*it.toTypedArray()) }</ID>
     <ID>MaxLineLength:InboxReconciler.kt$InboxReconciler$drifted.forEach { incoming -&gt; if (repository.storeSnapshot(incoming, readBefore = cached[incoming.threadId])) written++ }</ID>
     <ID>MaxLineLength:InboxReconciler.kt$InboxReconciler$repository.storeSnapshot(conversation, readBefore = cachedById[conversation.threadId], trustTelephony = forced)</ID>
     <ID>MaxLineLength:InboxReconciler.kt$InboxReconciler$val</ID>
@@ -419,7 +401,6 @@
     <ID>MaxLineLength:NewConversationActivity.kt$NewConversationActivity$launchThread(URLDecoder.decode(recipients.replace("+", "%2b").trim(), Charsets.UTF_8.name()), name = "", body = body)</ID>
     <ID>MaxLineLength:NewConversationActivity.kt$NewConversationActivity$putExtra(THREAD_ATTACHMENT_URI, IntentCompat.getParcelableExtra(intent, Intent.EXTRA_STREAM, Uri::class.java)?.toString())</ID>
     <ID>MaxLineLength:NewConversationActivity.kt$NewConversationActivity$putExtra(THREAD_ATTACHMENT_URIS, IntentCompat.getParcelableArrayListExtra(intent, Intent.EXTRA_STREAM, Uri::class.java))</ID>
-    <ID>MaxLineLength:NewConversationActivity.kt$NewConversationActivity$val all = (contacts + privateContacts).sorted().map { it.toPickerPerson(resources) }.filter { it.phones.isNotEmpty() }</ID>
     <ID>MaxLineLength:NewConversationActivity.kt$NewConversationActivity$window.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_VISIBLE or WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE)</ID>
     <ID>MaxLineLength:NewMessageScreen.kt$1 -&gt; person.phones.first().let { if (it.label.isEmpty()) ltr(it.number) else stringResource(R.string.detail_pair, isolate(it.label), ltr(it.number)) }</ID>
     <ID>MaxLineLength:NewMessageScreen.kt$Box(Modifier.fillMaxWidth().padding(Afsh.spacing.xxl), contentAlignment = Alignment.Center) { CircularProgressIndicator() }</ID>
@@ -433,14 +414,12 @@
     <ID>MaxLineLength:NewMessageScreen.kt$Text(stringResource(label, ltr(typed)), style = MaterialTheme.typography.titleMedium, color = colors.primary)</ID>
     <ID>MaxLineLength:NewMessageScreen.kt$chosen.forEach { recipient -&gt; ChosenChip(recipient, if (canRemove(recipient)) ({ onRemove(recipient) }) else null) }</ID>
     <ID>MaxLineLength:NewMessageScreen.kt$if (detail.isNotEmpty()) Text(detail, style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)</ID>
-    <ID>MaxLineLength:NewMessageScreen.kt$if (person.phones.size &gt; 1) choosingNumber = person else person.phones.firstOrNull()?.let { pick(Recipient(it.number, person.name)) }</ID>
     <ID>MaxLineLength:NewMessageScreen.kt$itemsIndexed</ID>
     <ID>MaxLineLength:NewMessageScreen.kt$people.groupBy { person -&gt; person.name.trim().firstOrNull()?.takeIf { it.isLetter() }?.uppercaseChar()?.toString() ?: NO_LETTER }</ID>
     <ID>MaxLineLength:NotificationHelper.kt$NotificationHelper$// Actions show on the lock screen too: the code stays out of the label unless the setting shows the message.</ID>
     <ID>MaxLineLength:NotificationHelper.kt$NotificationHelper$private</ID>
     <ID>MaxLineLength:NotificationHelper.kt$NotificationHelper$setContentTitle(if (lockScreenShowsSender(lockScreenVisibility)) sender else context.getString(R.string.app_launcher_name))</ID>
     <ID>MaxLineLength:NotificationHelper.kt$NotificationHelper$setPublicVersion(publicMessageNotification(notificationChannelId, sender, lockScreenVisibility, messageCount))</ID>
-    <ID>MaxLineLength:NotificationHelper.kt$NotificationHelper$val style = if (showsMessage) getMessagesStyle(address, body, sender, oldMessages = shown?.let(::messagesOf).orEmpty()) else null</ID>
     <ID>MaxLineLength:OtpCodeTest.kt$OtpCodeTest$listOf("See you at 2030", "Your order 12345678901 has shipped", "Balance is 4500").forEach { assertEquals(it, null, code(it)) }</ID>
     <ID>MaxLineLength:PageAppBar.kt$Icon(upAction.icon.painter(), contentDescription = stringResource(upAction.label), modifier = Modifier.size(24.dp))</ID>
     <ID>MaxLineLength:PageAppBar.kt$style = MaterialTheme.typography.headlineMedium.withLabelDirection(title, LocalLayoutDirection.current)</ID>
@@ -454,8 +433,6 @@
     <ID>MaxLineLength:Panels.kt$PanelCard</ID>
     <ID>MaxLineLength:Panels.kt$Row</ID>
     <ID>MaxLineLength:ParticipantResolver.kt$ParticipantResolver$participants.add(newContact(rawId = recipient.number.hashCode(), name = recipient.name, number = recipient.number))</ID>
-    <ID>MaxLineLength:ParticipantResolver.kt$ParticipantResolver.AndroidSource$SimSubscription(it.subscriptionId, it.simSlotIndex, it.displayName?.toString().orEmpty(), it.number.orEmpty())</ID>
-    <ID>MaxLineLength:ParticipantResolver.kt$ParticipantResolver.AndroidSource$override</ID>
     <ID>MaxLineLength:ParticipantResolver.kt$ParticipantResolver.AndroidSource$override fun savePreferredSim(number: String, subscriptionId: Int)</ID>
     <ID>MaxLineLength:ParticipantResolverTest.kt$ParticipantResolverTest$people.resolve(5, listOf(sentOrReceived(1, INBOX, 11, arrayListOf(contact("A", "111"), contact("B", "222")))), null)</ID>
     <ID>MaxLineLength:ParticipantResolverTest.kt$id = id</ID>
@@ -482,11 +459,7 @@
     <ID>MaxLineLength:ScheduleScreens.kt$ContentText(target.text, style = MaterialTheme.typography.bodyLarge, color = colors.onSurface, direction = ContentDirection.Text)</ID>
     <ID>MaxLineLength:ScheduleScreens.kt$LazyRow</ID>
     <ID>MaxLineLength:ScheduleScreens.kt$return get(Calendar.YEAR) == other.get(Calendar.YEAR) &amp;&amp; get(Calendar.DAY_OF_YEAR) == other.get(Calendar.DAY_OF_YEAR)</ID>
-    <ID>MaxLineLength:ScheduledMessageActivity.kt$ScheduledMessageActivity$ScheduledEvent.ChangeTime -&gt; sendLater.launch(SendLaterActivity.Request(ScheduleTarget("", target.recipient), time))</ID>
-    <ID>MaxLineLength:ScheduledMessageActivity.kt$ScheduledMessageActivity$is Decision.Save -&gt; data.putExtra(EXTRA_DECISION, SAVE).putExtra(EXTRA_TEXT, decision.text).putExtra(EXTRA_TIME, decision.time)</ID>
     <ID>MaxLineLength:ScheduledMessageSenderTest.kt$ScheduledMessageSenderTest$listOf("drop 7", "drop thread 50 if empty", "sent 7 in 50", "not sent 7 in Telephony: java.lang.IllegalStateException: radio off")</ID>
-    <ID>MaxLineLength:SearchResult.kt$SearchResult</ID>
-    <ID>MaxLineLength:SearchScreen.kt$Modifier.widthIn(max = ContentWidth).fillMaxWidth().fadingScrollEdges(scroll).horizontalScroll(scroll).selectableGroup()</ID>
     <ID>MaxLineLength:SearchScreen.kt$Row</ID>
     <ID>MaxLineLength:SearchScreen.kt$style = MaterialTheme.typography.bodySmall.withLabelDirection(result.date, LocalLayoutDirection.current)</ID>
     <ID>MaxLineLength:SearchStateTest.kt$SearchStateTest$assertEquals(listOf(person), SearchUiState(query = "fixture", filter = SearchFilter.PEOPLE, matches = matches).visibleMatches)</ID>
@@ -518,7 +491,6 @@
     <ID>MaxLineLength:SettingsPages.kt$val sender = stringResource(if (lockScreenShowsSender(visibility)) R.string.lock_preview_sender else R.string.lock_preview_app)</ID>
     <ID>MaxLineLength:SettingsPages.kt$value = pluralStringResource(R.plurals.delete_messages, state.recycleBinMessages, state.recycleBinMessages)</ID>
     <ID>MaxLineLength:SettingsPages.kt$value = stringResource(limits.firstOrNull { it.first == state.mmsLimit }?.second ?: R.string.mms_file_size_limit_none)</ID>
-    <ID>MaxLineLength:SimpleContact.kt$PhoneChoice(phone.normalizedNumber.ifEmpty { phone.value }, Phone.getTypeLabel(resources, phone.type, phone.label).toString())</ID>
     <ID>MaxLineLength:SmsReceiver.kt$IncomingSmsStore$phoneNumbers = arrayListOf(PhoneNumber(value = sms.address, type = 0, label = "", normalizedNumber = sms.address))</ID>
     <ID>MaxLineLength:SmsReceiver.kt$SmsReceiver$val</ID>
     <ID>MaxLineLength:SmsReceiver.kt$SmsReceiver.AndroidPlatform$override fun photoUri(address: String): String</ID>
@@ -528,7 +500,6 @@
     <ID>MaxLineLength:SmsReceiverTest.kt$SmsReceiverTest$listOf("telephony +98912: hello", "classify", "photo", "conversation 7", "name", "room 41", "unarchive 7", "alert 41")</ID>
     <ID>MaxLineLength:SmsReceiverTest.kt$SmsReceiverTest$val parts = listOf(part("Hel", address = "+1"), part("lo, ", status = 3), part("world", subject = "s", status = 0))</ID>
     <ID>MaxLineLength:SmsSender.kt$SmsSender$val intent = Intent(SendStatusReceiver.SMS_DELIVERED_ACTION, requestUri, app, SmsStatusDeliveredReceiver::class.java)</ID>
-    <ID>MaxLineLength:SmsStatusSentReceiver.kt$SmsStatusSentReceiver$val</ID>
     <ID>MaxLineLength:SpamBackfill.kt$SpamBackfill$if (cursor.moveToNext()) Row(cursor.getLong(0), cursor.getString(1), cursor.getString(2), cursor.getLong(3), cursor.getInt(4)) else null</ID>
     <ID>MaxLineLength:SpamBackfill.kt$SpamBackfill$val exists = db.query("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = '$TABLE'").use { it.moveToFirst() }</ID>
     <ID>MaxLineLength:SpamBackfillTest.kt$SpamBackfillTest$private val row = SpamBackfill.Row(id = 1, address = "+989121234567", body = "جشنواره تخفیف", date = 1_700_000_000_000, reason = BLOCK_REASON_RULE)</ID>
@@ -597,8 +568,6 @@
     <ID>MaxLineLength:SpamScreen.kt$else -&gt; stringResource(R.string.spam_why_words, rule, words.joinToString(stringResource(R.string.spam_why_separator)) { "«${isolate(it)}»" })</ID>
     <ID>MaxLineLength:SpamScreen.kt$private</ID>
     <ID>MaxLineLength:SpamScreen.kt${ shift -&gt; SenderLabel(line.message.sender, MaterialTheme.colorScheme.primary, shift.padding(bottom = Afsh.spacing.md)) }</ID>
-    <ID>MaxLineLength:SpamTextScorer.kt$SpamTextScorer$"https?://\\S+|www\\.\\S+|(?&lt;![\\w.@])(?:[\\w-]+\\.)+(?:ir|io|com|net|me|ly|app|org|co|info|xyz|link|click|site|online|tv|cc|to|eu|plus|ngo|food|shop|store|pro|ai|dev|vip|club|land|al|it)(?:/[\\w./?=&amp;%-]*)?"</ID>
-    <ID>MaxLineLength:SpamTextScorer.kt$SpamTextScorer$private val EN_CURRENCY_RX = Regex("(?:£|\\$|€)\\s*\\d+|\\b\\d+\\s*(?:p/min|ppm|p/msg|gbp)\\b", RegexOption.IGNORE_CASE)</ID>
     <ID>MaxLineLength:String.kt$"""(?&lt;![\p{L}\p{N}_])(?:otp|code|pin|passcode|password|verification|verify|auth|token|رمز|کد|تایید|تأیید)(?![\p{L}\p{N}_])"""</ID>
     <ID>MaxLineLength:SwipeableRow.kt$gesture(direction)?.let { SwipeBackground(it, armed, alignStart = direction == SwipeToDismissBoxValue.StartToEnd) }</ID>
     <ID>MaxLineLength:SwipeableRow.kt$horizontalArrangement = Arrangement.spacedBy(Afsh.spacing.md, if (alignStart) Alignment.Start else Alignment.End)</ID>
@@ -634,10 +603,7 @@
     <ID>MaxLineLength:ThreadComposer.kt$Icon(AfshIcon.Play.painter(), contentDescription = null, tint = Color.Unspecified, modifier = Modifier.size(32.dp))</ID>
     <ID>MaxLineLength:ThreadComposer.kt$Modifier.padding(start = Afsh.spacing.lg, top = Afsh.spacing.sm, end = Afsh.spacing.sm, bottom = Afsh.spacing.sm)</ID>
     <ID>MaxLineLength:ThreadComposer.kt$Modifier.padding(start = Afsh.spacing.md, end = Afsh.spacing.xxl, top = Afsh.spacing.sm, bottom = Afsh.spacing.sm)</ID>
-    <ID>MaxLineLength:ThreadComposer.kt$SimSwitcher(sim.slot, sim.label, onClick = { onEvent(ComposerEvent.NextSim) }, modifier = Modifier.padding(end = Afsh.spacing.sm))</ID>
     <ID>MaxLineLength:ThreadComposer.kt$Surface</ID>
-    <ID>MaxLineLength:ThreadComposer.kt$Text(stringResource(R.string.always_spam_notice), style = MaterialTheme.typography.titleSmall, color = colors.onSurface)</ID>
-    <ID>MaxLineLength:ThreadComposer.kt$Text(stringResource(R.string.always_spam_notice_text), style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)</ID>
     <ID>MaxLineLength:ThreadComposer.kt$Text(text, style = MaterialTheme.typography.bodySmall.copy(textDirection = TextDirection.Ltr), fontWeight = FontWeight.Bold, maxLines = 1)</ID>
     <ID>MaxLineLength:ThreadComposer.kt$attachment.mimetype.isImageMimeType() || attachment.mimetype.isVideoMimeType() -&gt; MediaTile(attachment, open)</ID>
     <ID>MaxLineLength:ThreadComposer.kt$bitmap != null -&gt; Image(bitmap, contentDescription = attachment.filename.ifEmpty { null }, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())</ID>
@@ -648,15 +614,12 @@
     <ID>MaxLineLength:ThreadComposer.kt$val open = Modifier.clickable(onClickLabel = attachment.filename.ifEmpty { null }) { onEvent(ComposerEvent.OpenAttachment(attachment)) }</ID>
     <ID>MaxLineLength:ThreadComposerActions.kt$ThreadComposerActions$CAPTURE_VIDEO_INTENT, PICK_DOCUMENT_INTENT, CAPTURE_AUDIO_INTENT, PICK_PHOTO_INTENT, PICK_VIDEO_INTENT -&gt; addAttachment(data)</ID>
     <ID>MaxLineLength:ThreadComposerActions.kt$ThreadComposerActions$ScheduledMessageActivity.Decision.Cancel -&gt; visit.deletion.deleteMessages(listOf(message), toRecycleBin = false, fromRecycleBin = false)</ID>
-    <ID>MaxLineLength:ThreadComposerActions.kt$ThreadComposerActions$ScheduledMessageActivity.Request(message.id, ScheduleTarget(message.body, scheduleRecipient(message.subscriptionId)), message.millis())</ID>
     <ID>MaxLineLength:ThreadComposerActions.kt$ThreadComposerActions$if (holder.finishCompression(selection, compressedUri) &amp;&amp; compressedUri == null) activity.toast(R.string.compress_error)</ID>
     <ID>MaxLineLength:ThreadComposerActions.kt$ThreadComposerActions$launchForResult(Intent(Intent.ACTION_PICK).setType(ContactsContract.Contacts.CONTENT_TYPE), PICK_CONTACT_INTENT)</ID>
     <ID>MaxLineLength:ThreadComposerActions.kt$ThreadComposerActions$launchForResult(Intent(MediaStore.ACTION_IMAGE_CAPTURE).putExtra(MediaStore.EXTRA_OUTPUT, capturedImageUri), CAPTURE_PHOTO_INTENT)</ID>
     <ID>MaxLineLength:ThreadComposerActions.kt$ThreadComposerActions$private</ID>
     <ID>MaxLineLength:ThreadConversationActions.kt$ThreadConversationActions$/** The conversation menu's own actions: archive, mute, mark unread, rename, and the number's dial, copy and add to contacts. */</ID>
     <ID>MaxLineLength:ThreadConversationActions.kt$ThreadConversationActions$MessagingEvents.publish(MessagingEvent.ConversationsChanged(threadId = visit.threadId, reconcile = false))</ID>
-    <ID>MaxLineLength:ThreadConversationActions.kt$ThreadConversationActions$activity.resources.getQuantityString(if (muted) R.plurals.conversation_muted else R.plurals.conversation_unmuted, 1, 1)</ID>
-    <ID>MaxLineLength:ThreadDeletion.kt$ThreadDeletion$if (visit.isRecycleBin) recycleBin.emptyConversation(deletedThread) else conversations.delete(deletedThread)</ID>
     <ID>MaxLineLength:ThreadEvents.kt$ThreadEvents$MessageAction.DELETE</ID>
     <ID>MaxLineLength:ThreadEvents.kt$ThreadEvents$MessageAction.DETAILS -&gt; activity.startActivity(MessageDetailsActivity.intent(activity, activity.messageFacts(first, people.simLabels)))</ID>
     <ID>MaxLineLength:ThreadEvents.kt$ThreadEvents$MessageAction.SAVE_AS -&gt; visit.composer.saveAttachments(selected.flatMap { it.attachment?.attachments.orEmpty() })</ID>
@@ -736,7 +699,6 @@
     <ID>MaxLineLength:ThreadTimeline.kt$(0 until bottom.coerceAtMost(newestFirst.size)).any { (newestFirst[it] as? Message)?.isUnreadIncoming() == true }</ID>
     <ID>MaxLineLength:ThreadTimeline.kt$.</ID>
     <ID>MaxLineLength:ThreadTimeline.kt$AnimatedVisibility</ID>
-    <ID>MaxLineLength:ThreadTimeline.kt$Box</ID>
     <ID>MaxLineLength:ThreadTimeline.kt$MixedLocaleText(stringResource(R.string.thread_empty_text, isolate(firstName)), style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)</ID>
     <ID>MaxLineLength:ThreadTimeline.kt$Text(stringResource(R.string.thread_empty_title), style = MaterialTheme.typography.titleMedium, color = colors.onSurface)</ID>
     <ID>MaxLineLength:ThreadTimeline.kt$is ScrollRequest.Bottom -&gt; if (request.smooth) listState.animateScrollToItem(0) else listState.scrollToItem(0)</ID>
@@ -757,7 +719,6 @@
     <ID>MaxLineLength:ThreadTopBar.kt$if (enter &amp;&amp; it.type == KeyEventType.KeyUp &amp;&amp; query.isNotBlank()) onEvent(ThreadEvent.SearchSubmit(query))</ID>
     <ID>MaxLineLength:ThreadTopBar.kt$keyboardActions = KeyboardActions(onSearch = { if (query.isNotBlank()) onEvent(ThreadEvent.SearchSubmit(query)) })</ID>
     <ID>MaxLineLength:ThreadVisit.kt$ThreadVisit$starred = items.filterIsInstance&lt;Message&gt;().filter { config.isMessageStarred(it.id, it.isMMS) }.mapTo(HashSet()) { it.starKey() }</ID>
-    <ID>MaxLineLength:UndoDeletion.kt$UndoDeletion$(batch?.activity?.get() as? com.afsh.messages.activities.SimpleActivity)?.refreshAfterDeletion()</ID>
     <ID>MaxLineLength:VCard.kt$Telephone::class.java</ID>
     <ID>MaxLineLength:VCard.kt$VCardPropertyWrapper.Companion$is Telephone -&gt; VCardPropertyWrapper(text.normalizePhoneNumber(), getPropertyTypeString(context), property)</ID>
     <ID>MaxLineLength:VCardViewerActivity.kt$VCardViewerActivity$is Email -&gt; CardField(property.type.ifEmpty { getString(com.afsh.commons.R.string.email) }, property.value, FieldAction.EMAIL)</ID>
@@ -768,19 +729,12 @@
     <ID>NestedBlockDepth:MessagingUtils.kt$MessagingUtils$@Deprecated("TODO: Move/rewrite MMS code into the app.") fun sendMmsMessage( text: String, addresses: List&lt;String&gt;, attachment: Attachment?, settings: Settings, messageId: Long? = null )</ID>
     <ID>NestedBlockDepth:MessagingUtils.kt$MessagingUtils$fun updateSmsMessageSendingStatus(messageUri: Uri?, type: Int)</ID>
     <ID>NestedBlockDepth:SmsStatusDeliveredReceiver.kt$SmsStatusDeliveredReceiver$override fun updateAndroidDatabase(context: Context, intent: Intent, receiverResultCode: Int)</ID>
-    <ID>NestedBlockDepth:SpamFilterAccuracyTest.kt$SpamFilterAccuracyTest.Companion$private fun loadPssc(): List&lt;Sample&gt;</ID>
-    <ID>NestedBlockDepth:SpamTextScorer.kt$SpamTextScorer$private fun loadModel(): Model?</ID>
     <ID>PrintStackTrace:ConversationRepository.kt$ConversationRepository$e</ID>
     <ID>PrintStackTrace:DraftsRepository.kt$DraftsRepository$e</ID>
     <ID>PrintStackTrace:ScheduledMessage.kt$ScheduledMessageSender.AndroidPlatform$e</ID>
     <ID>PrintStackTrace:SmsManager.kt$e</ID>
     <ID>PrintStackTrace:TelephonyReader.kt$e</ID>
-    <ID>ReturnCount:RuleBasedFilter.kt$RuleBasedFilter$fun explain(patterns: SpamPatterns, body: String): FilterResult</ID>
-    <ID>ReturnCount:SpamTextScorer.kt$SpamTextScorer$private fun loadModel(): Model?</ID>
-    <ID>SpreadOperator:Context.kt$(*scheduledMessages)</ID>
-    <ID>SpreadOperator:InboxImport.kt$InboxImport$(*it.toTypedArray())</ID>
     <ID>SpreadOperator:NewMessageScreen.kt$(*saved.chunked(2).map { Recipient(it[0], it[1]) }.toTypedArray())</ID>
-    <ID>SpreadOperator:ThreadRepository.kt$ThreadRepository.AndroidPlatform$(*messages.toTypedArray())</ID>
     <ID>SwallowedException:ImageCompressor.kt$ImageCompressor$e: Exception</ID>
     <ID>SwallowedException:MessagesReader.kt$MessagesReader$e: IOException</ID>
     <ID>SwallowedException:MessagesWriter.kt$MessagesWriter$e: Exception</ID>

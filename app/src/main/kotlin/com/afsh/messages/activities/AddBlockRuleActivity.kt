@@ -65,7 +65,7 @@ class AddBlockRuleActivity : ComposePageActivity() {
         exampleJob = lifecycleScope.launch {
             delay(EXAMPLE_DEBOUNCE_MS)
             val example = withContext(Dispatchers.IO) {
-                runCatching { messagesDB.getMessagesWithText("%$phrase%").firstOrNull()?.body }.getOrNull()
+                runCatching { messagesDB.getMessagesWithText(phrase).firstOrNull()?.body }.getOrNull()
             }
             state = state.copy(example = example)
         }

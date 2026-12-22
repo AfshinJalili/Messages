@@ -19,14 +19,17 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.LinkAnnotation
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontVariation
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.input.TextFieldValue
+import androidx.compose.ui.text.withLink
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
@@ -71,6 +74,21 @@ class ContentFontChecks {
     )
 
     private fun layout(tag: String): TextLayoutResult = compose.onNodeWithTag(tag).onChild().textLayout()
+
+    /** The same Persian message shown twice: each screen's link must reach that screen, not the first one. */
+    @Test
+    fun aLinkInPersianTextStaysWithItsOwnScreen() {
+        val tapped = mutableListOf<String>()
+        fun linked(screen: String) = buildAnnotatedString {
+            append("شماره‌ی تعمیرکار ")
+            withLink(LinkAnnotation.Clickable("number") { tapped += screen }) { append("0912 345 6789") }
+        }.withContentFonts()
+        listOf("first", "second").forEach { screen ->
+            val link = linked(screen).let { it.getLinkAnnotations(0, it.length).single().item } as LinkAnnotation.Clickable
+            link.linkInteractionListener?.onClick(link)
+        }
+        assertEquals(listOf("first", "second"), tapped)
+    }
 
     @Test
     fun bubblesPreviewsAndDraftsKeepMetricsAcrossUiDirectionsAndScales() {

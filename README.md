@@ -4,6 +4,16 @@
 
 Private SMS and MMS for Android. The launcher name is Messages. English and Persian.
 
+<p align="center">
+  <a href="https://github.com/AfshinJalili/Messages/blob/media/promo.mp4">
+    <img src="https://github.com/AfshinJalili/Messages/raw/media/preview.gif" width="720" alt="Messages promo video">
+  </a>
+</p>
+<p align="center">
+  <a href="https://github.com/AfshinJalili/Messages/blob/media/promo.mp4">Watch with sound</a> · <a href="https://github.com/AfshinJalili/Messages/blob/media/promo-vertical.mp4">Vertical version</a><br>
+  <sub>Video in Persian. Sample messages.</sub>
+</p>
+
 Send and receive messages, including pictures and groups. Block numbers and phrases. Archive, star and search. Back up to a file on the device. No account.
 
 ```bash

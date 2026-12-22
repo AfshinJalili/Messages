@@ -1,133 +1,57 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="fa" dir="rtl">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>دریافت پیام‌ها برای اندروید</title>
-  <meta name="description" content="آخرین نسخهٔ برنامهٔ پیام‌ها را دریافت کنید و در چند قدم روی گوشی اندروید نصب کنید.">
-  <meta name="theme-color" content="#FFFFFF" media="(prefers-color-scheme: light)">
-  <meta name="theme-color" content="#131314" media="(prefers-color-scheme: dark)">
-  <link rel="icon" href="favicon.svg" type="image/svg+xml">
-  <link rel="preload" href="assets/fonts/vazirmatn.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="assets/site.css">
+<meta charset="utf-8">
+<title>دریافت هیسمس برای اندروید</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="تازه‌ترین نسخهٔ هیسمس را دریافت و روی گوشی اندروید نصب کنید.">
+<meta name="theme-color" content="#0C1470">
+<link rel="icon" href="favicon.png" type="image/png">
+<link rel="preload" href="assets/fonts/vazirmatn.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="assets/site.css">
 </head>
-<body>
-  <a class="skip" href="#main">رفتن به محتوا</a>
+<body class="dl">
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><symbol id="i-download" viewBox="0 0 960 960"><path d="M480,623Q472,623 465,620.5Q458,618 452,612L308,468Q296,456 296.5,440Q297,424 308,412Q320,400 336.5,399.5Q353,399 365,411L440,486L440,200Q440,183 451.5,171.5Q463,160 480,160Q497,160 508.5,171.5Q520,183 520,200L520,486L595,411Q607,399 623.5,399.5Q640,400 652,412Q663,424 663.5,440Q664,456 652,468L508,612Q502,618 495,620.5Q488,623 480,623ZM240,800Q207,800 183.5,776.5Q160,753 160,720L160,640Q160,623 171.5,611.5Q183,600 200,600Q217,600 228.5,611.5Q240,623 240,640L240,720Q240,720 240,720Q240,720 240,720L720,720Q720,720 720,720Q720,720 720,720L720,640Q720,623 731.5,611.5Q743,600 760,600Q777,600 788.5,611.5Q800,623 800,640L800,720Q800,753 776.5,776.5Q753,800 720,800L240,800Z"/></symbol><symbol id="i-info" viewBox="0 0 960 960"><path d="M480,680Q497,680 508.5,668.5Q520,657 520,640L520,480Q520,463 508.5,451.5Q497,440 480,440Q463,440 451.5,451.5Q440,463 440,480L440,640Q440,657 451.5,668.5Q463,680 480,680ZM480,360Q497,360 508.5,348.5Q520,337 520,320Q520,303 508.5,291.5Q497,280 480,280Q463,280 451.5,291.5Q440,303 440,320Q440,337 451.5,348.5Q463,360 480,360ZM480,880Q397,880 324,848.5Q251,817 197,763Q143,709 111.5,636Q80,563 80,480Q80,397 111.5,324Q143,251 197,197Q251,143 324,111.5Q397,80 480,80Q563,80 636,111.5Q709,143 763,197Q817,251 848.5,324Q880,397 880,480Q880,563 848.5,636Q817,709 763,763Q709,817 636,848.5Q563,880 480,880ZM480,800Q614,800 707,707Q800,614 800,480Q800,346 707,253Q614,160 480,160Q346,160 253,253Q160,346 160,480Q160,614 253,707Q346,800 480,800ZM480,480Q480,480 480,480Q480,480 480,480Q480,480 480,480Q480,480 480,480Q480,480 480,480Q480,480 480,480Q480,480 480,480Q480,480 480,480Z"/></symbol><symbol id="i-check_circle" viewBox="0 0 960 960"><path d="M424,552L338,466Q327,455 310,455Q293,455 282,466Q271,477 271,494Q271,511 282,522L396,636Q408,648 424,648Q440,648 452,636L678,410Q689,399 689,382Q689,365 678,354Q667,343 650,343Q633,343 622,354L424,552ZM480,880Q397,880 324,848.5Q251,817 197,763Q143,709 111.5,636Q80,563 80,480Q80,397 111.5,324Q143,251 197,197Q251,143 324,111.5Q397,80 480,80Q563,80 636,111.5Q709,143 763,197Q817,251 848.5,324Q880,397 880,480Q880,563 848.5,636Q817,709 763,763Q709,817 636,848.5Q563,880 480,880ZM480,800Q614,800 707,707Q800,614 800,480Q800,346 707,253Q614,160 480,160Q346,160 253,253Q160,346 160,480Q160,614 253,707Q346,800 480,800ZM480,480Q480,480 480,480Q480,480 480,480Q480,480 480,480Q480,480 480,480Q480,480 480,480Q480,480 480,480Q480,480 480,480Q480,480 480,480Z"/></symbol>
+<symbol id="word" viewBox="11 -108 749 162"><path d="M66.4 43.3Q51.2 43.7 40.7 38.8Q30.1 33.9 24.6 24.0Q19.1 14.1 19.1 -0.2Q19.1 -8.7 20.8 -17.5Q22.5 -26.3 25.0 -34.8L18.8 -36.6Q16.0 -27.5 14.4 -18.2Q12.8 -9.0 12.8 -0.5Q12.8 16.3 18.8 27.9Q24.8 39.5 36.7 45.5Q48.6 51.5 66.4 51.5Q87.5 51.5 100.0 43.7Q112.6 35.9 117.9 22.4Q123.2 8.8 122.2 -8.8Q125.4 -5.3 131.9 -2.6Q138.3 -0.0 146.4 -0.0Q158.0 -0.0 164.3 -4.9Q170.7 -9.9 173.9 -17.5Q176.2 -10.6 182.0 -5.3Q187.8 -0.0 199.1 -0.0Q209.2 -0.0 215.0 -4.7Q220.8 -9.4 223.3 -17.2Q226.3 -8.9 232.9 -4.5Q239.6 -0.0 249.3 -0.0L254.3 -0.0L254.3 -14.5L249.2 -14.4Q240.3 -14.1 234.9 -19.7Q229.5 -25.3 228.8 -34.8L227.3 -55.2L216.0 -53.3Q216.4 -49.2 216.6 -44.9Q216.9 -40.5 216.9 -37.5Q216.9 -30.7 215.1 -25.2Q213.4 -19.6 209.5 -16.3Q205.6 -12.9 198.9 -12.7Q188.9 -12.5 184.3 -18.7Q179.7 -25.0 179.0 -34.1L177.6 -51.9L167.6 -50.2Q167.9 -47.9 168.0 -45.3Q168.2 -42.7 168.4 -40.5Q168.5 -38.2 168.5 -36.7Q168.5 -24.8 163.7 -18.1Q158.8 -11.4 146.5 -11.0Q134.6 -10.7 128.3 -16.0Q122.0 -21.3 119.1 -30.5L114.6 -45.1L105.4 -40.9Q109.0 -30.9 111.2 -20.9Q113.4 -10.9 113.4 -1.7Q113.4 10.7 108.8 20.7Q104.3 30.6 94.0 36.7Q83.8 42.7 66.4 43.3ZM255.9 -0.0Q262.9 -0.0 267.9 -2.3Q272.9 -4.7 276.6 -8.5Q280.4 -12.2 283.6 -16.6Q288.6 -12.2 294.2 -7.9Q299.7 -3.5 306.3 -0.6Q312.9 2.3 320.9 2.3Q329.8 2.3 336.3 -1.6Q342.8 -5.5 346.3 -13.2Q349.2 -8.4 355.4 -4.2Q361.5 -0.0 368.2 -0.0L372.6 -0.0L372.6 -18.4L368.2 -18.2Q364.2 -18.1 360.6 -20.6Q356.9 -23.1 354.4 -27.7Q351.9 -32.3 351.1 -38.3Q350.0 -47.5 345.4 -54.8Q340.8 -62.0 333.4 -66.0Q325.9 -70.0 316.0 -69.7Q307.3 -69.5 301.1 -65.4Q294.9 -61.4 290.4 -55.2Q285.9 -48.9 282.3 -42.0Q278.6 -35.1 274.9 -28.9Q271.2 -22.7 266.7 -18.7Q262.1 -14.8 255.7 -14.6L250.3 -14.4L250.3 -0.0ZM316.0 -54.2Q326.1 -54.2 331.3 -47.4Q336.5 -40.7 336.5 -31.4Q336.5 -24.0 332.5 -19.0Q328.4 -14.1 320.9 -13.9Q317.3 -13.8 313.5 -14.9Q309.8 -16.1 305.8 -18.4Q302.3 -20.4 298.7 -23.3Q295.1 -26.2 291.4 -29.7Q293.7 -34.5 297.0 -40.2Q300.4 -45.9 305.1 -50.0Q309.7 -54.2 316.0 -54.2ZM491.6 -0.0Q500.8 -0.0 506.8 -4.0Q512.8 -7.9 516.1 -13.9Q519.9 -7.4 526.8 -3.7Q533.7 -0.0 543.1 -0.0L546.9 -0.0L546.9 -24.0L542.9 -23.8Q534.8 -23.6 530.5 -27.4Q526.1 -31.3 525.5 -39.4L523.6 -65.1L504.0 -62.1Q504.4 -57.0 504.8 -51.0Q505.1 -45.1 505.1 -41.7Q505.1 -36.2 503.9 -31.8Q502.6 -27.5 499.6 -24.9Q496.6 -22.4 491.4 -22.2Q483.5 -21.9 479.9 -26.6Q476.3 -31.2 475.8 -38.6L473.9 -61.6L455.6 -58.9Q455.9 -56.0 456.1 -52.4Q456.4 -48.7 456.6 -45.5Q456.7 -42.4 456.7 -41.0Q456.7 -30.7 453.0 -25.8Q449.3 -20.9 439.0 -20.5Q430.2 -20.2 425.7 -24.9Q421.1 -29.6 420.4 -37.8L418.6 -59.8L402.0 -57.3Q402.2 -54.5 402.5 -51.1Q402.7 -47.6 402.9 -44.7Q403.0 -41.7 403.0 -40.2Q403.0 -32.0 400.3 -27.4Q397.6 -22.8 392.1 -20.8Q386.6 -18.8 378.1 -18.5L368.6 -18.2L368.6 -0.0L377.9 -0.0Q390.9 -0.0 398.5 -3.9Q406.1 -7.8 411.0 -15.5Q414.6 -8.7 421.2 -4.4Q427.8 -0.0 438.9 -0.0Q449.2 -0.0 455.6 -4.3Q462.0 -8.7 466.1 -14.9Q469.4 -9.0 475.4 -4.5Q481.5 -0.0 491.6 -0.0ZM542.7 -23.9L542.7 -0.0L550.7 -0.0L550.7 -24.1ZM578.0 14.9L563.0 29.8L578.0 44.9L593.3 29.8ZM546.9 15.3L532.7 29.8L546.9 44.5L561.8 29.8ZM578.2 -65.2Q578.7 -60.5 578.9 -55.2Q579.2 -50.0 579.2 -44.5Q579.2 -33.3 574.2 -29.0Q569.3 -24.7 557.8 -24.3L548.2 -24.0L548.2 -0.0L557.8 -0.0Q568.1 -0.0 576.5 -3.7Q585.0 -7.4 590.4 -14.0Q592.9 -10.5 597.0 -7.3Q601.0 -4.1 606.5 -2.1Q612.0 -0.0 618.8 -0.0L621.8 -0.0L621.8 -26.4L618.9 -26.3Q613.7 -26.1 610.0 -27.6Q606.4 -29.1 604.3 -32.6Q602.3 -36.0 601.9 -41.4L600.0 -68.3ZM656.2 -52.1Q656.2 -57.8 661.3 -62.1Q666.4 -66.4 673.1 -66.4Q677.3 -66.4 680.8 -64.1Q684.2 -61.8 686.3 -58.2Q688.3 -54.6 688.3 -50.5Q688.3 -46.7 685.5 -43.3Q682.7 -39.9 679.1 -37.6Q675.5 -35.4 672.9 -34.7Q669.1 -35.7 665.3 -38.2Q661.4 -40.6 658.8 -44.2Q656.2 -47.7 656.2 -52.1ZM667.0 -82.4Q684.9 -74.7 697.0 -68.7Q709.2 -62.7 716.4 -58.4Q723.7 -54.1 727.0 -51.0Q730.4 -48.0 731.3 -45.9Q732.2 -43.9 732.2 -42.4Q732.2 -34.0 727.4 -31.0Q722.6 -28.0 717.3 -27.7Q715.2 -27.5 710.6 -27.8Q706.0 -28.0 700.6 -28.8Q703.4 -32.0 705.5 -36.0Q707.6 -40.1 708.9 -44.8Q710.1 -49.5 710.1 -54.8Q710.1 -64.9 704.3 -72.4Q698.4 -79.9 689.5 -84.0Q680.7 -88.2 671.6 -88.0Q658.5 -87.7 649.9 -82.1Q641.3 -76.5 637.1 -68.2Q632.9 -60.0 632.9 -51.6Q632.9 -47.2 634.2 -42.6Q635.4 -38.0 637.3 -34.2Q639.1 -30.3 641.1 -28.0Q637.6 -27.5 634.1 -27.2Q630.6 -26.8 626.4 -26.6L617.8 -26.3L617.8 -0.0L627.7 -0.0Q638.8 -0.0 650.5 -2.7Q662.2 -5.4 671.3 -8.5Q676.7 -6.9 683.6 -5.1Q690.5 -3.4 698.1 -2.2Q705.6 -1.0 712.7 -1.0Q733.1 -1.0 745.7 -11.9Q758.2 -22.9 758.2 -43.6Q758.2 -55.0 752.8 -63.3Q747.4 -71.6 737.0 -78.4Q726.6 -85.2 711.8 -91.7Q697.1 -98.3 678.8 -106.0Z"/></symbol></defs></svg>
+<a class="skip" href="#main">رفتن به محتوا</a>
+<header class="nav">
+  <a class="brand" href="./" aria-label="هیسمس، صفحهٔ اصلی"><img class="m" src="assets/mark.webp" alt="" width="360" height="325"><svg class="w" aria-hidden="true"><use href="#word"/></svg></a>
+  <nav aria-label="اصلی"><a href="./#line">امتحان کنید</a><a href="./#private">حریم خصوصی</a><a href="./#ask">پرسش‌ها</a></nav>
+</header>
 
-  <header class="topbar">
-    <div class="wrap">
-      <a class="brand" href="./"><img src="favicon.svg" alt="" width="40" height="40">پیام‌ها</a>
-      <nav aria-label="اصلی">
-        <a class="hide-sm" href="./#questions">پرسش‌ها</a>
-        <a class="hide-sm" href="https://github.com/AfshinJalili/Messages">گیت‌هاب</a>
-        <a class="btn btn-filled" href="download.html" aria-current="page">دریافت</a>
-      </nav>
+<main id="main">
+<section class="dl-top" aria-labelledby="stable-title">
+  <div class="wrap">
+    <img class="dl-icon" src="assets/icon.webp" alt="" width="640" height="640">
+    <div class="dl-copy">
+      <h1 id="stable-title">دریافت هیسمس</h1>
+      <!-- Settings → Check for updates opens this page with ?v=<versionName>; release.js answers here. -->
+      <p class="status" id="update-status" role="status" hidden><svg class="i" aria-hidden="true"><use href="#i-info"/></svg><span data-status-text></span></p>
+      <p class="lead">برنامه توی گوگل‌پلی نیست؛ فایل نصبی رو همین‌جا بگیرید. برای به‌روزرسانی هم دوباره بیاید به همین صفحه.</p>
+      <div class="act"><a class="btn sun" data-apk="stable" href="https://github.com/AfshinJalili/Messages/releases/latest"><svg class="i" aria-hidden="true"><use href="#i-download"/></svg>دریافت فایل نصبی</a><small>رایگان، بدون تبلیغ، اندروید ۸ به بالا</small></div>
+      <dl class="facts" data-when-loaded="stable" hidden>
+        <div><dt>نسخه</dt><dd><bdi data-release="stable.version"></bdi></dd></div>
+        <div><dt>تاریخ</dt><dd data-release="stable.date"></dd></div>
+        <div><dt>حجم</dt><dd data-release="stable.size"></dd></div>
+      </dl>
+      <p class="links"><a href="./#install">راهنمای نصب در چهار قدم</a><a data-notes="stable" href="https://github.com/AfshinJalili/Messages/releases/latest">تغییرات این نسخه</a><a href="https://github.com/AfshinJalili/Messages/releases">همهٔ نسخه‌ها</a></p>
+      <details data-when-loaded="stable" data-needs="sha256" hidden><summary>بررسی سلامت فایل (SHA-256)</summary><code data-release="stable.sha256"></code></details>
+      <p><small>توی نسخهٔ فعلی، اسم برنامه روی گوشی هنوز «پیام‌ها»ست.</small></p>
     </div>
-  </header>
+  </div>
+</section>
 
-  <main id="main" class="dl">
-    <div class="wrap">
-      <div class="dl-hero">
-        <div>
-          <h1>دریافت پیام‌ها</h1>
-          <p class="intro">برنامه از گوگل‌پلی نصب نمی‌شود؛ فایل نصبی را همین‌جا بگیرید. برای به‌روزرسانی هم دوباره به همین صفحه بیایید.</p>
-        </div>
-        <picture aria-hidden="true">
-          <source srcset="assets/cast/onboarding_welcome_dark.webp" media="(prefers-color-scheme: dark)">
-          <img src="assets/cast/onboarding_welcome.webp" alt="" width="448" height="448">
-        </picture>
-      </div>
+<section class="dl-night" id="nightly" aria-labelledby="nightly-title">
+  <div class="wrap">
+    <h2 id="nightly-title">نسخهٔ شبانه</h2>
+    <p>برای کسایی که می‌خوان تغییرات تازه رو زودتر امتحان کنن. هر روز از آخرین کد ساخته می‌شه و ممکنه ایراد داشته باشه. کنار نسخهٔ اصلی و جدا از اون نصب می‌شه.</p>
+    <a class="btn wine" data-apk="nightly" href="https://github.com/AfshinJalili/Messages/releases"><svg class="i" aria-hidden="true"><use href="#i-download"/></svg>دریافت نسخهٔ شبانه</a>
+    <small data-when-loaded="nightly" hidden>ساخته‌شده در <span data-release="nightly.date"></span></small>
+  </div>
+</section>
+</main>
 
-      <p class="status" id="update-status" role="status" hidden>
-        <svg class="icon" aria-hidden="true"><use href="assets/icons.svg#i-info"/></svg>
-        <span data-status-text></span>
-      </p>
-
-      <section class="get" aria-labelledby="stable-title">
-        <div class="get-head">
-          <img src="favicon.svg" alt="" width="64" height="64">
-          <div>
-            <h2 id="stable-title">پیام‌ها <bdi data-release="stable.version"></bdi></h2>
-            <p data-when-loaded="stable" hidden>منتشرشده در <span data-release="stable.date"></span>، حجم <span data-release="stable.size"></span></p>
-          </div>
-        </div>
-
-        <a class="btn btn-filled btn-large btn-block" data-apk="stable" href="https://github.com/AfshinJalili/Messages/releases/latest">
-          <svg class="icon" aria-hidden="true"><use href="assets/icons.svg#i-download"/></svg>
-          <span>دریافت فایل نصبی</span>
-        </a>
-
-        <ul class="facts">
-          <li><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#i-info"/></svg>اندروید ۸ یا جدیدتر</li>
-          <li><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#i-volunteer_activism"/></svg>رایگان، بدون تبلیغ</li>
-          <li><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#i-cloud_off"/></svg>بدون دسترسی به اینترنت</li>
-        </ul>
-
-        <div class="links">
-          <a data-notes="stable" href="https://github.com/AfshinJalili/Messages/releases/latest">تغییرات این نسخه <svg class="icon" aria-hidden="true"><use href="assets/icons.svg#i-open_in_new"/></svg></a>
-          <a href="https://github.com/AfshinJalili/Messages/releases">همهٔ نسخه‌ها <svg class="icon" aria-hidden="true"><use href="assets/icons.svg#i-open_in_new"/></svg></a>
-        </div>
-
-        <details data-when-loaded="stable" data-needs="sha256" hidden>
-          <summary>اثر انگشت فایل (SHA-256) برای بررسی سلامت</summary>
-          <code data-release="stable.sha256"></code>
-        </details>
-      </section>
-
-      <section class="section" id="install" aria-labelledby="install-title">
-        <div class="section-head">
-          <h2 id="install-title">نصب در چهار قدم</h2>
-          <p>فقط بار اول کمی طول می‌کشد. پیامک‌های قبلی‌تان پاک نمی‌شوند.</p>
-        </div>
-        <ol class="steps">
-          <li class="step">
-            <span class="marker" aria-hidden="true"></span>
-            <div>
-              <h3>فایل را دریافت کنید</h3>
-              <p>دکمهٔ «دریافت فایل نصبی» را بزنید. فایلی با پسوند <bdi>.apk</bdi> در پوشهٔ دانلودها ذخیره می‌شود.</p>
-            </div>
-          </li>
-          <li class="step">
-            <span class="marker" aria-hidden="true"></span>
-            <div>
-              <h3>اجازهٔ نصب بدهید</h3>
-              <p>فایل را باز کنید. اگر اندروید گفت نصب از این منبع مجاز نیست، به «تنظیمات» بروید، گزینهٔ «اجازه از این منبع» را روشن کنید و برگردید.</p>
-            </div>
-          </li>
-          <li class="step">
-            <span class="marker" aria-hidden="true"></span>
-            <div>
-              <h3>نصب را بزنید</h3>
-              <p>اگر Play Protect هشدار داد که برنامه را نمی‌شناسد، «جزئیات بیشتر» و بعد «در هر صورت نصب شود» را بزنید. برنامه در گوگل‌پلی نیست و برای همین ناشناس است.</p>
-            </div>
-          </li>
-          <li class="step">
-            <span class="marker" aria-hidden="true"></span>
-            <div>
-              <h3>برنامهٔ پیامک گوشی‌تان کنید</h3>
-              <p>پیام‌ها را باز کنید و وقتی پرسید، آن را برنامهٔ پیامک پیش‌فرض کنید. همهٔ پیامک‌های قبلی همان‌جا هستند.</p>
-            </div>
-          </li>
-        </ol>
-      </section>
-
-      <section class="nightly" id="nightly" aria-labelledby="nightly-title">
-        <svg class="icon" aria-hidden="true"><use href="assets/icons.svg#i-schedule"/></svg>
-        <h2 id="nightly-title">نسخهٔ شبانه</h2>
-        <p>برای کسانی که می‌خواهند تغییرات تازه را زودتر امتحان کنند. هر روز از آخرین کد ساخته می‌شود و ممکن است ایراد داشته باشد. کنار نسخهٔ اصلی و جدا از آن نصب می‌شود.</p>
-        <a data-apk="nightly" href="https://github.com/AfshinJalili/Messages/releases">دریافت نسخهٔ شبانه<span data-when-loaded="nightly" hidden> (ساخته‌شده در <span data-release="nightly.date"></span>)</span></a>
-      </section>
-    </div>
-  </main>
-
-  <footer class="footer">
-    <div class="wrap">
-      <span>پیام‌ها، متن‌باز با مجوز <a href="https://github.com/AfshinJalili/Messages/blob/main/LICENSE">GPL-3.0</a></span>
-      <a href="https://github.com/AfshinJalili/Messages">کد در گیت‌هاب</a>
-      <a href="https://github.com/AfshinJalili/Messages/issues">گزارش مشکل</a>
-    </div>
-  </footer>
-
-  <script src="assets/release.js" defer></script>
+<footer class="dl-foot"><div class="wrap"><nav aria-label="پایین صفحه"><a href="./">صفحهٔ اصلی</a><a href="https://github.com/AfshinJalili/Messages">کد در گیت‌هاب</a><a href="https://github.com/AfshinJalili/Messages/issues">گزارش مشکل</a><a href="https://github.com/AfshinJalili/Messages/blob/main/LICENSE">مجوز GPL-3.0</a></nav></div></footer>
+<script src="assets/release.js"></script>
 </body>
 </html>

@@ -5,11 +5,13 @@ import androidx.compose.material3.SnackbarResult
 import androidx.lifecycle.lifecycleScope
 import com.afsh.commons.helpers.ensureBackgroundThread
 import com.afsh.messages.R
-import com.afsh.messages.helpers.ConversationRepository
+import com.afsh.messages.extensions.config
 import com.afsh.messages.helpers.MessagingEvent
 import com.afsh.messages.helpers.MessagingEvents
 import com.afsh.messages.helpers.RecycleBinRepository
 import com.afsh.messages.helpers.UndoDeletion
+import com.afsh.messages.helpers.deleteConversation
+import com.afsh.messages.helpers.unpinDeleted
 import com.afsh.messages.models.Message
 import com.afsh.messages.ui.components.confirm
 import kotlinx.coroutines.launch
@@ -23,7 +25,6 @@ internal class ThreadDeletion(private val visit: ThreadVisit) {
     private val activity get() = visit.activity
     private val holder get() = visit.holder
     private val recycleBin by lazy { RecycleBinRepository.from(activity) }
-    private val conversations by lazy { ConversationRepository.from(activity) }
 
     /**
      * Deletion Undo from [UndoDeletion], shown in the timeline's snackbar host above the composer.
@@ -89,19 +90,24 @@ internal class ThreadDeletion(private val visit: ThreadVisit) {
 
     /** Blocking. */
     private fun delete(messages: List<Message>, toRecycleBin: Boolean, fromRecycleBin: Boolean) {
+        if (!fromRecycleBin) activity.config.unpinDeleted(messages)
         if (visit.repository.delete(messages, toRecycleBin, fromRecycleBin, visit.conversation)) {
             visit.loader.syncActiveThread()
         }
     }
 
-    /** Deletes the whole conversation for good (deleteConversation does not use the bin), after its Undo. */
+    /** Deletes the whole conversation after its Undo: into the bin when that is on, and from the bin for good. */
     fun askDeleteConversation() {
         if (visit.threadId in UndoDeletion.threads) return
+        val toBin = !visit.isRecycleBin && RecycleBinRepository.takes(activity, visit.threadId)
         activity.confirm(
             title = activity.resources.getQuantityString(R.plurals.delete_conversations_title, 1, 1),
-            explanation = activity.resources.getQuantityString(R.plurals.delete_conversations_forever_text, 1),
-            confirmLabel = activity.getString(R.string.delete_forever),
-            destructive = true,
+            explanation = activity.resources.getQuantityString(
+                if (toBin) R.plurals.delete_conversations_to_bin_text else R.plurals.delete_conversations_forever_text,
+                1,
+            ),
+            confirmLabel = activity.getString(if (toBin) com.afsh.commons.R.string.delete else R.string.delete_forever),
+            destructive = !toBin,
         ) {
             val deletedThread = visit.threadId
             UndoDeletion.threads.add(deletedThread)
@@ -115,7 +121,11 @@ internal class ThreadDeletion(private val visit: ThreadVisit) {
                     visit.showFacts()
                 },
                 commit = {
-                    if (visit.isRecycleBin) recycleBin.emptyConversation(deletedThread) else conversations.delete(deletedThread)
+                    if (visit.isRecycleBin) {
+                        recycleBin.emptyConversation(deletedThread)
+                    } else {
+                        activity.deleteConversation(deletedThread, toBin)
+                    }
                 },
                 completed = {
                     UndoDeletion.threads.remove(deletedThread)
