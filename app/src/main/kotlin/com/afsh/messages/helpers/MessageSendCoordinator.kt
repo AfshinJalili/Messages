@@ -60,6 +60,8 @@ class MessageSendCoordinator(
         fun canScheduleExactAlarms(): Boolean
         /** Sets the exact alarm that sends [message]; it replaces any alarm for the same id. */
         fun setAlarm(message: Message)
+        /** How often scheduled message [messageId] goes again. */
+        fun setRepeat(messageId: Long, repeat: ScheduleRepeat)
         /**
          * Cancels scheduled message [messageId]'s alarm and sends it now, on [subscriptionId] or its own SIM (see
          * [com.afsh.messages.messaging.ScheduledMessageSender.send]). True when it went.
@@ -135,11 +137,17 @@ class MessageSendCoordinator(
     }
 
     /** Sends the composer's [text] and [attachments] now, or at [scheduledMillis]. No [subscriptionId] means the system default. */
-    fun send(text: String, attachments: List<AttachmentSelection>, subscriptionId: Int?, scheduledMillis: Long?) {
+    fun send(
+        text: String,
+        attachments: List<AttachmentSelection>,
+        subscriptionId: Int?,
+        scheduledMillis: Long?,
+        repeat: ScheduleRepeat = ScheduleRepeat.NEVER,
+    ) {
         val body = text.removeDiacriticsIfNeeded(platform.useSimpleCharacters)
         val subscription = subscriptionId ?: platform.defaultSmsSubscriptionId()
         if (scheduledMillis != null) {
-            sendScheduled(body, attachments, subscription, scheduledMillis)
+            sendScheduled(body, attachments, subscription, scheduledMillis, repeat)
         } else {
             sendNow(body, attachments.toAttachments(), subscription)
         }
@@ -158,7 +166,13 @@ class MessageSendCoordinator(
         }
     }
 
-    private fun sendScheduled(text: String, selections: List<AttachmentSelection>, subscriptionId: Int, millis: Long) {
+    private fun sendScheduled(
+        text: String,
+        selections: List<AttachmentSelection>,
+        subscriptionId: Int,
+        millis: Long,
+        repeat: ScheduleRepeat,
+    ) {
         if (millis < clock() + 1000L) {
             host.timeInPast(retryMillis = millis)
             return
@@ -176,6 +190,7 @@ class MessageSendCoordinator(
                     platform.createScheduledConversation(message, message.threadId, host.conversation)
                 }
                 platform.bumpAfterScheduling(host.threadId, message.body)
+                platform.setRepeat(messageId, repeat)
                 platform.setAlarm(message)
                 store(message)
                 host.scheduled()
@@ -185,8 +200,8 @@ class MessageSendCoordinator(
         }
     }
 
-    /** Saves a scheduled [message] with new [text] and time [millis], which must be in the future. */
-    fun updateScheduled(message: Message, text: String, millis: Long) {
+    /** Saves a scheduled [message] with new [text], time [millis], which must be in the future, and [repeat]. */
+    fun updateScheduled(message: Message, text: String, millis: Long, repeat: ScheduleRepeat = ScheduleRepeat.NEVER) {
         if (millis <= clock()) {
             host.timeInPast(retryMillis = null)
             return
@@ -200,6 +215,7 @@ class MessageSendCoordinator(
                     // A schedule whose send failed is queued again.
                     type = MESSAGE_TYPE_QUEUED,
                 )
+                platform.setRepeat(message.id, repeat)
                 // The alarm is keyed by the message id, so this replaces the old one.
                 platform.setAlarm(updated)
                 store(updated)
@@ -225,6 +241,32 @@ class MessageSendCoordinator(
                 host.retryFailed(message)
             }
             host.reload()
+        }
+    }
+
+    /** Sends a copy of each of [messages] here, in order, leaving the composer as it is. */
+    fun forward(messages: List<Message>, subscriptionId: Int?) {
+        val subscription = subscriptionId ?: platform.defaultSmsSubscriptionId()
+        refreshedSinceSent = false
+        background {
+            try {
+                messages.forEach { message ->
+                    val body = message.body.removeDiacriticsIfNeeded(platform.useSimpleCharacters)
+                    val attachments = message.attachment?.attachments.orEmpty()
+                    platform.transmit(
+                        body,
+                        people.addresses,
+                        subscription,
+                        attachments,
+                        resend = null,
+                        forceMms = false,
+                    )
+                }
+            } catch (e: Exception) {
+                host.failed(e)
+            }
+            // What did go shows, even when a later one failed.
+            storeSent(messages.sentParts())
         }
     }
 
@@ -350,6 +392,8 @@ class MessageSendCoordinator(
             !isSPlus() || (app.getSystemService(Context.ALARM_SERVICE) as AlarmManager).canScheduleExactAlarms()
 
         override fun setAlarm(message: Message) = app.scheduleMessage(message)
+
+        override fun setRepeat(messageId: Long, repeat: ScheduleRepeat) = app.config.setRepeat(messageId, repeat)
 
         override fun sendScheduled(messageId: Long, subscriptionId: Int?): Boolean {
             app.cancelScheduleSendPendingIntent(messageId)

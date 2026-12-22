@@ -59,7 +59,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
-import com.afsh.commons.extensions.normalizeString
+import com.afsh.messages.helpers.SearchQuery
 import com.afsh.messages.R
 import com.afsh.messages.ui.Afsh
 import com.afsh.messages.ui.Avatar
@@ -99,7 +99,13 @@ private const val NO_LETTER = "#"
 data class PhoneChoice(val number: String, val label: String)
 
 @Immutable
-data class Person(val name: String, val photoUri: String, val phones: List<PhoneChoice>)
+data class Person(
+    val name: String,
+    val photoUri: String,
+    val phones: List<PhoneChoice>,
+    /** The one of [phones] chosen as the contact's default, which is written to without asking. */
+    val defaultNumber: String? = null,
+)
 
 /** [contacts] is null while they load; [canReadContacts] is false until the permission is granted. */
 @Immutable
@@ -145,7 +151,12 @@ fun NewMessageScreen(state: NewMessageUiState, onEvent: (NewMessageEvent) -> Uni
     }
 
     fun pick(person: Person) {
-        if (person.phones.size > 1) choosingNumber = person else person.phones.firstOrNull()?.let { pick(Recipient(it.number, person.name)) }
+        val number = person.phones.singleOrNull()?.number ?: person.defaultNumber
+        if (number != null) {
+            pick(Recipient(number, person.name))
+        } else if (person.phones.isNotEmpty()) {
+            choosingNumber = person
+        }
     }
 
     fun submitTyped() {
@@ -449,8 +460,9 @@ private fun LazyListScope.contactRows(
         }
         return
     }
-    val shown = contacts.filter { person -> person.phones.none { it.number in excluded } && person.matches(query) }
-        .sortedBy { !it.name.startsWith(query.trim(), ignoreCase = true) }
+    val wanted = SearchQuery(query)
+    val shown = contacts.filter { person -> person.phones.none { it.number in excluded } && person.matches(wanted) }
+        .sortedBy { wanted.ranges(it.name).firstOrNull()?.first != 0 }
     if (shown.isEmpty() && query.isNotBlank() && query.none { it.isDigit() }) {
         item(key = "none") {
             Text(
@@ -582,13 +594,8 @@ internal fun isWritableAddress(address: String): Boolean {
 
 private val Person.key get() = name + phones.joinToString { it.number }
 
-private fun Person.matches(query: String): Boolean {
-    val q = query.trim()
-    if (q.isEmpty()) return true
-    val digits = q.filter { it.isDigit() }
-    return name.contains(q, true) || name.normalizeString().contains(q.normalizeString(), true) ||
-        (digits.isNotEmpty() && phones.any { phone -> phone.number.filter { it.isDigit() }.contains(digits) })
-}
+internal fun Person.matches(query: SearchQuery): Boolean =
+    query.isBlank || query.matches(name) || phones.any { query.matchesNumber(it.number) }
 
 private fun recipientListSaver() = listSaver<SnapshotStateList<Recipient>, String>(
     save = { list -> list.flatMap { listOf(it.number, it.name) } },

@@ -70,7 +70,7 @@ internal class ThreadSpamActions(private val visit: ThreadVisit) {
     /** The filter or the block changed: the menu, the composer and Never spam's restored messages follow. */
     private fun senderChanged() {
         ensureBackgroundThread {
-            visit.readBlockedOnPhone()
+            visit.readPerson()
             visit.repository.loadSpamReasons()
             refreshTimeline()
         }

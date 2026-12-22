@@ -8,6 +8,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.afsh.messages.extensions.config
 import com.afsh.messages.helpers.LOCK_SCREEN_SENDER
+import com.afsh.messages.helpers.MessageSource
 import com.afsh.messages.helpers.NotificationHelper
 import com.afsh.messages.helpers.REPLY
 import org.junit.Test
@@ -33,7 +34,7 @@ class NotificationReplyChecks {
                 body = body,
                 threadId = threadId,
                 bitmap = null,
-                sender = "Quick reply check",
+                source = MessageSource("Quick reply check"),
                 continuing = true,
                 stillAlerts = { true },
             )

@@ -69,10 +69,12 @@ const val MUTED_CONVERSATIONS = "muted_conversations"
 const val STARRED_MESSAGES = "starred_messages"
 const val MESSAGE_REACTIONS = "message_reactions"
 const val RECENT_SEARCHES = "recent_searches"
+const val OPENED_SEARCH_RESULTS = "opened_search_results"
 const val INBOX_FILTER = "inbox_filter"
 const val OPEN_THREAD_SEARCH = "open_thread_search"
 const val OPEN_MANAGE_PEOPLE = "open_manage_people"
 const val MAX_RECENT_SEARCHES = 5
+const val MAX_OPENED_SEARCH_RESULTS = 200
 
 /** Longer than Snackbar.LENGTH_LONG (2.75s); the inbox swipe undo needs to survive a glance away. */
 const val SWIPE_UNDO_DURATION_MS = 5000
@@ -155,3 +157,11 @@ fun generateStableId(type: Int, key: Long): Long {
     require(type in 0 until (1 shl THREAD_TYPE_BITS))
     return (type.toLong() shl THREAD_TYPE_SHIFT) or (key and THREAD_KEY_MASK)
 }
+const val DEFAULT_NUMBERS = "default_numbers"
+const val MUTED_UNTIL = "muted_until"
+const val CHAT_LOCK_HASH = "chat_lock_hash"
+const val DELETE_OLD_CODES = "delete_old_codes"
+const val LAST_CODE_CLEANUP = "last_code_cleanup"
+const val UNDO_SEND_SECONDS = "undo_send_seconds"
+const val WEEKLY_BACKUP_FOLDER = "weekly_backup_folder"
+const val LAST_WEEKLY_BACKUP = "last_weekly_backup"

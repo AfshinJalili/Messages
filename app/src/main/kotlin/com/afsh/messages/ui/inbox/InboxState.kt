@@ -5,6 +5,7 @@ import androidx.compose.runtime.Immutable
 import com.afsh.messages.R
 import com.afsh.messages.helpers.ImportProgress
 import com.afsh.messages.helpers.InboxFilter
+import com.afsh.messages.helpers.InboxFolder
 import com.afsh.messages.helpers.SwipeAction
 import com.afsh.messages.messaging.isShortCodeWithLetters
 import com.afsh.messages.models.Conversation
@@ -18,9 +19,17 @@ data class InboxRow(
     val draft: String?,
     val pinned: Boolean,
     val muted: Boolean,
+    /** Tells this chat from another with the same contact: "Work". Null when there is only one. */
+    val numberLabel: String? = null,
+    /** Muted for a time: alerts come back by themselves. */
+    val snoozed: Boolean = false,
 ) {
     val threadId get() = conversation.threadId
+    val title get() = titleWithNumber(conversation.title, numberLabel)
 }
+
+/** "Ali · Work" for a contact with a chat on each number, else the bare [title]. */
+fun titleWithNumber(title: String, numberLabel: String?) = if (numberLabel == null) title else "$title · $numberLabel"
 
 @Immutable
 data class InboxUiState(
@@ -37,10 +46,23 @@ data class InboxUiState(
     val recycleBinAvailable: Boolean = true,
     val swipeLeft: SwipeAction = SwipeAction.NONE,
     val swipeRight: SwipeAction = SwipeAction.NONE,
+    /** The person's own folders, after the built-in filters; [folder] is the one shown, if any. */
+    val folders: List<InboxFolder> = emptyList(),
+    val folder: Long? = null,
 ) {
     val selecting get() = selected.isNotEmpty()
     val navCounts get() = navCounts(unreadSpam, unreadMessages, inboxCountShown)
     val selectedRows get() = rows.filter { it.threadId in selected }
+}
+
+sealed interface FolderEvent {
+    data class Show(val id: Long) : FolderEvent
+    data object Create : FolderEvent
+    data class Rename(val folder: InboxFolder) : FolderEvent
+    /** The conversations in it stay in the inbox. */
+    data class Delete(val folder: InboxFolder) : FolderEvent
+    /** The folders' chips, in their new order. */
+    data class Reorder(val ids: List<Long>) : FolderEvent
 }
 
 enum class InboxSection(@StringRes val label: Int) {
@@ -78,6 +100,7 @@ enum class InboxAction(@StringRes val label: Int, val icon: AfshIcon) {
     PIN(R.string.pin_conversation, AfshIcon.Pin),
     UNPIN(R.string.unpin_conversation, AfshIcon.Unpin),
     DELETE(com.afsh.commons.R.string.delete, AfshIcon.Delete),
+    FOLDER(R.string.add_to_folder, AfshIcon.Folder),
     DIAL(com.afsh.commons.R.string.dial_number, AfshIcon.Call),
     ADD_TO_CONTACT(com.afsh.commons.R.string.add_number_to_contact, AfshIcon.PersonAdd),
     COPY_NUMBER(com.afsh.commons.R.string.copy_number_to_clipboard, AfshIcon.Copy),
@@ -108,7 +131,7 @@ fun availableActions(
             InboxAction.ADD_TO_CONTACT, InboxAction.COPY_NUMBER -> person
             InboxAction.RENAME -> single && first.conversation.isGroupConversation
             InboxAction.DETAILS -> single
-            InboxAction.DELETE -> true
+            InboxAction.DELETE, InboxAction.FOLDER -> true
             InboxAction.SPAM_AND_BLOCKING -> true
         }
     }
@@ -136,6 +159,7 @@ fun InboxFilter.emptyTitle() = when (this) {
 // Child activities return to the Library tab retained by the inbox composition.
 enum class LibraryDestination(@StringRes val label: Int, @StringRes val description: Int, val icon: AfshIcon) {
     STARRED(R.string.starred_messages, R.string.library_starred_description, AfshIcon.Star),
+    BANK(R.string.bank_accounts, R.string.library_bank_description, AfshIcon.Bank),
     ARCHIVE(R.string.archived_conversations, R.string.library_archive_description, AfshIcon.Archive),
     SPAM(R.string.inbox_spam, R.string.library_spam_description, AfshIcon.SpamShield),
     RECYCLE_BIN(com.afsh.commons.R.string.recycle_bin, R.string.library_recycle_description, AfshIcon.Delete);

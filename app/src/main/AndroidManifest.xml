@@ -81,6 +81,12 @@
             android:windowSoftInputMode="adjustResize" />
 
         <activity
+            android:name=".activities.ForwardActivity"
+            android:configChanges="orientation"
+            android:exported="false"
+            android:parentActivityName=".activities.MainActivity" />
+
+        <activity
             android:name=".activities.NewConversationActivity"
             android:configChanges="orientation"
             android:exported="true"
@@ -162,6 +168,20 @@
             android:configChanges="orientation"
             android:exported="false"
             android:label="@string/spam_folder"
+            android:parentActivityName=".activities.MainActivity" />
+
+        <activity
+            android:name=".activities.LockedChatsActivity"
+            android:configChanges="orientation"
+            android:exported="false"
+            android:label="@string/locked_chats"
+            android:parentActivityName=".activities.MainActivity" />
+
+        <activity
+            android:name=".activities.BankAccountsActivity"
+            android:configChanges="orientation"
+            android:exported="false"
+            android:label="@string/bank_accounts"
             android:parentActivityName=".activities.MainActivity" />
 
         <activity
@@ -304,6 +324,10 @@
 
         <receiver
             android:name=".receivers.ScheduledMessageReceiver"
+            android:exported="false" />
+
+        <receiver
+            android:name=".receivers.ReminderReceiver"
             android:exported="false" />
 
         <receiver

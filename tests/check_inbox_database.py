@@ -155,12 +155,26 @@ for _ in range(2):
 print("PASS: migration 11→12 index can be retried")
 
 # Run the actual queries used by Starred and message search against a recycled hit.
-for method, params in [("getMessagesWithIds", {"ids": 30000}), ("getMessagesWithText", {"text": "30000"})]:
+for method, params in [("getMessagesWithIds", {"ids": 30000}), ("getMessagesLike", {"pattern": "30000"})]:
     query = dao_query(method)
     assert not db.execute(query, params).fetchall(), f"{method} exposes recycled messages"
-    active = {"ids": 29999} if method == "getMessagesWithIds" else {"text": "29999"}
+    active = {"ids": 29999} if method == "getMessagesWithIds" else {"pattern": "29999"}
     assert len(db.execute(query, active).fetchall()) == 1, f"{method} hides active messages"
+for method, params in [("getSearchableRefs", {}), ("getThreadRefs", {"threadId": (30000 - 1) % 1500 + 1})]:
+    refs = db.execute(dao_query(method), params).fetchall()
+    assert refs and not any(row[0] == 30000 for row in refs), f"{method} exposes recycled messages"
 print("PASS: starred and search results exclude recycled messages")
+
+# Search asks this for every query, so it must stay one pass over the messages.
+sent_query = conversations_query("getSentCounts")
+assert not db.execute(sent_query).fetchall(), "getSentCounts counts messages the user did not send"
+db.execute("UPDATE messages SET type = 2 WHERE thread_id = 7 OR id = 8")
+start = time.perf_counter()
+sent = dict(db.execute(sent_query).fetchall())
+elapsed = time.perf_counter() - start
+assert sent == {7: 20, 8: 1}, sent
+db.execute("UPDATE messages SET type = 0")
+print(f"PASS: sent messages counted by conversation, 30000 messages in {elapsed:.3f}s")
 
 # The Recycle bin cards count each conversation's recycled messages and date the latest deletion.
 summaries = dao_query("getRecycleBinSummaries")
@@ -236,7 +250,7 @@ assert bodies("getNonRecycledThreadMessages", threadId=mms_thread) == ["mms"]
 assert bodies("getAllRecycleBinMessages") == ["sms"]
 assert bodies("getOldRecycleBinMessages", timestamp=8) == ["sms"], "purging would erase the MMS sharing a binned SMS's id"
 assert bodies("getMessagesWithIds", ids=shared) == ["mms"]
-assert bodies("getMessagesWithText", text="mms") == ["mms"]
+assert bodies("getMessagesLike", pattern="mms") == ["mms"]
 rows = {thread: (count, deleted) for thread, count, deleted in run("getRecycleBinSummaries").fetchall()}
 assert rows.get(sms_thread) == (1, 7) and mms_thread not in rows, rows
 run("updateType", id=shared, isMms=True, type=5)

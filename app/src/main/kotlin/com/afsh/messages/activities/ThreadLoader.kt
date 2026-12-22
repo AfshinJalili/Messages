@@ -78,7 +78,7 @@ internal class ThreadLoader(private val visit: ThreadVisit) {
             val conversation = activity.conversationsDB.getConversationWithThreadId(visit.threadId)
             if (conversation != null) visit.conversation = conversation
             // The block list can change in the phone's settings while the thread is away.
-            visit.readBlockedOnPhone()
+            visit.readPerson()
             activity.runOnUiThread { visit.showFacts() }
         }
     }
@@ -119,7 +119,7 @@ internal class ThreadLoader(private val visit: ThreadVisit) {
             }
             repository.loadCached()
             resolveParticipants()
-            visit.readBlockedOnPhone()
+            visit.readPerson()
             showLoaded()
 
             activity.runOnUiThread {
@@ -254,7 +254,7 @@ internal class ThreadLoader(private val visit: ThreadVisit) {
 
     /** Runs once for the cached thread and again after the provider refresh. */
     private fun showSims() {
-        val (cards, index) = people.sendSims(data.list.lastOrNull()) ?: return
+        val (cards, index) = people.sendSims(data.list) ?: return
         holder.showSims(cards, index)
     }
 
@@ -349,11 +349,11 @@ internal class ThreadLoader(private val visit: ThreadVisit) {
     }
 
     fun searchNext(query: String) {
+        val edit = holder.searchEdit
         ensureBackgroundThread {
-            // the Room cache also holds messages older than the loaded page
             val matches = repository.search(query)
             activity.runOnUiThread {
-                val next = holder.applySearchResults(query, matches)
+                val next = holder.applySearchResults(query, matches, edit)
                 if (next != null) {
                     jumpTo(next.id, next.isMMS)
                 }

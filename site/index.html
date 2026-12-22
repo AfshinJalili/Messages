@@ -1,300 +1,168 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="fa" dir="rtl">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>پیام‌ها — پیامک بدون تبلیغ برای اندروید</title>
-  <meta name="description" content="برنامهٔ پیامک اندروید که پیامک‌های تبلیغاتی را خودش به هرزنامه می‌فرستد. بدون حساب کاربری و بدون دسترسی به اینترنت. رایگان و متن‌باز.">
-  <meta name="theme-color" content="#FFFFFF" media="(prefers-color-scheme: light)">
-  <meta name="theme-color" content="#131314" media="(prefers-color-scheme: dark)">
-  <meta property="og:title" content="پیام‌ها — پیامک بدون تبلیغ برای اندروید">
-  <meta property="og:description" content="پیامک تبلیغاتی؟ دیگه نمی‌بینیش. تبلیغ‌ها بی‌سروصدا به هرزنامه می‌روند و صندوق برای پیام آدم‌ها می‌ماند.">
-  <meta property="og:locale" content="fa_IR">
-  <link rel="icon" href="favicon.svg" type="image/svg+xml">
-  <link rel="preload" href="assets/fonts/vazirmatn.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="assets/site.css">
-  <script>
-    // Scroll choreography only when motion is welcome; without it every chapter is a plain, readable section.
-    if (!matchMedia("(prefers-reduced-motion: reduce)").matches) document.documentElement.classList.add("story");
-  </script>
+<meta charset="utf-8">
+<title>هیسمس، پیامک بدون تبلیغ برای اندروید</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="برنامهٔ پیامک اندروید که تبلیغ‌ها را بی‌صدا به هرزنامه می‌برد. بدون حساب کاربری و بدون اجازهٔ اینترنت. رایگان و متن‌باز.">
+<meta name="theme-color" content="#3A0624">
+<meta property="og:title" content="هیسمس، پیامک بدون تبلیغ برای اندروید">
+<meta property="og:description" content="تبلیغ‌ها بی‌صدا به هرزنامه می‌روند و صندوق برای پیام آدم‌ها می‌ماند.">
+<meta property="og:locale" content="fa_IR">
+<meta property="og:image" content="https://afshinjalili.github.io/Messages/assets/icon.webp">
+<link rel="icon" href="favicon.png" type="image/png">
+<link rel="preload" href="assets/fonts/vazirmatn.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="assets/site.css">
+<script>document.documentElement.classList.add(matchMedia("(prefers-reduced-motion: reduce)").matches ? "still" : "live");</script>
 </head>
 <body>
-  <a class="skip" href="#main">رفتن به محتوا</a>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><symbol id="i-search" viewBox="0 0 960 960"><path d="M380,640Q271,640 195.5,564.5Q120,489 120,380Q120,271 195.5,195.5Q271,120 380,120Q489,120 564.5,195.5Q640,271 640,380Q640,424 626,463Q612,502 588,532L812,756Q823,767 823,784Q823,801 812,812Q801,823 784,823Q767,823 756,812L532,588Q502,612 463,626Q424,640 380,640ZM380,560Q455,560 507.5,507.5Q560,455 560,380Q560,305 507.5,252.5Q455,200 380,200Q305,200 252.5,252.5Q200,305 200,380Q200,455 252.5,507.5Q305,560 380,560Z"/></symbol><symbol id="i-chat" viewBox="0 0 960 960"><path d="M240,720L148,812Q129,831 104.5,820.5Q80,810 80,783L80,160Q80,127 103.5,103.5Q127,80 160,80L800,80Q833,80 856.5,103.5Q880,127 880,160L880,640Q880,673 856.5,696.5Q833,720 800,720L240,720ZM206,640L800,640Q800,640 800,640Q800,640 800,640L800,160Q800,160 800,160Q800,160 800,160L160,160Q160,160 160,160Q160,160 160,160L160,685L206,640ZM160,640L160,640L160,160Q160,160 160,160Q160,160 160,160L160,160Q160,160 160,160Q160,160 160,160L160,640Q160,640 160,640Q160,640 160,640L160,640ZM280,560L520,560Q537,560 548.5,548.5Q560,537 560,520Q560,503 548.5,491.5Q537,480 520,480L280,480Q263,480 251.5,491.5Q240,503 240,520Q240,537 251.5,548.5Q263,560 280,560ZM280,440L680,440Q697,440 708.5,428.5Q720,417 720,400Q720,383 708.5,371.5Q697,360 680,360L280,360Q263,360 251.5,371.5Q240,383 240,400Q240,417 251.5,428.5Q263,440 280,440ZM280,320L680,320Q697,320 708.5,308.5Q720,297 720,280Q720,263 708.5,251.5Q697,240 680,240L280,240Q263,240 251.5,251.5Q240,263 240,280Q240,297 251.5,308.5Q263,320 280,320Z"/></symbol><symbol id="i-forum_fill" viewBox="0 0 960 960"><path d="M280,720Q263,720 251.5,708.5Q240,697 240,680L240,600L760,600L760,600L760,240L840,240Q857,240 868.5,251.5Q880,263 880,280L880,783Q880,810 855.5,820.5Q831,831 812,812L720,720L280,720ZM240,520L148,612Q129,631 104.5,620.5Q80,610 80,583L80,120Q80,103 91.5,91.5Q103,80 120,80L640,80Q657,80 668.5,91.5Q680,103 680,120L680,480Q680,497 668.5,508.5Q657,520 640,520L240,520Z"/></symbol><symbol id="i-layers" viewBox="0 0 960 960"><path d="M161,594Q145,582 145.5,562.5Q146,543 162,531Q173,523 186,523Q199,523 210,531L480,740Q480,740 480,740Q480,740 480,740L750,531Q761,523 774,523Q787,523 798,531Q814,543 814.5,562.5Q815,582 799,594L529,804Q507,821 480,821Q453,821 431,804L161,594ZM431,602L201,423Q170,399 170,360Q170,321 201,297L431,118Q453,101 480,101Q507,101 529,118L759,297Q790,321 790,360Q790,399 759,423L529,602Q507,619 480,619Q453,619 431,602ZM480,538L710,360Q710,360 710,360Q710,360 710,360L480,182Q480,182 480,182Q480,182 480,182L250,360Q250,360 250,360Q250,360 250,360L480,538Q480,538 480,538Q480,538 480,538ZM480,360Q480,360 480,360Q480,360 480,360L480,360Q480,360 480,360Q480,360 480,360L480,360Q480,360 480,360Q480,360 480,360L480,360Q480,360 480,360Q480,360 480,360L480,360Z"/></symbol><symbol id="i-settings" viewBox="0 0 960 960"><path d="M433,880Q406,880 386.5,862Q367,844 363,818L354,752Q341,747 329.5,740Q318,733 307,725L245,751Q220,762 195,753Q170,744 156,721L109,639Q95,616 101,590Q107,564 128,547L181,507Q180,500 180,493.5Q180,487 180,480Q180,473 180,466.5Q180,460 181,453L128,413Q107,396 101,370Q95,344 109,321L156,239Q170,216 195,207Q220,198 245,209L307,235Q318,227 330,220Q342,213 354,208L363,142Q367,116 386.5,98Q406,80 433,80L527,80Q554,80 573.5,98Q593,116 597,142L606,208Q619,213 630.5,220Q642,227 653,235L715,209Q740,198 765,207Q790,216 804,239L851,321Q865,344 859,370Q853,396 832,413L779,453Q780,460 780,466.5Q780,473 780,480Q780,487 780,493.5Q780,500 778,507L831,547Q852,564 858,590Q864,616 850,639L802,721Q788,744 763,753Q738,762 713,751L653,725Q642,733 630,740Q618,747 606,752L597,818Q593,844 573.5,862Q554,880 527,880L433,880ZM440,800L519,800L533,694Q564,686 590.5,670.5Q617,655 639,633L738,674L777,606L691,541Q696,527 698,511.5Q700,496 700,480Q700,464 698,448.5Q696,433 691,419L777,354L738,286L639,328Q617,305 590.5,289.5Q564,274 533,266L520,160L441,160L427,266Q396,274 369.5,289.5Q343,305 321,327L222,286L183,354L269,418Q264,433 262,448Q260,463 260,480Q260,496 262,511Q264,526 269,541L183,606L222,674L321,632Q343,655 369.5,670.5Q396,686 427,694L440,800ZM482,620Q540,620 581,579Q622,538 622,480Q622,422 581,381Q540,340 482,340Q423,340 382.5,381Q342,422 342,480Q342,538 382.5,579Q423,620 482,620ZM480,480L480,480Q480,480 480,480Q480,480 480,480L480,480L480,480L480,480Q480,480 480,480Q480,480 480,480Q480,480 480,480Q480,480 480,480L480,480L480,480L480,480Q480,480 480,480Q480,480 480,480L480,480L480,480L480,480Q480,480 480,480Q480,480 480,480L480,480L480,480L480,480Q480,480 480,480Q480,480 480,480Q480,480 480,480Q480,480 480,480L480,480L480,480L480,480Q480,480 480,480Q480,480 480,480L480,480L480,480Z"/></symbol><symbol id="i-keep_fill" viewBox="0 0 960 960"><path d="M640,200L640,480L708,548Q714,554 717,561.5Q720,569 720,577L720,600Q720,617 708.5,628.5Q697,640 680,640L520,640L520,863Q520,871 517,878.5Q514,886 508,892L494,906Q488,912 480,912Q472,912 466,906L452,892Q446,886 443,878.5Q440,871 440,863L440,640L280,640Q263,640 251.5,628.5Q240,617 240,600L240,577Q240,569 243,561.5Q246,554 252,548L320,480L320,200L320,200Q303,200 291.5,188.5Q280,177 280,160Q280,143 291.5,131.5Q303,120 320,120L640,120Q657,120 668.5,131.5Q680,143 680,160Q680,177 668.5,188.5Q657,200 640,200L640,200Z"/></symbol><symbol id="i-group" viewBox="0 0 960 960"><path d="M40,688Q40,654 57.5,625.5Q75,597 104,582Q166,551 230,535.5Q294,520 360,520Q426,520 490,535.5Q554,551 616,582Q645,597 662.5,625.5Q680,654 680,688L680,720Q680,753 656.5,776.5Q633,800 600,800L120,800Q87,800 63.5,776.5Q40,753 40,720L40,688ZM840,800L738,800Q749,782 754.5,761.5Q760,741 760,720L760,680Q760,636 735.5,595.5Q711,555 666,526Q717,532 762,546.5Q807,561 846,582Q882,602 901,626.5Q920,651 920,680L920,720Q920,753 896.5,776.5Q873,800 840,800ZM360,480Q294,480 247,433Q200,386 200,320Q200,254 247,207Q294,160 360,160Q426,160 473,207Q520,254 520,320Q520,386 473,433Q426,480 360,480ZM760,320Q760,386 713,433Q666,480 600,480Q589,480 572,477.5Q555,475 544,472Q571,440 585.5,401Q600,362 600,320Q600,278 585.5,239Q571,200 544,168Q558,163 572,161.5Q586,160 600,160Q666,160 713,207Q760,254 760,320ZM120,720L600,720L600,688Q600,677 594.5,668Q589,659 580,654Q526,627 471,613.5Q416,600 360,600Q304,600 249,613.5Q194,627 140,654Q131,659 125.5,668Q120,677 120,688L120,720ZM360,400Q393,400 416.5,376.5Q440,353 440,320Q440,287 416.5,263.5Q393,240 360,240Q327,240 303.5,263.5Q280,287 280,320Q280,353 303.5,376.5Q327,400 360,400ZM360,720L360,720L360,720Q360,720 360,720Q360,720 360,720Q360,720 360,720Q360,720 360,720Q360,720 360,720Q360,720 360,720Q360,720 360,720Q360,720 360,720L360,720ZM360,320Q360,320 360,320Q360,320 360,320Q360,320 360,320Q360,320 360,320Q360,320 360,320Q360,320 360,320Q360,320 360,320Q360,320 360,320Z"/></symbol><symbol id="i-person" viewBox="0 0 960 960"><path d="M480,480Q414,480 367,433Q320,386 320,320Q320,254 367,207Q414,160 480,160Q546,160 593,207Q640,254 640,320Q640,386 593,433Q546,480 480,480ZM160,720L160,688Q160,654 177.5,625.5Q195,597 224,582Q286,551 350,535.5Q414,520 480,520Q546,520 610,535.5Q674,551 736,582Q765,597 782.5,625.5Q800,654 800,688L800,720Q800,753 776.5,776.5Q753,800 720,800L240,800Q207,800 183.5,776.5Q160,753 160,720ZM240,720L720,720L720,688Q720,677 714.5,668Q709,659 700,654Q646,627 591,613.5Q536,600 480,600Q424,600 369,613.5Q314,627 260,654Q251,659 245.5,668Q240,677 240,688L240,720ZM480,400Q513,400 536.5,376.5Q560,353 560,320Q560,287 536.5,263.5Q513,240 480,240Q447,240 423.5,263.5Q400,287 400,320Q400,353 423.5,376.5Q447,400 480,400ZM480,320Q480,320 480,320Q480,320 480,320Q480,320 480,320Q480,320 480,320Q480,320 480,320Q480,320 480,320Q480,320 480,320Q480,320 480,320ZM480,720L480,720Q480,720 480,720Q480,720 480,720Q480,720 480,720Q480,720 480,720Q480,720 480,720Q480,720 480,720Q480,720 480,720Q480,720 480,720L480,720L480,720Z"/></symbol><symbol id="i-download" viewBox="0 0 960 960"><path d="M480,623Q472,623 465,620.5Q458,618 452,612L308,468Q296,456 296.5,440Q297,424 308,412Q320,400 336.5,399.5Q353,399 365,411L440,486L440,200Q440,183 451.5,171.5Q463,160 480,160Q497,160 508.5,171.5Q520,183 520,200L520,486L595,411Q607,399 623.5,399.5Q640,400 652,412Q663,424 663.5,440Q664,456 652,468L508,612Q502,618 495,620.5Q488,623 480,623ZM240,800Q207,800 183.5,776.5Q160,753 160,720L160,640Q160,623 171.5,611.5Q183,600 200,600Q217,600 228.5,611.5Q240,623 240,640L240,720Q240,720 240,720Q240,720 240,720L720,720Q720,720 720,720Q720,720 720,720L720,640Q720,623 731.5,611.5Q743,600 760,600Q777,600 788.5,611.5Q800,623 800,640L800,720Q800,753 776.5,776.5Q753,800 720,800L240,800Z"/></symbol>
+<symbol id="word" viewBox="11 -108 749 162"><path d="M66.4 43.3Q51.2 43.7 40.7 38.8Q30.1 33.9 24.6 24.0Q19.1 14.1 19.1 -0.2Q19.1 -8.7 20.8 -17.5Q22.5 -26.3 25.0 -34.8L18.8 -36.6Q16.0 -27.5 14.4 -18.2Q12.8 -9.0 12.8 -0.5Q12.8 16.3 18.8 27.9Q24.8 39.5 36.7 45.5Q48.6 51.5 66.4 51.5Q87.5 51.5 100.0 43.7Q112.6 35.9 117.9 22.4Q123.2 8.8 122.2 -8.8Q125.4 -5.3 131.9 -2.6Q138.3 -0.0 146.4 -0.0Q158.0 -0.0 164.3 -4.9Q170.7 -9.9 173.9 -17.5Q176.2 -10.6 182.0 -5.3Q187.8 -0.0 199.1 -0.0Q209.2 -0.0 215.0 -4.7Q220.8 -9.4 223.3 -17.2Q226.3 -8.9 232.9 -4.5Q239.6 -0.0 249.3 -0.0L254.3 -0.0L254.3 -14.5L249.2 -14.4Q240.3 -14.1 234.9 -19.7Q229.5 -25.3 228.8 -34.8L227.3 -55.2L216.0 -53.3Q216.4 -49.2 216.6 -44.9Q216.9 -40.5 216.9 -37.5Q216.9 -30.7 215.1 -25.2Q213.4 -19.6 209.5 -16.3Q205.6 -12.9 198.9 -12.7Q188.9 -12.5 184.3 -18.7Q179.7 -25.0 179.0 -34.1L177.6 -51.9L167.6 -50.2Q167.9 -47.9 168.0 -45.3Q168.2 -42.7 168.4 -40.5Q168.5 -38.2 168.5 -36.7Q168.5 -24.8 163.7 -18.1Q158.8 -11.4 146.5 -11.0Q134.6 -10.7 128.3 -16.0Q122.0 -21.3 119.1 -30.5L114.6 -45.1L105.4 -40.9Q109.0 -30.9 111.2 -20.9Q113.4 -10.9 113.4 -1.7Q113.4 10.7 108.8 20.7Q104.3 30.6 94.0 36.7Q83.8 42.7 66.4 43.3ZM255.9 -0.0Q262.9 -0.0 267.9 -2.3Q272.9 -4.7 276.6 -8.5Q280.4 -12.2 283.6 -16.6Q288.6 -12.2 294.2 -7.9Q299.7 -3.5 306.3 -0.6Q312.9 2.3 320.9 2.3Q329.8 2.3 336.3 -1.6Q342.8 -5.5 346.3 -13.2Q349.2 -8.4 355.4 -4.2Q361.5 -0.0 368.2 -0.0L372.6 -0.0L372.6 -18.4L368.2 -18.2Q364.2 -18.1 360.6 -20.6Q356.9 -23.1 354.4 -27.7Q351.9 -32.3 351.1 -38.3Q350.0 -47.5 345.4 -54.8Q340.8 -62.0 333.4 -66.0Q325.9 -70.0 316.0 -69.7Q307.3 -69.5 301.1 -65.4Q294.9 -61.4 290.4 -55.2Q285.9 -48.9 282.3 -42.0Q278.6 -35.1 274.9 -28.9Q271.2 -22.7 266.7 -18.7Q262.1 -14.8 255.7 -14.6L250.3 -14.4L250.3 -0.0ZM316.0 -54.2Q326.1 -54.2 331.3 -47.4Q336.5 -40.7 336.5 -31.4Q336.5 -24.0 332.5 -19.0Q328.4 -14.1 320.9 -13.9Q317.3 -13.8 313.5 -14.9Q309.8 -16.1 305.8 -18.4Q302.3 -20.4 298.7 -23.3Q295.1 -26.2 291.4 -29.7Q293.7 -34.5 297.0 -40.2Q300.4 -45.9 305.1 -50.0Q309.7 -54.2 316.0 -54.2ZM491.6 -0.0Q500.8 -0.0 506.8 -4.0Q512.8 -7.9 516.1 -13.9Q519.9 -7.4 526.8 -3.7Q533.7 -0.0 543.1 -0.0L546.9 -0.0L546.9 -24.0L542.9 -23.8Q534.8 -23.6 530.5 -27.4Q526.1 -31.3 525.5 -39.4L523.6 -65.1L504.0 -62.1Q504.4 -57.0 504.8 -51.0Q505.1 -45.1 505.1 -41.7Q505.1 -36.2 503.9 -31.8Q502.6 -27.5 499.6 -24.9Q496.6 -22.4 491.4 -22.2Q483.5 -21.9 479.9 -26.6Q476.3 -31.2 475.8 -38.6L473.9 -61.6L455.6 -58.9Q455.9 -56.0 456.1 -52.4Q456.4 -48.7 456.6 -45.5Q456.7 -42.4 456.7 -41.0Q456.7 -30.7 453.0 -25.8Q449.3 -20.9 439.0 -20.5Q430.2 -20.2 425.7 -24.9Q421.1 -29.6 420.4 -37.8L418.6 -59.8L402.0 -57.3Q402.2 -54.5 402.5 -51.1Q402.7 -47.6 402.9 -44.7Q403.0 -41.7 403.0 -40.2Q403.0 -32.0 400.3 -27.4Q397.6 -22.8 392.1 -20.8Q386.6 -18.8 378.1 -18.5L368.6 -18.2L368.6 -0.0L377.9 -0.0Q390.9 -0.0 398.5 -3.9Q406.1 -7.8 411.0 -15.5Q414.6 -8.7 421.2 -4.4Q427.8 -0.0 438.9 -0.0Q449.2 -0.0 455.6 -4.3Q462.0 -8.7 466.1 -14.9Q469.4 -9.0 475.4 -4.5Q481.5 -0.0 491.6 -0.0ZM542.7 -23.9L542.7 -0.0L550.7 -0.0L550.7 -24.1ZM578.0 14.9L563.0 29.8L578.0 44.9L593.3 29.8ZM546.9 15.3L532.7 29.8L546.9 44.5L561.8 29.8ZM578.2 -65.2Q578.7 -60.5 578.9 -55.2Q579.2 -50.0 579.2 -44.5Q579.2 -33.3 574.2 -29.0Q569.3 -24.7 557.8 -24.3L548.2 -24.0L548.2 -0.0L557.8 -0.0Q568.1 -0.0 576.5 -3.7Q585.0 -7.4 590.4 -14.0Q592.9 -10.5 597.0 -7.3Q601.0 -4.1 606.5 -2.1Q612.0 -0.0 618.8 -0.0L621.8 -0.0L621.8 -26.4L618.9 -26.3Q613.7 -26.1 610.0 -27.6Q606.4 -29.1 604.3 -32.6Q602.3 -36.0 601.9 -41.4L600.0 -68.3ZM656.2 -52.1Q656.2 -57.8 661.3 -62.1Q666.4 -66.4 673.1 -66.4Q677.3 -66.4 680.8 -64.1Q684.2 -61.8 686.3 -58.2Q688.3 -54.6 688.3 -50.5Q688.3 -46.7 685.5 -43.3Q682.7 -39.9 679.1 -37.6Q675.5 -35.4 672.9 -34.7Q669.1 -35.7 665.3 -38.2Q661.4 -40.6 658.8 -44.2Q656.2 -47.7 656.2 -52.1ZM667.0 -82.4Q684.9 -74.7 697.0 -68.7Q709.2 -62.7 716.4 -58.4Q723.7 -54.1 727.0 -51.0Q730.4 -48.0 731.3 -45.9Q732.2 -43.9 732.2 -42.4Q732.2 -34.0 727.4 -31.0Q722.6 -28.0 717.3 -27.7Q715.2 -27.5 710.6 -27.8Q706.0 -28.0 700.6 -28.8Q703.4 -32.0 705.5 -36.0Q707.6 -40.1 708.9 -44.8Q710.1 -49.5 710.1 -54.8Q710.1 -64.9 704.3 -72.4Q698.4 -79.9 689.5 -84.0Q680.7 -88.2 671.6 -88.0Q658.5 -87.7 649.9 -82.1Q641.3 -76.5 637.1 -68.2Q632.9 -60.0 632.9 -51.6Q632.9 -47.2 634.2 -42.6Q635.4 -38.0 637.3 -34.2Q639.1 -30.3 641.1 -28.0Q637.6 -27.5 634.1 -27.2Q630.6 -26.8 626.4 -26.6L617.8 -26.3L617.8 -0.0L627.7 -0.0Q638.8 -0.0 650.5 -2.7Q662.2 -5.4 671.3 -8.5Q676.7 -6.9 683.6 -5.1Q690.5 -3.4 698.1 -2.2Q705.6 -1.0 712.7 -1.0Q733.1 -1.0 745.7 -11.9Q758.2 -22.9 758.2 -43.6Q758.2 -55.0 752.8 -63.3Q747.4 -71.6 737.0 -78.4Q726.6 -85.2 711.8 -91.7Q697.1 -98.3 678.8 -106.0Z"/></symbol></defs></svg>
+<a class="skip" href="#main">رفتن به محتوا</a>
+<div class="world" aria-hidden="true"><canvas></canvas><img src="assets/mark.webp" alt=""></div>
 
-  <header class="topbar">
-    <div class="wrap">
-      <a class="brand" href="./"><img src="favicon.svg" alt="" width="40" height="40">پیام‌ها</a>
-      <nav aria-label="اصلی">
-        <a class="hide-sm" href="#how">چطور کار می‌کند</a>
-        <a class="hide-sm" href="#cast">قابلیت‌ها</a>
-        <a class="hide-sm" href="#questions">پرسش‌ها</a>
-        <a class="btn btn-filled" href="download.html">دریافت</a>
-      </nav>
+<header class="nav">
+  <a class="brand" href="#top" aria-label="هیسمس، بالای صفحه"><img class="m" src="assets/mark.webp" alt="" width="360" height="325"><svg class="w" aria-hidden="true"><use href="#word"/></svg></a>
+  <nav aria-label="اصلی"><a href="#line">امتحان کنید</a><a href="#private">حریم خصوصی</a><a href="#ask">پرسش‌ها</a></nav>
+  <button class="sound" type="button" aria-pressed="false" aria-label="پخش صدای شلوغی"><svg viewBox="0 0 28 28" aria-hidden="true"><path d="M4 11v6h4l6 5V6l-6 5Z"/><path class="on" d="M18 10.5c2 2 2 5 0 7M21.5 7.5c4 4 4 9 0 13"/><path class="off" d="m18.5 11 6 6m0-6-6 6"/></svg></button>
+  <a class="get" href="#install">دریافت</a>
+</header>
+
+<main id="main">
+<!-- 1. The storm. Scrolling hushes it, and the stretch in «هیـــس» becomes the horizon. -->
+<section class="hero" id="top" data-nav="none" aria-labelledby="h-hero">
+  <div class="stage">
+    <div class="hero-copy">
+      <h1 id="h-hero"><span>تبلیغ اومد؟</span> <span>هیس!</span></h1>
+      <div class="hero-foot">
+        <p>هیسمس برنامهٔ پیامک اندرویده. تبلیغ‌ها رو بی‌صدا می‌بره توی هرزنامه و صندوق رو برای آدم‌ها نگه می‌داره.</p>
+        <div class="act"><a class="btn sun" href="#install"><svg class="i " aria-hidden="true"><use href="#i-download"/></svg>دریافت هیسمس</a><small>رایگان، متن‌باز، اندروید ۸ به بالا</small></div>
+      </div>
     </div>
-  </header>
+    <div class="ads" aria-hidden="true"></div>
+    <button class="poke" type="button" aria-label="هیس کن"></button>
+    <p class="hush" role="img" aria-label="هیس"><span aria-hidden="true">هیـ</span><span class="k" aria-hidden="true"><b>ـ</b></span><span aria-hidden="true">ـس</span><i></i></p>
+    <p class="after">از این‌جا به بعد، ساکته.</p>
+  </div>
+</section>
 
-  <main id="main">
-    <!-- 1. The noise: ad texts circle a calm reader and scroll sweeps them into Spam. -->
-    <section class="hero" data-scrub aria-labelledby="hero-title">
-      <div class="stage">
-        <div class="wrap hero-grid">
-          <div class="hero-copy">
-            <h1 id="hero-title"><span>پیامک تبلیغاتی؟</span> <em>دیگه نمی‌بینیش.</em></h1>
-            <p class="lede">پیامک‌های تبلیغاتی، فارسی یا انگلیسی، بی‌سروصدا به پوشهٔ هرزنامه می‌روند و صندوق فقط برای پیام آدم‌ها و کدهای لازم می‌ماند. نه ثبت‌نام می‌خواهد، نه اینترنت.</p>
-            <div class="hero-actions">
-              <a class="btn btn-filled btn-large" href="download.html">
-                <svg class="icon" aria-hidden="true"><use href="assets/icons.svg#i-download"/></svg>
-                <span>دریافت برنامه</span>
-                <span class="btn-meta" data-when-loaded="stable" hidden>نسخهٔ <bdi data-release="stable.version"></bdi></span>
-              </a>
-              <span class="hero-note">رایگان، متن‌باز، اندروید ۸ به بالا</span>
-            </div>
-          </div>
+<!-- 2. The line: the app's own rules decide which side a text lands on. -->
+<section class="line" id="line" data-nav="#0C1470" data-ink="light" aria-labelledby="h-line"><svg class="edge top" viewBox="0 0 1200 120" preserveAspectRatio="none" aria-hidden="true"><path/></svg>
+  <div class="wrap">
+    <h2 id="h-line">بالای خط آدم‌ها، پایین خط تبلیغ‌ها.</h2>
+    <p class="lead">یه پیامک بفرستید و ببینید کجا می‌ره.</p>
+  </div>
+  <div class="scene">
+    <div class="above"><h3>صندوق</h3><ul></ul></div>
+    <svg class="string" preserveAspectRatio="none" aria-hidden="true"><path/></svg>
+    <div class="below"><h3>هرزنامه <b class="count">۰</b></h3><ul></ul></div>
+  </div>
+  <form class="wrap composer" autocomplete="off">
+    <p class="verdict" role="status">تبلیغ نه اعلان داره، نه جایی توی صندوق.</p>
+    <div class="samples" role="group" aria-label="پیامک‌های آماده"></div>
+    <div class="field"><label class="sr" for="sms">متن پیامک</label><input id="sms" type="text" maxlength="160" placeholder="یا خودتون بنویسید" enterkeyhint="send"><button class="btn pearl" type="submit">بفرست</button></div>
+    <small>این‌جا همون قانون‌های خود برنامه اجرا می‌شن. برنامه برای پیام‌های مبهم یه مدل کوچک هم روی گوشی داره.</small>
+  </form>
+</section>
 
-          <div class="hero-art" aria-hidden="true">
-            <span class="aura"></span>
-            <picture class="hero-figure">
-              <source srcset="assets/cast/onboarding_spam_dark.webp" media="(prefers-color-scheme: dark)">
-              <img src="assets/cast/onboarding_spam.webp" alt="" width="448" height="448" fetchpriority="high">
-            </picture>
-            <span class="ad" style="--x:2%;--y:6%;--d:.02;--r:-7deg">حراج بزرگ! ۷۰٪ تخفیف فقط تا امشب</span>
-            <span class="ad" style="--x:58%;--y:0%;--d:.08;--r:5deg">وام فوری بدون ضامن، همین حالا</span>
-            <span class="ad" style="--x:68%;--y:30%;--d:.14;--r:-4deg">شما برندهٔ شارژ هدیه شدید!</span>
-            <span class="ad" style="--x:-4%;--y:36%;--d:.2;--r:6deg">بستهٔ اینترنت نیم‌بها، فقط امروز</span>
-            <span class="ad" style="--x:62%;--y:60%;--d:.26;--r:7deg">ثبت‌نام با تخفیف ویژهٔ یلدا</span>
-            <span class="ad" style="--x:0%;--y:66%;--d:.32;--r:-5deg">یکی بخر، دو تا ببر</span>
-            <span class="ad" style="--x:30%;--y:-6%;--d:.38;--r:3deg">برای لغو عدد ۱۱ را بفرستید</span>
-            <span class="bin" data-bin>
-              <svg class="icon" aria-hidden="true"><use href="assets/icons.svg#i-gpp_bad"/></svg>
-              هرزنامه
-              <b data-bin-count>۰</b>
-            </span>
-          </div>
-        </div>
-        <span class="scroll-cue" aria-hidden="true">پایین بیایید</span>
-      </div>
-    </section>
+<!-- 3. The inbox demo. -->
+<section class="inbox" id="inbox" data-nav="#38C9BE" data-ink="dark" aria-labelledby="h-inbox"><svg class="edge top" viewBox="0 0 1200 120" preserveAspectRatio="none" aria-hidden="true"><path/></svg>
+  <div class="wrap two">
+    <div><h2 id="h-inbox">این هم صندوق، بعد از سکوت.</h2>
+    <p class="lead">با یه لمس فقط پیام آدم‌ها رو ببینید، یا فقط بانک و پست. دسته‌های گوشی رو امتحان کنید.</p></div>
+    <div class="phone-room"><figure class="phone" aria-label="نمونهٔ صندوق هیسمس"><div class="screen">
+      <div class="sb"><span>۲۱:۰۷</span></div>
+      <div class="ph-title">هیسمس</div><div class="ph-sub">۲ پیام تازه</div>
+      <div class="ph-search"><svg class="i " aria-hidden="true"><use href="#i-search"/></svg>جست‌وجوی پیام‌ها</div>
+      <div class="chips" role="group" aria-label="دسته‌ها"><button type="button" aria-pressed="true" data-f="all">همه</button><button type="button" aria-pressed="false" data-f="unread">خوانده‌نشده</button><button type="button" aria-pressed="false" data-f="person">افراد</button><button type="button" aria-pressed="false" data-f="service">خدمات</button><button type="button" aria-pressed="false" data-f="unknown">ناشناس</button></div>
+      <ul class="rows">
+      <li class="row unread" data-cat="person unread"><span class="av ">م</span><span class="rt"><b>مامان</b><span>شام ساعت هشت آماده‌ست، دیر نکنی</span></span><span class="rm">۲۱:۰۴<svg class="i xs" aria-hidden="true"><use href="#i-keep_fill"/></svg><i></i></span></li>
+      <li class="row unread" data-cat="person unread"><span class="av a2">سر</span><span class="rt"><b>سارا رحیمی</b><span>عکس‌های تولد رو دیدی؟</span></span><span class="rm">۲۰:۳۲<i></i></span></li>
+      <li class="row" data-cat="service"><span class="av a3">ب</span><span class="rt"><b>بانک</b><span>رمز یک‌بار مصرف: ۴۸۲۱۹۰</span></span><span class="rm">۱۹:۱۰</span></li>
+      <li class="row" data-cat="person"><span class="av a2"><svg class="i " aria-hidden="true"><use href="#i-group"/></svg></span><span class="rt"><b>خانواده</b><span>علی: فردا ساعت ۱۰ پارک؟</span></span><span class="rm">۱۸:۴۷</span></li>
+      <li class="row" data-cat="service"><span class="av ">پ</span><span class="rt"><b>پست</b><span>مرسولهٔ شما تحویل مأمور توزیع شد.</span></span><span class="rm">۱۶:۲۰</span></li>
+      <li class="row" data-cat="unknown"><span class="av a3"><svg class="i " aria-hidden="true"><use href="#i-person"/></svg></span><span class="rt"><b><bdi>۰۹۱۲ ۵۵۵ ۰۱۴۳</bdi></b><span>سلام، شما آقای کریمی هستید؟</span></span><span class="rm">دیروز</span></li>
+      </ul>
+      <span class="fab" aria-hidden="true"><svg class="i " aria-hidden="true"><use href="#i-chat"/></svg>پیام تازه</span>
+      <div class="tabs" aria-hidden="true"><span class="on"><em><svg class="i " aria-hidden="true"><use href="#i-forum_fill"/></svg></em>صندوق</span><span><em><svg class="i " aria-hidden="true"><use href="#i-layers"/></svg></em>کتابخانه</span><span><em><svg class="i " aria-hidden="true"><use href="#i-settings"/></svg></em>تنظیمات</span></div>
+    </div></figure><small>نام‌ها و پیام‌ها نمونه‌اند.</small></div>
+  </div><svg class="edge bot" viewBox="0 0 1200 120" preserveAspectRatio="none" aria-hidden="true"><path/></svg>
+</section>
 
-    <!-- 2. The phone: pinned while three short steps play on the real inbox demo. -->
-    <section class="chapter" id="how" data-scrub data-steps="3" aria-labelledby="how-title">
-      <div class="stage">
-        <div class="wrap chapter-grid">
-          <div class="steps-copy">
-            <h2 id="how-title" class="sr-only">چطور کار می‌کند</h2>
-            <div class="step-copy on" data-i="0">
-              <h3>صندوق، فقط برای آدم‌ها.</h3>
-              <p>مامان، دوستان، خانواده و رمزهای یک‌بارمصرف بانک. همان پیامک‌های همیشگی، بدون شلوغی.</p>
-            </div>
-            <div class="step-copy" data-i="1">
-              <h3>تبلیغ رسید. <em>صدایش درنیامد.</em></h3>
-              <p>نه اعلانی، نه ردیفی در صندوق. فقط عدد کوچکی روی کتابخانه بزرگ‌تر می‌شود، برای وقتی که خواستید نگاهی بیندازید.</p>
-            </div>
-            <div class="step-copy" data-i="2">
-              <h3>افراد، خدمات، ناشناس.</h3>
-              <p>با یک لمس فقط پیام آدم‌ها را ببینید، یا فقط بانک و پست را. روی دسته‌های گوشی کنار هم بزنید.</p>
-            </div>
-            <ol class="step-dots" aria-hidden="true"><li class="on"></li><li></li><li></li></ol>
-          </div>
+<!-- 4. No internet permission, shown as the list of what the app does ask for. -->
+<section class="far" id="private" data-nav="none" aria-labelledby="h-far">
+  <div class="stage"><div class="wrap">
+    <h2 id="h-far">هیچ راهی به بیرون نداره.</h2>
+    <p class="lead">هیسمس اجازهٔ اینترنت رو اصلاً نخواسته. پیام‌ها روی گوشی خودتون می‌مونن.</p>
+    <dl class="perms">
+      <div><dt>پیامک</dt><dd>خوندن و فرستادن پیام‌ها</dd></div>
+      <div><dt>مخاطبان</dt><dd>نشون دادن اسم به‌جای شماره</dd></div>
+      <div><dt>اعلان</dt><dd>خبر دادن از پیام آدم‌ها</dd></div>
+      <div><dt>تلفن</dt><dd>تماس و انتخاب سیم‌کارت</dd></div>
+      <div class="none"><dt>اینترنت</dt><dd>نخواسته</dd></div>
+    </dl>
+    <a class="link" href="https://github.com/AfshinJalili/Messages/blob/main/app/src/main/AndroidManifest.xml">فهرست کامل اجازه‌ها در کد برنامه</a>
+  </div></div>
+</section>
 
-          <div class="phone-stage">
-            <div class="step-art" aria-hidden="true">
-              <picture class="on" data-i="0"><source srcset="assets/cast/onboarding_welcome_dark.webp" media="(prefers-color-scheme: dark)"><img src="assets/cast/onboarding_welcome.webp" alt="" width="448" height="448" loading="lazy"></picture>
-              <picture data-i="1"><source srcset="assets/cast/empty_unread_alt_dark.webp" media="(prefers-color-scheme: dark)"><img src="assets/cast/empty_unread_alt.webp" alt="" width="448" height="448" loading="lazy"></picture>
-              <picture data-i="2"><source srcset="assets/cast/empty_search_dark.webp" media="(prefers-color-scheme: dark)"><img src="assets/cast/empty_search.webp" alt="" width="448" height="448" loading="lazy"></picture>
-            </div>
-            <figure class="phone" aria-label="نمونهٔ صندوق برنامه">
-              <div class="screen" data-demo>
-                <div class="statusbar"></div>
-                <div class="screen-body">
-                  <div class="band-title">پیام‌ها</div>
-                  <div class="band-status">۲ پیام تازه</div>
-                  <div class="search"><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#i-search"/></svg>جست‌وجوی پیام‌ها</div>
-                  <div class="chips" role="toolbar" aria-label="دسته‌ها">
-                    <button class="chip" type="button" data-filter="all" aria-pressed="true">همه</button>
-                    <button class="chip" type="button" data-filter="unread" aria-pressed="false">خوانده‌نشده</button>
-                    <button class="chip" type="button" data-filter="personal" aria-pressed="false">افراد</button>
-                    <button class="chip" type="button" data-filter="business" aria-pressed="false">خدمات</button>
-                    <button class="chip" type="button" data-filter="unknown" aria-pressed="false">ناشناس</button>
-                  </div>
-                  <ul class="rows" data-rows>
-                    <li class="section-label">سنجاق‌شده</li>
-                    <li class="row unread" data-cat="personal unread">
-                      <span class="avatar">م</span>
-                      <span class="row-text"><span class="name">مامان</span><span class="snippet">شام ساعت هشت آماده‌ست، دیر نکنی</span></span>
-                      <span class="row-meta"><span class="time">۲۱:۰۴</span><span class="signals"><svg class="icon xs" aria-hidden="true"><use href="assets/icons.svg#i-keep_fill"/></svg><span class="dot"></span></span></span>
-                    </li>
-                    <li class="section-label">امروز</li>
-                    <li class="row unread" data-cat="personal unread">
-                      <span class="avatar a2">سر</span>
-                      <span class="row-text"><span class="name">سارا رحیمی</span><span class="snippet">عکس‌های تولد رو دیدی؟</span></span>
-                      <span class="row-meta"><span class="time">۲۰:۳۲</span><span class="signals"><span class="dot"></span></span></span>
-                    </li>
-                    <li class="row" data-cat="business">
-                      <span class="avatar a3">ب</span>
-                      <span class="row-text"><span class="name">بانک</span><span class="snippet">رمز یکبار مصرف: ۴۸۲۱۹۰</span></span>
-                      <span class="row-meta"><span class="time">۱۹:۱۰</span><span class="signals"></span></span>
-                    </li>
-                    <li class="row" data-cat="personal">
-                      <span class="avatar a2"><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#i-group"/></svg></span>
-                      <span class="row-text"><span class="name">خانواده</span><span class="snippet">علی: فردا ساعت ۱۰ پارک؟</span></span>
-                      <span class="row-meta"><span class="time">۱۸:۴۷</span><span class="signals"></span></span>
-                    </li>
-                    <li class="row" data-cat="business">
-                      <span class="avatar">پ</span>
-                      <span class="row-text"><span class="name">پست</span><span class="snippet">مرسولهٔ شما تحویل مأمور توزیع شد.</span></span>
-                      <span class="row-meta"><span class="time">۱۶:۲۰</span><span class="signals"></span></span>
-                    </li>
-                    <li class="section-label">دیروز</li>
-                    <li class="row" data-cat="unknown">
-                      <span class="avatar a3"><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#i-person"/></svg></span>
-                      <span class="row-text"><span class="name"><bdi>۰۹۱۲ ۳۴۵ ۶۷۸۹</bdi></span><span class="snippet">سلام، شما آقای کریمی هستید؟</span></span>
-                      <span class="row-meta"><span class="time">دیروز</span><span class="signals"></span></span>
-                    </li>
-                  </ul>
-                  <p class="empty-note" data-empty hidden>گفت‌وگویی در این دسته نیست.</p>
-                  <span class="fab" aria-hidden="true"><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#i-chat"/></svg>پیام تازه</span>
-                </div>
-                <div class="navbar" aria-hidden="true">
-                  <span class="nav-item on"><span class="pill"><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#i-forum_fill"/></svg></span>صندوق</span>
-                  <span class="nav-item"><span class="pill"><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#i-layers"/></svg><span class="nav-badge" data-spam-badge>۲</span></span>کتابخانه</span>
-                  <span class="nav-item"><span class="pill"><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#i-settings"/></svg></span>تنظیمات</span>
-                </div>
-              </div>
-            </figure>
-            <p class="demo-note">نام‌ها و پیام‌ها نمونه‌اند. روی دسته‌ها بزنید.</p>
-          </div>
-        </div>
-      </div>
-    </section>
+<!-- 5. Four working details, stacked as you scroll. -->
+<div class="deck">
+<section class="card cal" data-nav="#FFB32B" data-ink="dark" aria-labelledby="h-cal"><svg class="edge top" viewBox="0 0 1200 120" preserveAspectRatio="none" aria-hidden="true"><path/></svg>
+  <div class="wrap"><h2 id="h-cal">شمسی یا میلادی، هر کدوم راحت‌ترید.</h2>
+  <div class="date" aria-live="polite"><b></b><span></span></div>
+  <div class="seg" role="group" aria-label="تقویم"><button type="button" aria-pressed="true" data-cal="persian">شمسی</button><button type="button" aria-pressed="false" data-cal="gregory">میلادی</button></div>
+  <p>تقویم پیام‌ها از زبان گوشی جداست. گوشی فارسی از همون اول شمسیه.</p></div>
+</section>
+<section class="card find" data-nav="#F8EEF3" data-ink="dark" aria-labelledby="h-find"><svg class="edge top" viewBox="0 0 1200 120" preserveAspectRatio="none" aria-hidden="true"><path/></svg>
+  <div class="wrap"><h2 id="h-find">با هر کیبوردی نوشته باشن، پیدا می‌شه.</h2>
+  <div class="glyphs" aria-hidden="true"><span>ي</span><span>ی</span></div>
+  <div class="finder"><label class="sr" for="q">جست‌وجو در پیام‌های نمونه</label><svg class="i " aria-hidden="true"><use href="#i-search"/></svg><input id="q" type="search" value="كيك"><ul></ul></div>
+  <p>جست‌وجو «ي» و «ك» عربی رو با «ی» و «ک» فارسی یکی می‌بینه.</p></div>
+</section>
+<section class="card undo" data-nav="#D81E4A" data-ink="light" aria-labelledby="h-undo"><svg class="edge top" viewBox="0 0 1200 120" preserveAspectRatio="none" aria-hidden="true"><path/></svg>
+  <div class="wrap"><h2 id="h-undo">پاکش کردید؟ سی روز وقت دارید.</h2>
+  <div class="days" data-gone="true"><div class="grid" aria-hidden="true"></div><p>فردا ساعت شش، جلوی کتاب‌فروشی</p></div>
+  <button class="btn pearl" type="button">برش گردون</button>
+  <p class="note" role="status">توی سطل بازیافته. هر نقطه یه روزه.</p></div>
+</section>
+<section class="card lock" data-nav="#14207A" data-ink="light" aria-labelledby="h-lock"><svg class="edge top" viewBox="0 0 1200 120" preserveAspectRatio="none" aria-hidden="true"><path/></svg>
+  <div class="wrap"><h2 id="h-lock">گوشی‌تون دست کسیه؟ پیام‌ها قفلن.</h2>
+  <ul class="veil"><li>جواب آزمایشت اومد؟</li><li class="me">آره، همه‌چی خوبه. به کسی نگو فعلاً</li><li>خیالم راحت شد</li></ul>
+  <button class="finger" type="button" aria-pressed="false"><svg viewBox="0 0 120 120" aria-hidden="true"><circle class="t" cx="60" cy="60" r="55"/><circle class="p" cx="60" cy="60" r="55" pathLength="100"/><g><path d="M38 78c-4-8-5-16-3-24 3-13 14-21 26-20 14 1 24 12 24 26 0 8-1 14-3 20"/><path d="M47 84c-4-9-6-17-4-26 2-9 9-14 18-13 9 1 15 8 15 17 0 9-1 16-4 24"/><path d="M57 88c-4-9-6-18-5-27 1-5 4-8 9-7 5 0 7 4 7 9 0 9-1 17-4 26"/></g></svg><span>انگشتتون رو نگه دارید</span></button>
+  <p>با رمز یا اثر انگشت خودتون باز می‌شن.</p></div>
+</section>
+</div>
 
-    <!-- 3. One sentence that fills in as you read it. -->
-    <section class="statement" data-scrub aria-labelledby="statement-title">
-      <div class="stage">
-        <div class="wrap statement-grid">
-          <picture class="statement-art" aria-hidden="true">
-            <source srcset="assets/cast/onboarding_privacy_dark.webp" media="(prefers-color-scheme: dark)">
-            <img src="assets/cast/onboarding_privacy.webp" alt="" width="448" height="448" loading="lazy">
-          </picture>
-          <h2 id="statement-title" data-words>این برنامه اصلاً اجازهٔ دسترسی به اینترنت ندارد. پیام‌هایتان روی گوشی خودتان می‌مانند و هیچ‌جای دیگری نمی‌روند.</h2>
-        </div>
-      </div>
-    </section>
+<!-- 6. Everything else, fading out. -->
+<section class="more" data-nav="#F8EEF3" data-ink="dark" aria-labelledby="h-more"><svg class="edge top" viewBox="0 0 1200 120" preserveAspectRatio="none" aria-hidden="true"><path/></svg>
+  <div class="wrap"><h2 id="h-more">این‌ها رو هم داره</h2><ul class="fade"><li style="--w:900">ستاره برای پیام‌های مهم</li><li style="--w:767">بایگانی، بدون پاک کردن</li><li style="--w:634">پشتیبان در یک فایل، روی خود گوشی</li><li style="--w:501">مسدود کردن شماره یا عبارت</li><li style="--w:368">پیام زمان‌بندی‌شده</li><li style="--w:235">عکس و پیام گروهی</li><li style="--w:102">تم روشن و تیره</li></ul></div>
+</section>
 
-    <!-- 4. The cast: a pinned track, one character per promise. -->
-    <section class="cast" id="cast" data-scrub data-track aria-labelledby="cast-title">
-      <div class="stage">
-        <div class="wrap cast-head">
-          <h2 id="cast-title">بقیه‌اش هم همین‌قدر ساده است.</h2>
-          <div class="rail" aria-hidden="true"><i></i></div>
-        </div>
-        <ul class="track">
-          <li class="panel sky">
-            <picture><source srcset="assets/cast/onboarding_permissions_alt_dark.webp" media="(prefers-color-scheme: dark)"><img src="assets/cast/onboarding_permissions_alt.webp" alt="" width="448" height="448"></picture>
-            <div>
-              <h3>شماره‌های ناشناس، اگر بخواهید.</h3>
-              <p>با یک کلید، پیام شماره‌هایی که در مخاطبانتان نیستند هم به هرزنامه می‌رود. هر فرستنده یا عبارتی را هم می‌توانید مسدود کنید.</p>
-            </div>
-          </li>
-          <li class="panel mint">
-            <picture><source srcset="assets/cast/onboarding_calendar_dark.webp" media="(prefers-color-scheme: dark)"><img src="assets/cast/onboarding_calendar.webp" alt="" width="448" height="448"></picture>
-            <div>
-              <h3>شمسی یا میلادی، به انتخاب شما.</h3>
-              <p>تاریخ پیام‌ها با تقویمی که دوست دارید نمایش داده می‌شود، جدا از زبان گوشی. گوشی فارسی از همان اول شمسی است.</p>
-            </div>
-          </li>
-          <li class="panel cyan">
-            <picture><source srcset="assets/cast/empty_search_alt_dark.webp" media="(prefers-color-scheme: dark)"><img src="assets/cast/empty_search_alt.webp" alt="" width="448" height="448"></picture>
-            <div>
-              <h3>هر پیامی را پیدا کنید.</h3>
-              <p>جست‌وجو «ی» و «ک» عربی و فارسی را یکی می‌بیند، پس پیامی که با کیبورد دیگری نوشته شده هم پیدا می‌شود.</p>
-            </div>
-          </li>
-          <li class="panel sky">
-            <picture><source srcset="assets/cast/empty_starred_dark.webp" media="(prefers-color-scheme: dark)"><img src="assets/cast/empty_starred.webp" alt="" width="448" height="448"></picture>
-            <div>
-              <h3>ستاره بزنید، بایگانی کنید.</h3>
-              <p>گفت‌وگوهای مهم را ستاره‌دار کنید و بقیه را از جلوی چشم بردارید، بی‌آنکه پاک شوند.</p>
-            </div>
-          </li>
-          <li class="panel mint">
-            <picture><source srcset="assets/cast/onboarding_privacy_dark.webp" media="(prefers-color-scheme: dark)"><img src="assets/cast/onboarding_privacy.webp" alt="" width="448" height="448"></picture>
-            <div>
-              <h3>قفل، با رمز یا اثر انگشت.</h3>
-              <p>کسی گوشی‌تان را برداشت؟ پیام‌ها فقط با رمز یا اثر انگشت شما باز می‌شوند.</p>
-            </div>
-          </li>
-          <li class="panel cyan">
-            <picture><source srcset="assets/cast/empty_archive_dark.webp" media="(prefers-color-scheme: dark)"><img src="assets/cast/empty_archive.webp" alt="" width="448" height="448"></picture>
-            <div>
-              <h3>پشتیبان، روی خود گوشی.</h3>
-              <p>از همهٔ گفت‌وگوها یک فایل بسازید و در گوشی تازه بازش کنید. هیچ فضای ابری‌ای در کار نیست.</p>
-            </div>
-          </li>
-        </ul>
-      </div>
-    </section>
+<!-- 7. Questions. -->
+<section class="ask" id="ask" data-nav="#F8EEF3" data-ink="dark" aria-labelledby="h-ask">
+  <div class="wrap two"><h2 id="h-ask">چیزهایی که معمولاً می‌پرسن</h2>
+  <div class="thread"><p class="q">باید ثبت‌نام کنم؟</p><p class="a">نه. نه حساب کاربری، نه ایمیل، نه کد تأیید. نصبش کنید و همون پیامک‌های همیشگی‌تون رو ببینید.</p><p class="q">پیام‌هام جایی فرستاده می‌شه؟</p><p class="a">نه. برنامه اجازهٔ اینترنت نداره، پس راهی هم برای فرستادنشون نیست. کدش بازه و هر کسی می‌تونه بررسیش کنه.</p><p class="q">اگه پیام درستی اشتباهی بره توی هرزنامه؟</p><p class="a">با یه لمس برش گردونید به صندوق. چیزی گم نمی‌شه.</p><p class="q">پولیه؟ تبلیغ داره؟</p><p class="a">نه و نه. رایگان و متن‌بازه، با مجوز GPL-3.0.</p><p class="q">پیامک‌های قبلیم چی می‌شن؟</p><p class="a">همه سر جاشون می‌مونن. هیسمس فقط برنامه‌ای رو عوض می‌کنه که باهاش می‌خونیدشون.</p></div></div>
+</section>
 
-    <!-- 5. The questions, told as a conversation. -->
-    <section class="section" id="questions" aria-labelledby="questions-title">
-      <div class="wrap">
-        <div class="section-head">
-          <h2 id="questions-title">چیزهایی که معمولاً می‌پرسند</h2>
-          <p>جواب‌ها کوتاه‌اند، چون برنامه کار پیچیده‌ای از شما نمی‌خواهد.</p>
-        </div>
+<!-- 8. Install. -->
+<section class="install" id="install" data-nav="#FFD9BD" data-ink="dark" aria-labelledby="h-install"><svg class="edge top" viewBox="0 0 1200 120" preserveAspectRatio="none" aria-hidden="true"><path/></svg>
+  <div class="wrap"><div class="ihead"><h2 id="h-install">نصب در چهار قدم</h2>
+  <div class="act"><a class="btn wine" data-apk="stable" href="https://github.com/AfshinJalili/Messages/releases/latest"><svg class="i " aria-hidden="true"><use href="#i-download"/></svg>دریافت فایل نصبی</a><small><span data-when-loaded="stable" hidden>نسخهٔ <bdi data-release="stable.version"></bdi>، <span data-release="stable.size"></span>. </span>اندروید ۸ به بالا</small></div></div>
+  <ol><li style="--w:900"><span aria-hidden="true">۱</span><div><h3>فایل رو بگیرید</h3><p>دکمهٔ «دریافت فایل نصبی» رو بزنید. فایل <bdi dir="ltr">.apk</bdi> توی پوشهٔ دانلودها ذخیره می‌شه.</p></div></li><li style="--w:634"><span aria-hidden="true">۲</span><div><h3>اجازهٔ نصب بدید</h3><p>فایل رو باز کنید. اگه اندروید جلوش رو گرفت، برید به «تنظیمات»، «اجازه از این منبع» رو روشن کنید و برگردید.</p></div></li><li style="--w:368"><span aria-hidden="true">۳</span><div><h3>نصب رو بزنید</h3><p>اگه Play Protect گفت برنامه رو نمی‌شناسه، «جزئیات بیشتر» و بعد «در هر صورت نصب شود» رو بزنید. برنامه توی گوگل‌پلی نیست و برای همین براش ناآشناست.</p></div></li><li style="--w:102"><span aria-hidden="true">۴</span><div><h3>برنامهٔ پیامک گوشی‌تون کنید</h3><p>هیسمس رو باز کنید و وقتی پرسید، به‌عنوان برنامهٔ پیامک پیش‌فرض انتخابش کنید. توی نسخهٔ فعلی، اسمش روی گوشی هنوز «پیام‌ها»ست.</p></div></li></ol>
+  <details id="nightly"><summary>نسخهٔ شبانه</summary><p>هر روز از آخرین کد ساخته می‌شه و ممکنه ایراد داشته باشه. کنار نسخهٔ اصلی و جدا از اون نصب می‌شه. <a href="download.html#nightly">دریافت نسخهٔ شبانه</a></p></details></div><svg class="edge bot" viewBox="0 0 1200 120" preserveAspectRatio="none" aria-hidden="true"><path/></svg>
+</section>
 
-        <div class="thread" data-thread>
-          <span class="day">امروز</span>
-
-          <p class="bubble in">برای استفاده باید ثبت‌نام کنم؟</p>
-          <p class="bubble out">نه. نه حساب کاربری، نه ایمیل، نه کد تأیید. نصب کنید و همان پیامک‌های همیشگی‌تان را ببینید.</p>
-
-          <p class="bubble in">پیام‌هایم جایی فرستاده می‌شود؟</p>
-          <p class="bubble out"><strong>نه.</strong> این برنامه اصلاً اجازهٔ دسترسی به اینترنت ندارد. پیام‌ها روی گوشی شما می‌مانند و جای دیگری نمی‌روند. کدش هم باز است و هر کسی می‌تواند بررسی‌اش کند.</p>
-
-          <p class="bubble in">اگر اشتباهی چیزی را پاک کنم چه؟</p>
-          <div class="bubble out">
-            <p>بلافاصله دکمهٔ «برگرداندن» می‌آید. بعد از آن هم گفت‌وگوهای حذف‌شده ۳۰ روز در سطل بازیافت می‌مانند.</p>
-            <div class="snackbar" aria-hidden="true"><span>گفت‌وگو حذف شد</span><b>برگرداندن</b></div>
-          </div>
-
-          <p class="bubble in">پیامی اشتباهی به هرزنامه رفت؟</p>
-          <p class="bubble out">با یک لمس به صندوق برش گردانید. چیزی گم نمی‌شود.</p>
-
-          <p class="bubble in">پولی است؟ تبلیغ دارد؟</p>
-          <p class="bubble out">نه و نه. رایگان و متن‌باز است، با مجوز GPL-3.0.</p>
-        </div>
-      </div>
-    </section>
-
-    <!-- 6. The close: the one region drenched in colour. -->
-    <section class="closing" data-scrub aria-labelledby="get-title">
-      <div class="wrap closing-grid">
-        <div class="closing-copy">
-          <h2 id="get-title">صندوقی که فقط پیام آدم‌ها را دارد.</h2>
-          <p>فایل را بگیرید، نصب کنید و پیام‌ها را برنامهٔ پیامک گوشی کنید. پیامک‌های قبلی‌تان همه سر جایشان می‌مانند.</p>
-          <a class="btn btn-large btn-inverse" href="download.html">
-            <svg class="icon" aria-hidden="true"><use href="assets/icons.svg#i-download"/></svg>
-            <span>دریافت و راهنمای نصب</span>
-          </a>
-        </div>
-        <picture class="closing-art" aria-hidden="true">
-          <source srcset="assets/cast/onboarding_welcome_dark.webp" media="(prefers-color-scheme: dark)">
-          <img src="assets/cast/onboarding_welcome.webp" alt="" width="448" height="448" loading="lazy">
-        </picture>
-      </div>
-    </section>
-  </main>
-
-  <footer class="footer">
-    <div class="wrap">
-      <span>پیام‌ها، متن‌باز با مجوز <a href="https://github.com/AfshinJalili/Messages/blob/main/LICENSE">GPL-3.0</a></span>
-      <a href="https://github.com/AfshinJalili/Messages">کد در گیت‌هاب</a>
-      <a href="https://github.com/AfshinJalili/Messages/issues">گزارش مشکل</a>
-    </div>
-  </footer>
-
-  <script src="assets/release.js" defer></script>
-  <script src="assets/inbox.js" defer></script>
-  <script src="assets/story.js" defer></script>
+<!-- 9. Asleep at dawn, with the footer. -->
+<section class="close" data-nav="none" data-ink="dark" aria-labelledby="h-close">
+  <div class="stage"><div class="wrap"><h2 id="h-close">هیس. صندوقتون خوابیده.</h2>
+  <a class="btn wine" href="#install"><svg class="i " aria-hidden="true"><use href="#i-download"/></svg>دریافت هیسمس</a></div>
+  <footer><div class="wrap"><a class="brand" href="#top" aria-label="هیسمس، بالای صفحه"><img class="m" src="assets/mark.webp" alt="" width="360" height="325"><svg class="w" aria-hidden="true"><use href="#word"/></svg></a>
+  <nav aria-label="پایین صفحه"><a href="#line">امتحان کنید</a><a href="#private">حریم خصوصی</a><a href="#ask">پرسش‌ها</a><a href="download.html">صفحهٔ دریافت</a><a href="https://github.com/AfshinJalili/Messages">کد در گیت‌هاب</a><a href="https://github.com/AfshinJalili/Messages/issues">گزارش مشکل</a><a href="https://github.com/AfshinJalili/Messages/blob/main/LICENSE">مجوز GPL-3.0</a></nav></div></footer></div>
+</section>
+</main>
+<script src="assets/release.js"></script>
+<script src="assets/rules.js"></script>
+<script src="assets/world.js"></script>
+<script src="assets/site.js"></script>
 </body>
 </html>

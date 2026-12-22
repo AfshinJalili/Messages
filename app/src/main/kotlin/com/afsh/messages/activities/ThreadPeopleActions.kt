@@ -4,11 +4,14 @@ import android.content.Intent
 import com.afsh.commons.extensions.hasPermission
 import com.afsh.commons.helpers.PERMISSION_READ_CONTACTS
 import com.afsh.commons.helpers.SimpleContactsHelper
+import com.afsh.messages.extensions.config
 import com.afsh.messages.extensions.getThreadId
 import com.afsh.messages.extensions.toPickerPerson
 import com.afsh.messages.helpers.THREAD_ID
+import com.afsh.messages.ui.components.showAfshDialog
 import com.afsh.messages.ui.newmessage.NewMessageUiState
 import com.afsh.messages.ui.newmessage.Recipient
+import com.afsh.messages.ui.thread.GroupModeSheet
 
 /** Manage people: a different set of people is a different conversation, which opens in this one's place. */
 internal class ThreadPeopleActions(private val visit: ThreadVisit) {
@@ -67,6 +70,19 @@ internal class ThreadPeopleActions(private val visit: ThreadVisit) {
                 activity.startActivity(this)
             }
         }
+    }
+
+    /** One SMS each or one group MMS, for every group, as the setting under Writing says. */
+    fun chooseGroupMode() = activity.showAfshDialog { dismiss ->
+        GroupModeSheet(
+            asMms = activity.config.sendGroupMessageMMS,
+            onChoose = { asMms ->
+                activity.config.sendGroupMessageMMS = asMms
+                visit.showFacts()
+                holder.refreshComposer()
+            },
+            onDismiss = dismiss,
+        )
     }
 
     fun add(recipient: Recipient) {

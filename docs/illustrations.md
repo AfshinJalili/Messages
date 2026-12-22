@@ -62,4 +62,3 @@ When adding a new screen illustration (for example, `RecycleBin`, `AppLock`, or 
    - `empty_starred.webp` / `empty_starred_dark.webp`
    - `empty_unread.webp` / `empty_unread_dark.webp` (`empty_unread_alt.webp` / `empty_unread_alt_dark.webp`)
 3. `AfshIllustrationImage` loads each `.webp` once off the main thread through an in-memory `LruCache` and gracefully falls back to a Material 3 icon medallion if an asset file is absent (e.g. in Compose previews).
-4. `.github/workflows/pages.yml` automatically copies `app/src/main/assets/illustrations/*.webp` into `site/assets/cast/` on deploy.

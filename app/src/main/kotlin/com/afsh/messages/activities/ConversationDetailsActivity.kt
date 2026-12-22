@@ -3,6 +3,7 @@ package com.afsh.messages.activities
 import android.annotation.SuppressLint
 import android.app.NotificationChannel
 import android.app.NotificationManager
+import android.content.Context
 import android.content.Intent
 import android.media.AudioAttributes
 import android.media.AudioManager
@@ -13,11 +14,14 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import com.afsh.commons.extensions.isSameNumber
 import com.afsh.commons.extensions.launchActivityIntent
 import com.afsh.commons.extensions.notificationManager
-import com.afsh.messages.extensions.subscriptionManagerCompat
+import com.afsh.commons.extensions.toast
 import com.afsh.commons.helpers.KEY_PHONE
 import com.afsh.commons.helpers.ensureBackgroundThread
+import com.afsh.messages.helpers.ContactNumbers
+import com.afsh.messages.helpers.activeSims
 import com.afsh.messages.helpers.senderStanding
 import com.afsh.messages.R
 import com.afsh.messages.extensions.config
@@ -33,6 +37,8 @@ import com.afsh.messages.helpers.OPEN_THREAD_SEARCH
 import com.afsh.messages.helpers.THREAD_ID
 import com.afsh.messages.messaging.isShortCodeWithLetters
 import com.afsh.messages.models.Conversation
+import com.afsh.messages.ui.components.chooseMute
+import com.afsh.messages.ui.components.mutedText
 import com.afsh.messages.ui.components.showRenameDialog
 import com.afsh.messages.ui.details.ConversationDetailsScreen
 import com.afsh.messages.ui.details.ConversationDetailsUiState
@@ -40,6 +46,7 @@ import com.afsh.messages.ui.details.DetailsEvent
 import com.afsh.messages.ui.details.Member
 import com.afsh.messages.ui.details.SimChoice
 import com.afsh.messages.ui.isolate
+import com.afsh.messages.ui.thread.NumberOption
 
 /** 09 · Conversation / details. */
 class ConversationDetailsActivity : ComposePageActivity() {
@@ -69,11 +76,19 @@ class ConversationDetailsActivity : ComposePageActivity() {
         }
         val single = members.singleOrNull()?.takeIf { conversation?.isGroupConversation != true }
         val spam = senderStanding(members.map { it.number })
-        val sims = subscriptionManagerCompat().activeSubscriptionInfoList.orEmpty()
-            .map { info ->
-                val slot = getString(R.string.message_sim_label, "%d".format(info.simSlotIndex + 1))
-                SimChoice(info.subscriptionId, getString(R.string.detail_pair, slot, isolate(info.displayName?.toString().orEmpty())))
-            }
+        val contacts = ContactNumbers.of(this)
+        val numbers = single?.let { contacts.ofSameContact(it.number) }.orEmpty().map {
+            NumberOption(
+                it.number,
+                contacts.label(it.number).orEmpty(),
+                lastMessage = null,
+                current = it.number.isSameNumber(single!!.number),
+            )
+        }
+        val sims = activeSims().map { sim ->
+            val slot = getString(R.string.message_sim_label, "%d".format(sim.slotIndex + 1))
+            SimChoice(sim.subscriptionId, getString(R.string.detail_pair, slot, isolate(sim.displayName)))
+        }
         runOnUiThread {
             this.conversation = conversation
             state = ConversationDetailsUiState(
@@ -89,6 +104,8 @@ class ConversationDetailsActivity : ComposePageActivity() {
                 sims = sims,
                 sim = members.firstOrNull()?.let { config.getUseSIMIdAtNumber(it.number) } ?: 0,
                 spam = spam.takeIf { members.isNotEmpty() },
+                numbers = numbers,
+                defaultNumber = config.defaultNumber(numbers.map { it.number }),
                 loading = false,
             )
         }
@@ -110,11 +127,7 @@ class ConversationDetailsActivity : ComposePageActivity() {
                 offerUndo = { message, undo -> offerUndo(message, onUndo = undo, onTimeout = {}) },
                 onChanged = ::reloadSpam,
             )
-            DetailsEvent.ToggleMute -> {
-                val muted = !state.muted
-                config.setConversationMuted(threadId, muted)
-                state = state.copy(muted = muted)
-            }
+            DetailsEvent.ToggleMute -> if (state.muted) setMuted(false) else chooseMute { setMuted(true, it) }
             is DetailsEvent.OpenContact -> openContact(event.member.number)
             DetailsEvent.Rename -> conversation?.let { current ->
                 showRenameDialog(current) { title ->
@@ -124,11 +137,21 @@ class ConversationDetailsActivity : ComposePageActivity() {
             }
             is DetailsEvent.SetCustomNotifications -> setCustomNotifications(event.enabled)
             DetailsEvent.OpenNotificationSettings -> openNotificationSettings()
+            is DetailsEvent.SetDefaultNumber -> {
+                config.setDefaultNumber(state.numbers.map { it.number }, event.number)
+                state = state.copy(defaultNumber = event.number)
+            }
             is DetailsEvent.SetSim -> {
                 state.members.forEach { config.saveUseSIMIdAtNumber(it.number, event.subscriptionId) }
                 state = state.copy(sim = event.subscriptionId)
             }
         }
+    }
+
+    private fun setMuted(muted: Boolean, until: Long? = null) {
+        config.setConversationMuted(threadId, muted, until)
+        state = state.copy(muted = muted)
+        if (muted) toast(mutedText(until))
     }
 
     /** The Spam and blocking row follows the sheet. */
@@ -164,7 +187,7 @@ class ConversationDetailsActivity : ComposePageActivity() {
     private fun setCustomNotifications(enabled: Boolean) {
         if (enabled) {
             config.addCustomNotificationsByThreadId(threadId)
-            createNotificationChannel()
+            createConversationChannel(threadId, state.title)
         } else {
             config.removeCustomNotificationsByThreadId(threadId)
             notificationManager.deleteNotificationChannel(threadId.toString())
@@ -179,19 +202,20 @@ class ConversationDetailsActivity : ComposePageActivity() {
             launchActivityIntent(this)
         }
     }
+}
 
-    private fun createNotificationChannel() {
-        val audioAttributes = AudioAttributes.Builder()
-            .setUsage(AudioAttributes.USAGE_NOTIFICATION)
-            .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
-            .setLegacyStreamType(AudioManager.STREAM_NOTIFICATION)
-            .build()
-        NotificationChannel(threadId.toString(), state.title, NotificationManager.IMPORTANCE_HIGH).apply {
-            setBypassDnd(false)
-            enableLights(true)
-            setSound(RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION), audioAttributes)
-            enableVibration(true)
-            notificationManager.createNotificationChannel(this)
-        }
+/** Conversation [threadId]'s own channel, called [name], so its sound can be set apart. */
+private fun Context.createConversationChannel(threadId: Long, name: String) {
+    val audioAttributes = AudioAttributes.Builder()
+        .setUsage(AudioAttributes.USAGE_NOTIFICATION)
+        .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+        .setLegacyStreamType(AudioManager.STREAM_NOTIFICATION)
+        .build()
+    NotificationChannel(threadId.toString(), name, NotificationManager.IMPORTANCE_HIGH).apply {
+        setBypassDnd(false)
+        enableLights(true)
+        setSound(RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION), audioAttributes)
+        enableVibration(true)
+        notificationManager.createNotificationChannel(this)
     }
 }

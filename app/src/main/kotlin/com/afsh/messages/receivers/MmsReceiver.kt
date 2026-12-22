@@ -78,6 +78,7 @@ class MmsReceiver : MmsReceivedReceiver() {
                 senderName = senderName,
                 body = mms.body,
                 attachmentUri = attachmentUri,
+                subscriptionId = mms.subscriptionId,
             )
         )
     }

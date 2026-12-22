@@ -7,21 +7,27 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.test.assert
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.text.input.TextFieldValue
+import androidx.compose.ui.unit.height
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.afsh.messages.models.AttachmentSelection
 import com.afsh.messages.ui.isolate
 import com.afsh.messages.ui.thread.ComposerEvent
 import com.afsh.messages.ui.thread.ComposerState
+import com.afsh.messages.ui.thread.SimOption
 import com.afsh.messages.ui.thread.ThreadComposer
 import org.junit.Assert.assertEquals
 import org.junit.Rule
@@ -75,6 +81,21 @@ class ComposerChecks {
         state = ComposerState(isMms = true)
         compose.onNodeWithContentDescription(text(R.string.mms)).assertIsDisplayed()
         compose.onNodeWithContentDescription(text(R.string.composer_send_mms)).assert(isButton).assertIsEnabled()
+    }
+
+    @Test
+    fun theSimIsShownOnceAndWritingNeverMakesTheComposerTaller() {
+        state = ComposerState(sims = listOf(SimOption(1, "MCI"), SimOption(2, "Irancell")), simIndex = 1)
+        show()
+        val sim = hasContentDescription(text(R.string.sim_chip, 2), substring = true)
+        val empty = compose.onRoot().getUnclippedBoundsInRoot().height
+        compose.onNode(sim).assert(isButton).performClick()
+        compose.onNode(hasSetTextAction()).performTextReplacement("Hello")
+        state = state.copy(smsParts = 1, smsLeft = 155)
+        assertEquals("The composer keeps its height", empty, compose.onRoot().getUnclippedBoundsInRoot().height)
+        compose.onAllNodes(sim).assertCountEquals(1)
+        compose.onNode(sim).assertIsDisplayed().performClick()
+        assertEquals(listOf<ComposerEvent>(ComposerEvent.NextSim, ComposerEvent.NextSim), events)
     }
 
     @Test

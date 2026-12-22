@@ -48,6 +48,7 @@ import com.afsh.messages.ui.components.SectionHeading
 import com.afsh.messages.ui.components.SwitchSetting
 import com.afsh.messages.ui.ltr
 import com.afsh.messages.ui.spam.label
+import com.afsh.messages.ui.thread.NumberOption
 import com.afsh.messages.ui.withLabelDirection
 
 private val MemberAvatarSize = 40.dp
@@ -74,6 +75,9 @@ data class ConversationDetailsUiState(
     val customNotifications: Boolean = false,
     val sims: List<SimChoice> = emptyList(),
     val sim: Int = 0,
+    /** The contact's numbers when it has more than one, and which of them a new message goes to (null asks). */
+    val numbers: List<NumberOption> = emptyList(),
+    val defaultNumber: String? = null,
     /** Where the sender's messages go and whether Android blocks them; null until read. */
     val spam: SenderStanding? = null,
     val loading: Boolean = true,
@@ -90,6 +94,8 @@ sealed interface DetailsEvent {
     data object OpenNotificationSettings : DetailsEvent
     data class SetSim(val subscriptionId: Int) : DetailsEvent
     data object SpamAndBlocking : DetailsEvent
+    /** The number new messages to this contact go to; null asks every time. */
+    data class SetDefaultNumber(val number: String?) : DetailsEvent
     /** Opens the conversation with Manage people, the one place people are added. */
     data object AddPeople : DetailsEvent
 }
@@ -107,6 +113,7 @@ fun ConversationDetailsScreen(
     snackbarHostState: SnackbarHostState? = null,
 ) {
     var choosingSim by rememberSaveable { mutableStateOf(false) }
+    var choosingNumber by rememberSaveable { mutableStateOf(false) }
     PageScaffold(
         title = stringResource(R.string.conversation_details),
         snackbarHostState = snackbarHostState,
@@ -149,6 +156,14 @@ fun ConversationDetailsScreen(
                         onClick = { choosingSim = true },
                         value = state.sims.firstOrNull { it.subscriptionId == state.sim }?.label
                             ?: stringResource(R.string.sim_default),
+                    )
+                }
+                if (state.numbers.size > 1) {
+                    NavigationSetting(
+                        stringResource(R.string.default_number),
+                        onClick = { choosingNumber = true },
+                        value = state.numbers.firstOrNull { it.number == state.defaultNumber }?.label
+                            ?: stringResource(R.string.no_default_number),
                     )
                 }
                 if (state.canAddPeople) {
@@ -196,6 +211,21 @@ fun ConversationDetailsScreen(
                 onEvent(DetailsEvent.SetSim(it))
             },
             onDismiss = { choosingSim = false },
+        )
+    }
+    if (choosingNumber) {
+        // Only where a new message goes: this conversation stays on its own number.
+        ChoiceDialog(
+            title = stringResource(R.string.default_number),
+            choices = listOf(Choice<String?>(null, stringResource(R.string.no_default_number))) +
+                state.numbers.map { Choice(it.number, it.label, ltr(it.number)) },
+            selected = state.defaultNumber,
+            dismissLabel = stringResource(com.afsh.commons.R.string.cancel),
+            onChoose = {
+                choosingNumber = false
+                onEvent(DetailsEvent.SetDefaultNumber(it))
+            },
+            onDismiss = { choosingNumber = false },
         )
     }
 }

@@ -139,10 +139,10 @@ class ParticipantResolverTest {
     fun `the send SIMs are labelled by slot, and the switcher needs two`() {
         people.fallBackTo("Mina", "111")
         source.subscriptions = twoSims.take(1)
-        assertNull(people.sendSims(lastMessage = null))
+        assertNull(people.sendSims(emptyList()))
 
         source.subscriptions = twoSims
-        val (cards, _) = people.sendSims(lastMessage = null)!!
+        val (cards, _) = people.sendSims(emptyList())!!
         assertEquals(listOf(SIMCard(1, 11, "Irancell"), SIMCard(2, 22, "MCI (0912)")), cards)
     }
 
@@ -151,29 +151,44 @@ class ParticipantResolverTest {
         people.fallBackTo("Mina", "111")
         source.subscriptions = listOf(twoSims[0].copy(slotIndex = -1), twoSims[1].copy(slotIndex = -1))
 
-        assertEquals(listOf(1, 2), people.sendSims(null)!!.first.map { it.id })
+        assertEquals(listOf(1, 2), people.sendSims(emptyList())!!.first.map { it.id })
     }
 
     @Test
     fun `no number means no switcher`() {
         source.subscriptions = twoSims
-        assertNull(people.sendSims(null))
+        assertNull(people.sendSims(emptyList()))
     }
 
     @Test
-    fun `the send SIM is the remembered one, then the sender's, then the system default, then the first`() {
+    fun `the send SIM is the remembered one, then the conversation's, then the system default, then the first`() {
         people.fallBackTo("Mina", "111")
         source.subscriptions = twoSims
-        val received = sentOrReceived(1, INBOX, subscriptionId = 22)
-        val sent = sentOrReceived(2, SENT, subscriptionId = 22)
+        fun index(vararg messages: Message) = people.sendSims(messages.toList())!!.second
 
-        assertEquals(0, people.sendSims(sent)!!.second)
+        assertEquals(0, index())
         source.defaultSms = 22
-        assertEquals(1, people.sendSims(sent)!!.second)
+        assertEquals(1, index())
         source.defaultSms = 11
-        assertEquals(1, people.sendSims(received)!!.second)
+        assertEquals(1, index(sentOrReceived(1, INBOX, subscriptionId = 22)))
+        assertEquals(1, index(sentOrReceived(1, SENT, subscriptionId = 22)))
         source.preferred["111"] = 11
-        assertEquals(0, people.sendSims(received)!!.second)
+        assertEquals(0, index(sentOrReceived(1, INBOX, subscriptionId = 22)))
+    }
+
+    @Test
+    fun `my own replies do not move the conversation off the SIM it comes in on`() {
+        people.fallBackTo("Mina", "111")
+        source.subscriptions = twoSims
+        source.defaultSms = 11
+        val received = sentOrReceived(1, INBOX, subscriptionId = 22)
+        val reply = sentOrReceived(2, SENT, subscriptionId = 22).copy(date = received.date + 1)
+        val fromOther = sentOrReceived(3, SENT, subscriptionId = 11).copy(date = received.date + 2)
+
+        assertEquals(1, people.sendSims(listOf(received, reply))!!.second)
+        assertEquals(1, people.sendSims(listOf(received, reply, fromOther))!!.second)
+        // A SIM taken out of the phone says nothing.
+        assertEquals(0, people.sendSims(listOf(sentOrReceived(4, INBOX, subscriptionId = 99)))!!.second)
     }
 
     @Test
@@ -181,19 +196,22 @@ class ParticipantResolverTest {
         source.subscriptions = twoSims
         // The remembered SIM is a subscription id, not a place in the list: 22 is the second SIM.
         source.preferred["111"] = 22
-        assertEquals(22, people.sendSubscriptionId(listOf("111", "222"), lastMessage = null))
+        assertEquals(22, people.sendSubscriptionId(listOf("111", "222"), emptyList()))
         source.preferred.clear()
         source.defaultSms = 22
-        assertEquals(22, people.sendSubscriptionId(listOf("111"), lastMessage = null))
-        assertEquals(11, people.sendSubscriptionId(listOf("111"), sentOrReceived(1, INBOX, subscriptionId = 11)))
+        assertEquals(22, people.sendSubscriptionId(listOf("111"), emptyList()))
+        assertEquals(
+            11,
+            people.sendSubscriptionId(listOf("111"), listOf(sentOrReceived(1, INBOX, subscriptionId = 11))),
+        )
     }
 
     @Test
     fun `without a switcher a one-SIM phone or no number leaves the SIM to the system`() {
         source.subscriptions = twoSims.take(1)
-        assertNull(people.sendSubscriptionId(listOf("111"), lastMessage = null))
+        assertNull(people.sendSubscriptionId(listOf("111"), emptyList()))
         source.subscriptions = twoSims
-        assertNull(people.sendSubscriptionId(emptyList(), lastMessage = null))
+        assertNull(people.sendSubscriptionId(emptyList(), emptyList()))
     }
 
     @Test

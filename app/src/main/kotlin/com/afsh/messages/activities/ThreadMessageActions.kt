@@ -1,7 +1,9 @@
 package com.afsh.messages.activities
 
+import com.afsh.commons.extensions.launchViewIntent
+import com.afsh.messages.helpers.RecycleBinRepository
+import com.afsh.messages.helpers.ScamCheck
 import com.afsh.messages.helpers.formatDate
-import android.content.Intent
 import com.afsh.commons.extensions.copyToClipboard
 import com.afsh.commons.extensions.getTimeFormat
 import com.afsh.commons.helpers.ensureBackgroundThread
@@ -9,6 +11,7 @@ import com.afsh.messages.R
 import com.afsh.messages.extensions.config
 import com.afsh.messages.models.Message
 import com.afsh.messages.ui.components.confirm
+import com.afsh.messages.ui.ltr
 
 /** One message copies as-is; several copy as a dated transcript. */
 internal fun SimpleActivity.copyMessages(messages: List<Message>) {
@@ -34,7 +37,7 @@ internal fun SimpleActivity.confirmDeleteMessages(
     delete: (messages: List<Message>, toRecycleBin: Boolean) -> Unit,
 ) {
     val count = messages.size
-    val toRecycleBin = config.useRecycleBin && !isRecycleBin
+    val toRecycleBin = !isRecycleBin && messages.all { RecycleBinRepository.takes(this, it.threadId) }
     confirm(
         title = resources.getQuantityString(R.plurals.delete_messages_title, count, count),
         explanation = resources.getQuantityString(
@@ -59,11 +62,10 @@ internal fun SimpleActivity.confirmRestoreMessages(messages: List<Message>, rest
     }
 }
 
-internal fun SimpleActivity.forwardMessage(message: Message) {
-    Intent(this, NewConversationActivity::class.java).apply {
-        action = Intent.ACTION_SEND
-        putExtra(Intent.EXTRA_TEXT, message.body)
-        message.attachment?.attachments?.firstOrNull()?.let { putExtra(Intent.EXTRA_STREAM, it.getUri()) }
-        startActivity(this)
-    }
-}
+/** Asks before a doubtful [url] opens, naming the site it really goes to. */
+internal fun SimpleActivity.askToOpen(url: String) = confirm(
+    title = getString(R.string.risky_link_title),
+    explanation = getString(R.string.risky_link_text, ltr(ScamCheck.hostOf(url) ?: url)),
+    confirmLabel = getString(R.string.open_anyway),
+    destructive = true,
+) { launchViewIntent(url) }

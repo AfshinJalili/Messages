@@ -12,11 +12,11 @@ import com.afsh.messages.extensions.*
 import com.afsh.messages.helpers.ConversationRepository
 import com.afsh.messages.helpers.MessagingEvent
 import com.afsh.messages.helpers.MessagingEvents
-import com.afsh.messages.helpers.ParticipantResolver
 import com.afsh.messages.helpers.REPLY
 import com.afsh.messages.helpers.TelephonyReader
 import com.afsh.messages.helpers.THREAD_ID
 import com.afsh.messages.helpers.THREAD_NUMBER
+import com.afsh.messages.helpers.backgroundSubscriptionId
 import com.afsh.messages.messaging.sendMessageCompat
 import com.afsh.messages.models.Message
 
@@ -54,8 +54,7 @@ class DirectReplyReceiver : BroadcastReceiver() {
     /** Sends [body] to [recipients] and returns the stored message, or null when it is not on the device. */
     @SuppressLint("MissingPermission")
     private fun send(context: Context, body: String, recipients: List<String>): Message? {
-        // The SIM the thread screen would start on; the remembered one is a subscription id, not a list position.
-        val subscriptionId = ParticipantResolver.from(context).sendSubscriptionId(recipients, lastMessage = null)
+        val subscriptionId = context.backgroundSubscriptionId(context.getThreadId(recipients.toSet()), recipients)
 
         return try {
             context.sendMessageCompat(body, recipients, subscriptionId, emptyList())

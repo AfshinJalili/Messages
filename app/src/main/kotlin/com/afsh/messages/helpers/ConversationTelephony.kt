@@ -413,10 +413,15 @@ class TelephonyConversations(context: Context) : ConversationTelephony {
     }
 
     private companion object {
-        val THREADS_URI: Uri = "${Threads.CONTENT_URI}?simple=true".toUri()
         const val THREADS_WITH_MESSAGES = "${Threads.MESSAGE_COUNT} > 0"
     }
 }
+
+/**
+ * Telephony's threads table. Without "simple" the same address answers with each thread's newest message instead,
+ * whose ids are message ids.
+ */
+internal val THREADS_URI: Uri = "${Threads.CONTENT_URI}?simple=true".toUri()
 
 /**
  * A thread's date in seconds: Telephony's [providerDate] (seconds, or milliseconds on some providers), or

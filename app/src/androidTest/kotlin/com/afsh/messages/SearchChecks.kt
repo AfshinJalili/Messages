@@ -1,16 +1,19 @@
 package com.afsh.messages
 
+import android.provider.Telephony
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasScrollToNodeAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeUp
 import androidx.activity.ComponentActivity
@@ -19,7 +22,6 @@ import androidx.test.platform.app.InstrumentationRegistry
 import kotlinx.coroutines.runBlocking
 import com.afsh.messages.helpers.BLOCK_REASON_KEYWORD
 import com.afsh.messages.helpers.ImportProgress
-import com.afsh.messages.helpers.SearchRepository
 import com.afsh.messages.models.Attachment
 import com.afsh.messages.models.CONVERSATION_SEARCH_RESULT_ID
 import com.afsh.messages.models.MessageAttachment
@@ -92,11 +94,6 @@ class SearchChecks {
         messages.insertOrUpdate(searchMessage(matchingMmsId, 8_108, literalBody, isMms = true))
         messages.insertOrUpdate(searchMessage(irrelevantMmsId, 8_109, "synthetic wildXcard_under token", isMms = true))
 
-        val candidates = messages.searchCandidates("%wild\\%card\\_under%", "%wild\\%card\\_under%").map { it.id }.toSet()
-        check(matchingMmsId in candidates && irrelevantMmsId !in candidates) {
-            "Candidate search must include matching MMS rows and exclude irrelevant MMS rows"
-        }
-
         messages.insertOrUpdate(searchMessage(81_031, recycledThread, literalBody))
         messages.insertRecycleBinEntry(RecycleBinMessage(81_031, isMMS = false, deletedTS = 1))
         conversations.insertOrUpdate(searchConversation(recycledThread, "Fixture $query recycled"))
@@ -117,11 +114,11 @@ class SearchChecks {
             searchMessage(81_071, 8_107, "synthetic caption", fixtureAttachment(81_071, "clip-$query.mp4", "video/mp4"))
         )
 
-        val matches = runBlocking { SearchRepository(targetContext, database.MessagesDao(), database.ConversationsDao()).search(query) }
+        val matches = runBlocking { cachedSearch(database).search(query).matches }
         val people = matches.filter { it.person }
         val messageMatches = matches.filterNot { it.person }
         check(people.map { it.result.threadId } == listOf(liveThread)) {
-            "People search must honor literal LIKE wildcards and ignore recycled or spam-only threads"
+            "People search must take wildcards literally and ignore recycled or spam-only threads"
         }
         check(messageMatches.map { it.result.messageId }.toSet() == setOf(81_011L, matchingMmsId, 81_051L, 81_071L)) {
             "Message search must match literal wildcards and omit decoy, recycled, spam, and irrelevant MMS rows"
@@ -133,7 +130,7 @@ class SearchChecks {
         val video = messageMatches.single { it.result.messageId == 81_071L }
         check(video.media && !video.photo) { "Non-photo attachments must remain media without becoming photos" }
 
-        val mediaEntry = runBlocking { SearchRepository(targetContext, database.MessagesDao(), database.ConversationsDao()).search("") }.filterNot { it.person }
+        val mediaEntry = runBlocking { cachedSearch(database).search("").matches }.filterNot { it.person }
         check(mediaEntry.map { it.result.messageId }.toSet() == setOf(81_051L, 81_061L)) {
             "Blank Photos search must return image attachments and exclude nonimages"
         }
@@ -149,11 +146,76 @@ class SearchChecks {
         database.MessagesDao().insertOrUpdate(searchMessage(82_021, recycledOnly, "synthetic body"))
         database.MessagesDao().insertRecycleBinEntry(RecycleBinMessage(82_021, isMMS = false, deletedTS = 1))
 
-        val people = runBlocking { SearchRepository(targetContext, database.MessagesDao(), conversations).search("unopened") }
+        val people = runBlocking { cachedSearch(database).search("unopened").matches }
             .filter { it.person }
         check(people.map { it.result.threadId } == listOf(notImported)) {
             "People search must find a thread with no cached messages and still hide one whose cached messages are all recycled"
         }
+    }
+
+    @Test
+    fun someoneTheUserWritesToComesBeforeANewerAdvert() = withInMemoryDatabase { database ->
+        val father = 8_301L
+        val advert = 8_302L
+        val quiet = 8_303L
+        val now = (System.currentTimeMillis() / 1000).toInt()
+        val day = 24 * 60 * 60
+        val messages = database.MessagesDao()
+        fun conversation(threadId: Long, title: String, date: Int, previewDate: Int? = null) =
+            database.ConversationsDao().insertOrUpdate(
+                fixtureConversation(threadId, title, date = date, phone = "+1555010$threadId").copy(previewSnippet = "hi", previewDate = previewDate),
+            )
+        conversation(father, "Baba", date = now - 3 * day)
+        conversation(advert, "Ali Baba", date = now)
+        // Its newest message is hidden spam: the row shows the older date, and the order must follow it.
+        conversation(quiet, "Vali Baba", date = now, previewDate = now - 90 * day)
+        repeat(5) { index ->
+            messages.insertOrUpdate(
+                fixtureMessage(83_010L + index, "on my way", father, date = now - 3 * day - index, type = Telephony.Sms.MESSAGE_TYPE_SENT),
+            )
+            messages.insertOrUpdate(fixtureMessage(83_020L + index, "Baba sale", advert, date = now - index))
+        }
+        messages.insertOrUpdate(fixtureMessage(83_031, "call Baba", father, date = now - 9 * day))
+
+        fun search(query: String, pinned: Set<String> = emptySet()) =
+            runBlocking { cachedSearch(database, pinned = pinned).search(query).matches }
+        fun people(query: String, pinned: Set<String> = emptySet()) =
+            search(query, pinned).filter { it.person }.map { it.result.threadId }
+
+        check(people("baba") == listOf(father, advert, quiet)) { "Got ${people("baba")}" }
+        check(people("ali") == listOf(advert, quiet)) { "The advert is first when the query names it: ${people("ali")}" }
+        check(people("baba", pinned = setOf("$quiet")) == listOf(father, quiet, advert)) { "A pin brings a conversation closer" }
+        val threads = search("baba").filterNot { it.person }.map { it.result.threadId }
+        check(threads == listOf(father) + List(5) { advert }) { "Messages follow the same order, by conversation: $threads" }
+    }
+
+    @Test
+    fun aConversationShowsOneMessageUntilTheRestAreAskedFor() {
+        val messages = List(3) { SearchMatch(result(8_401L + it, "Fixture chatty", "needle $it", threadId = 8_401)) } +
+            SearchMatch(result(8_410, "Fixture quiet", "needle elsewhere"))
+        val person = SearchMatch(result(CONVERSATION_SEARCH_RESULT_ID, "Fixture sneedler", "fixture-address", threadId = 8_411))
+        compose.setContent {
+            AfshTheme(dark = false) {
+                SearchContent(
+                    state = SearchUiState(query = "needle", matches = messages + person),
+                    onQuery = {},
+                    onFilter = {},
+                    onOpen = {},
+                    onRetry = {},
+                )
+            }
+        }
+
+        compose.onNodeWithText("needle 0").assertExists()
+        compose.onNodeWithText("needle 1").assertDoesNotExist()
+        compose.onNodeWithText("needle elsewhere").assertExists()
+        fun top(text: String) = compose.onNodeWithText(text, useUnmergedTree = true).getUnclippedBoundsInRoot().top
+        check(top("needle elsewhere") < top("Fixture sneedler")) { "The screen keeps the order it is given, messages first here" }
+
+        compose.onNodeWithText(compose.activity.quantity(R.plurals.search_more_in_conversation, 2)).performClick()
+        compose.onNodeWithText("needle 1").assertExists()
+        compose.onNodeWithText("needle 2").assertExists()
+        compose.onNodeWithText(compose.activity.quantity(R.plurals.search_more_in_conversation, 2)).assertDoesNotExist()
     }
 
     @Test
@@ -190,11 +252,11 @@ class SearchChecks {
                 searchMessage(id, id, "unmatched message body", fixtureAttachment(id, filename, "application/pdf"))
             )
         }
-        val repository = SearchRepository(targetContext, database.MessagesDao(), database.ConversationsDao())
+        val repository = cachedSearch(database)
 
         fixtures.forEach { (query, fixture) ->
             val (id, filename) = fixture
-            val match = runBlocking { repository.search(query) }.single { !it.person }
+            val match = runBlocking { repository.search(query).matches }.single { !it.person }
             check(match.result.messageId == id && match.result.snippet == filename) {
                 "Attachment search must match the decoded filename for query ${query.toCharArray().contentToString()}"
             }
@@ -339,6 +401,64 @@ class SearchChecks {
         compose.onNodeWithText(text(R.string.search_error)).assertExists()
         compose.onNodeWithText(text(R.string.search_retry)).performClick()
         check(retryCount == 1)
+    }
+
+    @Test
+    fun reachingTheEndAsksForMoreAndAContactOpensByItsNumber() {
+        val messages = List(40) { SearchMatch(result(9_400L + it, "Fixture sender $it", "needle $it")) }
+        val contact = SearchMatch(
+            SearchResult(CONVERSATION_SEARCH_RESULT_ID, "Needle Contact", "+15550100", "", 0, "", contactNumber = "+15550100"),
+        )
+        var asked = 0
+        var opened: SearchResult? = null
+        compose.setContent {
+            AfshTheme(dark = false) {
+                SearchContent(
+                    state = SearchUiState(query = "needle", matches = listOf(contact) + messages, more = true),
+                    onQuery = {},
+                    onFilter = {},
+                    onOpen = { opened = it },
+                    onRetry = {},
+                    onMore = { asked++ },
+                )
+            }
+        }
+        compose.onNodeWithText(compose.activity.getString(R.string.search_result_count_more, 41, 40).uppercase()).assertExists()
+        compose.onNodeWithText("Needle Contact").performClick()
+        check(opened?.contactNumber == "+15550100")
+        check(asked == 0) { "More results must wait until the end of the list is in view" }
+
+        compose.onNode(hasScrollToNodeAction()).performScrollToNode(hasText("Fixture sender 39"))
+        compose.onNode(hasScrollToNodeAction()).performTouchInput { swipeUp() }
+        compose.waitForIdle()
+        check(asked == 1) { "Reaching the end must ask for more once, not $asked times" }
+    }
+
+    @Test
+    fun matchesFoldedOutOfSightDoNotLoadTheWholeMailbox() {
+        fun page(count: Int) = List(count) { SearchMatch(result(9_500L + it, "Fixture chatty", "needle $it", threadId = 9_500)) }
+        var state by mutableStateOf(SearchUiState(query = "needle", matches = page(10), more = true))
+        var asked = 0
+        compose.setContent {
+            AfshTheme(dark = false) {
+                SearchContent(
+                    state = state,
+                    onQuery = {},
+                    onFilter = {},
+                    onOpen = {},
+                    onRetry = {},
+                    onMore = {
+                        asked++
+                        state = state.copy(matches = page(10 + asked * 10), more = asked < 50)
+                    },
+                )
+            }
+        }
+        compose.waitForIdle()
+        check(asked == 1) { "A page that added no row must not bring the next one by itself: asked $asked times" }
+        compose.onNodeWithText(text(R.string.search_older)).performClick()
+        compose.waitForIdle()
+        check(asked == 2) { "Older results come when asked for, not $asked times" }
     }
 
     @Test

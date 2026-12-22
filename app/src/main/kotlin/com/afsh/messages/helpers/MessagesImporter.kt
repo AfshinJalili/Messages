@@ -3,6 +3,7 @@ package com.afsh.messages.helpers
 import android.content.Context
 import android.net.Uri
 import android.util.Xml
+import com.afsh.messages.models.AppBackup
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.decodeFromStream
@@ -24,10 +25,11 @@ sealed interface BackupFile {
 
         /** Distinct senders and groups, the closest a backup gets to a conversation count. */
         val conversationCount
-            get() = messages.mapTo(HashSet()) { message ->
+            get() = messages.mapNotNullTo(HashSet()) { message ->
                 when (message) {
                     is SmsBackup -> message.address
                     is MmsBackup -> message.addresses.map { it.address }.sorted().joinToString(",")
+                    is AppBackup -> null
                 }
             }.size
     }
@@ -64,6 +66,10 @@ class MessagesImporter(private val context: Context) {
             }
         }
         writer.fixConversationDates()
+        // After the messages: stars and pins are put back on what is there now.
+        backup.messages.filterIsInstance<AppBackup>().forEach {
+            tally.attemptQuietly { AppStateBackup(context).restore(it) }
+        }
         MessagingEvents.publish(MessagingEvent.ConversationsChanged(reconcile = true))
         return tally.result()
     }
@@ -92,6 +98,7 @@ class MessagesImporter(private val context: Context) {
                 when (it) {
                     is SmsBackup -> it.copy(subscriptionId = -1)
                     is MmsBackup -> it.copy(subscriptionId = -1)
+                    is AppBackup -> it
                 }
             }
         } else {
@@ -171,6 +178,15 @@ class MessagesImporter(private val context: Context) {
         fun attempt(write: () -> Boolean) {
             try {
                 if (write()) imported++
+            } catch (_: Exception) {
+                failed++
+            }
+        }
+
+        /** Counts only a failure: stars and settings are not messages restored. */
+        fun attemptQuietly(write: () -> Unit) {
+            try {
+                write()
             } catch (_: Exception) {
                 failed++
             }

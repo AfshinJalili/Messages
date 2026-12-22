@@ -43,6 +43,22 @@ class InboxSettingsTest {
         assertEquals(SwipeAction.DELETE, config.swipeAction(towardsRight = true))
     }
 
+    @Test
+    fun `what was opened from search counts per query, however it is spelled, until the history is cleared`() {
+        config.addRecentSearch("علی")
+        config.addOpenedSearchResult("علی", threadId = 5)
+        config.addOpenedSearchResult(" علي ", threadId = 5)
+        config.addOpenedSearchResult("علی", threadId = 6)
+        config.addOpenedSearchResult("علی بابا", threadId = 7)
+        assertEquals(mapOf(5L to 2, 6L to 1), config.openedFromSearch("علی"))
+        assertEquals(mapOf(7L to 1), config.openedFromSearch("علی‌بابا "))
+        assertEquals(emptyMap<Long, Int>(), config.openedFromSearch("ع"))
+
+        config.clearSearchHistory()
+        assertEquals(emptyMap<Long, Int>(), config.openedFromSearch("علی"))
+        assertEquals(emptyList<String>(), config.recentSearches)
+    }
+
     /** SMS and MMS ids are separate sequences that overlap: a star or reaction names its transport. */
     @Test
     fun `stars and reactions keep SMS and MMS with the same id apart`() {

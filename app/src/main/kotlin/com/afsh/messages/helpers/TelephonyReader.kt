@@ -72,13 +72,70 @@ class TelephonyReader(context: Context) {
     /** The text and media parts of MMS [messageId]. */
     fun getMmsAttachment(messageId: Long): MessageAttachment = context.getMmsAttachment(messageId)
 
+    /**
+     * Every SMS and MMS a search may read, of [threadId] alone when not null; drafts are left out. A provider
+     * that can't be read throws, so the caller doesn't take "can't tell" for "no messages".
+     */
+    fun searchRefs(threadId: Long?): List<MessageRef> {
+        val refs = ArrayList<MessageRef>()
+        val inThread = if (threadId == null) "" else " AND thread_id = $threadId"
+        fun read(uri: Uri, isMms: Boolean, notDraft: String, unitsPerSecond: Long) {
+            val rows = context.contentResolver.query(uri, arrayOf("_id", "date"), notDraft + inThread, null, null)
+            checkNotNull(rows) { "Telephony can't be read" }.use {
+                while (it.moveToNext()) {
+                    refs += MessageRef(it.getLong(0), isMms, date = (it.getLong(1) / unitsPerSecond).toInt())
+                }
+            }
+        }
+        read(Sms.CONTENT_URI, isMms = false, "${Sms.TYPE} != ${Sms.MESSAGE_TYPE_DRAFT}", MILLIS_PER_SECOND)
+        read(Mms.CONTENT_URI, isMms = true, "${Mms.MESSAGE_BOX} != ${Mms.MESSAGE_BOX_DRAFTS}", 1)
+        return refs
+    }
+
+    /** The texts and attachment names of [refs], in any order. An SMS store that can't be read throws. */
+    fun searchTexts(refs: List<MessageRef>): List<SearchableMessage> {
+        val (mms, sms) = refs.partition { it.isMms }
+        val texts = ArrayList<SearchableMessage>(refs.size)
+        if (sms.isNotEmpty()) {
+            val columns = arrayOf(Sms._ID, Sms.BODY)
+            val rows = context.contentResolver.query(Sms.CONTENT_URI, columns, idIn(sms.map { it.id }), null, null)
+            checkNotNull(rows) { "Telephony SMS can't be read" }.use {
+                while (it.moveToNext()) {
+                    texts += SearchableMessage(it.getLong(0), isMms = false, body = it.getString(1).orEmpty())
+                }
+            }
+        }
+        if (mms.isNotEmpty()) {
+            context.getMmsAttachments(mms.map { it.id }, showErrors = false).values.forEach {
+                texts += SearchableMessage(it.id, isMms = true, body = it.text, attachments = it.attachments)
+            }
+        }
+        return texts
+    }
+
+    /** The messages of [refs], in any order; ones that are missing or can't be read are left out. */
+    fun getMessages(refs: List<MessageRef>): List<Message> {
+        val (mms, sms) = refs.partition { it.isMms }
+        val messages = ArrayList<Message>(refs.size)
+        if (sms.isNotEmpty()) {
+            context.queryCursor(Sms.CONTENT_URI, SMS_PROJECTION, idIn(sms.map { it.id })) { cursor ->
+                val senderNumber = cursor.getStringValue(Sms.ADDRESS) ?: return@queryCursor
+                messages += context.smsMessage(cursor, senderNumber)
+            }
+        }
+        if (mms.isNotEmpty()) messages += context.queryMms(idIn(mms.map { it.id }), null, null)
+        return messages
+    }
+
+    private fun idIn(ids: List<Long>) = "_id IN (${ids.joinToString()})"
+
     /** The body of the newest SMS or MMS in [threadId], or "". */
     fun getThreadSnippet(threadId: Long): String = context.getThreadSnippet(threadId)
 
     /** Every Telephony thread id, oldest thread first. */
     fun threadIds(): List<Long> {
         val ids = mutableListOf<Long>()
-        context.queryCursor(Threads.CONTENT_URI, arrayOf(Threads._ID), null, null, "${Threads.DATE} ASC", true) { cursor ->
+        context.queryCursor(THREADS_URI, arrayOf(Threads._ID), null, null, "${Threads.DATE} ASC", true) { cursor ->
             ids.add(cursor.getLongValue(Threads._ID))
         }
         return ids
@@ -135,6 +192,8 @@ class TelephonyReader(context: Context) {
         return ""
     }
 }
+
+private const val MILLIS_PER_SECOND = 1000L
 
 // Load through the oldest unread message, including read messages between unread bubbles.
 private fun Context.getUnreadWindowSize(threadId: Long, oldestLoadedDate: Int?, skipSmsIds: Collection<Long>): Int {
@@ -371,9 +430,12 @@ private fun Context.getMMSSender(msgId: Long): String {
     return ""
 }
 
+private fun Context.getMmsAttachment(id: Long): MessageAttachment = getMmsAttachments(listOf(id)).getValue(id)
+
+/** The text and media parts of each of MMS [ids], by id; an MMS without parts has an empty one. */
 // based on https://stackoverflow.com/a/6446831/1967672
 @SuppressLint("NewApi")
-private fun Context.getMmsAttachment(id: Long): MessageAttachment {
+private fun Context.getMmsAttachments(ids: List<Long>, showErrors: Boolean = true): Map<Long, MessageAttachment> {
     val uri = if (isQPlus()) {
         Mms.Part.CONTENT_URI
     } else {
@@ -382,19 +444,22 @@ private fun Context.getMmsAttachment(id: Long): MessageAttachment {
 
     val projection = arrayOf(
         Mms._ID,
+        Mms.Part.MSG_ID,
         Mms.Part.CONTENT_TYPE,
         Mms.Part.TEXT,
         Mms.Part.FILENAME,
         Mms.Part.NAME,
         Mms.Part.CONTENT_LOCATION,
     )
-    val selection = "${Mms.Part.MSG_ID} = ?"
-    val selectionArgs = arrayOf(id.toString())
-    val messageAttachment = MessageAttachment(id, "", arrayListOf())
+    val selection = "${Mms.Part.MSG_ID} IN (${ids.joinToString()})"
+    val messageAttachments = ids.associateWith { MessageAttachment(it, "", arrayListOf()) }
 
-    var attachmentNames: List<String>? = null
-    var attachmentCount = 0
-    queryCursor(uri, projection, selection, selectionArgs, showErrors = true) { cursor ->
+    val attachmentNames = HashMap<Long, List<String>?>()
+    val attachmentCounts = HashMap<Long, Int>()
+    queryCursor(uri, projection, selection, showErrors = showErrors) { cursor ->
+        val id = cursor.getLongValue(Mms.Part.MSG_ID)
+        val messageAttachment = messageAttachments[id] ?: return@queryCursor
+        val attachmentCount = attachmentCounts[id] ?: 0
         val partId = cursor.getLongValue(Mms._ID)
         val mimetype = cursor.getStringValue(Mms.Part.CONTENT_TYPE)
         val filename = cursor.getStringValue(Mms.Part.FILENAME).orEmpty()
@@ -419,7 +484,7 @@ private fun Context.getMmsAttachment(id: Long): MessageAttachment {
                 )
             )
         } else if (mimetype != "application/smil") {
-            val attachmentName = filename.ifBlank { attachmentNames?.getOrNull(attachmentCount).orEmpty() }
+            val attachmentName = filename.ifBlank { attachmentNames[id]?.getOrNull(attachmentCount).orEmpty() }
             val attachment = Attachment(
                 id = partId,
                 messageId = id,
@@ -430,10 +495,10 @@ private fun Context.getMmsAttachment(id: Long): MessageAttachment {
                 filename = attachmentName
             )
             messageAttachment.attachments.add(attachment)
-            attachmentCount++
+            attachmentCounts[id] = attachmentCount + 1
         } else {
             val text = cursor.getStringValue(Mms.Part.TEXT)
-            attachmentNames = try {
+            attachmentNames[id] = try {
                 parseAttachmentNames(text)
             } catch (e: XmlPullParserException) {
                 e.printStackTrace()
@@ -442,7 +507,7 @@ private fun Context.getMmsAttachment(id: Long): MessageAttachment {
         }
     }
 
-    return messageAttachment
+    return messageAttachments
 }
 
 private fun Context.getThreadSnippet(threadId: Long): String {

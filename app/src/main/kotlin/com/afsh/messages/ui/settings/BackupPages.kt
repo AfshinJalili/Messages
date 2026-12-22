@@ -29,7 +29,7 @@ import com.afsh.messages.ui.components.TextFieldSlab
 
 /** 29 · Settings / backup and restore. */
 @Composable
-internal fun BackupPage(onEvent: (SettingsEvent) -> Unit) {
+internal fun BackupPage(state: SettingsUiState, onEvent: (SettingsEvent) -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(Afsh.spacing.md), modifier = Modifier.padding(top = Afsh.spacing.xs)) {
         DestinationCard(
             icon = AfshIcon.Download,
@@ -43,6 +43,19 @@ internal fun BackupPage(onEvent: (SettingsEvent) -> Unit) {
             description = stringResource(R.string.import_messages_detail),
             onClick = { onEvent(SettingsEvent.ChooseBackup) },
         )
+        ListGroup {
+            SwitchSetting(
+                stringResource(R.string.weekly_backup),
+                checked = state.weeklyBackup,
+                onCheckedChange = { onEvent(SettingsEvent.SetWeeklyBackup(it)) },
+                value = if (state.weeklyBackup && state.lastBackup.isNotEmpty()) {
+                    stringResource(R.string.last_backup, state.lastBackup)
+                } else {
+                    stringResource(R.string.weekly_backup_text)
+                },
+                enabled = !state.busy,
+            )
+        }
         InfoPanel(
             title = stringResource(R.string.keep_backup_private),
             body = stringResource(R.string.keep_backup_private_text),

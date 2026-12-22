@@ -26,7 +26,7 @@ Extend the existing owner and route callers through it.
 - Inbox category and ordering: `InboxFilter.kt`.
 - Inbox refresh and reconciliation: `InboxRepository` and `InboxReconciler`.
 - Messaging events, app presence, and attention policy: `MessagingEvents.kt`, `AppPresence.kt`, and `AttentionPolicy.kt` (see `GLOSSARY.md` and `docs/adr/0001-messaging-events-and-attention-policy.md`).
-- Search normalization and matching: `SearchText.kt`.
+- Search normalization and matching: `SearchText.kt` (`SearchQuery`). Which messages a search reads, from Room and from Telephony: `MessageSearch.kt`. The order results are shown in: `SearchRanking.kt`.
 - Dates and the calendar (Gregorian or Jalali, chosen in Settings independently of the language; a Persian phone starts in Jalali on first run): `helpers/CalendarDates.kt`, entered from UI through `dateText()` and the labels in `ui/components/RelativeDay.kt`. Never format a date with `android.text.format.DateFormat`, Joda or `java.time` directly; time-only patterns are fine.
 - Pending removal and Undo: `UndoDeletion`.
 - Receiver work that outlives `onReceive` (provider writes, sending, re-arming alarms): `goAsyncInBackground` in `receivers/ReceiverWork.kt`. Never start a bare background thread from a receiver.

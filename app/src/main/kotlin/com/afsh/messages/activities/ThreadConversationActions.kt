@@ -12,6 +12,8 @@ import com.afsh.messages.extensions.dialNumber
 import com.afsh.messages.helpers.ConversationRepository
 import com.afsh.messages.helpers.MessagingEvent
 import com.afsh.messages.helpers.MessagingEvents
+import com.afsh.messages.ui.components.chooseMute
+import com.afsh.messages.ui.components.mutedText
 import com.afsh.messages.ui.components.showRenameDialog
 
 /** The conversation menu's own actions: archive, mute, mark unread, rename, and the number's dial, copy and add to contacts. */
@@ -30,12 +32,16 @@ internal class ThreadConversationActions(private val visit: ThreadVisit) {
         }
     }
 
-    fun setMuted(muted: Boolean) {
-        activity.config.setConversationMuted(visit.threadId, muted)
+    fun mute() = activity.chooseMute { until ->
+        activity.config.setConversationMuted(visit.threadId, muted = true, until)
         visit.showFacts()
-        activity.toast(
-            activity.resources.getQuantityString(if (muted) R.plurals.conversation_muted else R.plurals.conversation_unmuted, 1, 1),
-        )
+        activity.toast(activity.mutedText(until))
+    }
+
+    fun unmute() {
+        activity.config.setConversationMuted(visit.threadId, muted = false)
+        visit.showFacts()
+        activity.toast(activity.resources.getQuantityString(R.plurals.conversation_unmuted, 1, 1))
     }
 
     fun markAsUnread() {
