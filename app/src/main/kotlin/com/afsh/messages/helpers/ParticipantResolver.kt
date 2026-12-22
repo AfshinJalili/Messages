@@ -220,10 +220,7 @@ class ParticipantResolver(
             return MyContactsContentProvider.getSimpleContacts(context, cursor)
         }
 
-        @SuppressLint("MissingPermission")
-        override fun activeSubscriptions() = context.subscriptionManagerCompat().activeSubscriptionInfoList.orEmpty().map {
-            SimSubscription(it.subscriptionId, it.simSlotIndex, it.displayName?.toString().orEmpty(), it.number.orEmpty())
-        }
+        override fun activeSubscriptions() = context.activeSims()
 
         override fun defaultSmsSubscriptionId() = SmsManager.getDefaultSmsSubscriptionId()
 
@@ -231,6 +228,12 @@ class ParticipantResolver(
 
         override fun savePreferredSim(number: String, subscriptionId: Int) = context.config.saveUseSIMIdAtNumber(number, subscriptionId)
     }
+}
+
+/** The SIMs in the phone now. Blocking. */
+@SuppressLint("MissingPermission")
+fun Context.activeSims(): List<SimSubscription> = subscriptionManagerCompat().activeSubscriptionInfoList.orEmpty().map {
+    SimSubscription(it.subscriptionId, it.simSlotIndex, it.displayName?.toString().orEmpty(), it.number.orEmpty())
 }
 
 /** The person Manage people shows for this contact: its first number and its name. */

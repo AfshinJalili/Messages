@@ -20,16 +20,14 @@ enum class ScheduleRepeat(@StringRes val label: Int) {
      */
     fun next(millis: Long, now: Long, calendar: CalendarSystem): Long? {
         if (this == NEVER) return null
-        var step = 1
-        while (true) {
-            val candidate = when (this) {
+        // Counted from [millis] each time, so a short month or a clock change does not shift the ones after it.
+        return generateSequence(1) { it + 1 }.map { step ->
+            when (this) {
                 DAILY -> plusDays(millis, step)
                 WEEKLY -> plusDays(millis, step * DAYS_PER_WEEK)
                 else -> plusMonths(millis, step, calendar)
             }
-            if (candidate > now) return candidate
-            step++
-        }
+        }.first { it > now }
     }
 
     private fun plusDays(millis: Long, days: Int): Long = Calendar.getInstance().apply {

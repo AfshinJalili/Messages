@@ -17,10 +17,10 @@ import com.afsh.commons.extensions.isSameNumber
 import com.afsh.commons.extensions.launchActivityIntent
 import com.afsh.commons.extensions.notificationManager
 import com.afsh.commons.extensions.toast
-import com.afsh.messages.extensions.subscriptionManagerCompat
 import com.afsh.commons.helpers.KEY_PHONE
 import com.afsh.commons.helpers.ensureBackgroundThread
 import com.afsh.messages.helpers.ContactNumbers
+import com.afsh.messages.helpers.activeSims
 import com.afsh.messages.helpers.senderStanding
 import com.afsh.messages.R
 import com.afsh.messages.extensions.config
@@ -79,11 +79,10 @@ class ConversationDetailsActivity : ComposePageActivity() {
         val numbers = single?.let { contacts.ofSameContact(it.number) }.orEmpty().map {
             NumberOption(it.number, contacts.label(it.number).orEmpty(), lastMessage = null, current = it.number.isSameNumber(single!!.number))
         }
-        val sims = subscriptionManagerCompat().activeSubscriptionInfoList.orEmpty()
-            .map { info ->
-                val slot = getString(R.string.message_sim_label, "%d".format(info.simSlotIndex + 1))
-                SimChoice(info.subscriptionId, getString(R.string.detail_pair, slot, isolate(info.displayName?.toString().orEmpty())))
-            }
+        val sims = activeSims().map { sim ->
+            val slot = getString(R.string.message_sim_label, "%d".format(sim.slotIndex + 1))
+            SimChoice(sim.subscriptionId, getString(R.string.detail_pair, slot, isolate(sim.displayName)))
+        }
         runOnUiThread {
             this.conversation = conversation
             state = ConversationDetailsUiState(

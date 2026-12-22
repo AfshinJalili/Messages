@@ -26,9 +26,22 @@ class ThreadActionRulesTest {
     }
 
     @Test
-    fun `several messages cannot be forwarded, shared or detailed`() {
+    fun `several messages can be forwarded together, but not shared or detailed`() {
         val many = selectionActions(both)
-        assertFalse(MessageAction.FORWARD in many || MessageAction.SHARE in many || MessageAction.DETAILS in many)
+        assertTrue(MessageAction.FORWARD in many)
+        assertFalse(MessageAction.SHARE in many || MessageAction.DETAILS in many)
+    }
+
+    @Test
+    fun `sending to another number is offered on my own message to someone with more than one`() {
+        val sent = one.copy(type = SENT)
+        fun state(vararg numbers: String) = ThreadUiState(
+            header = ThreadHeaderState(numbers = numbers.map { NumberOption(it, it, lastMessage = null, current = false) }),
+            items = listOf(sent),
+        )
+        assertTrue(MessageAction.OTHER_NUMBER in tapActions(sent, state("1", "2")))
+        assertFalse(MessageAction.OTHER_NUMBER in tapActions(sent, state()))
+        assertFalse(MessageAction.OTHER_NUMBER in tapActions(one.copy(type = INBOX), state("1", "2")))
     }
 
     @Test
