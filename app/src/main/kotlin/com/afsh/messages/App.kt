@@ -10,12 +10,14 @@ import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.provider.ContactsContract
+import android.view.WindowManager
 import com.afsh.commons.AfshApp
 import com.afsh.commons.extensions.appLockManager
 import com.afsh.commons.extensions.hasPermission
 import com.afsh.commons.helpers.PERMISSION_READ_CONTACTS
 import com.afsh.commons.helpers.REQUEST_APP_UNLOCK
 import com.afsh.commons.helpers.ensureBackgroundThread
+import com.afsh.commons.helpers.isTiramisuPlus
 import com.afsh.messages.activities.AppLockActivity
 import com.afsh.messages.extensions.rescheduleAllScheduledMessages
 import com.afsh.messages.extensions.config
@@ -57,6 +59,7 @@ class App : AfshApp() {
 
     private val appLockCallbacks = object : Application.ActivityLifecycleCallbacks {
         override fun onActivityResumed(activity: Activity) {
+            activity.hidePreviewInRecents(config.isAppPasswordProtectionOn)
             // Launch lock screen if locked, but not if we're already on the lock screen
             if (activity !is AppLockActivity && appLockManager.isLocked()) {
                 AppLockActivity.launch(activity, REQUEST_APP_UNLOCK)
@@ -69,6 +72,20 @@ class App : AfshApp() {
         override fun onActivityStopped(activity: Activity) {}
         override fun onActivitySaveInstanceState(activity: Activity, outState: Bundle) {}
         override fun onActivityDestroyed(activity: Activity) {}
+    }
+
+    /**
+     * With the app lock on, the recent apps screen shows no messages. Before Android 13 only FLAG_SECURE does that,
+     * and it blocks screenshots too.
+     */
+    private fun Activity.hidePreviewInRecents(hidden: Boolean) {
+        if (isTiramisuPlus()) {
+            setRecentsScreenshotEnabled(!hidden)
+        } else if (hidden) {
+            window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
+        } else {
+            window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
+        }
     }
 
     // Android shows the channel name it was given last; rename it when the app language changes.

@@ -700,4 +700,6 @@
     <string name="spam_why_separator">"، "</string>
     <string name="add_people">افزودن افراد</string>
     <string name="add_people_detail">شروع گفت‌وگوی گروهی</string>
+    <string name="sim_for_next_message">فقط پیام بعدی از سیم %s می‌رود</string>
+    <string name="sim_always">همیشه همین</string>
 </resources>

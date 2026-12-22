@@ -301,7 +301,7 @@ class ThreadStateHolderTest {
     // SIM
 
     @Test
-    fun `the SIM switcher toggles round and remembers the choice`() {
+    fun `the SIM switcher toggles round and tells the host`() {
         holder.showSims(listOf(SIMCard(1, 10, "A"), SIMCard(2, 20, "B")), index = 1)
         assertEquals(20, holder.sendSubscriptionId)
         assertEquals(2, holder.ui.sendSim)
@@ -311,6 +311,23 @@ class ThreadStateHolderTest {
         assertEquals(0, holder.composer.simIndex)
         assertEquals(1, holder.ui.sendSim)
         assertEquals(10, host.chosenSim)
+    }
+
+    @Test
+    fun `a switched SIM lasts for one message unless it is kept`() {
+        val cards = listOf(SIMCard(1, 10, "A"), SIMCard(2, 20, "B"))
+        holder.showSims(cards, index = 1)
+        holder.onComposerEvent(ComposerEvent.NextSim)
+        // A reload while writing keeps the choice.
+        holder.showSims(cards, index = 1)
+        assertEquals(10, holder.sendSubscriptionId)
+        holder.clearMessage()
+        assertEquals(20, holder.sendSubscriptionId)
+
+        holder.onComposerEvent(ComposerEvent.NextSim)
+        holder.keepSim()
+        holder.clearMessage()
+        assertEquals(10, holder.sendSubscriptionId)
     }
 
     @Test

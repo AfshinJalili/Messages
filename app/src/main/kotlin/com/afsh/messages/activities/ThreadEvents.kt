@@ -109,7 +109,7 @@ internal class ThreadEvents(private val visit: ThreadVisit) : ThreadStateHolder.
         activity.backCallback.isEnabled = enabled
     }
 
-    override fun simChosen(subscriptionId: Int) = people.chooseSim(subscriptionId)
+    override fun simChosen(subscriptionId: Int) = visit.composer.offerToKeepSim(subscriptionId)
 
     override fun isMms(text: String, hasAttachments: Boolean) = visit.sender.isMms(text, hasAttachments)
 

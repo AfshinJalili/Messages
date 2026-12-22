@@ -181,7 +181,7 @@ class ThreadStateHolder(private val host: Host) : ThreadScreenModel {
         fun viewportChanged()
         /** Back is handled here while this is true. */
         fun backEnabledChanged(enabled: Boolean)
-        /** The send SIM was switched by hand; the host remembers it for the participants. */
+        /** The send SIM was switched by hand, for the next message; the host offers to keep it for good. */
         fun simChosen(subscriptionId: Int)
         /** Whether [text] goes as MMS (attachments, group MMS, long text). */
         fun isMms(text: String, hasAttachments: Boolean): Boolean
@@ -237,6 +237,10 @@ class ThreadStateHolder(private val host: Host) : ThreadScreenModel {
     // Send SIM.
     private var sims: List<SIMCard> = emptyList()
     private var simIndex = 0
+    /** The SIM switched to by hand; it holds until a message goes, whatever reloads meanwhile. */
+    private var chosenSim: Int? = null
+    /** The SIM to go back to once the message sent on [chosenSim] is away. */
+    private var usualSimIndex = 0
     val sendSubscriptionId: Int? get() = sims.getOrNull(simIndex)?.subscriptionId
 
     /** [Message.getStableId]s of failed messages whose Retry is in flight. */
@@ -532,19 +536,26 @@ class ThreadStateHolder(private val host: Host) : ThreadScreenModel {
     /** The phone's SIMs, in toggle order, with [index] the one sending. Fewer than two shows no switcher. */
     fun showSims(cards: List<SIMCard>, index: Int) {
         sims = cards
-        simIndex = index
-        composerValue = composer.copy(sims = cards.map { SimOption(it.id, it.label) }, simIndex = index)
-        cards.getOrNull(index)?.let { setUi(ui.copy(sendSim = it.id)) }
+        usualSimIndex = index
+        val chosen = cards.indexOfFirst { it.subscriptionId == chosenSim }
+        composerValue = composer.copy(sims = cards.map { SimOption(it.id, it.label) })
+        useSim(if (chosen >= 0) chosen else index)
     }
 
     /** The switcher is a toggle (R6-42): each tap moves to the next SIM. */
     fun nextSim() {
         if (sims.size < 2) return
-        simIndex = (simIndex + 1) % sims.size
-        val card = sims[simIndex]
-        host.simChosen(card.subscriptionId)
-        composerValue = composer.copy(simIndex = simIndex)
-        setUi(ui.copy(sendSim = card.id))
+        val next = (simIndex + 1) % sims.size
+        val subscriptionId = sims[next].subscriptionId
+        chosenSim = subscriptionId
+        useSim(next)
+        host.simChosen(subscriptionId)
+    }
+
+    private fun useSim(index: Int) {
+        simIndex = index
+        composerValue = composer.copy(simIndex = index)
+        sims.getOrNull(index)?.let { setUi(ui.copy(sendSim = it.id)) }
     }
 
     // endregion
@@ -585,6 +596,16 @@ class ThreadStateHolder(private val host: Host) : ThreadScreenModel {
     fun clearMessage() {
         setText("")
         setAttachments(emptyList())
+        if (chosenSim != null) {
+            chosenSim = null
+            useSim(usualSimIndex)
+        }
+    }
+
+    /** The SIM in use is the conversation's own from now on, not only for the next message. */
+    fun keepSim() {
+        usualSimIndex = simIndex
+        chosenSim = null
     }
 
     /** Moves focus to the field and opens the keyboard. */
@@ -602,7 +623,7 @@ class ThreadStateHolder(private val host: Host) : ThreadScreenModel {
         composerValue = composer.copy(scheduledAt = null)
     }
 
-    /** Length pill (R6-45): only with the counter setting on (off by default); an MMS shows "MMS" instead. */
+    /** Length pill (R6-45): only with the counter setting on; an MMS shows "MMS" instead. */
     fun refreshComposer() {
         val text = text
         val mms = host.isMms(text, attachments.isNotEmpty()) && (text.isNotEmpty() || attachments.isNotEmpty())

@@ -57,9 +57,10 @@ class SimpleContactsHelper(val context: Context) {
                 }
             }
 
+            // The name is part of the key: a family can share a home number, and each of them stays in the list.
             allContacts = allContacts.filter { it.name.isNotEmpty() }.distinctBy {
                 val startIndex = Math.max(0, it.phoneNumbers.first().normalizedNumber.length - 9)
-                it.phoneNumbers.first().normalizedNumber.substring(startIndex)
+                it.name to it.phoneNumbers.first().normalizedNumber.substring(startIndex)
             }.distinctBy { it.rawId }.toMutableList() as ArrayList<SimpleContact>
 
             // if there are duplicate contacts with the same name, while the first one has phone numbers 1234 and 4567, second one has only 4567,

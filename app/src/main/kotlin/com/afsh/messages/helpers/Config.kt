@@ -67,8 +67,9 @@ class Config(context: Context) : BaseConfig(context) {
         if (!prefs.contains(CALENDAR_SYSTEM)) calendarSystem = defaultCalendarSystem(deviceLanguage)
     }
 
+    /** On by default: Persian text fills an SMS at 70 characters, and each further part costs another SMS. */
     var showCharacterCounter: Boolean
-        get() = prefs.getBoolean(SHOW_CHARACTER_COUNTER, false)
+        get() = prefs.getBoolean(SHOW_CHARACTER_COUNTER, true)
         set(showCharacterCounter) = prefs.edit()
             .putBoolean(SHOW_CHARACTER_COUNTER, showCharacterCounter).apply()
 
@@ -260,8 +261,9 @@ class Config(context: Context) : BaseConfig(context) {
         get() = prefs.getInt(SOFT_KEYBOARD_HEIGHT, context.getDefaultKeyboardHeight())
         set(keyboardHeight) = prefs.edit().putInt(SOFT_KEYBOARD_HEIGHT, keyboardHeight).apply()
 
+    /** On unless the person turned it off: a deletion can then be undone for 30 days. */
     var useRecycleBin: Boolean
-        get() = prefs.getBoolean(USE_RECYCLE_BIN, false)
+        get() = prefs.getBoolean(USE_RECYCLE_BIN, true)
         set(useRecycleBin) = prefs.edit().putBoolean(USE_RECYCLE_BIN, useRecycleBin).apply()
 
     var lastRecycleBinCheck: Long

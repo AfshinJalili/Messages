@@ -254,7 +254,7 @@ internal class ThreadLoader(private val visit: ThreadVisit) {
 
     /** Runs once for the cached thread and again after the provider refresh. */
     private fun showSims() {
-        val (cards, index) = people.sendSims(data.list.lastOrNull()) ?: return
+        val (cards, index) = people.sendSims(data.list) ?: return
         holder.showSims(cards, index)
     }
 
