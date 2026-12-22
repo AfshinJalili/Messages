@@ -176,6 +176,27 @@ object DemoDriver {
         pause(550)
     }
 
+    /** A finger across a row at height [y]. */
+    fun slide(from: Int, to: Int, y: Int, steps: Int = 26) {
+        showDot(from, y)
+        val mover = Thread {
+            repeat(steps) {
+                moveDot(from + (to - from) * it / steps, y)
+                SystemClock.sleep(5)
+            }
+        }.apply { start() }
+        device.swipe(from, y, to, y, steps)
+        mover.join()
+        hideDot()
+        pause(400)
+    }
+
+    /** Pulls past the end of a conversation and lets go. */
+    fun pullUp() {
+        pause(300)
+        swipe(1150, 250, 90)
+    }
+
     /** Holds at [from], then moves to [to]: what a drag of something lifted looks like. */
     fun drag(from: Point, to: Point, steps: Int = 40) {
         showDot(from.x, from.y)

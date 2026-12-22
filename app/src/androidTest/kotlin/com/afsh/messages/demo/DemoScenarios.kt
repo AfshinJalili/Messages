@@ -45,10 +45,10 @@ import org.junit.runner.RunWith
 import org.junit.runners.MethodSorters
 
 /** The kinds of number as Android words them in Persian. */
-private const val MOBILE = "تلفن همراه"
-private const val WORK = "کاری"
+internal const val MOBILE = "تلفن همراه"
+internal const val WORK = "کاری"
 
-private typealias Commons = com.afsh.commons.R.string
+internal typealias Commons = com.afsh.commons.R.string
 
 
 abstract class DemoPart {
