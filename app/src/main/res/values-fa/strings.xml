@@ -708,7 +708,7 @@
     <string name="last_message_on">آخرین پیام: %s</string>
     <string name="no_messages_yet">هنوز پیامی نیست</string>
     <string name="default_number">شماره‌ی پیش‌فرض</string>
-    <string name="default_number_text">پیام جدید بدون پرسیدن به این شماره می‌رود</string>
+    <string name="default_number_text">پیام تازه بدون پرسیدن به این شماره می‌رود</string>
     <string name="no_default_number">هر بار بپرس</string>
     <plurals name="separate_sms_notice">
         <item quantity="one">جدا برای %d نفر فرستاده می‌شود</item>
@@ -734,7 +734,7 @@
     <string name="mute_always">تا وقتی خودم روشن کنم</string>
     <string name="muted_until">ساکت تا %s</string>
     <string name="add_to_folder">افزودن به پوشه</string>
-    <string name="new_folder">پوشه‌ی جدید</string>
+    <string name="new_folder">پوشه‌ی تازه</string>
     <string name="edit_folder">ویرایش پوشه</string>
     <string name="folder_name">نام پوشه</string>
     <string name="folder_name_text">گفت‌وگوها در صندوق هم می‌مانند</string>
@@ -781,7 +781,7 @@
     <string name="unlock_chat">برداشتن قفل</string>
     <string name="chat_code">کد</string>
     <string name="chat_code_new">یک کد انتخاب کنید</string>
-    <string name="chat_code_new_text">برای دیدن گفت‌وگوهای قفل‌شده، همین کد را در جستجوی صندوق بنویسید</string>
+    <string name="chat_code_new_text">برای دیدن گفت‌وگوهای قفل‌شده، همین کد را در جست‌وجوی صندوق بنویسید</string>
     <string name="chat_code_short">دست‌کم %d نویسه</string>
     <string name="chat_code_enter">کد گفت‌وگوهای قفل‌شده را وارد کنید</string>
     <string name="chat_code_wrong">کد اشتباه است</string>
@@ -791,7 +791,7 @@
     <string name="chat_code_forgot">کد یادم نیست</string>
     <string name="chat_code_forgot_text">با قفل خود گوشی باز کنید</string>
     <string name="chat_code_no_phone_lock">اول برای گوشی قفل صفحه بگذارید</string>
-    <string name="chat_locked">قفل شد. برای دیدنش کد را در جستجو بنویسید</string>
+    <string name="chat_locked">قفل شد. برای دیدنش کد را در جست‌وجو بنویسید</string>
     <string name="chat_unlocked">گفت‌وگو به صندوق برگشت</string>
     <string name="bank_accounts">حساب‌های بانکی</string>
     <string name="library_bank_description">مانده و تراکنش‌ها، از روی پیامک‌های بانک در همین گوشی</string>
@@ -811,12 +811,12 @@
     <string name="delete_old_codes_text">کدهای یک‌بارمصرف ۲۴ ساعت بعد از رسیدن می‌روند</string>
     <string name="turn_on">روشن کردن</string>
     <plurals name="old_codes_to_bin">
-        <item quantity="one">%d کد قدیمی همین حالا به سطل بازیافت می‌رود و از آن‌جا برمی‌گردد.</item>
-        <item quantity="other">%d کد قدیمی همین حالا به سطل بازیافت می‌رود و از آن‌جا برمی‌گردد.</item>
+        <item quantity="one">%d کد قدیمی همین حالا به زباله‌دان می‌رود و از آن‌جا برمی‌گردد.</item>
+        <item quantity="other">%d کد قدیمی همین حالا به زباله‌دان می‌رود و از آن‌جا برمی‌گردد.</item>
     </plurals>
     <plurals name="old_codes_forever">
-        <item quantity="one">%d کد قدیمی همین حالا برای همیشه پاک می‌شود، چون سطل بازیافت خاموش است.</item>
-        <item quantity="other">%d کد قدیمی همین حالا برای همیشه پاک می‌شود، چون سطل بازیافت خاموش است.</item>
+        <item quantity="one">%d کد قدیمی همین حالا برای همیشه پاک می‌شود، چون زباله‌دان خاموش است.</item>
+        <item quantity="other">%d کد قدیمی همین حالا برای همیشه پاک می‌شود، چون زباله‌دان خاموش است.</item>
     </plurals>
     <plurals name="old_codes_cleared">
         <item quantity="one">%d کد پاک شد</item>
