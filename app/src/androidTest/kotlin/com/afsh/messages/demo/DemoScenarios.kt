@@ -651,7 +651,8 @@ class DemoChat : DemoPart() {
             tapRes(R.string.save_name)
             pause(1500)
             DemoDriver.toTop()
-            repeat(2) { swipeChips() }
+            val chips = find(fa(R.string.inbox_unread)).visibleBounds.centerY()
+            repeat(4) { swipeChips(chips) }
             pause(700)
             val family = find("خانواده").visibleBounds
             val work = find("کار").visibleBounds
@@ -667,9 +668,8 @@ class DemoChat : DemoPart() {
         context.config.folders = emptyList()
     }
     /** Persian chips start at the right, so later ones come in from the left. */
-    private fun swipeChips(back: Boolean = false) {
-        val y = find(fa(R.string.inbox_unread)).visibleBounds.centerY()
-        if (back) device.swipe(600, y, 120, y, 14) else device.swipe(120, y, 600, y, 14)
+    private fun swipeChips(y: Int) {
+        device.swipe(120, y, 620, y, 14)
         pause(700)
     }
 }

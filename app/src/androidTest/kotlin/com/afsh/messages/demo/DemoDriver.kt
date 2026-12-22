@@ -64,7 +64,8 @@ object DemoDriver {
         pause(1300)
         try {
             block()
-            pause(1500)
+            // The software encoder runs seconds behind; what it has not written is lost when it stops.
+            pause(6000)
         } catch (e: Throwable) {
             Log.e("DEMO", "$name failed", e)
             device.takeScreenshot(File(context.cacheDir, "$name.png"))
