@@ -85,7 +85,9 @@ class SettingsController(
         uri?.let(::exportTo)
     }
 
-    private val chooseBackupFolder = activity.registerForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
+    private val chooseBackupFolder = activity.registerForActivityResult(
+        ActivityResultContracts.OpenDocumentTree(),
+    ) { uri ->
         uri?.let(::startWeeklyBackup)
     }
 
@@ -298,7 +300,11 @@ class SettingsController(
             SettingsEvent.KeepOldCodes -> state = state.copy(oldCodes = 0)
             SettingsEvent.OpenLockedChats -> activity.startActivity(LockedChatsActivity.intent(activity))
             is SettingsEvent.SetWeeklyBackup ->
-                if (event.enabled) chooseBackupFolder.launch(null) else update { activity.config.weeklyBackupFolder = "" }
+                if (event.enabled) {
+                    chooseBackupFolder.launch(null)
+                } else {
+                    update { activity.config.weeklyBackupFolder = "" }
+                }
             SettingsEvent.ChooseBackup -> chooseBackup.launch(importTypes())
             is SettingsEvent.SetRestoreSms -> state.review?.let { state = state.copy(review = it.copy(restoreSms = event.enabled)) }
             is SettingsEvent.SetRestoreMms -> state.review?.let { state = state.copy(review = it.copy(restoreMms = event.enabled)) }
@@ -344,7 +350,8 @@ class SettingsController(
         activity.lifecycleScope.launch {
             val written = withContext(Dispatchers.IO) { WeeklyBackup(activity).run() }
             state = readSettings().copy(busy = false)
-            report(activity.getString(if (written) com.afsh.commons.R.string.exporting_successful else com.afsh.commons.R.string.exporting_failed))
+            val exported = com.afsh.commons.R.string.exporting_successful
+            report(activity.getString(if (written) exported else com.afsh.commons.R.string.exporting_failed))
         }
     }
 

@@ -200,7 +200,9 @@ fun ThreadComposer(
                 Column {
                     // Which SIM a message goes from matters most just before it goes. While writing, the switcher
                     // moves over the + (beside the length pill), so the field keeps its width.
-                    if (sim != null && writing) SimSwitcher(sim.slot, sim.label, onClick = { onEvent(ComposerEvent.NextSim) })
+                    if (sim != null && writing) {
+                        SimSwitcher(sim.slot, sim.label, onClick = { onEvent(ComposerEvent.NextSim) })
+                    }
                     IconButton(
                         onClick = openAttach,
                         modifier = Modifier.size(TargetSize, fieldMinHeight()),
@@ -343,7 +345,13 @@ private fun PendingSendRow(pending: PendingSend, onUndo: () -> Unit) {
                     style = MaterialTheme.typography.titleSmall,
                 )
                 if (pending.text.isNotEmpty()) {
-                    ContentText(pending.text, style = MaterialTheme.typography.bodySmall, color = colors.onSecondaryContainer, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    ContentText(
+                        pending.text,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = colors.onSecondaryContainer,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
                 }
             }
             TextAction(stringResource(com.afsh.commons.R.string.undo), onClick = onUndo)
@@ -442,21 +450,13 @@ private fun ComposerSendButton(composer: ComposerState, text: String, onEvent: (
     // the schedule-send icon, disabled until there is content.
     val dictate = text.isEmpty() && !canSend && composer.scheduledAt == null
     val sim = composer.sims.getOrNull(composer.simIndex).takeIf { composer.sims.size > 1 && !dictate }
-    val action = when {
-        dictate -> stringResource(R.string.speak_message)
-        composer.scheduledAt != null -> stringResource(R.string.schedule_message)
-        composer.isMms -> stringResource(R.string.composer_send_mms)
-        else -> stringResource(R.string.send_message)
-    }
-    val label = sim?.let { stringResource(R.string.detail_pair, action, stringResource(R.string.message_sim_label, "%d".format(it.slot))) } ?: action
-    val icon = when {
-        dictate -> AfshIcon.Microphone
-        composer.scheduledAt != null -> AfshIcon.ScheduleSend
-        else -> AfshIcon.SendArrow
-    }
+    val action = if (dictate) stringResource(R.string.speak_message) else sendLabel(composer)
+    val simLabel = sim?.let { stringResource(R.string.message_sim_label, "%d".format(it.slot)) }
+    val label = simLabel?.let { stringResource(R.string.detail_pair, action, it) } ?: action
+    val sendIcon = if (composer.scheduledAt != null) AfshIcon.ScheduleSend else AfshIcon.SendArrow
     Box {
         SendButton(
-            icon = icon,
+            icon = if (dictate) AfshIcon.Microphone else sendIcon,
             description = label,
             onClick = { onEvent(if (dictate) ComposerEvent.Dictate else ComposerEvent.Send) },
             enabled = dictate || canSend,
@@ -465,16 +465,28 @@ private fun ComposerSendButton(composer: ComposerState, text: String, onEvent: (
                 .testTag(COMPOSER_SEND_TAG),
         )
         if (sim != null) {
-            Badge(
-                // A label on the button, in the button's own two colours swapped, so it reads on it.
-                Modifier.align(Alignment.TopEnd).padding(Afsh.spacing.xs).clearAndSetSemantics {},
-                containerColor = MaterialTheme.colorScheme.onPrimary,
-                contentColor = MaterialTheme.colorScheme.primary,
-            ) {
-                Text("%d".format(sim.slot))
-            }
+            SimBadge(sim.slot, Modifier.align(Alignment.TopEnd).padding(Afsh.spacing.xs))
         }
     }
+}
+
+@Composable
+private fun sendLabel(composer: ComposerState) = stringResource(
+    when {
+        composer.scheduledAt != null -> R.string.schedule_message
+        composer.isMms -> R.string.composer_send_mms
+        else -> R.string.send_message
+    },
+)
+
+/** Which SIM Send uses, on the button itself, in its own two colours swapped so it reads on it. */
+@Composable
+private fun SimBadge(slot: Int, modifier: Modifier) = Badge(
+    modifier.clearAndSetSemantics {},
+    containerColor = MaterialTheme.colorScheme.onPrimary,
+    contentColor = MaterialTheme.colorScheme.primary,
+) {
+    Text("%d".format(slot))
 }
 
 /** R6-45: "2 · 18" (SMS parts · characters left) near the limit, or "MMS". Always Latin digits, never wider than send. */

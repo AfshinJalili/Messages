@@ -49,7 +49,10 @@ fun QuickRepliesDialog(
                 bleed = ListRowTokens.DialogBleed,
             ) {
                 IconButton(onClick = { onChange(replies - reply) }) {
-                    Icon(AfshIcon.Close.painter(), contentDescription = stringResource(R.string.quick_reply_remove, isolate(reply)))
+                    Icon(
+                        AfshIcon.Close.painter(),
+                        contentDescription = stringResource(R.string.quick_reply_remove, isolate(reply)),
+                    )
                 }
             }
         }
@@ -74,7 +77,9 @@ fun QuickRepliesDialog(
     }
 }
 
-/** [QuickRepliesDialog] from any activity; [onUse] gets the chosen reply, or is null where there is nowhere to put it. */
+/**
+ * [QuickRepliesDialog] from any activity; [onUse] gets the chosen reply, or is null where there is nowhere to put it.
+ */
 fun Activity.showQuickReplies(onUse: ((String) -> Unit)? = null) = showAfshDialog { dismiss ->
     var replies by remember { mutableStateOf(quickReplies) }
     QuickRepliesDialog(

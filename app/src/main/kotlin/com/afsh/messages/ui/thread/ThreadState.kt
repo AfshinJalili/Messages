@@ -95,7 +95,8 @@ data class ThreadUiState(
     val selectedMessages get() = items.filterIsInstance<Message>().filter { it.getStableId() in selected }
 
     fun isStarred(message: Message) = message.starKey() in starred
-    fun isPinned(message: Message) = extras.pinned?.let { it.messageId == message.id && it.isMms == message.isMMS } == true
+    fun isPinned(message: Message) =
+        extras.pinned?.let { it.messageId == message.id && it.isMms == message.isMMS } == true
     fun spamReason(message: Message) = if (message.isMMS) null else spamReasons[message.id]
 }
 
@@ -342,24 +343,29 @@ fun selectionActions(state: ThreadUiState): List<MessageAction> {
 fun tapActions(message: Message, state: ThreadUiState): List<MessageAction> {
     if (message.isScheduled) return listOf(MessageAction.EDIT_SCHEDULED, MessageAction.SEND_NOW, MessageAction.DELETE)
     val failed = message.type == android.provider.Telephony.Sms.MESSAGE_TYPE_FAILED
+    val hasText = message.body.isNotEmpty()
+    val pinned = state.isPinned(message)
+    val starred = state.isStarred(message)
+    // What marks a message for later is not for one that never went or is in the bin.
+    val keeps = !failed && !state.isRecycleBin
+    val offered = mapOf(
+        MessageAction.COPY to hasText,
+        MessageAction.SHARE to (!failed && hasText),
+        MessageAction.SELECT_TEXT to message.body.isNotBlank(),
+        MessageAction.PIN to (keeps && !pinned),
+        MessageAction.UNPIN to (!state.isRecycleBin && pinned),
+        MessageAction.REMIND to keeps,
+        MessageAction.STAR to (keeps && !starred),
+        MessageAction.UNSTAR to (keeps && starred),
+        MessageAction.OTHER_NUMBER to
+            (!message.isReceivedMessage() && !state.isRecycleBin && state.header.numbers.size > 1),
+    )
     return listOf(
-        MessageAction.COPY, MessageAction.FORWARD, MessageAction.OTHER_NUMBER, MessageAction.STAR, MessageAction.UNSTAR, MessageAction.SHARE,
+        MessageAction.COPY, MessageAction.FORWARD, MessageAction.OTHER_NUMBER,
+        MessageAction.STAR, MessageAction.UNSTAR, MessageAction.SHARE,
         MessageAction.PIN, MessageAction.UNPIN, MessageAction.REMIND,
         MessageAction.SELECT_TEXT, MessageAction.DETAILS, MessageAction.SELECT, MessageAction.DELETE,
-    ).filter { action ->
-        when (action) {
-            MessageAction.COPY -> message.body.isNotEmpty()
-            MessageAction.SHARE -> !failed && message.body.isNotEmpty()
-            MessageAction.SELECT_TEXT -> message.body.isNotBlank()
-            MessageAction.PIN -> !failed && !state.isRecycleBin && !state.isPinned(message)
-            MessageAction.UNPIN -> !state.isRecycleBin && state.isPinned(message)
-            MessageAction.REMIND -> !failed && !state.isRecycleBin
-            MessageAction.OTHER_NUMBER -> !message.isReceivedMessage() && !state.isRecycleBin && state.header.numbers.size > 1
-            MessageAction.STAR -> !failed && !state.isRecycleBin && !state.isStarred(message)
-            MessageAction.UNSTAR -> !failed && !state.isRecycleBin && state.isStarred(message)
-            else -> true
-        }
-    }
+    ).filter { offered[it] != false }
 }
 
 private val BAR_ACTIONS = setOf(MessageAction.NOT_SPAM, MessageAction.COPY, MessageAction.FORWARD, MessageAction.STAR, MessageAction.UNSTAR, MessageAction.DELETE)

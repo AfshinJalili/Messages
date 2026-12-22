@@ -227,7 +227,7 @@ object InboxImport {
                     if (fetched.isNotEmpty()) {
                         try {
                             app.getMessagesDB().runInTransaction {
-                                fetched.chunked(INSERT_CHUNK).forEach { app.messagesDB.insertMessages(*it.toTypedArray()) }
+                                fetched.chunked(INSERT_CHUNK).forEach { app.messagesDB.insertMessages(it) }
                             }
                             ConversationPreview.refresh(app, fetched.map { it.threadId })
                         } catch (_: Exception) {

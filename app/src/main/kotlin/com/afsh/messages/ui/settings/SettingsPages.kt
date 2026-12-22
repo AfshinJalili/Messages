@@ -96,7 +96,9 @@ private val dateFormats = listOf(
 )
 
 /** Which picker a page has open; saved so it survives rotation. */
-private enum class Picker { UNDO_SEND, FONT_SIZE, CALENDAR, DATE_FORMAT, MMS_LIMIT, LOCK_SCREEN, EMPTY_BIN, CLEAR_SEARCHES }
+private enum class Picker {
+    UNDO_SEND, FONT_SIZE, CALENDAR, DATE_FORMAT, MMS_LIMIT, LOCK_SCREEN, EMPTY_BIN, CLEAR_SEARCHES,
+}
 
 @Composable
 private fun cancel() = stringResource(com.afsh.commons.R.string.cancel)

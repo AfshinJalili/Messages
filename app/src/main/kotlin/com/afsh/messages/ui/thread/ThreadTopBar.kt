@@ -205,7 +205,8 @@ private fun NumberSwitch(numbers: List<NumberOption>, onEvent: (ThreadEvent) -> 
     if (choosing) {
         AfshSheet(title = stringResource(R.string.which_number), onDismiss = { choosing = false }) {
             numbers.forEach { option ->
-                val last = option.lastMessage?.let { stringResource(R.string.last_message_on, it) } ?: stringResource(R.string.no_messages_yet)
+                val last = option.lastMessage?.let { stringResource(R.string.last_message_on, it) }
+                    ?: stringResource(R.string.no_messages_yet)
                 AfshSheetItem(
                     label = option.label,
                     icon = if (option.current) AfshIcon.Check else AfshIcon.Swap,

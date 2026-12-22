@@ -118,7 +118,11 @@ internal class ThreadDeletion(private val visit: ThreadVisit) {
                     visit.showFacts()
                 },
                 commit = {
-                    if (visit.isRecycleBin) recycleBin.emptyConversation(deletedThread) else activity.deleteConversation(deletedThread, toBin)
+                    if (visit.isRecycleBin) {
+                        recycleBin.emptyConversation(deletedThread)
+                    } else {
+                        activity.deleteConversation(deletedThread, toBin)
+                    }
                 },
                 completed = {
                     UndoDeletion.threads.remove(deletedThread)

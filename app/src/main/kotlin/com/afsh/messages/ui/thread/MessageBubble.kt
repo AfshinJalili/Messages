@@ -344,7 +344,13 @@ internal fun Bubble(
                 .clip(shape)
                 .then(
                     // The text takes the long press while its words can be selected.
-                    if (extras.selectWords) Modifier else Modifier.longPressToSelect(strings.selectLabel) { onEvent(ThreadEvent.ToggleSelection(message)) },
+                    if (extras.selectWords) {
+                        Modifier
+                    } else {
+                        Modifier.longPressToSelect(strings.selectLabel) {
+                            onEvent(ThreadEvent.ToggleSelection(message))
+                        }
+                    },
                 )
                 .clickable(enabled = onOpen != null) {
                     if (selecting) {
@@ -385,7 +391,9 @@ internal fun Bubble(
                 }
                 if (extras.selectWords) SelectionContainer { text() } else text()
             }
-            extras.scam?.let { ScamWarning(it, onBlock = { onEvent(ThreadEvent.Menu(ThreadMenuAction.SPAM_AND_BLOCKING)) }) }
+            extras.scam?.let {
+                ScamWarning(it, onBlock = { onEvent(ThreadEvent.Menu(ThreadMenuAction.SPAM_AND_BLOCKING)) })
+            }
             // Never hide a failure, in-flight send, scheduled time, star, or spam explanation in a run.
             if (!groupedBelow || failed || message.isScheduled || message.type == Telephony.Sms.MESSAGE_TYPE_OUTBOX || starred || spamReason != null) {
                 Metadata(
@@ -457,7 +465,13 @@ internal fun MessageText(
             val base = if (detected.isEmpty()) {
                 AnnotatedString(body)
             } else {
-                buildLinkifiedText(body, detected, linkColor, { currentIsRisky(it) }, { currentOnRiskyLink(it) }) { currentOnCopy(it) }
+                buildLinkifiedText(
+                    body,
+                    detected,
+                    linkColor,
+                    { currentIsRisky(it) },
+                    { currentOnRiskyLink(it) },
+                ) { currentOnCopy(it) }
             }
             if (searchHighlight.query.isEmpty()) {
                 base
@@ -534,7 +548,12 @@ private fun Metadata(
         if (starred) Icon(AfshIcon.Star.painter(filled = true), null, tint = metaColor, modifier = Modifier.size(14.dp))
         when {
             message.isScheduled ->
-                Icon((if (repeatLabel != null) AfshIcon.Repeat else AfshIcon.Schedule).painter(), null, tint = metaColor, modifier = Modifier.size(14.dp))
+                Icon(
+                    (if (repeatLabel != null) AfshIcon.Repeat else AfshIcon.Schedule).painter(),
+                    null,
+                    tint = metaColor,
+                    modifier = Modifier.size(14.dp),
+                )
 
             failed -> Icon(AfshIcon.Warning.painter(), null, tint = colors.error, modifier = Modifier.size(18.dp))
         }

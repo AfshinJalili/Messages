@@ -14,20 +14,35 @@ enum class ScamSign(@StringRes val reason: Int) {
     OFFICIAL(R.string.scam_official),
 }
 
-private val LINK = Regex("""(?:https?://)?((?:[a-z0-9\-]+\.)+[a-z]{2,}|\d{1,3}(?:\.\d{1,3}){3})(?::\d+)?(/\S*)?""", RegexOption.IGNORE_CASE)
+private val LINK = Regex(
+    """(?:https?://)?((?:[a-z0-9\-]+\.)+[a-z]{2,}|\d{1,3}(?:\.\d{1,3}){3})(?::\d+)?(/\S*)?""",
+    RegexOption.IGNORE_CASE,
+)
 private val APP_LINK = Regex("""\.apk(?:\W|$)""", RegexOption.IGNORE_CASE)
 /** Words of a court notice addressed to the reader, which ordinary talk about courts does not use. */
 private val COURT_NOTICE = Regex("ابلاغیه|احضاریه|شکوائیه|سامانه\\s*(?:ی\\s*)?ثنا|شکایت\\S*\\s+علیه\\s+شما")
 private val COURT_TOPIC = Regex("ثنا|شکایت|دادگستری|دادسرا|قضایی")
-private val OFFICIAL = Regex("سهام\\s*عدالت|یارانه|کالابرگ|سبد\\s*معیشت|مرسوله|بسته\\s*(?:ی|‌ی)?\\s*پستی|پلیس|جریمه|حساب\\s*شما|کارت\\s*شما|مسدود|وام\\s*فوری")
+private val OFFICIAL = Regex(
+    "سهام\\s*عدالت|یارانه|کالابرگ|سبد\\s*معیشت|مرسوله|بسته\\s*(?:ی|‌ی)?\\s*پستی|" +
+        "پلیس|جریمه|حساب\\s*شما|کارت\\s*شما|مسدود|وام\\s*فوری",
+)
 private val INSTALL = Regex("نصب|دانلود\\s*(?:برنامه|اپلیکیشن|نرم)")
 
-/** Sites only the organisation itself can publish on, or well known enough that a link there is not the warning sign. */
-private val TRUSTED = listOf("gov.ir", "adliran.ir", "post.ir", "ac.ir", "police.ir", "mcls.ir", "sahamedalat.ir", "shaparak.ir", "bmi.ir", "bankmellat.ir")
+/**
+ * Sites only the organisation itself can publish on, or well known enough that a link there is not the warning sign.
+ */
+private val TRUSTED = listOf(
+    "gov.ir", "adliran.ir", "post.ir", "ac.ir", "police.ir", "mcls.ir", "sahamedalat.ir", "shaparak.ir", "bmi.ir",
+    "bankmellat.ir",
+)
 
 /** Endings and shorteners that hide where a link goes. */
-private val ODD_ENDINGS = setOf("xyz", "top", "click", "buzz", "cyou", "icu", "sbs", "cfd", "rest", "monster", "tk", "ml", "ga", "cf", "gq")
-private val SHORTENERS = setOf("bit.ly", "tinyurl.com", "t.ly", "is.gd", "cutt.ly", "b2n.ir", "yun.ir", "rb.gy", "shorturl.at")
+private val ODD_ENDINGS = setOf(
+    "xyz", "top", "click", "buzz", "cyou", "icu", "sbs", "cfd", "rest", "monster", "tk", "ml", "ga", "cf", "gq",
+)
+private val SHORTENERS = setOf(
+    "bit.ly", "tinyurl.com", "t.ly", "is.gd", "cutt.ly", "b2n.ir", "yun.ir", "rb.gy", "shorturl.at",
+)
 
 /** Works on the message alone, on the phone: nothing is looked up anywhere. */
 object ScamCheck {
@@ -61,11 +76,13 @@ object ScamCheck {
     fun hostOf(url: String): String? =
         LINK.find(url.substringAfter("://").substringAfter('@'))?.groupValues?.get(1)?.lowercase()?.removePrefix("www.")
 
-    private fun isTrusted(host: String) = host.lowercase().let { name -> TRUSTED.any { name == it || name.endsWith(".$it") } }
+    private fun isTrusted(host: String) =
+        host.lowercase().let { name -> TRUSTED.any { name == it || name.endsWith(".$it") } }
 
     /** An Iranian mobile, or any full number abroad: no court, bank or ministry texts from one. */
     private fun isPersonalNumber(sender: String): Boolean {
         val number = sender.canonicalNumber() ?: return false
-        return number.startsWith("+989") || number.startsWith("09") || (number.startsWith("+") && !number.startsWith("+98"))
+        val foreign = number.startsWith("+") && !number.startsWith("+98")
+        return foreign || number.startsWith("+989") || number.startsWith("09")
     }
 }

@@ -32,7 +32,10 @@ import com.afsh.messages.ui.components.TextAction
 /** Rials as people say them, grouped in the app's digits: "۲۵۰٬۰۰۰ تومان". */
 @Composable
 fun tomanText(rials: Long): String =
-    stringResource(R.string.toman_amount, String.format(LocalConfiguration.current.locales[0], "%,d", rialsToToman(rials)))
+    stringResource(
+        R.string.toman_amount,
+        String.format(LocalConfiguration.current.locales[0], "%,d", rialsToToman(rials)),
+    )
 
 @Composable
 fun bankMoveText(move: BankMove): String =
@@ -55,7 +58,11 @@ internal fun BankSummary(transaction: BankTransaction) {
         ) {
             Icon(AfshIcon.Bank.painter(), contentDescription = null, tint = colors.primary)
             Column(verticalArrangement = Arrangement.spacedBy(Afsh.spacing.xxs)) {
-                Text(bankMoveText(transaction.move), style = MaterialTheme.typography.labelMedium, color = colors.onSurfaceVariant)
+                Text(
+                    bankMoveText(transaction.move),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = colors.onSurfaceVariant,
+                )
                 Text(tomanText(transaction.amount), style = MaterialTheme.typography.titleLarge)
                 transaction.balance?.let {
                     Text(
@@ -94,7 +101,12 @@ internal fun ScamWarning(sign: ScamSign, onBlock: () -> Unit) {
 @Composable
 internal fun PinnedBanner(pinned: PinnedMessage, onOpen: () -> Unit, onUnpin: () -> Unit) {
     val colors = MaterialTheme.colorScheme
-    Surface(onClick = onOpen, modifier = Modifier.fillMaxWidth(), color = colors.surfaceContainer, contentColor = colors.onSurface) {
+    Surface(
+        onClick = onOpen,
+        modifier = Modifier.fillMaxWidth(),
+        color = colors.surfaceContainer,
+        contentColor = colors.onSurface,
+    ) {
         Row(
             Modifier.padding(start = Afsh.spacing.lg, end = Afsh.spacing.xs),
             verticalAlignment = Alignment.CenterVertically,
@@ -102,7 +114,11 @@ internal fun PinnedBanner(pinned: PinnedMessage, onOpen: () -> Unit, onUnpin: ()
         ) {
             Icon(AfshIcon.Pin.painter(filled = true), contentDescription = null, tint = colors.primary)
             Column(Modifier.weight(1f).padding(vertical = Afsh.spacing.sm)) {
-                Text(stringResource(R.string.pinned_message), style = MaterialTheme.typography.labelMedium, color = colors.primary)
+                Text(
+                    stringResource(R.string.pinned_message),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = colors.primary,
+                )
                 ContentText(
                     pinned.text.replace('\n', ' '),
                     style = MaterialTheme.typography.bodyMedium,

@@ -118,7 +118,9 @@ fun ThreadTimeline(
     val event by rememberUpdatedState(onEvent)
     var tappedNumber by remember { mutableStateOf<String?>(null) }
     val stableOnEvent = remember {
-        { e: ThreadEvent -> if (e is ThreadEvent.CopyText && isPhoneNumber(e.text)) tappedNumber = e.text else event(e) }
+        { e: ThreadEvent ->
+            if (e is ThreadEvent.CopyText && isPhoneNumber(e.text)) tappedNumber = e.text else event(e)
+        }
     }
     val strings = rememberBubbleStrings()
     val hideForLanding = state.hideForLanding

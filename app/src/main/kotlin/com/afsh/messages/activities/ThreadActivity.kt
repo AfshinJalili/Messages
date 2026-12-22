@@ -124,14 +124,18 @@ class ThreadActivity : SimpleActivity(), UndoDeletion.UndoHost {
         switchVisit(intent, rises = true)
     }
 
-    /** Opens the same contact's conversation on [number] in place of this one, with [text] and [attachments] to send. */
+    /**
+     * Opens the same contact's conversation on [number] in place of this one, with [text] and [attachments] to send.
+     */
     internal fun openNumber(threadId: Long, title: String, number: String, text: String, attachments: List<String>) {
         val intent = Intent(this, ThreadActivity::class.java)
             .putExtra(THREAD_ID, threadId)
             .putExtra(THREAD_TITLE, title)
             .putExtra(THREAD_NUMBER, number)
         if (text.isNotEmpty()) intent.putExtra(THREAD_TEXT, text)
-        if (attachments.isNotEmpty()) intent.putExtra(THREAD_ATTACHMENT_URIS, attachments.mapTo(ArrayList()) { it.toUri() })
+        if (attachments.isNotEmpty()) {
+            intent.putExtra(THREAD_ATTACHMENT_URIS, attachments.mapTo(ArrayList()) { it.toUri() })
+        }
         switchVisit(intent, rises = false)
     }
 

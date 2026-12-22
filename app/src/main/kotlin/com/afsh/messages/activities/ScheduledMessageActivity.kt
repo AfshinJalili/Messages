@@ -62,7 +62,9 @@ class ScheduledMessageActivity : ComposePageActivity() {
         when (event) {
             ScheduledEvent.Back -> finish()
             // Only the time: the text being edited stays on this page.
-            ScheduledEvent.ChangeTime -> sendLater.launch(SendLaterActivity.Request(ScheduleTarget("", target.recipient), time, repeat))
+            ScheduledEvent.ChangeTime -> sendLater.launch(
+                SendLaterActivity.Request(ScheduleTarget("", target.recipient), time, repeat),
+            )
             is ScheduledEvent.Save -> finishWith(Decision.Save(event.text, time, repeat))
             ScheduledEvent.SendNow -> finishWith(Decision.SendNow)
             ScheduledEvent.Cancel -> confirm(
@@ -77,7 +79,9 @@ class ScheduledMessageActivity : ComposePageActivity() {
     private fun finishWith(decision: Decision) {
         val data = Intent().putExtra(EXTRA_MESSAGE_ID, intent.getLongExtra(EXTRA_MESSAGE_ID, 0L))
         when (decision) {
-            is Decision.Save -> data.putExtra(EXTRA_DECISION, SAVE).putExtra(EXTRA_TEXT, decision.text).putExtra(EXTRA_TIME, decision.time)
+            is Decision.Save -> data.putExtra(EXTRA_DECISION, SAVE)
+                .putExtra(EXTRA_TEXT, decision.text)
+                .putExtra(EXTRA_TIME, decision.time)
                 .putExtra(EXTRA_REPEAT, decision.repeat.name)
             Decision.SendNow -> data.putExtra(EXTRA_DECISION, SEND_NOW)
             Decision.Cancel -> data.putExtra(EXTRA_DECISION, CANCEL)
@@ -93,7 +97,12 @@ class ScheduledMessageActivity : ComposePageActivity() {
         data object Cancel : Decision
     }
 
-    data class Request(val messageId: Long, val target: ScheduleTarget, val time: Long, val repeat: ScheduleRepeat = ScheduleRepeat.NEVER)
+    data class Request(
+        val messageId: Long,
+        val target: ScheduleTarget,
+        val time: Long,
+        val repeat: ScheduleRepeat = ScheduleRepeat.NEVER,
+    )
 
     /** Output: the message id and the decision, or null when the page was left without one. */
     class Contract : ActivityResultContract<Request, Pair<Long, Decision>?>() {
@@ -108,7 +117,11 @@ class ScheduledMessageActivity : ComposePageActivity() {
         override fun parseResult(resultCode: Int, intent: Intent?): Pair<Long, Decision>? {
             if (resultCode != Activity.RESULT_OK || intent == null) return null
             val decision = when (intent.getIntExtra(EXTRA_DECISION, -1)) {
-                SAVE -> Decision.Save(intent.getStringExtra(EXTRA_TEXT).orEmpty(), intent.getLongExtra(EXTRA_TIME, 0L), intent.repeat())
+                SAVE -> Decision.Save(
+                    intent.getStringExtra(EXTRA_TEXT).orEmpty(),
+                    intent.getLongExtra(EXTRA_TIME, 0L),
+                    intent.repeat(),
+                )
                 SEND_NOW -> Decision.SendNow
                 CANCEL -> Decision.Cancel
                 else -> return null

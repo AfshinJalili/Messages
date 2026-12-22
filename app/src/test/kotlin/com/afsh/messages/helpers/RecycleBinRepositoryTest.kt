@@ -21,8 +21,10 @@ class RecycleBinRepositoryTest {
         override fun insertRecycleBinEntry(recycleBinMessage: RecycleBinMessage) {
             bin[recycleBinMessage.id to recycleBinMessage.isMMS] = recycleBinMessage.deletedTS
         }
-        override fun insertRecycleBinEntries(entries: List<RecycleBinMessage>) = entries.forEach(::insertRecycleBinEntry)
-        override fun insertMessages(vararg message: Message) = message.forEach { messages[it.id to it.isMMS] = it }
+        override fun insertRecycleBinEntries(entries: List<RecycleBinMessage>) =
+            entries.forEach(::insertRecycleBinEntry)
+        override fun insertMessages(messages: List<Message>) =
+            messages.forEach { this.messages[it.id to it.isMMS] = it }
         override fun deleteFromRecycleBin(id: Long, isMms: Boolean) {
             bin.remove(id to isMms)
         }
@@ -62,7 +64,13 @@ class RecycleBinRepositoryTest {
     @Test
     fun `a deleted conversation goes to the bin whole, uncached messages too, and comes back whole`() {
         val cached = message(id = 5, threadId = 9)
-        provider += listOf(cached, cached.copy(id = 6), cached.copy(id = 5, isMMS = true), cached.copy(id = 7, isScheduled = true), cached.copy(id = 8, threadId = 10))
+        provider += listOf(
+            cached,
+            cached.copy(id = 6),
+            cached.copy(id = 5, isMMS = true),
+            cached.copy(id = 7, isScheduled = true),
+            cached.copy(id = 8, threadId = 10),
+        )
 
         repository.moveConversationToRecycleBin(9)
 

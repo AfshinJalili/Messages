@@ -40,7 +40,11 @@ fun ThreadRoute(model: ThreadScreenModel, snackbarHost: SnackbarHostState, sendO
         })
         val pinned = ui.extras.pinned.takeIf { ui.topBarMode == ThreadTopBarMode.CONVERSATION && !ui.isRecycleBin }
         if (pinned != null) {
-            PinnedBanner(pinned, onOpen = { model.onEvent(ThreadEvent.OpenPinned(pinned)) }, onUnpin = { model.onEvent(ThreadEvent.Unpin) })
+            PinnedBanner(
+                pinned,
+                onOpen = { model.onEvent(ThreadEvent.OpenPinned(pinned)) },
+                onUnpin = { model.onEvent(ThreadEvent.Unpin) },
+            )
         }
         Box(Modifier.weight(1f)) {
             ThreadTimeline(ui, snackbarHost, model::onEvent, onDim = model::onDim)

@@ -79,8 +79,16 @@ internal class ThreadPeopleActions(private val visit: ThreadVisit) {
         ChoiceDialog(
             title = activity.getString(R.string.group_mode_title),
             choices = listOf(
-                Choice(false, activity.getString(R.string.group_mode_sms), activity.getString(R.string.group_mode_sms_text)),
-                Choice(true, activity.getString(R.string.group_mode_mms), activity.getString(R.string.group_mode_mms_text)),
+                Choice(
+                    false,
+                    activity.getString(R.string.group_mode_sms),
+                    activity.getString(R.string.group_mode_sms_text),
+                ),
+                Choice(
+                    true,
+                    activity.getString(R.string.group_mode_mms),
+                    activity.getString(R.string.group_mode_mms_text),
+                ),
             ),
             selected = activity.config.sendGroupMessageMMS,
             dismissLabel = activity.getString(com.afsh.commons.R.string.cancel),

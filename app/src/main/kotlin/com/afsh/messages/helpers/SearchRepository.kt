@@ -61,11 +61,22 @@ class SearchRepository(
             else -> MessageKind.ALL
         }
         val found = messages.find(wanted, limit, kind) { ensureActive() }
-        val messageMatches = messages.load(found.hits).filterNot { it.threadId in locked }.map { messageMatch(it, wanted, labels[it.threadId]) }
-        SearchResults(people.filterNot { it.result.threadId in locked } + messageMatches, found.more, found.historyFailed)
+        val messageMatches = messages
+            .load(found.hits)
+            .filterNot { it.threadId in locked }
+            .map { messageMatch(it, wanted, labels[it.threadId]) }
+        SearchResults(
+            people.filterNot { it.result.threadId in locked } + messageMatches,
+            found.more,
+            found.historyFailed,
+        )
     }
 
-    private fun findPeople(query: SearchQuery, book: List<ContactNumber>, labels: Map<Long, String>): List<SearchMatch> {
+    private fun findPeople(
+        query: SearchQuery,
+        book: List<ContactNumber>,
+        labels: Map<Long, String>,
+    ): List<SearchMatch> {
         val all = conversations.getSearchablePeople().map { it.toConversation() }
         if (query.isBlank) return all.map { conversationMatch(it, labels[it.threadId]) }
         val found = all.filter { it.isFoundBy(query) }

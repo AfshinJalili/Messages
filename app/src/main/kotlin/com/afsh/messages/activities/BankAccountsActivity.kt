@@ -42,7 +42,8 @@ class BankAccountsActivity : ComposePageActivity() {
             val locked = ChatLock.from(this).threads
             // A friend writing "حساب ... مانده" is not a bank.
             val senders = conversationsDB.getAll()
-                .filter { it.threadId !in locked && it.category() != InboxFilter.PERSONAL }.associate { it.threadId to it.title }
+                .filter { it.threadId !in locked && it.category() != InboxFilter.PERSONAL }
+                .associate { it.threadId to it.title }
             val entries = messagesDB.getBankTexts(MESSAGE_LIMIT).mapNotNull { message ->
                 val bank = senders[message.threadId] ?: return@mapNotNull null
                 val transaction = parseBankSms(message.body) ?: return@mapNotNull null
@@ -56,7 +57,9 @@ class BankAccountsActivity : ComposePageActivity() {
     private fun summary(account: BankAccount): BankAccountSummary {
         val calendar = config.calendarSystem
         val month = calendarDate(System.currentTimeMillis(), calendar).calendarMonth
-        val thisMonth = account.entries.filter { calendarDate(it.millis, calendar).calendarMonth == month }.map { it.transaction }
+        val thisMonth = account.entries
+            .filter { calendarDate(it.millis, calendar).calendarMonth == month }
+            .map { it.transaction }
         fun total(move: BankMove) = thisMonth.filter { it.move == move }.sumOf { it.amount }
         return BankAccountSummary(account, deposits = total(BankMove.DEPOSIT), withdrawals = total(BankMove.WITHDRAWAL))
     }

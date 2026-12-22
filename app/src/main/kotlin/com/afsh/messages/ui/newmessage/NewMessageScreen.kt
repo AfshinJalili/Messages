@@ -152,7 +152,11 @@ fun NewMessageScreen(state: NewMessageUiState, onEvent: (NewMessageEvent) -> Uni
 
     fun pick(person: Person) {
         val number = person.phones.singleOrNull()?.number ?: person.defaultNumber
-        if (number != null) pick(Recipient(number, person.name)) else if (person.phones.isNotEmpty()) choosingNumber = person
+        if (number != null) {
+            pick(Recipient(number, person.name))
+        } else if (person.phones.isNotEmpty()) {
+            choosingNumber = person
+        }
     }
 
     fun submitTyped() {

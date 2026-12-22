@@ -48,7 +48,7 @@ class RecycleBinRepository(
     fun moveConversationToRecycleBin(threadId: Long) {
         val (scheduled, messages) = loadConversation(threadId).partition { it.isScheduled }
         scheduled.forEach { dropScheduled(it.id) }
-        dao.insertMessages(*messages.toTypedArray())
+        dao.insertMessages(messages)
         val now = clock()
         dao.insertRecycleBinEntries(messages.map { RecycleBinMessage(it.id, it.isMMS, now) })
         refreshPreview(threadId)
@@ -97,7 +97,8 @@ class RecycleBinRepository(
          * Whether what is deleted from [threadId] goes to the bin. Never for a locked chat: the bin would show it
          * to anyone.
          */
-        fun takes(context: Context, threadId: Long) = context.config.useRecycleBin && !ChatLock.from(context).isLocked(threadId)
+        fun takes(context: Context, threadId: Long) =
+            context.config.useRecycleBin && !ChatLock.from(context).isLocked(threadId)
 
         fun from(context: Context): RecycleBinRepository {
             val app = context.applicationContext

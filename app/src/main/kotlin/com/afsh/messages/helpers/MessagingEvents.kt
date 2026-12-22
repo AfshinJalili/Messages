@@ -384,17 +384,21 @@ object MessagingEvents {
                     body = event.body,
                     threadId = event.threadId,
                     bitmap = loadIncomingBitmap(event),
-                    sender = titleWithNumber(event.senderName, context.numberLabel(event.threadId, event.address)),
-                    sim = ParticipantResolver.from(context).simLabels[event.subscriptionId],
+                    source = sourceOf(event),
                     continuing = event.threadId !in cancelledThreads,
-                    hidden = ChatLock.from(context).isLocked(event.threadId),
-                    warning = ScamCheck.sign(event.body, event.address, savedContact = event.senderName != event.address)
-                        ?.let { context.getString(R.string.scam_notification) },
                     stillAlerts = { stillAlerts(event) },
                 )
                 if (posted) cancelledThreads.remove(event.threadId)
             }
         }
+
+        private fun sourceOf(event: MessagingEvent.IncomingMessage) = MessageSource(
+            sender = titleWithNumber(event.senderName, context.numberLabel(event.threadId, event.address)),
+            sim = ParticipantResolver.from(context).simLabels[event.subscriptionId],
+            warning = ScamCheck.sign(event.body, event.address, savedContact = event.senderName != event.address)
+                ?.let { context.getString(R.string.scam_notification) },
+            hidden = ChatLock.from(context).isLocked(event.threadId),
+        )
 
         override fun showSendFailureAlert(event: MessagingEvent.SendFailed) {
             tray.execute {

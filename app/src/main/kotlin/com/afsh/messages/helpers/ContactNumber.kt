@@ -70,7 +70,8 @@ class ContactNumbers(numbers: List<ContactNumber>) {
 
         /** Blocking. The address book, cached until it changes (see [MessagingCache]). */
         fun of(context: Context): ContactNumbers = MessagingCache.contactNumbers
-            ?: ContactNumbers(context.applicationContext.readContactNumbers()).also { MessagingCache.contactNumbers = it }
+            ?: ContactNumbers(context.applicationContext.readContactNumbers())
+                .also { MessagingCache.contactNumbers = it }
     }
 }
 
@@ -78,7 +79,10 @@ class ContactNumbers(numbers: List<ContactNumber>) {
 fun Context.numberLabel(threadId: Long, number: String): String? {
     val contacts = ContactNumbers.of(this)
     if (contacts.ofSameContact(number).isEmpty()) return null
-    val threads = conversationsDB.getAll().filterNot { it.isGroupConversation }.associate { it.threadId to it.phoneNumber }
+    val threads = conversationsDB
+        .getAll()
+        .filterNot { it.isGroupConversation }
+        .associate { it.threadId to it.phoneNumber }
     return contacts.labelsToTellApart(threads + (threadId to number))[threadId]
 }
 
@@ -116,8 +120,18 @@ fun Context.readContactNumbers(): List<ContactNumber> {
             val number = cursor.getStringValue(Phone.NORMALIZED_NUMBER)
                 ?: cursor.getStringValue(Phone.NUMBER)?.normalizePhoneNumber()
             if (!number.isNullOrEmpty()) {
-                val label = Phone.getTypeLabel(resources, cursor.getIntValue(Phone.TYPE), cursor.getStringValue(Phone.LABEL))
-                numbers += ContactNumber(name, number, photoUri, cursor.getLongValue(Phone.CONTACT_ID), label.toString())
+                val label = Phone.getTypeLabel(
+                    resources,
+                    cursor.getIntValue(Phone.TYPE),
+                    cursor.getStringValue(Phone.LABEL),
+                )
+                numbers += ContactNumber(
+                    name,
+                    number,
+                    photoUri,
+                    cursor.getLongValue(Phone.CONTACT_ID),
+                    label.toString(),
+                )
             }
         }
     }
@@ -129,7 +143,13 @@ fun Context.readContactNumbers(): List<ContactNumber> {
         contact.phoneNumbers.forEach {
             val label = Phone.getTypeLabel(resources, it.type, it.label).toString()
             // Negative, so a private contact never shares an id with one of the phone's.
-            numbers += ContactNumber(contact.name, it.normalizedNumber.ifEmpty { it.value }, contact.photoUri, -contact.rawId.toLong(), label)
+            numbers += ContactNumber(
+                contact.name,
+                it.normalizedNumber.ifEmpty { it.value },
+                contact.photoUri,
+                -contact.rawId.toLong(),
+                label,
+            )
         }
     }
     return numbers

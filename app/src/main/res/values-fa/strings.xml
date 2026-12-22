@@ -39,7 +39,7 @@
     <string name="conversation_details">جزئیات گفت‌وگو</string>
     <string name="archived_conversations">بایگانی</string>
     <string name="empty_archive_confirmation">بایگانی، خالی شود؟ همه‌ی پیام‌های بایگانی برای همیشه حذف می‌شوند.</string>
-    <string name="empty_recycle_bin_messages_confirmation">سطل زباله، خالی شود؟ پیام‌ها برای همیشه حذف می‌شوند.</string>
+    <string name="empty_recycle_bin_messages_confirmation">زباله‌دان خالی شود؟ پیام‌ها برای همیشه حذف می‌شوند.</string>
     <plurals name="delete_messages">
         <item quantity="one">‏%d پیام</item>
         <item quantity="other">‏%d پیام</item>
@@ -547,8 +547,8 @@
         <item quantity="other">%d گفت‌وگو حذف شوند؟</item>
     </plurals>
     <plurals name="delete_conversations_to_bin_text">
-        <item quantity="one">به سطل بازیافت می‌رود و تا ۳۰ روز قابل بازگردانی است.</item>
-        <item quantity="other">به سطل بازیافت می‌روند و تا ۳۰ روز قابل بازگردانی هستند.</item>
+        <item quantity="one">به زباله‌دان می‌رود و تا ۳۰ روز قابل بازگردانی است.</item>
+        <item quantity="other">به زباله‌دان می‌روند و تا ۳۰ روز قابل بازگردانی هستند.</item>
     </plurals>
     <plurals name="delete_conversations_forever_text">
         <item quantity="one">دیگر قابل بازگردانی نیست.</item>
@@ -559,8 +559,8 @@
         <item quantity="other">%d پیام حذف شوند؟</item>
     </plurals>
     <plurals name="delete_messages_to_bin_text">
-        <item quantity="one">به سطل بازیافت می‌رود و تا ۳۰ روز قابل بازگردانی است.</item>
-        <item quantity="other">به سطل بازیافت می‌روند و تا ۳۰ روز قابل بازگردانی هستند.</item>
+        <item quantity="one">به زباله‌دان می‌رود و تا ۳۰ روز قابل بازگردانی است.</item>
+        <item quantity="other">به زباله‌دان می‌روند و تا ۳۰ روز قابل بازگردانی هستند.</item>
     </plurals>
     <plurals name="delete_messages_forever_text">
         <item quantity="one">دیگر قابل بازگردانی نیست.</item>
@@ -825,4 +825,5 @@
     <string name="weekly_backup">پشتیبان هفتگی</string>
     <string name="weekly_backup_text">در پوشه‌ای که انتخاب می‌کنید؛ ۳ تای آخر می‌ماند</string>
     <string name="last_backup">آخرین پشتیبان: %s</string>
+    <string name="rename_folder">تغییر نام پوشه</string>
 </resources>

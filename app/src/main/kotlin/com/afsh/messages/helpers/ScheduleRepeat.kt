@@ -51,7 +51,8 @@ private data class StoredRepeat(val messageId: Long, val repeat: ScheduleRepeat)
 private const val SCHEDULE_REPEATS = "schedule_repeats"
 
 fun Config.repeatOf(messageId: Long): ScheduleRepeat =
-    storedList(SCHEDULE_REPEATS, StoredRepeat.serializer()).firstOrNull { it.messageId == messageId }?.repeat ?: ScheduleRepeat.NEVER
+    storedList(SCHEDULE_REPEATS, StoredRepeat.serializer()).firstOrNull { it.messageId == messageId }?.repeat
+        ?: ScheduleRepeat.NEVER
 
 fun Config.setRepeat(messageId: Long, repeat: ScheduleRepeat) {
     val others = storedList(SCHEDULE_REPEATS, StoredRepeat.serializer()).filterNot { it.messageId == messageId }

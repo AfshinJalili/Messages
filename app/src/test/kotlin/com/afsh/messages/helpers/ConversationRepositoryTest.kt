@@ -90,7 +90,8 @@ class ConversationRepositoryTest {
         override fun getThreadRecycledCount(threadId: Long): Int =
             bin.count { (id, isMms) -> messages[id to isMms]?.threadId == threadId && !(!isMms && id in spam) }
         override fun getLatestVisiblePreview(threadId: Long): MessagePreview? =
-            messages.values.filter { it.threadId == threadId && (it.id to it.isMMS) !in bin && !(!it.isMMS && it.id in spam) }
+            messages.values
+                .filter { it.threadId == threadId && (it.id to it.isMMS) !in bin && !(!it.isMMS && it.id in spam) }
                 .maxByOrNull { it.date }?.let { MessagePreview(it.body, it.date) }
         override fun getThreadLatestDate(threadId: Long): Int? =
             messages.values.filter { it.threadId == threadId && !it.isScheduled }.maxOfOrNull { it.date }

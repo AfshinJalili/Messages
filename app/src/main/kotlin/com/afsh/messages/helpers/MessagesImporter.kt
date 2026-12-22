@@ -67,7 +67,9 @@ class MessagesImporter(private val context: Context) {
         }
         writer.fixConversationDates()
         // After the messages: stars and pins are put back on what is there now.
-        backup.messages.filterIsInstance<AppBackup>().forEach { tally.attemptQuietly { AppStateBackup(context).restore(it) } }
+        backup.messages.filterIsInstance<AppBackup>().forEach {
+            tally.attemptQuietly { AppStateBackup(context).restore(it) }
+        }
         MessagingEvents.publish(MessagingEvent.ConversationsChanged(reconcile = true))
         return tally.result()
     }

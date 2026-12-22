@@ -120,8 +120,16 @@ class ArchivedConversationsActivity : ComposePageActivity() {
             ArchiveEvent.SelectAll -> state = state.copy(selected = state.rows.map { it.threadId }.toSet())
             ArchiveEvent.ClearSelection -> state = state.copy(selected = emptySet())
             is ArchiveEvent.Unarchive -> unarchive(event.conversations)
-            is ArchiveEvent.Delete -> confirm = DeleteRequest(event.conversations, all = false, toRecycleBin = config.useRecycleBin)
-            ArchiveEvent.DeleteAll -> confirm = DeleteRequest(state.rows.map { it.conversation }, all = true, toRecycleBin = config.useRecycleBin)
+            is ArchiveEvent.Delete -> confirm = DeleteRequest(
+                event.conversations,
+                all = false,
+                toRecycleBin = config.useRecycleBin,
+            )
+            ArchiveEvent.DeleteAll -> confirm = DeleteRequest(
+                state.rows.map { it.conversation },
+                all = true,
+                toRecycleBin = config.useRecycleBin,
+            )
         }
     }
 

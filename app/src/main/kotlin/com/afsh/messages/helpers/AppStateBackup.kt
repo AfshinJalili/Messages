@@ -33,17 +33,23 @@ class AppStateBackup(private val context: Context) {
     fun capture(): AppBackup {
         val folders = config.folders
         val pinned = config.pinnedConversations
-        val chats = context.conversationsDB.getAll().filterNot { it.isScheduled || ChatLock.from(context).isLocked(it.threadId) }
+        val chats = context.conversationsDB
+            .getAll()
+            .filterNot { it.isScheduled || ChatLock.from(context).isLocked(it.threadId) }
             .mapNotNull { chat ->
                 val inFolders = folders.filter { chat.threadId in it.threads }.map { it.name }
                 val isPinned = chat.threadId.toString() in pinned
                 // A mute that ends by itself would be over by the time it is restored.
                 val muted = config.isConversationMuted(chat.threadId) && config.mutedUntil(chat.threadId) == null
-                if (!isPinned && !muted && !chat.isArchived && inFolders.isEmpty()) return@mapNotNull null
-                val numbers = context.getThreadParticipants(chat.threadId, null).getAddresses()
-                ChatBackup(numbers, isPinned, muted, chat.isArchived, inFolders)
+                ChatBackup(emptyList(), isPinned, muted, chat.isArchived, inFolders)
+                    .takeIf { it != ChatBackup(emptyList()) }
+                    ?.copy(numbers = context.getThreadParticipants(chat.threadId, null).getAddresses())
             }
-        return AppBackup(chats, starredTexts(), KEPT_SETTINGS.mapNotNull { key -> prefs.all[key]?.toJson()?.let { key to it } }.toMap())
+        return AppBackup(
+            chats,
+            starredTexts(),
+            KEPT_SETTINGS.mapNotNull { key -> prefs.all[key]?.toJson()?.let { key to it } }.toMap(),
+        )
     }
 
     fun restore(backup: AppBackup) {
@@ -114,9 +120,11 @@ class AppStateBackup(private val context: Context) {
         const val QUERY_LIMIT = 500
 
         val KEPT_SETTINGS = setOf(
-            SHOW_CHARACTER_COUNTER, SHOW_INBOX_UNREAD_COUNT, SEND_ON_ENTER, USE_SIMPLE_CHARACTERS, ENABLE_DELIVERY_REPORTS,
+            SHOW_CHARACTER_COUNTER, SHOW_INBOX_UNREAD_COUNT, SEND_ON_ENTER, USE_SIMPLE_CHARACTERS,
+            ENABLE_DELIVERY_REPORTS,
             SEND_LONG_MESSAGE_MMS, SEND_GROUP_MESSAGE_MMS, LOCK_SCREEN_VISIBILITY, MMS_FILE_SIZE_LIMIT, USE_RECYCLE_BIN,
-            CALENDAR_SYSTEM, SWIPE_LEFT_ACTION, SWIPE_RIGHT_ACTION, RULE_FILTER_ENABLED, SPAM_PATTERNS, BLOCKED_KEYWORDS_ORDERED,
+            CALENDAR_SYSTEM, SWIPE_LEFT_ACTION, SWIPE_RIGHT_ACTION, RULE_FILTER_ENABLED, SPAM_PATTERNS,
+            BLOCKED_KEYWORDS_ORDERED,
             ALLOWED_NUMBERS, SPAM_NUMBERS, DEFAULT_NUMBERS, DELETE_OLD_CODES, UNDO_SEND_SECONDS, QUICK_REPLIES,
         )
     }

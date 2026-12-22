@@ -519,7 +519,8 @@ class MainActivity : SimpleActivity(), UndoDeletion.UndoHost {
 
     /** Rebuilds the screen state from the Room snapshot plus everything only this activity knows. */
     private fun publish() {
-        val hidden = pendingSwipes.map { it.conversation.threadId }.toSet() + UndoDeletion.threads + archiving + ChatLock.from(this).threads
+        val locked = ChatLock.from(this).threads
+        val hidden = pendingSwipes.map { it.conversation.threadId }.toSet() + UndoDeletion.threads + archiving + locked
         val present = inboxConversations.filter { it.threadId !in hidden }
         val pinned = config.pinnedConversations
         val allFolders = config.folders
@@ -654,7 +655,11 @@ class MainActivity : SimpleActivity(), UndoDeletion.UndoHost {
         val message = if (until != null) {
             mutedText(until)
         } else {
-            resources.getQuantityString(if (muted) R.plurals.conversation_muted else R.plurals.conversation_unmuted, count, count)
+            resources.getQuantityString(
+                if (muted) R.plurals.conversation_muted else R.plurals.conversation_unmuted,
+                count,
+                count,
+            )
         }
         showUndo(message, onUndo = { setMuted(conversations, !muted) })
     }

@@ -29,7 +29,8 @@ internal class InboxFolders(private val activity: SimpleActivity, private val on
         if (folders.isEmpty()) return create(threads)
         activity.choose(
             title = activity.getString(R.string.add_to_folder),
-            choices = folders.map { Choice(it.id, it.name) } + Choice(NEW_FOLDER, activity.getString(R.string.new_folder)),
+            choices = folders.map { Choice(it.id, it.name) } +
+                Choice(NEW_FOLDER, activity.getString(R.string.new_folder)),
         ) { id ->
             if (id == NEW_FOLDER) {
                 create(threads)
@@ -43,7 +44,7 @@ internal class InboxFolders(private val activity: SimpleActivity, private val on
     fun edit(folder: InboxFolder) = activity.choose(
         title = folder.name,
         choices = listOf(
-            Choice(true, activity.getString(R.string.rename_conversation)),
+            Choice(true, activity.getString(R.string.rename_folder)),
             Choice(false, activity.getString(R.string.delete_folder), activity.getString(R.string.folder_name_text)),
         ),
     ) { rename ->

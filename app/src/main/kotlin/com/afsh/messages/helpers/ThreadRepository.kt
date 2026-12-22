@@ -429,7 +429,7 @@ class ThreadRepository(
         override fun scheduledMessages(threadId: Long) = room.getScheduledThreadMessages(threadId)
         override fun clearExpiredScheduled(threadId: Long, messages: List<Message>) =
             conversations.clearExpiredScheduledMessages(threadId, messages)
-        override fun cache(messages: List<Message>) = room.insertMessages(*messages.toTypedArray())
+        override fun cache(messages: List<Message>) = room.insertMessages(messages)
         override fun cacheIfMissing(message: Message) {
             room.insertOrIgnore(message)
         }

@@ -84,7 +84,11 @@ fun Activity.chooseMute(onChoose: (until: Long?) -> Unit) = choose(
 
 /** What a mute that ends by itself says: "Muted until 15:30". */
 fun Activity.mutedText(until: Long?): String =
-    if (until == null) resources.getQuantityString(R.plurals.conversation_muted, 1, 1) else getString(R.string.muted_until, upcomingDayAndTime(this, until))
+    if (until == null) {
+        resources.getQuantityString(R.plurals.conversation_muted, 1, 1)
+    } else {
+        getString(R.string.muted_until, upcomingDayAndTime(this, until))
+    }
 
 /** 39 · Rename, prefilled with the custom name if there is one; [onRename] gets the trimmed name. */
 fun Activity.showRenameDialog(conversation: Conversation, onRename: (String) -> Unit) = showAfshDialog { dismiss ->
