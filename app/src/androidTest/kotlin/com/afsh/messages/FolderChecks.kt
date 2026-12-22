@@ -10,6 +10,7 @@ import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTouchInput
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.afsh.messages.helpers.InboxFolder
@@ -34,13 +35,17 @@ class FolderChecks {
     private var state by mutableStateOf(InboxUiState(loading = false, rows = sampleInboxRows, folders = listOf(work, home)))
     private val events = mutableListOf<FolderEvent>()
 
-    private fun show(rtl: Boolean) = compose.setContent {
-        TestTheme(rtl = rtl) {
-            TestInbox(state, onFolder = { event ->
-                events += event
-                if (event is FolderEvent.Reorder) state = state.copy(folders = state.folders.inOrder(event.ids))
-            })
+    private fun show(rtl: Boolean) {
+        compose.setContent {
+            TestTheme(rtl = rtl) {
+                TestInbox(state, onFolder = { event ->
+                    events += event
+                    if (event is FolderEvent.Reorder) state = state.copy(folders = state.folders.inOrder(event.ids))
+                })
+            }
         }
+        // The folders come after the built-in filters, past the screen's edge.
+        compose.onNodeWithText("Home").performScrollTo()
     }
 
     private fun left(name: String) = compose.onNodeWithText(name).getUnclippedBoundsInRoot().left
