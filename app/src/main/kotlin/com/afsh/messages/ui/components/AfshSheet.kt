@@ -184,8 +184,12 @@ fun AfshSheet(
     val dismissController = remember(state, scope, onDismiss) {
         SheetDismissController(state, scope, onDismiss)
     }
+    androidx.compose.runtime.LaunchedEffect(state) {
+        snapshotFlow { "sheet $title target=${state.targetValue} current=${state.currentValue}" }.collect { android.util.Log.i("DEMO", it) }
+    }
+    androidx.compose.runtime.DisposableEffect(Unit) { onDispose { android.util.Log.i("DEMO", "sheet $title disposed") } }
     ModalBottomSheet(
-        onDismissRequest = onDismiss,
+        onDismissRequest = { android.util.Log.i("DEMO", "sheet dismiss request", Throwable()); onDismiss() },
         modifier = modifier,
         sheetState = state,
         shape = AfshCorners.Sheet,

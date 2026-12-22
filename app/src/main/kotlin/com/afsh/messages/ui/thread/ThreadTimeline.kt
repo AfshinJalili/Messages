@@ -275,6 +275,7 @@ fun ThreadTimeline(
             }
         }
     }
+    androidx.compose.runtime.SideEffect { android.util.Log.i("DEMO", "timeline composed tapped=$tappedNumber sheetFor=${sheetFor?.id}") }
     tappedNumber?.let { number ->
         AfshSheet(title = ltr(number), onDismiss = { tappedNumber = null }) {
             NumberAction.entries.forEach { action ->
