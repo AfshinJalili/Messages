@@ -375,7 +375,7 @@ internal fun Bubble(
                         body = message.body,
                         color = content,
                         linkColor = colors.primary,
-                        links = !selecting,
+                        links = !selecting && extras.bank == null,
                         modifier = textModifier,
                         searchHighlight = searchHighlight,
                         isRisky = { incoming && (extras.scam != null || ScamCheck.isOddLink(it)) },

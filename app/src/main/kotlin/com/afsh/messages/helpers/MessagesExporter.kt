@@ -3,6 +3,7 @@ package com.afsh.messages.helpers
 import android.content.Context
 import android.net.Uri
 import android.provider.DocumentsContract
+import android.util.Log
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.encodeToStream
 
@@ -25,7 +26,8 @@ class MessagesExporter(private val context: Context) {
                 }
                 outcome = ExportOutcome.EXPORTED
             }
-        } catch (_: Throwable) { // OutOfMemoryError included: a huge history must not crash the app.
+        } catch (e: Throwable) { // OutOfMemoryError included: a huge history must not crash the app.
+            Log.w("MessagesExporter", "The backup could not be written", e)
             outcome = ExportOutcome.FAILED
         }
         if (outcome != ExportOutcome.EXPORTED) {

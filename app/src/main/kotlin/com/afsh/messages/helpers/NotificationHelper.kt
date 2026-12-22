@@ -87,7 +87,9 @@ class NotificationHelper(private val context: Context) {
         // already exists. So when the lock-screen setting hides the message, the notification leaves it out.
         val lockScreenVisibility = if (hidden) LOCK_SCREEN_NOTHING else context.config.lockScreenVisibilitySetting
         val showsMessage = lockScreenShowsMessage(lockScreenVisibility)
-        val style = if (showsMessage) getMessagesStyle(address, body, sender, oldMessages = shown?.let(::messagesOf).orEmpty()) else null
+        // Android's conversation layout has no other line for these.
+        val senderLine = listOfNotNull(warning, sender, sim?.let { context.getString(R.string.message_sim_label, it) }).joinToString(" · ")
+        val style = if (showsMessage) getMessagesStyle(address, body, senderLine, oldMessages = shown?.let(::messagesOf).orEmpty()) else null
         val shownMessages = shownMessagesAfter(
             shown, messageId, isMms,
             count = style?.messages?.size ?: NotificationCompat.MessagingStyle.MAXIMUM_RETAINED_MESSAGES,
@@ -134,7 +136,7 @@ class NotificationHelper(private val context: Context) {
             val replyLabel = context.getString(R.string.reply)
             val remoteInput = RemoteInput.Builder(REPLY)
                 .setLabel(replyLabel)
-                .setChoices(context.quickReplies.take(NOTIFICATION_REPLIES).toTypedArray())
+                .setChoices(if (warning == null) context.quickReplies.take(NOTIFICATION_REPLIES).toTypedArray() else null)
                 .build()
 
             val replyIntent = Intent(context, DirectReplyReceiver::class.java).apply {
@@ -178,8 +180,6 @@ class NotificationHelper(private val context: Context) {
 
             color = context.primaryRoleColor()
             setSmallIcon(R.drawable.ic_message_bubble)
-            val details = listOfNotNull(sim?.let { context.getString(R.string.message_sim_label, it) }, warning.takeUnless { hidden })
-            if (details.isNotEmpty()) setSubText(details.joinToString(" · "))
             setContentIntent(contentPendingIntent)
             priority = NotificationCompat.PRIORITY_MAX
             setDefaults(Notification.DEFAULT_LIGHTS)

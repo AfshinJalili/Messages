@@ -113,7 +113,7 @@ fun threadHeader(facts: ThreadFacts, fallbackTitle: String): ThreadHeaderState =
             participantCount > 1 -> groupSubtitle
             specialNumber -> specialSubtitle
             firstNumber != null && firstNumber != title ->
-                numbers.firstOrNull { it.current }?.let { "${it.label} · ${ltr(firstNumber)}" } ?: firstNumber
+                numbers.firstOrNull { it.current }?.let { labelledNumber(it.label, firstNumber) } ?: firstNumber
             else -> ""
         },
         photoUri = photoUri,
@@ -124,6 +124,12 @@ fun threadHeader(facts: ThreadFacts, fallbackTitle: String): ThreadHeaderState =
         numbers = if (isRecycleBin) emptyList() else numbers,
     )
 }
+
+/** "Work · …1122": which number at a glance, short enough beside the header's buttons. The number sheet has it whole. */
+private fun labelledNumber(label: String, number: String) =
+    if ('…' in label) label else "$label · ${ltr("…" + number.takeLast(NUMBER_TAIL))}"
+
+private const val NUMBER_TAIL = 4
 
 /** "Say hello to …" takes a first name; a number or a letter short code is not a name to greet. */
 fun greetingName(facts: ThreadFacts, title: String): String =
