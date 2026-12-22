@@ -77,9 +77,9 @@ fun ConversationRow(
     val mutedLabel = if (row.muted) stringResource(R.string.muted) else null
     val pinnedLabel = if (row.pinned) stringResource(R.string.inbox_section_pinned) else null
     val time = rememberRowTime(conversation.date)
-    val description = remember(conversation.title, unreadLabel, row.draft, conversation.snippet, time, mutedLabel, pinnedLabel) {
+    val description = remember(row.title, unreadLabel, row.draft, conversation.snippet, time, mutedLabel, pinnedLabel) {
         listOfNotNull(
-            conversation.title, unreadLabel, row.draft ?: conversation.snippet, time,
+            row.title, unreadLabel, row.draft ?: conversation.snippet, time,
             mutedLabel, pinnedLabel,
         ).joinToString(", ")
     }
@@ -96,7 +96,7 @@ fun ConversationRow(
         headlineContent = {
             Box(Modifier.clearAndSetSemantics { }) {
                 ContentText(
-                    conversation.title,
+                    row.title,
                     style = MaterialTheme.typography.titleMedium,
                     color = colors.onSurface,
                     maxLines = titleMaxLines,

@@ -78,7 +78,7 @@ internal class ThreadLoader(private val visit: ThreadVisit) {
             val conversation = activity.conversationsDB.getConversationWithThreadId(visit.threadId)
             if (conversation != null) visit.conversation = conversation
             // The block list can change in the phone's settings while the thread is away.
-            visit.readBlockedOnPhone()
+            visit.readPerson()
             activity.runOnUiThread { visit.showFacts() }
         }
     }
@@ -119,7 +119,7 @@ internal class ThreadLoader(private val visit: ThreadVisit) {
             }
             repository.loadCached()
             resolveParticipants()
-            visit.readBlockedOnPhone()
+            visit.readPerson()
             showLoaded()
 
             activity.runOnUiThread {

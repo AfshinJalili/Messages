@@ -702,4 +702,23 @@
     <string name="add_people_detail">شروع گفت‌وگوی گروهی</string>
     <string name="sim_for_next_message">فقط پیام بعدی از سیم %s می‌رود</string>
     <string name="sim_always">همیشه همین</string>
+    <string name="send_to_other_number">فرستادن به شماره‌ی دیگر</string>
+    <string name="change_number">تغییر شماره</string>
+    <string name="which_number">به کدام شماره؟</string>
+    <string name="last_message_on">آخرین پیام: %s</string>
+    <string name="no_messages_yet">هنوز پیامی نیست</string>
+    <string name="default_number">شماره‌ی پیش‌فرض</string>
+    <string name="default_number_text">پیام جدید بدون پرسیدن به این شماره می‌رود</string>
+    <string name="no_default_number">هر بار بپرس</string>
+    <plurals name="separate_sms_notice">
+        <item quantity="one">جدا برای %d نفر فرستاده می‌شود</item>
+        <item quantity="other">جدا برای %d نفر فرستاده می‌شود</item>
+    </plurals>
+    <string name="separate_sms_notice_text">جواب هر نفر به گفت‌وگوی خودش می‌آید</string>
+    <string name="group_mode_title">فرستادن به این گروه</string>
+    <string name="group_mode_sms">پیامک جدا به هر نفر</string>
+    <string name="group_mode_sms_text">روی همه‌ی گوشی‌ها کار می‌کند؛ کسی بقیه را نمی‌بیند</string>
+    <string name="group_mode_mms">یک گفت‌وگوی گروهی (MMS)</string>
+    <string name="group_mode_mms_text">همه جواب‌ها را می‌بینند؛ به MMS اپراتور نیاز دارد</string>
+    <string name="message_number">فرستادن پیام</string>
 </resources>

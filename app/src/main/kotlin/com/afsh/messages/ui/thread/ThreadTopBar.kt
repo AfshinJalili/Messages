@@ -49,6 +49,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
@@ -61,12 +62,15 @@ import com.afsh.messages.ui.ContentFontVisualTransformation
 import com.afsh.messages.ui.components.AfshDropdownMenu
 import com.afsh.messages.ui.components.AfshIcon
 import com.afsh.messages.ui.components.AfshMenuItem
+import com.afsh.messages.ui.components.AfshSheet
+import com.afsh.messages.ui.components.AfshSheetItem
 import com.afsh.messages.ui.components.ContentText
 import com.afsh.messages.ui.components.afshFieldColors
 import com.afsh.messages.ui.components.fieldMinHeight
 import com.afsh.messages.ui.components.selectionTitle
 import com.afsh.messages.ui.forFieldContent
 import com.afsh.messages.ui.lineHeightSp
+import com.afsh.messages.ui.ltr
 
 const val THREAD_TOP_BAR_TAG = "thread_top_bar"
 
@@ -163,6 +167,7 @@ fun ThreadTopBar(state: ThreadUiState, onEvent: (ThreadEvent) -> Unit, modifier:
         },
         actions = {
             if (mode == ThreadTopBarMode.CONVERSATION) {
+                if (header.numbers.size > 1) NumberSwitch(header.numbers, onEvent)
                 if (header.canDial) {
                     TopBarAction(AfshIcon.Call, stringResource(com.afsh.commons.R.string.dial_number)) { onEvent(ThreadEvent.Dial) }
                 }
@@ -189,6 +194,27 @@ fun ThreadTopBar(state: ThreadUiState, onEvent: (ThreadEvent) -> Unit, modifier:
 private fun TopBarAction(icon: AfshIcon, label: String, tint: Color = LocalContentColor.current, onClick: () -> Unit) {
     IconButton(onClick = onClick, modifier = Modifier.semantics { contentDescription = label }) {
         Icon(icon.painter(), contentDescription = null, tint = tint)
+    }
+}
+
+/** Which of the contact's numbers this conversation writes to, and the way to another. */
+@Composable
+private fun NumberSwitch(numbers: List<NumberOption>, onEvent: (ThreadEvent) -> Unit) {
+    var choosing by rememberSaveable { mutableStateOf(false) }
+    TopBarAction(AfshIcon.ChevronDown, stringResource(R.string.change_number)) { choosing = true }
+    if (choosing) {
+        AfshSheet(title = stringResource(R.string.which_number), onDismiss = { choosing = false }) {
+            numbers.forEach { option ->
+                val last = option.lastMessage?.let { stringResource(R.string.last_message_on, it) } ?: stringResource(R.string.no_messages_yet)
+                AfshSheetItem(
+                    label = option.label,
+                    icon = if (option.current) AfshIcon.Check else AfshIcon.Swap,
+                    supporting = stringResource(R.string.detail_pair, ltr(option.number), last),
+                    modifier = Modifier.semantics { selected = option.current },
+                    onClick = { dismissThen { if (!option.current) onEvent(ThreadEvent.SwitchNumber(option.number)) } },
+                )
+            }
+        }
     }
 }
 

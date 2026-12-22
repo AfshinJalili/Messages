@@ -18,9 +18,15 @@ data class InboxRow(
     val draft: String?,
     val pinned: Boolean,
     val muted: Boolean,
+    /** Tells this chat from another with the same contact: "Work". Null when there is only one. */
+    val numberLabel: String? = null,
 ) {
     val threadId get() = conversation.threadId
+    val title get() = titleWithNumber(conversation.title, numberLabel)
 }
+
+/** "Ali · Work" for a contact with a chat on each number, else the bare [title]. */
+fun titleWithNumber(title: String, numberLabel: String?) = if (numberLabel == null) title else "$title · $numberLabel"
 
 @Immutable
 data class InboxUiState(

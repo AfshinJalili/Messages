@@ -120,7 +120,7 @@ internal class ThreadComposerActions(private val visit: ThreadVisit) {
     // region Attachments
 
     fun attach(option: AttachOption) = when (option) {
-        AttachOption.PHOTO -> launchGetContent(arrayOf("image/*"), PICK_PHOTO_INTENT)
+        AttachOption.PHOTO -> launchGetContent(arrayOf("image/*"), PICK_PHOTO_INTENT, several = true)
         AttachOption.CAMERA -> launchCapturePhoto()
         AttachOption.VIDEO -> launchGetContent(arrayOf("video/*"), PICK_VIDEO_INTENT)
         AttachOption.RECORD_VIDEO -> launchForResult(Intent(MediaStore.ACTION_VIDEO_CAPTURE), CAPTURE_VIDEO_INTENT)
@@ -135,8 +135,11 @@ internal class ThreadComposerActions(private val visit: ThreadVisit) {
     fun onResult(requestCode: Int, resultCode: Int, resultData: Intent?) {
         if (resultCode != Activity.RESULT_OK) return
         val data = resultData?.data
+        val several = resultData?.clipData
         if (requestCode == CAPTURE_PHOTO_INTENT && capturedImageUri != null) {
             addAttachment(capturedImageUri!!)
+        } else if (requestCode == PICK_PHOTO_INTENT && several != null) {
+            repeat(several.itemCount) { addAttachment(several.getItemAt(it).uri) }
         } else if (data != null) {
             when (requestCode) {
                 CAPTURE_VIDEO_INTENT, PICK_DOCUMENT_INTENT, CAPTURE_AUDIO_INTENT, PICK_PHOTO_INTENT, PICK_VIDEO_INTENT -> addAttachment(data)
@@ -170,11 +173,13 @@ internal class ThreadComposerActions(private val visit: ThreadVisit) {
         launchForResult(Intent(MediaStore.ACTION_IMAGE_CAPTURE).putExtra(MediaStore.EXTRA_OUTPUT, capturedImageUri), CAPTURE_PHOTO_INTENT)
     }
 
-    private fun launchGetContent(mimeTypes: Array<String>, requestCode: Int) {
+    private fun launchGetContent(mimeTypes: Array<String>, requestCode: Int, several: Boolean = false) {
         val intent = Intent(Intent.ACTION_GET_CONTENT).apply {
             addCategory(Intent.CATEGORY_OPENABLE)
-            type = "*/*"
+            // One type opens Android's photo picker on phones that have it; a list of types opens the file browser.
+            type = mimeTypes.singleOrNull() ?: "*/*"
             putExtra(Intent.EXTRA_MIME_TYPES, mimeTypes)
+            putExtra(Intent.EXTRA_ALLOW_MULTIPLE, several)
         }
         launchForResult(intent, requestCode)
     }

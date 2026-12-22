@@ -59,11 +59,13 @@ internal fun SimpleActivity.confirmRestoreMessages(messages: List<Message>, rest
     }
 }
 
-internal fun SimpleActivity.forwardMessage(message: Message) {
+/** Every chosen message's text, oldest first, with all their attachments, in one message to someone else. */
+internal fun SimpleActivity.forwardMessages(messages: List<Message>) {
+    val attachments = messages.flatMap { it.attachment?.attachments.orEmpty() }.mapTo(ArrayList()) { it.getUri() }
     Intent(this, NewConversationActivity::class.java).apply {
-        action = Intent.ACTION_SEND
-        putExtra(Intent.EXTRA_TEXT, message.body)
-        message.attachment?.attachments?.firstOrNull()?.let { putExtra(Intent.EXTRA_STREAM, it.getUri()) }
+        action = if (attachments.isEmpty()) Intent.ACTION_SEND else Intent.ACTION_SEND_MULTIPLE
+        putExtra(Intent.EXTRA_TEXT, messages.map { it.body }.filter { it.isNotEmpty() }.joinToString("\n\n"))
+        if (attachments.isNotEmpty()) putExtra(Intent.EXTRA_STREAM, attachments)
         startActivity(this)
     }
 }

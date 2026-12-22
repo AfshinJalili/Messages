@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHostState
@@ -44,10 +45,12 @@ import com.afsh.messages.ui.components.NavigationSetting
 import com.afsh.messages.ui.components.PageCanvas
 import com.afsh.messages.ui.components.PageContentPadding
 import com.afsh.messages.ui.components.PageScaffold
+import com.afsh.messages.ui.components.RadioSetting
 import com.afsh.messages.ui.components.SectionHeading
 import com.afsh.messages.ui.components.SwitchSetting
 import com.afsh.messages.ui.ltr
 import com.afsh.messages.ui.spam.label
+import com.afsh.messages.ui.thread.NumberOption
 import com.afsh.messages.ui.withLabelDirection
 
 private val MemberAvatarSize = 40.dp
@@ -74,6 +77,9 @@ data class ConversationDetailsUiState(
     val customNotifications: Boolean = false,
     val sims: List<SimChoice> = emptyList(),
     val sim: Int = 0,
+    /** The contact's numbers when it has more than one, and which of them a new message goes to (null asks). */
+    val numbers: List<NumberOption> = emptyList(),
+    val defaultNumber: String? = null,
     /** Where the sender's messages go and whether Android blocks them; null until read. */
     val spam: SenderStanding? = null,
     val loading: Boolean = true,
@@ -90,6 +96,8 @@ sealed interface DetailsEvent {
     data object OpenNotificationSettings : DetailsEvent
     data class SetSim(val subscriptionId: Int) : DetailsEvent
     data object SpamAndBlocking : DetailsEvent
+    /** The number new messages to this contact go to; null asks every time. */
+    data class SetDefaultNumber(val number: String?) : DetailsEvent
     /** Opens the conversation with Manage people, the one place people are added. */
     data object AddPeople : DetailsEvent
 }
@@ -159,6 +167,7 @@ fun ConversationDetailsScreen(
                     )
                 }
             }
+            if (state.numbers.size > 1) DefaultNumber(state, onEvent)
             state.spam?.let { spam ->
                 // The sheet owns the sender's rules; this row only says where they stand, in words and, when Android
                 // blocks the sender, in the error colour too.
@@ -196,6 +205,35 @@ fun ConversationDetailsScreen(
                 onEvent(DetailsEvent.SetSim(it))
             },
             onDismiss = { choosingSim = false },
+        )
+    }
+}
+
+/** Every number of the contact, and the one a new message goes to. This conversation stays on its own number. */
+@Composable
+private fun DefaultNumber(state: ConversationDetailsUiState, onEvent: (DetailsEvent) -> Unit) {
+    Column {
+        SectionHeading(stringResource(R.string.default_number))
+        ListGroup(Modifier.selectableGroup()) {
+            RadioSetting(
+                stringResource(R.string.no_default_number),
+                selected = state.defaultNumber == null,
+                onClick = { onEvent(DetailsEvent.SetDefaultNumber(null)) },
+            )
+            state.numbers.forEach { option ->
+                RadioSetting(
+                    option.label,
+                    selected = option.number == state.defaultNumber,
+                    onClick = { onEvent(DetailsEvent.SetDefaultNumber(option.number)) },
+                    value = ltr(option.number),
+                )
+            }
+        }
+        Text(
+            stringResource(R.string.default_number_text),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(Afsh.spacing.xs),
         )
     }
 }

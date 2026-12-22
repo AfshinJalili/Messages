@@ -71,11 +71,14 @@ import com.afsh.messages.models.Message
 import com.afsh.messages.models.ThreadItem
 import com.afsh.messages.ui.Afsh
 import com.afsh.messages.ui.components.AfshIcon
+import com.afsh.messages.ui.components.AfshSheet
+import com.afsh.messages.ui.components.AfshSheetItem
 import com.afsh.messages.ui.components.AfshSnackbarHost
 import com.afsh.messages.ui.components.FloatingButton
 import com.afsh.messages.ui.components.MixedLocaleText
 import com.afsh.messages.ui.components.UnreadDivider
 import com.afsh.messages.ui.isolate
+import com.afsh.messages.ui.ltr
 import com.afsh.messages.ui.tabular
 import kotlinx.coroutines.flow.distinctUntilChanged
 
@@ -113,7 +116,10 @@ fun ThreadTimeline(
     }
     val newestFirst = remember(shown) { shown.asReversed() }
     val event by rememberUpdatedState(onEvent)
-    val stableOnEvent = remember { { e: ThreadEvent -> event(e) } }
+    var tappedNumber by remember { mutableStateOf<String?>(null) }
+    val stableOnEvent = remember {
+        { e: ThreadEvent -> if (e is ThreadEvent.CopyText && isPhoneNumber(e.text)) tappedNumber = e.text else event(e) }
+    }
     val strings = rememberBubbleStrings()
     val hideForLanding = state.hideForLanding
     val searchActive = state.searching && !state.selecting
@@ -260,6 +266,17 @@ fun ThreadTimeline(
                     strings = strings,
                     onDim = onDim,
                     onGone = { if (lifted === lift) lifted = null },
+                )
+            }
+        }
+    }
+    tappedNumber?.let { number ->
+        AfshSheet(title = ltr(number), onDismiss = { tappedNumber = null }) {
+            NumberAction.entries.forEach { action ->
+                AfshSheetItem(
+                    label = stringResource(action.label),
+                    icon = action.icon,
+                    onClick = { dismissThen { stableOnEvent(ThreadEvent.Number(number, action)) } },
                 )
             }
         }

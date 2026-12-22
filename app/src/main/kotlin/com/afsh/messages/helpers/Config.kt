@@ -54,6 +54,20 @@ class Config(context: Context) : BaseConfig(context) {
 
     fun getUseSIMIdAtNumber(number: String) = prefs.getInt(USE_SIM_ID_PREFIX + number, 0)
 
+    /** The number a new message to a contact with several goes to, one per contact at most. */
+    private var defaultNumbers: Set<String>
+        get() = prefs.getStringSet(DEFAULT_NUMBERS, emptySet())!!
+        set(value) = prefs.edit().putStringSet(DEFAULT_NUMBERS, value).apply()
+
+    /** The default among one contact's [numbers], or null to ask. */
+    fun defaultNumber(numbers: List<String>): String? =
+        defaultNumbers.let { chosen -> numbers.firstOrNull { chosen.containsNumber(it) } }
+
+    /** Makes [number] the default among one contact's [numbers]; null asks every time again. */
+    fun setDefaultNumber(numbers: List<String>, number: String?) {
+        defaultNumbers = defaultNumbers.filterNot { numbers.containsNumber(it) }.toSet() + setOfNotNull(number)
+    }
+
     /**
      * The calendar dates are written in, independent of the app language. Stored on the first run (see
      * [applyCalendarDefault]), so changing the language later never changes it.

@@ -12,6 +12,7 @@ import com.afsh.messages.models.AttachmentSelection
 import com.afsh.messages.models.Message
 import com.afsh.messages.models.SIMCard
 import com.afsh.messages.models.ThreadItem
+import com.afsh.messages.ui.ltr
 import com.afsh.messages.ui.newmessage.NewMessageUiState
 import com.afsh.messages.ui.newmessage.Recipient
 
@@ -63,11 +64,15 @@ data class ThreadFacts(
     /** A letter short code, which cannot receive replies. */
     val specialNumber: Boolean = false,
     val hasSpam: Boolean = false,
+    /** Group messages go as MMS, so everyone shares one conversation. */
+    val groupAsMms: Boolean = false,
     /** A whole-thread delete is waiting for its Undo. */
     val deletePending: Boolean = false,
     /** Already worded by the host: "3 people" and "Automated sender". */
     val groupSubtitle: String = "",
     val specialSubtitle: String = "",
+    /** The contact's numbers when it has more than one. */
+    val numbers: List<NumberOption> = emptyList(),
 )
 
 /** Same visibility rules as the old toolbar menu. */
@@ -102,7 +107,8 @@ fun threadHeader(facts: ThreadFacts, fallbackTitle: String): ThreadHeaderState =
         subtitle = when {
             participantCount > 1 -> groupSubtitle
             specialNumber -> specialSubtitle
-            firstNumber != null && firstNumber != title -> firstNumber
+            firstNumber != null && firstNumber != title ->
+                numbers.firstOrNull { it.current }?.let { "${it.label} · ${ltr(firstNumber)}" } ?: firstNumber
             else -> ""
         },
         photoUri = photoUri,
@@ -110,6 +116,7 @@ fun threadHeader(facts: ThreadFacts, fallbackTitle: String): ThreadHeaderState =
         // A participant list is required before any action can run.
         canDial = participantCount == 1 && !specialNumber && !isRecycleBin,
         actions = if (participantCount == 0) emptyList() else threadMenuActions(facts),
+        numbers = if (isRecycleBin) emptyList() else numbers,
     )
 }
 
@@ -366,6 +373,7 @@ class ThreadStateHolder(private val host: Host) : ThreadScreenModel {
             canReply = !facts.specialNumber,
             blocked = facts.blockedOnPhone,
             alwaysSpam = facts.alwaysSpam && !facts.blockedOnPhone,
+            separateSms = if (facts.participantCount > 1 && !facts.groupAsMms) facts.participantCount else 0,
         )
     }
 

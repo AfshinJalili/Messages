@@ -9,6 +9,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.core.content.IntentCompat
+import com.afsh.messages.extensions.config
 import com.google.gson.Gson
 import com.afsh.commons.extensions.getMyContactsCursor
 import com.afsh.commons.extensions.hasPermission
@@ -68,10 +69,10 @@ class NewConversationActivity : ComposePageActivity() {
         val privateCursor = getMyContactsCursor(false, true)
         ensureBackgroundThread {
             val privateContacts = MyContactsContentProvider.getSimpleContacts(this, privateCursor)
-            val suggested = getSuggestedContacts(privateContacts).map { it.toPickerPerson(resources) }
+            val suggested = getSuggestedContacts(privateContacts).map { it.toPickerPerson(resources, config::defaultNumber) }
             runOnUiThread { state = state.copy(suggested = suggested) }
             SimpleContactsHelper(this).getAvailableContacts(false) { contacts ->
-                val all = (contacts + privateContacts).sorted().map { it.toPickerPerson(resources) }.filter { it.phones.isNotEmpty() }
+                val all = (contacts + privateContacts).sorted().map { it.toPickerPerson(resources, config::defaultNumber) }.filter { it.phones.isNotEmpty() }
                 runOnUiThread { state = state.copy(contacts = all) }
             }
         }

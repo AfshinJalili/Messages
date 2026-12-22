@@ -45,6 +45,7 @@ internal class ThreadVisit(val activity: ThreadActivity) {
     val spam = ThreadSpamActions(this)
     val actions = ThreadConversationActions(this)
     val managePeople = ThreadPeopleActions(this)
+    val numbers = ThreadNumbers(this)
 
     /** The cached conversation row; null until it loads, or for a thread Room does not have. */
     @Volatile
@@ -54,14 +55,15 @@ internal class ThreadVisit(val activity: ThreadActivity) {
     @Volatile
     var isVisible = false
 
-    /** Android blocks the single participant; read off the main thread by [readBlockedOnPhone]. */
+    /** Android blocks the single participant; read off the main thread by [readPerson]. */
     @Volatile
     var blockedOnPhone = false
 
-    /** Blocking. Reads Android's block list for the single participant; [showFacts] shows it. */
-    fun readBlockedOnPhone() {
+    /** Blocking. Reads Android's block list and the contact's other numbers for the single participant; [showFacts] shows them. */
+    fun readPerson() {
         val addresses = people.participants.getAddresses()
         blockedOnPhone = addresses.size == 1 && activity.isBlockedOnPhone(addresses)
+        numbers.read()
     }
 
     /** The timeline as last built. */
@@ -113,6 +115,7 @@ internal class ThreadVisit(val activity: ThreadActivity) {
                 blockedOnPhone = single && blockedOnPhone,
                 muted = config.isConversationMuted(threadId),
                 specialNumber = people.isSpecialNumber,
+                groupAsMms = config.sendGroupMessageMMS,
                 hasSpam = data.list.any { data.isSpam(it) },
                 deletePending = threadId in UndoDeletion.threads,
                 groupSubtitle = if (participants.size > 1) {
@@ -121,6 +124,7 @@ internal class ThreadVisit(val activity: ThreadActivity) {
                     ""
                 },
                 specialSubtitle = activity.getString(R.string.thread_automated_sender),
+                numbers = numbers.options,
             ),
         )
     }

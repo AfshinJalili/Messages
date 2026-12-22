@@ -99,6 +99,7 @@ class App : AfshApp() {
     private val clearContactCaches = Runnable {
         MessagingCache.namePhoto.evictAll()
         MessagingCache.participantsCache.evictAll()
+        MessagingCache.contactNumbers = null
     }
 
     /**

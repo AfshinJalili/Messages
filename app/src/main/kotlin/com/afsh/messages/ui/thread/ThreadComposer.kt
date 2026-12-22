@@ -1,6 +1,7 @@
 package com.afsh.messages.ui.thread
 
 import androidx.compose.material3.Badge
+import androidx.compose.ui.res.pluralStringResource
 import com.afsh.messages.ui.Afsh
 import com.afsh.messages.ui.AfshCorners
 import com.afsh.messages.ui.components.AfshButton
@@ -170,7 +171,18 @@ fun ThreadComposer(
                 return@Column
             }
             if (composer.alwaysSpam) {
-                AlwaysSpamNotice(onChange = { onEvent(ComposerEvent.SpamAndBlocking) })
+                ComposerNotice(
+                    AfshIcon.SpamShield,
+                    stringResource(R.string.always_spam_notice),
+                    stringResource(R.string.always_spam_notice_text),
+                ) { onEvent(ComposerEvent.SpamAndBlocking) }
+            }
+            if (composer.separateSms > 0) {
+                ComposerNotice(
+                    AfshIcon.People,
+                    pluralStringResource(R.plurals.separate_sms_notice, composer.separateSms, composer.separateSms),
+                    stringResource(R.string.separate_sms_notice_text),
+                ) { onEvent(ComposerEvent.GroupMode) }
             }
             if (composer.attachments.isNotEmpty()) {
                 AttachmentTray(composer.attachments, onEvent)
@@ -275,19 +287,22 @@ private fun BlockedBar(onUnblock: () -> Unit) {
     }
 }
 
-/** Over the field while the sender is always spam: their messages skip the inbox, replies still go. */
+/**
+ * Over the field, what is unusual about where messages go here: the sender is always spam (their messages skip the
+ * inbox, replies still go), or each person in the group gets an SMS of their own.
+ */
 @Composable
-private fun AlwaysSpamNotice(onChange: () -> Unit) {
+private fun ComposerNotice(icon: AfshIcon, title: String, text: String, onChange: () -> Unit) {
     val colors = MaterialTheme.colorScheme
     Row(
         Modifier.fillMaxWidth().padding(start = Afsh.spacing.xs),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(Afsh.spacing.md),
     ) {
-        Icon(AfshIcon.SpamShield.painter(), contentDescription = null, tint = colors.onSurfaceVariant)
+        Icon(icon.painter(), contentDescription = null, tint = colors.onSurfaceVariant)
         Column(Modifier.weight(1f)) {
-            Text(stringResource(R.string.always_spam_notice), style = MaterialTheme.typography.titleSmall, color = colors.onSurface)
-            Text(stringResource(R.string.always_spam_notice_text), style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
+            Text(title, style = MaterialTheme.typography.titleSmall, color = colors.onSurface)
+            Text(text, style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
         }
         TextAction(stringResource(R.string.change), onClick = onChange)
     }

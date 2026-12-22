@@ -41,6 +41,7 @@ internal class ThreadEvents(private val visit: ThreadVisit) : ThreadStateHolder.
             ThreadEvent.Back -> activity.onBackPressedDispatcher.onBackPressed()
             ThreadEvent.OpenDetails -> if (visit.conversation != null && !visit.isRecycleBin) activity.launchConversationDetails(visit.threadId)
             ThreadEvent.Dial -> if (people.participants.isNotEmpty()) visit.actions.dial()
+            is ThreadEvent.SwitchNumber -> visit.numbers.switchTo(event.number)
             is ThreadEvent.Menu -> if (people.participants.isNotEmpty()) onMenuAction(event.action)
             is ThreadEvent.SearchSubmit -> visit.loader.searchNext(event.query)
             ThreadEvent.SearchOlder -> visit.loader.stepSearch(SearchDirection.OLDER)
@@ -57,6 +58,7 @@ internal class ThreadEvents(private val visit: ThreadVisit) : ThreadStateHolder.
             }
             is ThreadEvent.OpenAttachment -> openAttachment(event.message, event.attachment)
             is ThreadEvent.CopyText -> activity.copyToClipboard(event.text)
+            is ThreadEvent.Number -> visit.numbers.act(event.number, event.action)
             ThreadEvent.JumpToLatest -> {
                 MessagingEvents.clearConversationNotification(visit.threadId)
                 holder.scrollToBottom()
@@ -84,6 +86,7 @@ internal class ThreadEvents(private val visit: ThreadVisit) : ThreadStateHolder.
             }
             ComposerEvent.Unblock -> visit.spam.unblock()
             ComposerEvent.SpamAndBlocking -> visit.spam.openSheet()
+            ComposerEvent.GroupMode -> visit.managePeople.chooseGroupMode()
             ComposerEvent.ReplyInfo ->
                 activity.inform(activity.getString(R.string.cannot_reply_title), activity.getString(R.string.invalid_short_code_desc))
             // The rest is the holder's own.
@@ -146,7 +149,8 @@ internal class ThreadEvents(private val visit: ThreadVisit) : ThreadStateHolder.
         val first = selected.first()
         when (action) {
             MessageAction.COPY -> activity.copyMessages(selected)
-            MessageAction.FORWARD -> activity.forwardMessage(first)
+            MessageAction.FORWARD -> activity.forwardMessages(selected)
+            MessageAction.OTHER_NUMBER -> visit.numbers.sendToOther(first)
             MessageAction.STAR, MessageAction.UNSTAR -> {
                 selected.forEach { activity.config.setMessageStarred(it.id, it.isMMS, action == MessageAction.STAR) }
                 holder.clearSelection()

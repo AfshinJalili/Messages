@@ -14,6 +14,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.withLink
 import androidx.core.text.util.LinkifyCompat
+import com.afsh.commons.extensions.canonicalNumber
 
 /** A link in a message body: web links and email addresses open, standalone numbers copy. [end] is exclusive. */
 internal data class DetectedLink(val start: Int, val end: Int, val value: String, val isUrl: Boolean)
@@ -103,4 +104,15 @@ internal fun buildLinkifiedText(
 internal fun linkify(body: String, linkColor: Color = Color.Unspecified, onCopy: (String) -> Unit): AnnotatedString {
     val links = detectLinks(body)
     return if (links.isEmpty()) AnnotatedString(body) else buildLinkifiedText(body, links, linkColor, onCopy)
+}
+
+private val PHONE_DIGITS = 7..15
+
+/**
+ * Whether a number found in a message can be called or written to: "0912 345 6789" and "+98 21 …" can; an amount, a
+ * code or a card number, which carry no leading 0 or +, are only good for copying.
+ */
+internal fun isPhoneNumber(value: String): Boolean {
+    val number = value.canonicalNumber() ?: return false
+    return (number.startsWith('+') || number.startsWith('0')) && number.count { it.isDigit() } in PHONE_DIGITS
 }

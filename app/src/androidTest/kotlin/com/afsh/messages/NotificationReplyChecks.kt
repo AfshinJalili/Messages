@@ -34,6 +34,7 @@ class NotificationReplyChecks {
                 threadId = threadId,
                 bitmap = null,
                 sender = "Quick reply check",
+                sim = null,
                 continuing = true,
                 stillAlerts = { true },
             )

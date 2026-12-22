@@ -732,4 +732,23 @@
     <string name="add_people_detail">Start a group conversation</string>
     <string name="sim_for_next_message">Only the next message goes from SIM %s</string>
     <string name="sim_always">Always</string>
+    <string name="send_to_other_number">Send to another number</string>
+    <string name="change_number">Change number</string>
+    <string name="which_number">Which number?</string>
+    <string name="last_message_on">last message %s</string>
+    <string name="no_messages_yet">no messages yet</string>
+    <string name="default_number">Default number</string>
+    <string name="default_number_text">New messages go to it without asking</string>
+    <string name="no_default_number">Ask every time</string>
+    <plurals name="separate_sms_notice">
+        <item quantity="one">Sent separately to %d person</item>
+        <item quantity="other">Sent separately to %d people</item>
+    </plurals>
+    <string name="separate_sms_notice_text">Replies come to each person\'s own chat</string>
+    <string name="group_mode_title">How to send to this group</string>
+    <string name="group_mode_sms">A separate SMS to each</string>
+    <string name="group_mode_sms_text">Works on every phone; nobody sees the others</string>
+    <string name="group_mode_mms">One group conversation (MMS)</string>
+    <string name="group_mode_mms_text">Everyone sees every reply; needs MMS from the operator</string>
+    <string name="message_number">Send a message</string>
 </resources>

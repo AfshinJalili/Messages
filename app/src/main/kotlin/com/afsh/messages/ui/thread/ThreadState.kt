@@ -17,6 +17,19 @@ data class ThreadHeaderState(
     val isGroup: Boolean = false,
     val canDial: Boolean = false,
     val actions: List<ThreadMenuAction> = emptyList(),
+    /** The contact's numbers when it has more than one, this conversation's among them; else empty. */
+    val numbers: List<NumberOption> = emptyList(),
+)
+
+/** One of the contact's numbers, as the header's number sheet lists it. */
+@Immutable
+data class NumberOption(
+    val number: String,
+    /** "Mobile", "Work", or the last digits when that is all that tells them apart. */
+    val label: String,
+    /** When its conversation last had a message, already worded; null when nothing was ever sent there. */
+    val lastMessage: String?,
+    val current: Boolean,
 )
 
 /** Direction for stepping through in-conversation search matches (newest-first list). */
@@ -91,6 +104,8 @@ data class ComposerState(
     val canReply: Boolean = true,
     /** Android blocks the sender: the composer stays, switched off, with Unblock above it (67). */
     val blocked: Boolean = false,
+    /** How many people each get an SMS of their own from this group's messages; 0 when they share one conversation. */
+    val separateSms: Int = 0,
     /** The sender is always spam: replies still work, and a notice says where their messages go. */
     val alwaysSpam: Boolean = false,
     val attachments: List<AttachmentSelection> = emptyList(),
@@ -127,6 +142,8 @@ sealed interface ComposerEvent {
     data object ReplyInfo : ComposerEvent
     /** Unblock on the blocked composer. */
     data object Unblock : ComposerEvent
+    /** Change on the separate-SMS notice: one SMS each, or one group conversation over MMS. */
+    data object GroupMode : ComposerEvent
     /** Change on the always-spam notice: the Spam and blocking sheet. */
     data object SpamAndBlocking : ComposerEvent
 }
@@ -173,6 +190,8 @@ sealed interface ThreadEvent {
     data object ClearSelection : ThreadEvent
     data object OpenDetails : ThreadEvent
     data object Dial : ThreadEvent
+    /** Go on in the same contact's conversation on [number], taking the unsent text along. */
+    data class SwitchNumber(val number: String) : ThreadEvent
     data class Menu(val action: ThreadMenuAction) : ThreadEvent
     data class SearchSubmit(val query: String) : ThreadEvent
     data object SearchOlder : ThreadEvent
@@ -187,6 +206,8 @@ sealed interface ThreadEvent {
     data object NextSim : ThreadEvent
     data class OpenAttachment(val message: Message, val attachment: Attachment) : ThreadEvent
     data class CopyText(val text: String) : ThreadEvent
+    /** What to do with a phone number found in a message. */
+    data class Number(val number: String, val action: NumberAction) : ThreadEvent
 
     data object JumpToLatest : ThreadEvent
     data class OpenNextUnread(val next: NextUnreadThread) : ThreadEvent
@@ -194,6 +215,14 @@ sealed interface ThreadEvent {
     data class Viewport(val atBottom: Boolean, val newestVisible: Boolean, val scrolling: Boolean) : ThreadEvent
     data object InitialScrollSettled : ThreadEvent
     data class JumpSettled(val nonce: Long) : ThreadEvent
+}
+
+/** A tapped phone number's sheet, in order. */
+enum class NumberAction(@StringRes val label: Int, val icon: AfshIcon) {
+    CALL(com.afsh.commons.R.string.call, AfshIcon.Call),
+    MESSAGE(R.string.message_number, AfshIcon.Chat),
+    SAVE(com.afsh.commons.R.string.add_number_to_contact, AfshIcon.PersonAdd),
+    COPY(com.afsh.commons.R.string.copy, AfshIcon.Copy),
 }
 
 /** Declaration order is the overflow menu order (design view 40). */
@@ -226,6 +255,9 @@ enum class MessageAction(@StringRes val label: Int, val icon: AfshIcon) {
     NOT_SPAM(R.string.not_spam_short, AfshIcon.Inbox),
     COPY(com.afsh.commons.R.string.copy, AfshIcon.Copy),
     FORWARD(R.string.forward_message, AfshIcon.Forward),
+
+    // Only in a sent message's sheet, for a contact with more than one number.
+    OTHER_NUMBER(R.string.send_to_other_number, AfshIcon.Swap),
     STAR(R.string.star_message, AfshIcon.Star),
     UNSTAR(R.string.unstar_message, AfshIcon.StarFilled),
     DELETE(com.afsh.commons.R.string.delete, AfshIcon.Delete),
@@ -254,10 +286,10 @@ fun selectionActions(state: ThreadUiState): List<MessageAction> {
     return MessageAction.entries.filter { action ->
         when (action) {
             MessageAction.COPY -> hasText
-            MessageAction.FORWARD -> single
+            MessageAction.FORWARD -> selected.none { it.isScheduled }
             // 13 is for messages that exist; a scheduled one is edited from its sheet (84).
             MessageAction.DETAILS -> single && !selected.first().isScheduled
-            MessageAction.EDIT_SCHEDULED, MessageAction.SEND_NOW, MessageAction.SELECT -> false
+            MessageAction.EDIT_SCHEDULED, MessageAction.SEND_NOW, MessageAction.SELECT, MessageAction.OTHER_NUMBER -> false
             MessageAction.STAR -> !state.isRecycleBin && !allStarred
             MessageAction.UNSTAR -> !state.isRecycleBin && allStarred
             MessageAction.SHARE, MessageAction.SELECT_TEXT -> single && hasText
@@ -277,13 +309,14 @@ fun tapActions(message: Message, state: ThreadUiState): List<MessageAction> {
     if (message.isScheduled) return listOf(MessageAction.EDIT_SCHEDULED, MessageAction.SEND_NOW, MessageAction.DELETE)
     val failed = message.type == android.provider.Telephony.Sms.MESSAGE_TYPE_FAILED
     return listOf(
-        MessageAction.COPY, MessageAction.FORWARD, MessageAction.STAR, MessageAction.UNSTAR, MessageAction.SHARE,
+        MessageAction.COPY, MessageAction.FORWARD, MessageAction.OTHER_NUMBER, MessageAction.STAR, MessageAction.UNSTAR, MessageAction.SHARE,
         MessageAction.SELECT_TEXT, MessageAction.DETAILS, MessageAction.SELECT, MessageAction.DELETE,
     ).filter { action ->
         when (action) {
             MessageAction.COPY -> message.body.isNotEmpty()
             MessageAction.SHARE -> !failed && message.body.isNotEmpty()
             MessageAction.SELECT_TEXT -> message.body.isNotBlank()
+            MessageAction.OTHER_NUMBER -> !message.isReceivedMessage() && !state.isRecycleBin && state.header.numbers.size > 1
             MessageAction.STAR -> !failed && !state.isRecycleBin && !state.isStarred(message)
             MessageAction.UNSTAR -> !failed && !state.isRecycleBin && state.isStarred(message)
             else -> true

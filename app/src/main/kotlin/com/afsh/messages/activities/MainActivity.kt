@@ -28,6 +28,7 @@ import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
+import com.afsh.messages.helpers.ContactNumbers
 import com.afsh.messages.ui.isolate
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
@@ -145,6 +146,7 @@ class MainActivity : SimpleActivity(), UndoDeletion.UndoHost {
     private var importObserved = false
     private var inboxFilter = InboxFilter.ALL
     private var drafts: Map<Long, String> = emptyMap()
+    private var numberLabels: Map<Long, String> = emptyMap()
     private val pendingSwipes = mutableListOf<PendingSwipe>()
     // Committed archives stay hidden until Room stops listing them, or a refresh would bring them back.
     private val archiving = mutableSetOf<Long>()
@@ -479,6 +481,7 @@ class MainActivity : SimpleActivity(), UndoDeletion.UndoHost {
             publish()
             // Marker changes also invalidate this query, so new spam updates the badge here.
             refreshSpamBadge()
+            refreshNumberLabels()
         }
         // Paint Room first; full Telephony reconcile only when the cheap digest says it is dirty.
         InboxRepository.scheduleLaunchReconcile(this)
@@ -515,6 +518,7 @@ class MainActivity : SimpleActivity(), UndoDeletion.UndoHost {
                     draft = drafts[it.threadId],
                     pinned = it.threadId.toString() in pinned,
                     muted = it.threadId.toString() in muted,
+                    numberLabel = numberLabels[it.threadId],
                 )
             }
         val visibleIds = rows.map { it.threadId }.toSet()
@@ -547,6 +551,20 @@ class MainActivity : SimpleActivity(), UndoDeletion.UndoHost {
         if (!config.useRecycleBin || config.lastRecycleBinCheck >= now - DAY_SECONDS * 1000) return
         config.lastRecycleBinCheck = now
         ensureBackgroundThread { RecycleBinRepository.from(this).purgeExpired() }
+    }
+
+    /** Names the number on the chats of a contact who has more than one. */
+    private fun refreshNumberLabels() {
+        val people = inboxConversations.filterNot { it.isGroupConversation }.associate { it.threadId to it.phoneNumber }
+        ensureBackgroundThread {
+            val fresh = ContactNumbers.of(this).labelsToTellApart(people)
+            runOnUiThread {
+                if (fresh != numberLabels) {
+                    numberLabels = fresh
+                    publish()
+                }
+            }
+        }
     }
 
     private fun refreshDrafts() {

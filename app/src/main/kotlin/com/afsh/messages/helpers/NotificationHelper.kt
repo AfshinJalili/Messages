@@ -56,6 +56,8 @@ class NotificationHelper(private val context: Context) {
         threadId: Long,
         bitmap: Bitmap?,
         sender: String,
+        /** The slot of the SIM it came in on, on a two-SIM phone. */
+        sim: String?,
         continuing: Boolean,
         stillAlerts: () -> Boolean,
     ): Boolean {
@@ -172,6 +174,7 @@ class NotificationHelper(private val context: Context) {
 
             color = context.primaryRoleColor()
             setSmallIcon(R.drawable.ic_message_bubble)
+            sim?.let { setSubText(context.getString(R.string.message_sim_label, it)) }
             setContentIntent(contentPendingIntent)
             priority = NotificationCompat.PRIORITY_MAX
             setDefaults(Notification.DEFAULT_LIGHTS)

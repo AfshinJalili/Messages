@@ -13,11 +13,13 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import com.afsh.commons.extensions.isSameNumber
 import com.afsh.commons.extensions.launchActivityIntent
 import com.afsh.commons.extensions.notificationManager
 import com.afsh.messages.extensions.subscriptionManagerCompat
 import com.afsh.commons.helpers.KEY_PHONE
 import com.afsh.commons.helpers.ensureBackgroundThread
+import com.afsh.messages.helpers.ContactNumbers
 import com.afsh.messages.helpers.senderStanding
 import com.afsh.messages.R
 import com.afsh.messages.extensions.config
@@ -40,6 +42,7 @@ import com.afsh.messages.ui.details.DetailsEvent
 import com.afsh.messages.ui.details.Member
 import com.afsh.messages.ui.details.SimChoice
 import com.afsh.messages.ui.isolate
+import com.afsh.messages.ui.thread.NumberOption
 
 /** 09 · Conversation / details. */
 class ConversationDetailsActivity : ComposePageActivity() {
@@ -69,6 +72,10 @@ class ConversationDetailsActivity : ComposePageActivity() {
         }
         val single = members.singleOrNull()?.takeIf { conversation?.isGroupConversation != true }
         val spam = senderStanding(members.map { it.number })
+        val contacts = ContactNumbers.of(this)
+        val numbers = single?.let { contacts.ofSameContact(it.number) }.orEmpty().map {
+            NumberOption(it.number, contacts.label(it.number).orEmpty(), lastMessage = null, current = it.number.isSameNumber(single!!.number))
+        }
         val sims = subscriptionManagerCompat().activeSubscriptionInfoList.orEmpty()
             .map { info ->
                 val slot = getString(R.string.message_sim_label, "%d".format(info.simSlotIndex + 1))
@@ -89,6 +96,8 @@ class ConversationDetailsActivity : ComposePageActivity() {
                 sims = sims,
                 sim = members.firstOrNull()?.let { config.getUseSIMIdAtNumber(it.number) } ?: 0,
                 spam = spam.takeIf { members.isNotEmpty() },
+                numbers = numbers,
+                defaultNumber = config.defaultNumber(numbers.map { it.number }),
                 loading = false,
             )
         }
@@ -124,11 +133,17 @@ class ConversationDetailsActivity : ComposePageActivity() {
             }
             is DetailsEvent.SetCustomNotifications -> setCustomNotifications(event.enabled)
             DetailsEvent.OpenNotificationSettings -> openNotificationSettings()
+            is DetailsEvent.SetDefaultNumber -> setDefaultNumber(event.number)
             is DetailsEvent.SetSim -> {
                 state.members.forEach { config.saveUseSIMIdAtNumber(it.number, event.subscriptionId) }
                 state = state.copy(sim = event.subscriptionId)
             }
         }
+    }
+
+    private fun setDefaultNumber(number: String?) {
+        config.setDefaultNumber(state.numbers.map { it.number }, number)
+        state = state.copy(defaultNumber = number)
     }
 
     /** The Spam and blocking row follows the sheet. */

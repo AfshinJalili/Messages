@@ -209,6 +209,7 @@ internal class IncomingSmsStore(private val platform: Platform) {
                 senderName = senderName,
                 body = sms.body,
                 photoUri = photoUri,
+                subscriptionId = subscriptionId,
             )
         )
     }
