@@ -1,0 +1,6 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "rewrites": [
+    { "source": "/release.json", "destination": "https://afshinjalili.github.io/Messages/release.json" }
+  ]
+}
