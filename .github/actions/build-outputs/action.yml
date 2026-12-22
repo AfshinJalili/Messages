@@ -7,7 +7,9 @@ description: >
   Pushes never restore: each commit on a branch builds clean, so an incremental-build mistake
   cannot carry over from one commit to the next, and saves one entry, pruning the branch's older
   ones. APKs are left out: their names carry VERSION_CODE, and a stale one would sit beside the
-  new one. Run after actions/checkout.
+  new one. Configuration cache is excluded because it encodes absolute paths into
+  GRADLE_USER_HOME, which can differ when a PR restores a partial Gradle cache. Run after
+  actions/checkout.
 
 inputs:
   build:
@@ -26,6 +28,7 @@ runs:
       with:
         path: |
           .gradle
+          !.gradle/configuration-cache
           build
           app/build
           !app/build/outputs
@@ -33,11 +36,16 @@ runs:
         key: build-outputs-v1-${{ inputs.build }}-${{ github.sha }}
         restore-keys: build-outputs-v1-${{ inputs.build }}-
 
+    - if: inputs.save != 'true' && github.event_name == 'pull_request'
+      shell: bash
+      run: rm -rf .gradle/configuration-cache
+
     - if: inputs.save == 'true'
       uses: actions/cache/save@v6
       with:
         path: |
           .gradle
+          !.gradle/configuration-cache
           build
           app/build
           !app/build/outputs
