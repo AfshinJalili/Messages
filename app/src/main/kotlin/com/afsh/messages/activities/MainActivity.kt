@@ -32,8 +32,10 @@ import com.afsh.messages.helpers.ChatLock
 import com.afsh.messages.helpers.CodeCleanup
 import com.afsh.messages.helpers.ContactNumbers
 import com.afsh.messages.helpers.WeeklyBackup
+import com.afsh.messages.helpers.deleteConversation
 import com.afsh.messages.helpers.folders
 import com.afsh.messages.ui.components.chooseMute
+import com.afsh.messages.ui.components.mutedText
 import com.afsh.messages.ui.inbox.FolderEvent
 import com.afsh.messages.ui.isolate
 import kotlinx.coroutines.CancellationException
@@ -647,13 +649,13 @@ class MainActivity : SimpleActivity(), UndoDeletion.UndoHost {
         showMuteUndo(listOf(conversation), muted)
     }
 
-    private fun showMuteUndo(conversations: List<Conversation>, muted: Boolean) {
+    private fun showMuteUndo(conversations: List<Conversation>, muted: Boolean, until: Long? = null) {
         val count = conversations.size.coerceAtLeast(1)
-        val message = resources.getQuantityString(
-            if (muted) R.plurals.conversation_muted else R.plurals.conversation_unmuted,
-            count,
-            count,
-        )
+        val message = if (until != null) {
+            mutedText(until)
+        } else {
+            resources.getQuantityString(if (muted) R.plurals.conversation_muted else R.plurals.conversation_unmuted, count, count)
+        }
         showUndo(message, onUndo = { setMuted(conversations, !muted) })
     }
 
@@ -761,6 +763,8 @@ class MainActivity : SimpleActivity(), UndoDeletion.UndoHost {
         // A repeated swipe or tap must not queue a second deletion of the same thread.
         val ids = conversations.map { it.threadId }.toSet() - UndoDeletion.threads
         if (ids.isEmpty()) return
+        // Decided now, so the setting cannot change what the confirmation promised.
+        val toRecycleBin = config.useRecycleBin
         UndoDeletion.threads.addAll(ids)
         clearSelection()
         publish()
@@ -773,7 +777,7 @@ class MainActivity : SimpleActivity(), UndoDeletion.UndoHost {
             },
             commit = {
                 ids.forEach {
-                    conversationRepository.delete(it)
+                    deleteConversation(it, toRecycleBin)
                     MessagingEvents.clearConversationNotification(it)
                 }
             },
@@ -804,7 +808,7 @@ class MainActivity : SimpleActivity(), UndoDeletion.UndoHost {
             InboxAction.MUTE -> chooseMute { until ->
                 setMuted(selected, muted = true, until)
                 clearSelection()
-                showMuteUndo(selected, muted = true)
+                showMuteUndo(selected, muted = true, until)
             }
 
             InboxAction.UNMUTE -> {

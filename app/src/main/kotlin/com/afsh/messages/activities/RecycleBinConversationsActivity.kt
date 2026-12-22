@@ -10,6 +10,7 @@ import com.afsh.commons.extensions.notificationManager
 import com.afsh.commons.helpers.ensureBackgroundThread
 import com.afsh.messages.extensions.conversationsDB
 import com.afsh.messages.extensions.messagesDB
+import com.afsh.messages.helpers.ChatLock
 import com.afsh.messages.helpers.IS_RECYCLE_BIN
 import com.afsh.messages.helpers.MessagingEvent
 import com.afsh.messages.helpers.MessagingEvents
@@ -49,9 +50,10 @@ class RecycleBinConversationsActivity : ComposePageActivity() {
     override fun reload() {
         ensureBackgroundThread {
             val recycled = runCatching {
+                val hidden = UndoDeletion.threads + ChatLock.from(this).threads
                 val summaries = messagesDB.getRecycleBinSummaries().associateBy { it.threadId }
                 conversationsDB.getAllWithMessagesInRecycleBin()
-                    .filter { it.threadId !in UndoDeletion.threads }
+                    .filter { it.threadId !in hidden }
                     .mapNotNull { conversation ->
                         summaries[conversation.threadId]?.let {
                             RecycledConversation(conversation, it.messageCount, it.deletedTs)

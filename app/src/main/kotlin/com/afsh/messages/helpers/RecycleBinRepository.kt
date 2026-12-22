@@ -3,9 +3,13 @@ package com.afsh.messages.helpers
 import android.content.Context
 import com.afsh.commons.extensions.showErrorToast
 import com.afsh.commons.helpers.MONTH_SECONDS
+import com.afsh.messages.extensions.config
 import com.afsh.messages.extensions.deleteMessage
+import com.afsh.messages.extensions.deleteScheduledMessage
 import com.afsh.messages.extensions.getMessagesDB
 import com.afsh.messages.interfaces.MessagesDao
+import com.afsh.messages.messaging.cancelScheduleSendPendingIntent
+import com.afsh.messages.models.Message
 import com.afsh.messages.models.RecycleBinMessage
 
 /**
@@ -20,6 +24,8 @@ class RecycleBinRepository(
     private val dao: MessagesDao,
     private val deleteMessage: (id: Long, isMms: Boolean) -> Unit,
     private val refreshPreview: (threadId: Long) -> Unit,
+    private val loadConversation: (threadId: Long) -> List<Message>,
+    private val dropScheduled: (messageId: Long) -> Unit,
     private val clock: () -> Long = System::currentTimeMillis,
     private val onError: (Exception) -> Unit = {},
 ) {
@@ -33,6 +39,19 @@ class RecycleBinRepository(
         } catch (e: Exception) {
             onError(e)
         }
+    }
+
+    /**
+     * Blocking. Bins every message of [threadId]. Room caches only the newest ones and the bin needs their rows, so
+     * the rest are stored first. Scheduled messages are cancelled: they are not history to bring back.
+     */
+    fun moveConversationToRecycleBin(threadId: Long) {
+        val (scheduled, messages) = loadConversation(threadId).partition { it.isScheduled }
+        scheduled.forEach { dropScheduled(it.id) }
+        dao.insertMessages(*messages.toTypedArray())
+        val now = clock()
+        dao.insertRecycleBinEntries(messages.map { RecycleBinMessage(it.id, it.isMMS, now) })
+        refreshPreview(threadId)
     }
 
     fun restore(messageId: Long, isMms: Boolean) {
@@ -74,14 +93,34 @@ class RecycleBinRepository(
         /** How long a message stays in the bin before [purgeExpired] erases it: 30 days. */
         const val RETENTION_MS = MONTH_SECONDS * 1000L
 
+        /**
+         * Whether what is deleted from [threadId] goes to the bin. Never for a locked chat: the bin would show it
+         * to anyone.
+         */
+        fun takes(context: Context, threadId: Long) = context.config.useRecycleBin && !ChatLock.from(context).isLocked(threadId)
+
         fun from(context: Context): RecycleBinRepository {
             val app = context.applicationContext
             return RecycleBinRepository(
                 dao = app.getMessagesDB().MessagesDao(),
                 deleteMessage = { id, isMms -> app.deleteMessage(id, isMms) },
                 refreshPreview = { threadId -> ConversationPreview.refresh(app, threadId) },
+                loadConversation = { threadId -> TelephonyReader(app).getMessages(threadId, limit = Int.MAX_VALUE) },
+                dropScheduled = { id ->
+                    app.deleteScheduledMessage(id)
+                    app.cancelScheduleSendPendingIntent(id)
+                },
                 onError = { e -> app.showErrorToast(e) },
             )
         }
+    }
+}
+
+/** Blocking. Deletes conversation [threadId]: into the recycle bin, or for good. */
+fun Context.deleteConversation(threadId: Long, toRecycleBin: Boolean) {
+    if (toRecycleBin) {
+        RecycleBinRepository.from(this).moveConversationToRecycleBin(threadId)
+    } else {
+        ConversationRepository.from(this).delete(threadId)
     }
 }
