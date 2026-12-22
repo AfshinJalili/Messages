@@ -111,6 +111,27 @@ object DemoDriver {
         tapAt(find(text).visibleBounds)
     }
 
+    /** Taps at once, without waiting for the screen to settle: for what counts down. */
+    fun tapNow(text: String) {
+        val before = Configurator.getInstance().waitForIdleTimeout
+        Configurator.getInstance().waitForIdleTimeout = 0
+        try {
+            tapAt(find(text).visibleBounds)
+        } finally {
+            Configurator.getInstance().waitForIdleTimeout = before
+        }
+    }
+
+    /** Writes what was copied into the field with focus. */
+    fun paste() {
+        device.pressKeyCode(android.view.KeyEvent.KEYCODE_PASTE)
+        pause(900)
+    }
+
+    fun toTop() {
+        repeat(3) { swipe(500, 1250, 10) }
+    }
+
     fun tapRes(id: Int, vararg args: Any) = tap(fa(id, *args))
 
     fun tapAt(bounds: Rect) = tapAt(bounds.centerX(), bounds.centerY())

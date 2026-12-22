@@ -264,6 +264,10 @@ class DemoSafety : DemoPart() {
         swipe(1100, 600)
         tap(fa(Commons.recycle_bin))
         pause(2500)
+        // The senders of nothing but old codes have left the inbox.
+        tab(R.string.inbox_nav_inbox)
+        repeat(3) { swipe(1100, 600) }
+        pause(1500)
     }
 
     @Test fun c4_recents() {
@@ -298,7 +302,7 @@ class DemoSafety : DemoPart() {
         tapRes(R.string.lock_chat)
         pause(1500)
         type("2580")
-        tapRes(R.string.save_name)
+        tap(fa(Commons.save))
         pause(3000)
         tap(fa(R.string.inbox_search_hint))
         type("سارا")
@@ -333,7 +337,11 @@ class DemoSafety : DemoPart() {
         tapRes(R.string.restore_all_messages)
         pause(1200)
         tapRes(R.string.restore)
-        pause(2500)
+        pause(1800)
+        tab(R.string.inbox_nav_inbox)
+        pause(900)
+        scrollTo("Kelinik")
+        pause(1500)
     }
 }
 
@@ -355,8 +363,7 @@ class DemoCompose : DemoPart() {
         tapComposer()
         type("فردا نمیام، حوصله‌ش رو ندارم")
         send()
-        pause(1500)
-        tap(fa(Commons.undo))
+        DemoDriver.tapNow(fa(Commons.undo))
         pause(1200)
         device.findObject(By.clazz("android.widget.EditText")).text = ""
         type("فردا یه کم دیرتر می‌رسم")
@@ -422,7 +429,6 @@ class DemoCompose : DemoPart() {
             tapAt(checkNotNull(hit) { "No $name" }.visibleBounds)
             pause(500)
         }
-        device.pressBack()
         pause(700)
         tap("ادامه")
         pause(3000)
@@ -462,7 +468,9 @@ class DemoCompose : DemoPart() {
         type("مینا")
         pause(1000)
         tap(DemoSeed.MINA)
-        pause(3000)
+        pause(2500)
+        send()
+        pause(2500)
     }
 }
 
@@ -480,18 +488,22 @@ class DemoChat : DemoPart() {
         pause(1500)
         DemoDriver.drag(Point(now.centerX() - 30, now.top + 95), Point(now.left + 60, now.top + 95))
         pause(2000)
-        (findOrNull("Copy", 1500) ?: findOrNull(fa(Commons.copy), 1000))?.let { tapAt(it.visibleBounds) }
-        pause(1800)
+        // The toolbar over the text, not the selection bar's Copy, which takes the whole message.
+        tapAt(checkNotNull(device.findObject(By.text("کپی")) ?: device.findObject(By.text("Copy"))) { "No text toolbar" }.visibleBounds)
+        pause(1200)
+        device.pressBack()
+        pause(900)
+        tapComposer()
+        DemoDriver.paste()
+        pause(1500)
     }
 
     @Test fun e2_number() = record("e2_number_in_message") {
         openChat(DemoSeed.REZA)
         swipe(600, 800)
         val body = bubble("شماره‌ی تعمیرکار")
-        val link = device.findObjects(By.clickable(true)).map { it.visibleBounds }
-            .filter { body.contains(it.centerX(), it.centerY()) && it.width() < body.width() - 20 && it.height() < body.height() - 20 }
-            .minByOrNull { it.width() * it.height() }
-        tapAt(checkNotNull(link) { "No link in $body" })
+        // The number is the second line, at the bubble's left; links inside a text have no node of their own.
+        DemoDriver.tapAt(body.left + 125, body.top + 90)
         pause(2500)
         tapRes(R.string.message_number)
         pause(2500)
@@ -561,6 +573,7 @@ class DemoChat : DemoPart() {
         type("خانواده")
         tapRes(R.string.save_name)
         pause(1800)
+        DemoDriver.toTop()
         repeat(2) { swipeChips() }
         tap("خانواده")
         pause(2500)
