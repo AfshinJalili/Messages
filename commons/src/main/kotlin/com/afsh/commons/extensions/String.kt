@@ -290,6 +290,24 @@ fun String.canonicalNumber(): String? {
 private const val NUMBER_SEPARATORS = "-()./"
 private val CANONICAL_NUMBER = Regex("\\+?[0-9*#]*[0-9][0-9*#]*")
 
+/** Country codes of two digits; `1` and `7` have one, and every other code has three (ITU-T E.164). */
+private val TWO_DIGIT_COUNTRY_CODES = setOf(
+    "20", "27", "30", "31", "32", "33", "34", "36", "39", "40", "41", "43", "44", "45", "46", "47", "48", "49",
+    "51", "52", "53", "54", "55", "56", "57", "58", "60", "61", "62", "63", "64", "65", "66",
+    "81", "82", "84", "86", "90", "91", "92", "93", "94", "95", "98",
+)
+
+/** The digits after the country code of this [canonicalNumber] starting with `+`, so far as it is written. */
+fun String.nationalDigits(): String {
+    val digits = removePrefix("+")
+    val codeLength = when {
+        digits.startsWith('1') || digits.startsWith('7') -> 1
+        digits.take(2) in TWO_DIGIT_COUNTRY_CODES -> 2
+        else -> MAX_COUNTRY_CODE_DIGITS
+    }
+    return digits.drop(codeLength)
+}
+
 /** A number without a country code this short is a short code, which only matches itself. */
 private const val MIN_SUBSCRIBER_DIGITS = 7
 private const val MAX_COUNTRY_CODE_DIGITS = 3

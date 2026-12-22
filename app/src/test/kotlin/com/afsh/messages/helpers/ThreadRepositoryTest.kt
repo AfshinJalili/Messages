@@ -60,7 +60,8 @@ private class FakeThreadPlatform : ThreadRepository.Platform {
     }
     override fun moveScheduled(messages: List<Message>, threadId: Long) = messages.forEach { room[it.id] = it.copy(threadId = threadId) }
     override fun spamReasons(threadId: Long) = spamReasons
-    override fun search(query: String) = room.values.filter { it.body.contains(query) }
+    override fun search(threadId: Long, query: SearchQuery) =
+        room.values.filter { it.threadId == threadId && query.matches(it.body) }
 
     override fun providerMessages(threadId: Long, before: Int, includeScheduled: Boolean, includeAllUnread: Boolean, oldestLoadedDate: Int?): List<Message> {
         providerQueries += before

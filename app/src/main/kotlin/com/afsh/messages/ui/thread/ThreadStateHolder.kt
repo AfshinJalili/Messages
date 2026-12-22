@@ -230,6 +230,10 @@ class ThreadStateHolder(private val host: Host) : ThreadScreenModel {
     private var lastSearchMatchKey: Long? = null
     private var lastSearchMatches: List<Message> = emptyList()
 
+    /** Which text the search field holds, as a number: it changes with every edit and when search closes. */
+    var searchEdit = 0
+        private set
+
     // Send SIM.
     private var sims: List<SIMCard> = emptyList()
     private var simIndex = 0
@@ -277,6 +281,7 @@ class ThreadStateHolder(private val host: Host) : ThreadScreenModel {
                 else -> host.onEvent(event)
             }
             ThreadEvent.SearchChanged -> {
+                searchEdit++
                 lastSearchMatchKey = null
                 lastSearchMatches = emptyList()
                 if (ui.search != ThreadSearchState()) setUi(ui.copy(search = ThreadSearchState()))
@@ -407,6 +412,7 @@ class ThreadStateHolder(private val host: Host) : ThreadScreenModel {
 
     fun closeSearch() {
         host.hideKeyboard()
+        searchEdit++
         lastSearchMatchKey = null
         lastSearchMatches = emptyList()
         setUi(ui.copy(searching = false, search = ThreadSearchState()))
@@ -414,9 +420,11 @@ class ThreadStateHolder(private val host: Host) : ThreadScreenModel {
 
     /**
      * Records [matches] (newest first) for [query], steps to the next older match, and publishes the
-     * match list and active index for bubble highlights and the floating counter pills.
+     * match list and active index for bubble highlights and the floating counter pills. Results asked for at an
+     * older [edit] are dropped: the text changed or search closed while they were on their way.
      */
-    fun applySearchResults(query: String, matches: List<Message>): Message? {
+    fun applySearchResults(query: String, matches: List<Message>, edit: Int = searchEdit): Message? {
+        if (edit != searchEdit) return null
         lastSearchMatches = matches
         val next = nextMatch(matches, lastSearchMatchKey, SearchDirection.OLDER)
         lastSearchMatchKey = next?.getStableId()

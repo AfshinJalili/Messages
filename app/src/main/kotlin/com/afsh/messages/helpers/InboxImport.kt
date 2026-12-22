@@ -108,9 +108,9 @@ internal object ImportFailureLedger {
 
 /**
  * The import of the phone's messages. Conversations come from the reconcile; this then copies each
- * stale thread's recent messages into Room, because search reads only Room. Both stages publish into
- * one [ImportProgress] so the inbox shows a single card until setup finishes. It runs until it has
- * finished once, and resumes where it stopped, since cached threads are skipped. Becoming the
+ * stale thread's recent messages into Room, where conversations open from and search looks first.
+ * Both stages publish into one [ImportProgress] so the inbox shows a single card until setup finishes.
+ * It runs until it has finished once, and resumes where it stopped, since cached threads are skipped. Becoming the
  * default SMS app again [reopen]s it for the messages another app saw meanwhile.
  */
 object InboxImport {

@@ -89,6 +89,8 @@ android {
     sourceSets {
         getByName("main").java.directories.add("src/main/kotlin")
         getByName("androidTest").assets.srcDir("schemas")
+        // The search benchmark's data, checked on the JVM and against real Room on a device.
+        listOf("test", "androidTest").forEach { getByName(it).kotlin.directories.add("src/sharedTest/kotlin") }
     }
 
     compileOptions {

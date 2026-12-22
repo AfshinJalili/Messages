@@ -178,6 +178,22 @@ class ThreadStateHolderTest {
         assertNull(holder.applySearchResults("m", emptyList()))
     }
 
+    @Test
+    fun `results that arrive after the text changed or search closed are dropped`() {
+        val matches = listOf(message(3), message(2))
+        holder.openSearch()
+        var asked = holder.searchEdit
+        holder.onEvent(ThreadEvent.SearchChanged)
+        assertNull(holder.applySearchResults("old", matches, asked))
+        assertFalse(holder.ui.search.searched)
+
+        asked = holder.searchEdit
+        assertEquals(3L, holder.applySearchResults("m", matches, asked)!!.id)
+        holder.closeSearch()
+        assertNull(holder.applySearchResults("m", matches, asked))
+        assertEquals(0, holder.ui.search.total)
+    }
+
     // Landing, jumps and read state
 
     @Test
