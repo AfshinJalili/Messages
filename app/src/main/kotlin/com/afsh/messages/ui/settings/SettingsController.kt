@@ -271,7 +271,7 @@ class SettingsController(
                 state = state.copy(recycleBinMessages = 0)
             }
 
-            SettingsEvent.ClearRecentSearches -> update { activity.config.recentSearches = emptyList() }
+            SettingsEvent.ClearRecentSearches -> update { activity.config.clearSearchHistory() }
             is SettingsEvent.SetExportSms -> update { activity.config.exportSms = event.enabled }
             is SettingsEvent.SetExportMms -> update { activity.config.exportMms = event.enabled }
             is SettingsEvent.SetExportName -> state = state.copy(exportName = event.name)

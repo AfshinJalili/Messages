@@ -248,6 +248,11 @@
     <string name="search_retry">Try again</string>
     <string name="search_result_count">%1$d results across %2$d conversations</string>
     <string name="search_result_count_more">Newest %1$d results across %2$d conversations</string>
+    <plurals name="search_more_in_conversation">
+        <item quantity="one">%d more in this conversation</item>
+        <item quantity="other">%d more in this conversation</item>
+    </plurals>
+    <string name="search_older">Show older results</string>
     <string name="search_no_matches">No matches</string>
     <string name="search_nothing_yet">Nothing here yet</string>
     <string name="search_nothing_for">Nothing for “%1$s”</string>

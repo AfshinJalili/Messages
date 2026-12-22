@@ -23,6 +23,9 @@ class SearchQuery(raw: String) {
     private val needle = foldNeedle(raw)
     private val number = raw.trim().canonicalNumber()
 
+    /** The query as it is compared, so two spellings of one query have one key to remember it by. */
+    val key: String get() = needle.replace(ZWNJ, ' ')
+
     /** Nothing to look for. A blank query matches nothing. */
     val isBlank get() = needle.isEmpty()
 

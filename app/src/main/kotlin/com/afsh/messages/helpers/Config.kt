@@ -402,6 +402,30 @@ class Config(context: Context) : BaseConfig(context) {
         recentSearches = (listOf(query) + recentSearches.filterNot { it.equals(query, ignoreCase = true) })
             .take(MAX_RECENT_SEARCHES)
     }
+
+    /** What was opened from search, newest first, one "threadId query" for each time. Never leaves the phone. */
+    private var openedSearchResults: List<String>
+        get() = prefs.getString(OPENED_SEARCH_RESULTS, "")!!.split('\n').filter { it.isNotBlank() }
+        set(value) = prefs.edit().putString(OPENED_SEARCH_RESULTS, value.joinToString("\n")).apply()
+
+    fun addOpenedSearchResult(query: String, threadId: Long) {
+        openedSearchResults = (listOf("$threadId ${SearchQuery(query).key}") + openedSearchResults)
+            .take(MAX_OPENED_SEARCH_RESULTS)
+    }
+
+    /** How often each thread was opened from [query], however it was spelled. */
+    fun openedFromSearch(query: String): Map<Long, Int> {
+        val key = SearchQuery(query).key
+        return openedSearchResults.map { it.split(' ', limit = 2) }
+            .filter { it.last() == key }
+            .groupingBy { it.first().toLong() }
+            .eachCount()
+    }
+
+    fun clearSearchHistory() {
+        recentSearches = emptyList()
+        openedSearchResults = emptyList()
+    }
 }
 
 /**
