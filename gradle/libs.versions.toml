@@ -27,7 +27,7 @@ junit = "4.13.2"
 androidx-test-runner = "1.7.0"
 androidx-test-ext-junit = "1.3.0"
 androidx-test-uiautomator = "2.3.0"
-sqlite-jdbc = "3.50.3.0"
+sqlite-jdbc = "3.55.0.0"
 #Vendored commons module
 kotlin-immutable-collections = "0.5.2"
 androidx-customView = "1.2.0"
