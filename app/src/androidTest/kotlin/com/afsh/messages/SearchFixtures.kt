@@ -31,7 +31,9 @@ fun cachedSearch(
     database: MessagesDatabase,
     history: MessageIndex = FixtureHistory(),
     contacts: List<ContactNumber> = emptyList(),
+    pinned: Set<String> = emptySet(),
 ): SearchRepository {
     val context = InstrumentationRegistry.getInstrumentation().targetContext
-    return SearchRepository(context, MessageSearch.from(context, database.MessagesDao(), history), database.ConversationsDao()) { contacts }
+    val messages = MessageSearch.from(context, database.MessagesDao(), history)
+    return SearchRepository(context, messages, database.ConversationsDao(), contacts = { contacts }, pinned = { pinned })
 }

@@ -28,6 +28,8 @@ data class SearchUiState(
     val filter: SearchFilter = SearchFilter.ALL,
     val matches: List<SearchMatch> = emptyList(),
     val recent: List<String> = emptyList(),
+    /** How often each conversation was opened from [query] before it was typed. Opening one now moves nothing. */
+    val opened: Map<Long, Int> = emptyMap(),
     val loading: Boolean = false,
     val failed: Boolean = false,
     val importProgress: ImportProgress? = null,
@@ -63,6 +65,19 @@ data class SearchUiState(
     /** Another filter takes a new search: these results are cut short, still on their way, or for Media alone. */
     val filterNeedsSearch get() = entry || more || loading || mediaOnly
 }
+
+/** A result on the screen, and how many more of its conversation's are [hidden] behind it. */
+data class SearchRow(val match: SearchMatch, val hidden: Int = 0)
+
+/** The first message of each conversation, so that none fills the page, and every message of an [unfolded] one. */
+fun foldMessages(messages: List<SearchMatch>, unfolded: Set<Long>): List<SearchRow> =
+    messages.groupBy { it.result.threadId }.flatMap { (threadId, matches) ->
+        if (threadId in unfolded) {
+            matches.map { SearchRow(it) }
+        } else {
+            listOf(SearchRow(matches.first(), hidden = matches.size - 1))
+        }
+    }
 
 /** How many conversations [matches] are in. A contact without one counts for none. */
 fun conversationCount(matches: List<SearchMatch>): Int =

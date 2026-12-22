@@ -165,6 +165,17 @@ for method, params in [("getSearchableRefs", {}), ("getThreadRefs", {"threadId":
     assert refs and not any(row[0] == 30000 for row in refs), f"{method} exposes recycled messages"
 print("PASS: starred and search results exclude recycled messages")
 
+# Search asks this for every query, so it must stay one pass over the messages.
+sent_query = conversations_query("getSentCounts")
+assert not db.execute(sent_query).fetchall(), "getSentCounts counts messages the user did not send"
+db.execute("UPDATE messages SET type = 2 WHERE thread_id = 7 OR id = 8")
+start = time.perf_counter()
+sent = dict(db.execute(sent_query).fetchall())
+elapsed = time.perf_counter() - start
+assert sent == {7: 20, 8: 1}, sent
+db.execute("UPDATE messages SET type = 0")
+print(f"PASS: sent messages counted by conversation, 30000 messages in {elapsed:.3f}s")
+
 # The Recycle bin cards count each conversation's recycled messages and date the latest deletion.
 summaries = dao_query("getRecycleBinSummaries")
 db.execute("INSERT INTO recycle_bin_messages (id, is_mms, deleted_ts) VALUES (28500, 0, 5)")

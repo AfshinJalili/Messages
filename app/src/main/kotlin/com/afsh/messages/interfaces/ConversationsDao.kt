@@ -1,5 +1,6 @@
 package com.afsh.messages.interfaces
 
+import com.afsh.messages.models.ThreadSentCount
 import com.afsh.messages.models.ThreadUnreadCount
 import androidx.lifecycle.LiveData
 import androidx.room.Dao
@@ -60,6 +61,10 @@ interface ConversationsDao {
         ORDER BY date DESC"""
     )
     fun getSearchablePeople(): List<ConversationWithSnippetOverride>
+
+    /** Threads with a cached message from the user; type 2 is "sent" for SMS and MMS alike. */
+    @Query("SELECT thread_id, COUNT(*) AS sent_count FROM messages WHERE type = 2 GROUP BY thread_id")
+    fun getSentCounts(): List<ThreadSentCount>
 
     @Query("UPDATE conversations SET read = 1, unread_count = 0 WHERE thread_id = :threadId")
     fun markRead(threadId: Long)
