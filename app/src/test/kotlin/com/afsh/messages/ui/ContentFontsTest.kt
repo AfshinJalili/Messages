@@ -8,9 +8,11 @@ import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextDirection
+import androidx.compose.ui.text.withLink
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -24,6 +26,17 @@ class ContentFontsTest {
         assertEquals(emptyList<IntRange>(), persianFontRanges(""))
         assertEquals(emptyList<IntRange>(), persianFontRanges("Latin message only"))
         assertEquals(emptyList<IntRange>(), persianFontRanges("Hello 123 https://example.com"))
+    }
+
+    /** Only plain text is shared between screens; a link's tap belongs to the screen that made it. */
+    @Test
+    fun textWithLinksIsNotPlain() {
+        val linked = buildAnnotatedString {
+            append("شماره ")
+            withLink(LinkAnnotation.Clickable("0912 345 6789") {}) { append("0912 345 6789") }
+        }
+        assertFalse(linked.isPlain())
+        assertTrue(AnnotatedString(linked.text).isPlain())
     }
 
     @Test

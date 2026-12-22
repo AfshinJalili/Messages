@@ -252,10 +252,17 @@ internal fun hasArabicLetter(text: CharSequence): Boolean {
 /** Survives LazyColumn disposal so recycled inbox rows skip script scanning for the same body. */
 private val contentFontCache = object : android.util.LruCache<String, AnnotatedString>(512) {}
 
+/**
+ * Whether the text is all there is, so [contentFontCache] may hand it to another screen. A link carries what a tap
+ * does, which belongs to the screen that made it: shared, it kept acting on a conversation closed long ago.
+ */
+internal fun AnnotatedString.isPlain(): Boolean =
+    spanStyles.isEmpty() && getStringAnnotations(0, length).isEmpty() && !hasLinkAnnotations(0, length)
+
 private fun AnnotatedString.withScriptFonts(baseFamily: FontFamily): AnnotatedString {
     val source = this
     if (source.isEmpty()) return source
-    val cacheable = baseFamily == body && source.spanStyles.isEmpty() && source.getStringAnnotations(0, source.length).isEmpty()
+    val cacheable = baseFamily == body && source.isPlain()
     if (cacheable) contentFontCache.get(source.text)?.let { return it }
     val ranges = persianFontRanges(source.text)
     // Latin-only: the base TextStyle already sets the Latin font — no AnnotatedString rebuild.
