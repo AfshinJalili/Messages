@@ -19,7 +19,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        part: ["Chat#e2_number", "Chat#e2x_why"]
+        part: ["Numbers#a4_default", Sims, "Compose#d3_quick,com.afsh.messages.demo.DemoCompose#d4_counter,com.afsh.messages.demo.DemoCompose#d5_group", "Compose#d7_forward,com.afsh.messages.demo.DemoCompose#d8_forward_many", "Chat#e3_pin,com.afsh.messages.demo.DemoChat#e4_reminder", "Chat#e5_snooze,com.afsh.messages.demo.DemoChat#e6_folders"]
     steps:
       - uses: actions/checkout@v7
       - name: Start fetching the emulator

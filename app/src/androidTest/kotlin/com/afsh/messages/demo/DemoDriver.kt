@@ -175,9 +175,19 @@ object DemoDriver {
         pause(550)
     }
 
+    /** Holds at [from], then moves to [to]: what a drag of something lifted looks like. */
     fun drag(from: Point, to: Point, steps: Int = 40) {
         showDot(from.x, from.y)
+        val hold = android.view.ViewConfiguration.getLongPressTimeout().toLong()
+        val mover = Thread {
+            SystemClock.sleep(hold)
+            repeat(steps) {
+                moveDot(from.x + (to.x - from.x) * it / steps, from.y + (to.y - from.y) * it / steps)
+                SystemClock.sleep(5)
+            }
+        }.apply { start() }
         device.drag(from.x, from.y, to.x, to.y, steps)
+        mover.join()
         hideDot()
         pause(500)
     }

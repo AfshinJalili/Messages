@@ -31,6 +31,9 @@ import com.afsh.messages.demo.DemoDriver.holdRow
 import com.afsh.messages.demo.DemoDriver.scrollTo
 import com.afsh.messages.demo.DemoDriver.type
 import com.afsh.messages.extensions.config
+import com.afsh.messages.extensions.getThreadId
+import com.afsh.messages.helpers.folders
+import com.afsh.messages.helpers.withNew
 import com.afsh.messages.helpers.Reminder
 import com.afsh.messages.helpers.Reminders
 import com.afsh.messages.receivers.ReminderReceiver
@@ -129,8 +132,9 @@ class DemoNumbers : DemoPart() {
         openAli(MOBILE)
         tap(DemoSeed.ALI)
         pause(1500)
-        swipe(1150, 500)
-        pause(800)
+        swipe(1150, 700)
+        tapRes(R.string.default_number)
+        pause(1500)
         tap(WORK)
         pause(1500)
         back()
@@ -142,7 +146,6 @@ class DemoNumbers : DemoPart() {
         tap(DemoSeed.ALI)
         pause(2500)
     }
-
     @Test fun a5_family() = record("a5_shared_home_number") {
         tapRes(R.string.new_message)
         pause(1500)
@@ -160,40 +163,22 @@ class DemoSims : DemoPart() {
         openChat(DemoSeed.MINA)
         pause(1200)
         tapComposer()
-        type("باشه، تا نیم ساعت دیگه می‌رسم")
-        pause(1500)
+        type("باشه، تا نیم ساعت دیگه ")
+        pause(1000)
+        tapRes(R.string.composer_change_sim)
+        pause(1300)
+        tapRes(R.string.composer_change_sim)
+        pause(1000)
+        type("می‌رسم")
         send()
         pause(1200)
         device.pressBack()
         pause(500)
         back()
-        pause(1200)
-        openChat(DemoSeed.MINA)
-        tapComposer()
-        type("رسیدم")
+        pause(700)
+        openAli(MOBILE)
         pause(2000)
-        send()
-        pause(1000)
     }
-
-    @Test fun b2_once_or_always() = record("b2_sim_once_or_always") {
-        openChat(DemoSeed.MINA)
-        tapRes(R.string.composer_change_sim)
-        pause(1800)
-        tapComposer()
-        type("اینو از اون یکی خطم فرستادم")
-        pause(900)
-        send()
-        pause(2500)
-        tapRes(R.string.composer_change_sim)
-        pause(900)
-        tapRes(R.string.sim_always)
-        pause(900)
-        type("از این به بعد همین خط")
-        send()
-        pause(1800)
-    }
-
     @Test fun b3_notification() = record("b3_sim_in_notification") {
         home()
         incoming(DemoSeed.ALI_WORK, "سلام، پیش‌نویس گزارش آماده‌ست. کی می‌رسی دفتر؟", sim = 2)
@@ -408,17 +393,24 @@ class DemoCompose : DemoPart() {
     }
 
     @Test fun d4_counter() = record("d4_sms_counter") {
+        tab(Commons.settings)
+        tapRes(R.string.settings_writing)
+        pause(900)
+        scrollTo(fa(R.string.show_character_counter))
+        tapRes(R.string.show_character_counter)
+        pause(1200)
+        device.pressBack()
+        pause(700)
+        tab(R.string.inbox_nav_inbox)
         openChat(DemoSeed.MINA)
         tapComposer()
         type("سلام، برنامه‌ی آخر هفته این شد: جمعه ساعت شش صبح دم مترو تجریش، بعدش می‌ریم دربند و صبحانه رو همون‌جا می‌خوریم. ")
-        pause(1500)
-        type("لطفاً کفش مناسب و آب همراهتون باشه. اگه کسی ماشین میاره بگه که هماهنگ کنیم، برگشت هم حدود دو بعدازظهره.")
         pause(2500)
         // Not left behind as a draft for the later scenarios.
         device.findObject(By.clazz("android.widget.EditText")).text = ""
         pause(500)
+        context.config.showCharacterCounter = false
     }
-
     @Test fun d5_group() = record("d5_group_notice") {
         tapRes(R.string.new_message)
         pause(1200)
@@ -467,15 +459,46 @@ class DemoCompose : DemoPart() {
         swipe(500, 900)
         hold("شماره‌ی تعمیرکار")
         tap("آدرس کلینیک")
-        pause(1500)
+        pause(1200)
+        tapRes(R.string.forward_message)
+        pause(2200)
+        swipe(1100, 700, 20)
+        swipe(700, 1100, 20)
+        tapRow(DemoSeed.MINA)
+        pause(3000)
+        tapSend()
+        pause(3000)
+    }
+
+    @Test fun d8_forward_many() = record("d8_forward_to_many") {
+        openChat(DemoSeed.REZA)
+        swipe(500, 900)
+        tapAt(bubble("شماره‌ی تعمیرکار").let { Rect(it.left, it.top, it.right, it.top + 50) })
+        pause(1000)
         tapRes(R.string.forward_message)
         pause(1800)
-        type("مینا")
-        pause(1000)
-        tap(DemoSeed.MINA)
+        holdRow(DemoSeed.MINA)
+        tapRow(DemoSeed.SARA)
+        pause(500)
+        tapAt(device.findObject(By.clazz("android.widget.EditText")).visibleBounds)
+        type("بابک")
+        pause(900)
+        tap("بابک امینی")
+        pause(900)
+        device.pressBack()
+        pause(700)
+        tap("ارسال به ۳")
         pause(2500)
-        send()
-        pause(2500)
+        tapSend()
+        pause(3000)
+        back()
+        pause(2000)
+    }
+
+    /** The confirmation's Send; the composer's button behind it has the same name. */
+    private fun tapSend() {
+        val buttons = device.findObjects(By.text(fa(R.string.send_message)))
+        tapAt(checkNotNull(buttons.maxByOrNull { it.visibleBounds.centerY() }) { "No Send in the question" }.visibleBounds)
     }
 }
 
@@ -542,25 +565,42 @@ class DemoChat : DemoPart() {
 
     @Test fun e3_pin() = record("e3_pinned_message") {
         openAli(MOBILE)
-        repeat(9) { swipe(420, 1200, 6) }
-        val wanted = listOf("ساعت ده، دفتر", "رمز وای‌فای", "ساعت شش صبح", "تولد مامان", "بلیت‌ها رو")
-        var target: String? = null
-        for (attempt in 0..8) {
-            target = wanted.firstOrNull { findOrNull(it, 0)?.visibleBounds?.centerY() in 350..1100 }
-            if (target != null) break
-            swipe(500, 1000, 10)
+        repeat(3) {
+            repeat(3) { swipe(420, 1200, 7) }
+            pinOneInView()
         }
-        tapAt(bubble(checkNotNull(target) { "None of the wanted messages came by" }))
-        pause(1200)
-        swipe(1300, 900)
-        tapRes(R.string.pin_message)
-        pause(1800)
-        findOrNull(fa(R.string.scroll_to_latest_message), 3000)?.let { tapAt(it.visibleBounds) }
+        tapAt(find(fa(R.string.scroll_to_latest_message)).visibleBounds)
         pause(2500)
-        tapRes(R.string.pinned_message)
-        pause(3000)
+        // Up past each pin: the banner goes on to the one above it.
+        repeat(9) { swipe(420, 1200, 9) }
+        pause(1500)
+        tapRes(R.string.pinned_messages)
+        pause(2500)
+        val rows = device.findObjects(By.clickable(true)).map { it.visibleBounds }.filter { it.width() > 500 && it.top > 900 }
+        rows.maxByOrNull { it.top }?.let { tapAt(it.centerX(), it.centerY()) }
+        pause(2500)
     }
 
+    /** Pins whichever easily recognised message is in the middle of the screen. */
+    private fun pinOneInView() {
+        val wanted = listOf(
+            "ساعت ده، دفتر", "رمز وای‌فای", "ساعت شش صبح", "تولد مامان", "بلیت‌ها رو", "هوا فردا", "قرارداد امضا", "یه شال یا عطر",
+            "ماشین رو بردم", "جواب آزمایش", "عکس‌های سفر", "کتابی که", "امشب میای", "آخر هفته بریم",
+        )
+        for (attempt in 0..6) {
+            val target = wanted.firstOrNull { findOrNull(it, 0)?.visibleBounds?.centerY() in 400..1050 }
+            if (target != null) {
+                tapAt(bubble(target))
+                pause(900)
+                swipe(1300, 900)
+                tapRes(R.string.pin_message)
+                pause(900)
+                return
+            }
+            swipe(500, 900, 10)
+        }
+        error("None of the wanted messages came by")
+    }
     @Test fun e4_reminder() = record("e4_reminder") {
         openChat(DemoSeed.REZA)
         swipe(600, 800)
@@ -592,28 +632,40 @@ class DemoChat : DemoPart() {
         pause(800)
     }
 
-    @Test fun e6_folders() = record("e6_folders") {
-        holdRow(DemoSeed.MINA)
-        tapRow(DemoSeed.SARA)
-        tapRow(DemoSeed.MOM)
-        pause(900)
-        tap(fa(Commons.more_options))
-        pause(1000)
-        tapRes(R.string.add_to_folder)
-        pause(1300)
-        type("خانواده")
-        tapRes(R.string.save_name)
-        pause(1800)
-        DemoDriver.toTop()
-        repeat(2) { swipeChips() }
-        tap("خانواده")
-        pause(2500)
-        hold("خانواده".let { it })
-        pause(2000)
-        device.pressBack()
-        pause(700)
+    @Test fun e6_folders() {
+        context.config.folders = emptyList<com.afsh.messages.helpers.InboxFolder>()
+            .withNew("کار", setOf(context.getThreadId(setOf(DemoSeed.ALI_WORK)))).withNew("خرید", emptySet())
+        openInbox()
+        record("e6_folders") {
+            holdRow(DemoSeed.MINA)
+            tapRow(DemoSeed.SARA)
+            tapRow(DemoSeed.MOM)
+            pause(700)
+            tap(fa(Commons.more_options))
+            pause(900)
+            tapRes(R.string.add_to_folder)
+            pause(1800)
+            tapRes(R.string.new_folder)
+            pause(900)
+            type("خانواده")
+            tapRes(R.string.save_name)
+            pause(1500)
+            DemoDriver.toTop()
+            repeat(2) { swipeChips() }
+            pause(700)
+            val family = find("خانواده").visibleBounds
+            val work = find("کار").visibleBounds
+            DemoDriver.drag(Point(family.centerX(), family.centerY()), Point(work.centerX() + 30, work.centerY()), steps = 90)
+            pause(1500)
+            tap("خانواده")
+            pause(2000)
+            hold("خرید")
+            pause(1500)
+            tapRes(R.string.delete_folder)
+            pause(3000)
+        }
+        context.config.folders = emptyList()
     }
-
     /** Persian chips start at the right, so later ones come in from the left. */
     private fun swipeChips(back: Boolean = false) {
         val y = find(fa(R.string.inbox_unread)).visibleBounds.centerY()
