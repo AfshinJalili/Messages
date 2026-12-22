@@ -55,8 +55,9 @@ interface ConversationsDao {
     /** Conversations people search may show, newest first: not spam, and not with every message recycled. */
     @Query(
         """SELECT $PREVIEW_COLUMNS FROM conversations WHERE all_spam = 0
-        AND (preview_snippet IS NOT NULL
-            OR NOT EXISTS (SELECT 1 FROM messages WHERE messages.thread_id = conversations.thread_id))
+        AND (NOT EXISTS (SELECT 1 FROM messages WHERE messages.thread_id = conversations.thread_id)
+            OR EXISTS (SELECT 1 FROM messages $JOIN_RECYCLE_BIN
+                WHERE recycle_bin_messages.id IS NULL AND messages.thread_id = conversations.thread_id))
         ORDER BY date DESC"""
     )
     fun getSearchablePeople(): List<ConversationWithSnippetOverride>

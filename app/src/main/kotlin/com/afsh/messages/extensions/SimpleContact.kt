@@ -3,6 +3,7 @@ package com.afsh.messages.extensions
 import android.content.Context
 import android.content.res.Resources
 import android.provider.ContactsContract.CommonDataKinds.Phone
+import com.afsh.commons.models.PhoneNumber
 import com.afsh.messages.ui.newmessage.PhoneChoice
 import android.graphics.BitmapFactory
 import android.net.Uri
@@ -59,7 +60,11 @@ fun SimpleContact.toPickerPerson(resources: Resources, defaultNumber: (List<Stri
     name = name,
     photoUri = photoUri,
     phones = phoneNumbers.distinctBy { it.normalizedNumber }.map { phone ->
-        PhoneChoice(phone.normalizedNumber.ifEmpty { phone.value }, Phone.getTypeLabel(resources, phone.type, phone.label).toString())
+        PhoneChoice(phone.normalizedNumber.ifEmpty { phone.value }, phone.kind(resources))
     },
     defaultNumber = defaultNumber(phoneNumbers.map { it.normalizedNumber.ifEmpty { it.value } }),
 )
+
+/** "Mobile", "Work" or the person's own label; empty when the number has none, which Android would call "Custom". */
+private fun PhoneNumber.kind(resources: Resources): String =
+    if (type == Phone.TYPE_CUSTOM && label.isBlank()) "" else Phone.getTypeLabel(resources, type, label).toString()

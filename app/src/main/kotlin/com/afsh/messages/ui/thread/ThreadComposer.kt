@@ -124,6 +124,7 @@ private val FieldInset = 56.dp
 // How far the 48 dp remove target reaches past a tile's end and top edges, keeping the dot 4 dp inside the corner.
 private val BadgeOverhang = 9.dp
 private const val MAX_FIELD_LINES = 5
+private const val SWITCHER_MS = 220
 private const val ATTACH_IME_SETTLE_MS = 260L
 private const val THUMBNAIL_OVERSAMPLE = 3
 
@@ -194,17 +195,33 @@ fun ThreadComposer(
             }
             Row(verticalAlignment = Alignment.Bottom) {
                 val attachLabel = stringResource(R.string.attachment)
-                IconButton(
-                    onClick = openAttach,
-                    modifier = Modifier.size(TargetSize, fieldMinHeight()),
-                ) {
-                    Icon(AfshIcon.Add.painter(), contentDescription = attachLabel, tint = colors.primary)
+                val sim = composer.sims.getOrNull(composer.simIndex).takeIf { composer.sims.size > 1 }
+                val writing = text.text.isNotEmpty()
+                Column {
+                    // Which SIM a message goes from matters most just before it goes. While writing, the switcher
+                    // moves over the + (beside the length pill), so the field keeps its width.
+                    if (sim != null && writing) SimSwitcher(sim.slot, sim.label, onClick = { onEvent(ComposerEvent.NextSim) })
+                    IconButton(
+                        onClick = openAttach,
+                        modifier = Modifier.size(TargetSize, fieldMinHeight()),
+                    ) {
+                        Icon(AfshIcon.Add.painter(), contentDescription = attachLabel, tint = colors.primary)
+                    }
                 }
                 Spacer(Modifier.width(Afsh.spacing.sm))
-                // Stays while writing: which SIM a message goes from matters most just before it goes.
-                val sim = composer.sims.getOrNull(composer.simIndex).takeIf { composer.sims.size > 1 }
-                if (sim != null) {
-                    SimSwitcher(sim.slot, sim.label, onClick = { onEvent(ComposerEvent.NextSim) }, modifier = Modifier.padding(end = Afsh.spacing.sm))
+                AnimatedVisibility(
+                    visible = sim != null && !writing,
+                    enter = expandHorizontally(tween(SWITCHER_MS)) + fadeIn(tween(SWITCHER_MS)),
+                    exit = shrinkHorizontally(tween(SWITCHER_MS)) + fadeOut(tween(SWITCHER_MS)),
+                ) {
+                    if (sim != null) {
+                        SimSwitcher(
+                            sim.slot,
+                            sim.label,
+                            onClick = { onEvent(ComposerEvent.NextSim) },
+                            modifier = Modifier.padding(end = Afsh.spacing.sm),
+                        )
+                    }
                 }
                 EntryField(composer, firstName, text, sendOnEnter, onTextChange, onEvent, Modifier.weight(1f))
                 Spacer(Modifier.width(Afsh.spacing.sm))
@@ -449,9 +466,10 @@ private fun ComposerSendButton(composer: ComposerState, text: String, onEvent: (
         )
         if (sim != null) {
             Badge(
+                // A label on the button, in the button's own two colours swapped, so it reads on it.
                 Modifier.align(Alignment.TopEnd).padding(Afsh.spacing.xs).clearAndSetSemantics {},
-                containerColor = Afsh.colors.badge.container,
-                contentColor = Afsh.colors.badge.content,
+                containerColor = MaterialTheme.colorScheme.onPrimary,
+                contentColor = MaterialTheme.colorScheme.primary,
             ) {
                 Text("%d".format(sim.slot))
             }

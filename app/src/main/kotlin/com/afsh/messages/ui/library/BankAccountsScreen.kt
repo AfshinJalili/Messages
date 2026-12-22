@@ -24,6 +24,7 @@ import androidx.compose.ui.semantics.semantics
 import com.afsh.messages.R
 import com.afsh.messages.helpers.BankAccount
 import com.afsh.messages.helpers.BankEntry
+import com.afsh.messages.helpers.BankMove
 import com.afsh.messages.ui.Afsh
 import com.afsh.messages.ui.components.AfshIcon
 import com.afsh.messages.ui.components.AfshListRow
@@ -139,8 +140,11 @@ private fun MonthTotal(label: String, rials: Long) {
 
 @Composable
 private fun EntryRow(entry: BankEntry, onClick: () -> Unit) {
+    val deposit = entry.transaction.move == BankMove.DEPOSIT
     AfshListRow(
-        headline = { Text(tomanText(entry.transaction.amount)) },
+        // The sign and the word say which way it went; the colour only helps.
+        headline = { Text(ltr(if (deposit) "+" else "−") + tomanText(entry.transaction.amount)) },
+        headlineColor = if (deposit) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
         supporting = { Text(rememberDayAndTime(entry.millis)) },
         trailing = {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Afsh.spacing.sm)) {
