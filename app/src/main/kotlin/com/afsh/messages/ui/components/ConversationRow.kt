@@ -234,7 +234,7 @@ private fun RowMetadata(row: InboxRow, time: String, inline: Boolean = false) {
     val signals: @Composable () -> Unit = {
         Row(horizontalArrangement = Arrangement.spacedBy(Afsh.spacing.xs), verticalAlignment = Alignment.CenterVertically) {
             if (row.pinned) SignalIcon(AfshIcon.Pin, filled = true)
-            if (row.muted) SignalIcon(AfshIcon.NotificationsOff)
+            if (row.muted) SignalIcon(if (row.snoozed) AfshIcon.Snooze else AfshIcon.NotificationsOff)
             if (unread) UnreadSignal(row.conversation.unreadCount)
         }
     }

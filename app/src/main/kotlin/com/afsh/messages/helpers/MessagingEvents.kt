@@ -387,6 +387,9 @@ object MessagingEvents {
                     sender = titleWithNumber(event.senderName, context.numberLabel(event.threadId, event.address)),
                     sim = ParticipantResolver.from(context).simLabels[event.subscriptionId],
                     continuing = event.threadId !in cancelledThreads,
+                    hidden = ChatLock.from(context).isLocked(event.threadId),
+                    warning = ScamCheck.sign(event.body, event.address, savedContact = event.senderName != event.address)
+                        ?.let { context.getString(R.string.scam_notification) },
                     stillAlerts = { stillAlerts(event) },
                 )
                 if (posted) cancelledThreads.remove(event.threadId)

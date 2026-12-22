@@ -8,6 +8,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.TextFieldValue
+import com.afsh.messages.helpers.ScheduleRepeat
 import com.afsh.messages.models.AttachmentSelection
 import com.afsh.messages.models.Message
 import com.afsh.messages.models.SIMCard
@@ -61,6 +62,8 @@ data class ThreadFacts(
     /** Android blocks the single sender. */
     val blockedOnPhone: Boolean = false,
     val muted: Boolean = false,
+    /** Behind the chat lock's code. */
+    val locked: Boolean = false,
     /** A letter short code, which cannot receive replies. */
     val specialNumber: Boolean = false,
     val hasSpam: Boolean = false,
@@ -92,6 +95,8 @@ fun threadMenuActions(facts: ThreadFacts): List<ThreadMenuAction> = with(facts) 
             ThreadMenuAction.COPY_NUMBER -> single && !firstNumber.isNullOrEmpty() && !isRecycleBin
             ThreadMenuAction.ARCHIVE -> hasItems && archived == false && !isRecycleBin && archiveAvailable
             ThreadMenuAction.UNARCHIVE -> hasItems && archived == true && !isRecycleBin && archiveAvailable
+            ThreadMenuAction.LOCK -> hasConversation && !isRecycleBin && !locked
+            ThreadMenuAction.UNLOCK -> !isRecycleBin && locked
             ThreadMenuAction.SPAM_AND_BLOCKING -> !isRecycleBin
             ThreadMenuAction.RESTORE -> hasItems && isRecycleBin
             ThreadMenuAction.DELETE -> hasItems
@@ -257,6 +262,10 @@ class ThreadStateHolder(private val host: Host) : ThreadScreenModel {
     var scheduledMillis: Long? = null
         private set
 
+    /** How often the message scheduled at [scheduledMillis] goes again. */
+    var scheduledRepeat = ScheduleRepeat.NEVER
+        private set
+
     val text get() = composerText.text
     val attachments get() = composer.attachments
 
@@ -404,6 +413,10 @@ class ThreadStateHolder(private val host: Host) : ThreadScreenModel {
                 empty = empty,
             ),
         )
+    }
+
+    fun showExtras(extras: ThreadExtras) {
+        if (ui.extras != extras) setUi(ui.copy(extras = extras))
     }
 
     fun showNextUnread(next: NextUnreadThread?) {
@@ -616,18 +629,31 @@ class ThreadStateHolder(private val host: Host) : ThreadScreenModel {
         chosenSim = null
     }
 
+    /** A message on its way after Send, with the seconds Undo is left; null once it went or was taken back. */
+    fun showPendingSend(pending: PendingSend?) {
+        composerValue = composer.copy(pendingSend = pending)
+    }
+
+    /** Undo after Send: the message is back in the composer, before anything written since. */
+    fun takeBack(text: String, attachments: List<AttachmentSelection>) {
+        setText(listOf(text, this.text).filter { it.isNotEmpty() }.joinToString("\n"))
+        setAttachments(attachments + this.attachments)
+    }
+
     /** Moves focus to the field and opens the keyboard. */
     fun requestFocus() {
         composerValue = composer.copy(focusRequest = composer.focusRequest + 1)
     }
 
-    fun setSchedule(millis: Long, label: String) {
+    fun setSchedule(millis: Long, label: String, repeat: ScheduleRepeat = ScheduleRepeat.NEVER) {
         scheduledMillis = millis
+        scheduledRepeat = repeat
         composerValue = composer.copy(scheduledAt = label)
     }
 
     fun clearSchedule() {
         scheduledMillis = null
+        scheduledRepeat = ScheduleRepeat.NEVER
         composerValue = composer.copy(scheduledAt = null)
     }
 

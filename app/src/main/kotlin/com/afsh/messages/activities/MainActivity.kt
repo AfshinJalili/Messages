@@ -28,9 +28,16 @@ import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
+import com.afsh.messages.helpers.ChatLock
+import com.afsh.messages.helpers.CodeCleanup
 import com.afsh.messages.helpers.ContactNumbers
+import com.afsh.messages.helpers.WeeklyBackup
+import com.afsh.messages.helpers.folders
+import com.afsh.messages.ui.components.chooseMute
+import com.afsh.messages.ui.inbox.FolderEvent
 import com.afsh.messages.ui.isolate
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import androidx.compose.ui.platform.ComposeView
 import com.afsh.messages.helpers.CalendarSystem
@@ -42,6 +49,7 @@ import com.afsh.messages.ui.search.SEARCH_DEBOUNCE_MS
 import com.afsh.messages.ui.search.SEARCH_PAGE
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import com.afsh.commons.extensions.applyColorFilter
 import com.afsh.commons.extensions.appLaunched
@@ -145,6 +153,8 @@ class MainActivity : SimpleActivity(), UndoDeletion.UndoHost {
     private var importProgress: ImportProgress? = null
     private var importObserved = false
     private var inboxFilter = InboxFilter.ALL
+    private var inboxFolder: Long? = null
+    private val folders by lazy { InboxFolders(this) { clearSelection(); publish() } }
     private var drafts: Map<Long, String> = emptyMap()
     private var numberLabels: Map<Long, String> = emptyMap()
     private val pendingSwipes = mutableListOf<PendingSwipe>()
@@ -257,6 +267,7 @@ class MainActivity : SimpleActivity(), UndoDeletion.UndoHost {
                         onSearchRetry = ::loadSearchResults,
                         onSearchMore = ::loadMoreSearchResults,
                         onRetryRefresh = { InboxRepository.retry(this) },
+                        onFolder = ::onFolder,
                     )
                 }
             }
@@ -267,6 +278,7 @@ class MainActivity : SimpleActivity(), UndoDeletion.UndoHost {
         if (isQPlus()) window.isNavigationBarContrastEnforced = false
 
         purgeRecycleBinIfDue()
+        runUpkeep()
         clearAllMessagesIfNeeded {
             loadMessages()
         }
@@ -505,19 +517,21 @@ class MainActivity : SimpleActivity(), UndoDeletion.UndoHost {
 
     /** Rebuilds the screen state from the Room snapshot plus everything only this activity knows. */
     private fun publish() {
-        val hidden = pendingSwipes.map { it.conversation.threadId }.toSet() + UndoDeletion.threads + archiving
+        val hidden = pendingSwipes.map { it.conversation.threadId }.toSet() + UndoDeletion.threads + archiving + ChatLock.from(this).threads
         val present = inboxConversations.filter { it.threadId !in hidden }
         val pinned = config.pinnedConversations
-        val muted = config.mutedConversations
+        val allFolders = config.folders
+        val folder = allFolders.firstOrNull { it.id == inboxFolder }
         val rows = present
-            .filter { inboxFilter.matches(it) }
+            .filter { if (folder != null) it.threadId in folder.threads else inboxFilter.matches(it) }
             .sortedForInbox(pinned)
             .map {
                 InboxRow(
                     conversation = it,
                     draft = drafts[it.threadId],
                     pinned = it.threadId.toString() in pinned,
-                    muted = it.threadId.toString() in muted,
+                    muted = config.isConversationMuted(it.threadId),
+                    snoozed = config.mutedUntil(it.threadId) != null,
                     numberLabel = numberLabels[it.threadId],
                 )
             }
@@ -525,6 +539,8 @@ class MainActivity : SimpleActivity(), UndoDeletion.UndoHost {
         inbox = inbox.copy(
             rows = rows,
             filter = inboxFilter,
+            folders = allFolders,
+            folder = folder?.id,
             unreadMessages = present.unreadMessageCount(),
             inboxCountShown = config.showInboxUnreadCount,
             // Only the first import: Room has answered and still has no rows. Do not block on Telephony.
@@ -551,6 +567,12 @@ class MainActivity : SimpleActivity(), UndoDeletion.UndoHost {
         if (!config.useRecycleBin || config.lastRecycleBinCheck >= now - DAY_SECONDS * 1000) return
         config.lastRecycleBinCheck = now
         ensureBackgroundThread { RecycleBinRepository.from(this).purgeExpired() }
+    }
+
+    /** What keeps itself up when the app opens: codes a day old, and the weekly backup. */
+    private fun runUpkeep() = ensureBackgroundThread {
+        CodeCleanup(this).clearIfDue()
+        WeeklyBackup(this).runIfDue()
     }
 
     /** Names the number on the chats of a contact who has more than one. */
@@ -581,8 +603,21 @@ class MainActivity : SimpleActivity(), UndoDeletion.UndoHost {
 
     private fun setFilter(filter: InboxFilter) {
         inboxFilter = filter
+        inboxFolder = null
         clearSelection()
         publish()
+    }
+
+    private fun onFolder(event: FolderEvent) {
+        when (event) {
+            is FolderEvent.Show -> {
+                inboxFolder = event.id
+                clearSelection()
+                publish()
+            }
+            FolderEvent.Create -> folders.create()
+            is FolderEvent.Edit -> folders.edit(event.folder)
+        }
     }
 
     private fun toggleSelection(row: InboxRow) {
@@ -622,8 +657,8 @@ class MainActivity : SimpleActivity(), UndoDeletion.UndoHost {
         showUndo(message, onUndo = { setMuted(conversations, !muted) })
     }
 
-    private fun setMuted(conversations: List<Conversation>, muted: Boolean) {
-        conversations.forEach { config.setConversationMuted(it.threadId, muted) }
+    private fun setMuted(conversations: List<Conversation>, muted: Boolean, until: Long? = null) {
+        conversations.forEach { config.setConversationMuted(it.threadId, muted, until) }
         publish()
     }
 
@@ -761,14 +796,21 @@ class MainActivity : SimpleActivity(), UndoDeletion.UndoHost {
 
             InboxAction.DELETE -> confirmDelete(selected)
 
+            InboxAction.FOLDER -> folders.choose(selected.mapTo(HashSet()) { it.threadId })
+
             // markThreadRead publishes ReadStateChanged, which clears the thread's notification.
             InboxAction.MARK_READ -> updateInBackground { selected.filter { !it.read }.forEach { conversationRepository.markThreadRead(it.threadId) } }
             InboxAction.MARK_UNREAD -> updateInBackground { selected.filter { it.read }.forEach { conversationRepository.markThreadUnread(it.threadId) } }
-            InboxAction.MUTE, InboxAction.UNMUTE -> {
-                val muted = action == InboxAction.MUTE
-                setMuted(selected, muted = muted)
+            InboxAction.MUTE -> chooseMute { until ->
+                setMuted(selected, muted = true, until)
                 clearSelection()
-                showMuteUndo(selected, muted)
+                showMuteUndo(selected, muted = true)
+            }
+
+            InboxAction.UNMUTE -> {
+                setMuted(selected, muted = false)
+                clearSelection()
+                showMuteUndo(selected, muted = false)
             }
 
             InboxAction.PIN, InboxAction.UNPIN -> {
@@ -958,6 +1000,10 @@ class MainActivity : SimpleActivity(), UndoDeletion.UndoHost {
         search = search.copy(loading = true, failed = false)
         searchJob = lifecycleScope.launch {
             delay(SEARCH_DEBOUNCE_MS)
+            if (withContext(Dispatchers.Default) { ChatLock.from(this@MainActivity).matches(query) }) {
+                openLockedChats()
+                return@launch
+            }
             try {
                 val results = searchRepository.search(query, includeMessages, mediaOnly, limit)
                 search = search.copy(
@@ -973,6 +1019,13 @@ class MainActivity : SimpleActivity(), UndoDeletion.UndoHost {
                 search = search.copy(loading = false, failed = true)
             }
         }
+    }
+
+    /** The locked chats' code was written in the search. */
+    private fun openLockedChats() {
+        closeSearch()
+        ChatLock.open = true
+        startActivity(LockedChatsActivity.intent(this))
     }
 
     private fun openSearchResult(result: SearchResult) {
@@ -1010,6 +1063,7 @@ class MainActivity : SimpleActivity(), UndoDeletion.UndoHost {
         hideKeyboard()
         val target = when (destination) {
             LibraryDestination.STARRED -> StarredMessagesActivity::class.java
+            LibraryDestination.BANK -> BankAccountsActivity::class.java
             LibraryDestination.ARCHIVE -> ArchivedConversationsActivity::class.java
             LibraryDestination.SPAM -> BlockedMessagesActivity::class.java
             LibraryDestination.RECYCLE_BIN -> RecycleBinConversationsActivity::class.java

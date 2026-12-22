@@ -18,6 +18,8 @@ import android.provider.Telephony.ThreadsColumns
 import android.telephony.SubscriptionManager
 import android.text.TextUtils
 import androidx.core.net.toUri
+import com.afsh.messages.helpers.ScheduleRepeat
+import com.afsh.messages.helpers.setRepeat
 import com.bumptech.glide.Glide
 import com.bumptech.glide.load.engine.DiskCacheStrategy
 import com.bumptech.glide.request.RequestOptions
@@ -326,6 +328,7 @@ fun Context.deleteMessage(id: Long, isMMS: Boolean) {
 fun Context.deleteScheduledMessage(messageId: Long) {
     try {
         messagesDB.deleteScheduledMessage(messageId)
+        config.setRepeat(messageId, ScheduleRepeat.NEVER)
     } catch (e: Exception) {
         showErrorToast(e)
     }

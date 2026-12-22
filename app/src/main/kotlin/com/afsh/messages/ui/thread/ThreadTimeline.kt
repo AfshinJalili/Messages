@@ -223,6 +223,7 @@ fun ThreadTimeline(
                                 onEvent = stableOnEvent,
                                 onOpen = openSheet,
                                 searchHighlight = searchHighlight,
+                                extras = remember(item, state.extras, state.selected) { state.bubbleExtras(item) },
                             )
                         }
                         is ThreadItem.ThreadDateTime -> DayRow(item.date, Modifier.graphicsLayer { alpha = stickyDate.rowAlpha(index) })
@@ -264,6 +265,7 @@ fun ThreadTimeline(
                     sendSim = state.sendSim,
                     isRecycleBin = state.isRecycleBin,
                     strings = strings,
+                    extras = remember(liftMsg, state.extras) { state.bubbleExtras(liftMsg) },
                     onDim = onDim,
                     onGone = { if (lifted === lift) lifted = null },
                 )

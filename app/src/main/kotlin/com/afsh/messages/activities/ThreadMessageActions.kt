@@ -1,5 +1,7 @@
 package com.afsh.messages.activities
 
+import com.afsh.commons.extensions.launchViewIntent
+import com.afsh.messages.helpers.ScamCheck
 import com.afsh.messages.helpers.formatDate
 import android.content.Intent
 import com.afsh.commons.extensions.copyToClipboard
@@ -9,6 +11,7 @@ import com.afsh.messages.R
 import com.afsh.messages.extensions.config
 import com.afsh.messages.models.Message
 import com.afsh.messages.ui.components.confirm
+import com.afsh.messages.ui.ltr
 
 /** One message copies as-is; several copy as a dated transcript. */
 internal fun SimpleActivity.copyMessages(messages: List<Message>) {
@@ -69,3 +72,11 @@ internal fun SimpleActivity.forwardMessages(messages: List<Message>) {
         startActivity(this)
     }
 }
+
+/** Asks before a doubtful [url] opens, naming the site it really goes to. */
+internal fun SimpleActivity.askToOpen(url: String) = confirm(
+    title = getString(R.string.risky_link_title),
+    explanation = getString(R.string.risky_link_text, ltr(ScamCheck.hostOf(url) ?: url)),
+    confirmLabel = getString(R.string.open_anyway),
+    destructive = true,
+) { launchViewIntent(url) }

@@ -22,6 +22,7 @@ import com.afsh.messages.activities.AppLockActivity
 import com.afsh.messages.extensions.rescheduleAllScheduledMessages
 import com.afsh.messages.extensions.config
 import com.afsh.messages.extensions.notificationHelper
+import com.afsh.messages.helpers.ChatLock
 import com.afsh.messages.helpers.InboxRepository
 import com.afsh.messages.helpers.MessagingEvents
 import com.afsh.messages.helpers.afshXmlTheme
@@ -67,9 +68,19 @@ class App : AfshApp() {
         }
 
         override fun onActivityCreated(activity: Activity, savedInstanceState: Bundle?) {}
-        override fun onActivityStarted(activity: Activity) {}
+        private var started = 0
+
+        override fun onActivityStarted(activity: Activity) {
+            started++
+        }
+
+        override fun onActivityStopped(activity: Activity) {
+            started--
+            // Out of sight, the locked chats ask for their code again.
+            if (started == 0) ChatLock.open = false
+        }
+
         override fun onActivityPaused(activity: Activity) {}
-        override fun onActivityStopped(activity: Activity) {}
         override fun onActivitySaveInstanceState(activity: Activity, outState: Bundle) {}
         override fun onActivityDestroyed(activity: Activity) {}
     }

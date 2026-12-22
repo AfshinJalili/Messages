@@ -3,6 +3,8 @@ package com.afsh.messages.ui.thread
 import androidx.annotation.StringRes
 import androidx.compose.runtime.Immutable
 import com.afsh.messages.R
+import com.afsh.messages.helpers.PinnedMessage
+import com.afsh.messages.helpers.ScheduleRepeat
 import com.afsh.messages.models.Attachment
 import com.afsh.messages.models.AttachmentSelection
 import com.afsh.messages.models.Message
@@ -86,14 +88,27 @@ data class ThreadUiState(
     val sendSim: Int = 0,
     /** The next unread inbox conversation to jump to when pulling up at the bottom; null when none. */
     val nextUnread: NextUnreadThread? = null,
+    val extras: ThreadExtras = ThreadExtras(),
 ) {
     val selecting get() = selected.isNotEmpty()
     val hideForLanding get() = awaitingLanding || initialScroll != null
     val selectedMessages get() = items.filterIsInstance<Message>().filter { it.getStableId() in selected }
 
     fun isStarred(message: Message) = message.starKey() in starred
+    fun isPinned(message: Message) = extras.pinned?.let { it.messageId == message.id && it.isMms == message.isMMS } == true
     fun spamReason(message: Message) = if (message.isMMS) null else spamReasons[message.id]
 }
+
+/** What the conversation keeps beside its messages. */
+@Immutable
+data class ThreadExtras(
+    /** The message pinned over the timeline. */
+    val pinned: PinnedMessage? = null,
+    /** How often each repeating scheduled message goes, by message id. */
+    val repeats: Map<Long, ScheduleRepeat> = emptyMap(),
+    /** The one other person is in contacts, so their messages are not doubted as scams. */
+    val savedContact: Boolean = false,
+)
 
 /** Everything the composer shows apart from the text, which the activity keeps as its own state. */
 @Immutable
@@ -118,12 +133,18 @@ data class ComposerState(
     val smsLeft: Int = 0,
     /** The picked send time, or null when sending now. */
     val scheduledAt: String? = null,
+    /** A message that was sent but can still be taken back. */
+    val pendingSend: PendingSend? = null,
     /** A new value moves focus to the field and opens the keyboard. */
     val focusRequest: Int = 0,
 ) {
     /** Nothing sends while an image is still compressing, caption or not. */
     fun hasContent(text: String) = (text.isNotEmpty() || attachments.isNotEmpty()) && attachments.none { it.isPending }
 }
+
+/** [text] goes in [secondsLeft] seconds unless Undo stops it. */
+@Immutable
+data class PendingSend(val text: String, val secondsLeft: Int)
 
 @Immutable
 data class SimOption(val slot: Int, val label: String)
@@ -135,6 +156,8 @@ sealed interface ComposerEvent {
     /** Pick or change the send time. */
     data object Schedule : ComposerEvent
     data object CancelSchedule : ComposerEvent
+    /** Undo on a message that has not gone yet. */
+    data object UndoSend : ComposerEvent
     /** The switcher is a toggle (R6-42): each tap moves to the next SIM. */
     data object NextSim : ComposerEvent
     data class RemoveAttachment(val attachment: AttachmentSelection) : ComposerEvent
@@ -155,6 +178,7 @@ sealed interface ComposerEvent {
 enum class AttachOption(@StringRes val title: Int, @StringRes val subtitle: Int, val icon: AfshIcon) {
     CONTACT(R.string.attach_contact, R.string.attach_contact_text, AfshIcon.Person),
     SEND_LATER(R.string.composer_send_later, R.string.attach_send_later_text, AfshIcon.Schedule),
+    QUICK_REPLY(R.string.quick_replies, R.string.quick_replies_text, AfshIcon.QuickReply),
     PHOTO(R.string.attach_photos, R.string.attach_photos_text, AfshIcon.Image),
     CAMERA(R.string.attach_camera, R.string.attach_camera_text, AfshIcon.Camera),
     VIDEO(R.string.attach_video, R.string.attach_video_text, AfshIcon.Video),
@@ -202,6 +226,10 @@ sealed interface ThreadEvent {
     data class ToggleSelection(val message: Message) : ThreadEvent
     data class Act(val action: MessageAction, val messages: List<Message>) : ThreadEvent
     data class Retry(val message: Message) : ThreadEvent
+    /** A link whose address is odd, or in a message that looks like a scam: ask before it opens. */
+    data class RiskyLink(val url: String) : ThreadEvent
+    data class OpenPinned(val pinned: PinnedMessage) : ThreadEvent
+    data object Unpin : ThreadEvent
     /** The failed bubble's switcher (R6-46): changes the SIM a retry uses, never sends. */
     data object NextSim : ThreadEvent
     data class OpenAttachment(val message: Message, val attachment: Attachment) : ThreadEvent
@@ -236,6 +264,8 @@ enum class ThreadMenuAction(@StringRes val label: Int, val icon: AfshIcon) {
     ADD_PERSON(R.string.add_person, AfshIcon.PersonAdd),
     ADD_TO_CONTACT(com.afsh.commons.R.string.add_number_to_contact, AfshIcon.PersonAdd),
     COPY_NUMBER(com.afsh.commons.R.string.copy_number_to_clipboard, AfshIcon.Copy),
+    LOCK(R.string.lock_chat, AfshIcon.Lock),
+    UNLOCK(R.string.unlock_chat, AfshIcon.Unlock),
     ARCHIVE(R.string.archive, AfshIcon.Archive),
     UNARCHIVE(R.string.unarchive, AfshIcon.Inbox),
     /** Opens the Spam and blocking sheet: the sender's filter and Android block live there, not in this menu. */
@@ -258,6 +288,9 @@ enum class MessageAction(@StringRes val label: Int, val icon: AfshIcon) {
 
     // Only in a sent message's sheet, for a contact with more than one number.
     OTHER_NUMBER(R.string.send_to_other_number, AfshIcon.Swap),
+    REMIND(R.string.remind_me, AfshIcon.Alarm),
+    PIN(R.string.pin_message, AfshIcon.Pin),
+    UNPIN(R.string.unpin_message, AfshIcon.Unpin),
     STAR(R.string.star_message, AfshIcon.Star),
     UNSTAR(R.string.unstar_message, AfshIcon.StarFilled),
     DELETE(com.afsh.commons.R.string.delete, AfshIcon.Delete),
@@ -289,7 +322,8 @@ fun selectionActions(state: ThreadUiState): List<MessageAction> {
             MessageAction.FORWARD -> selected.none { it.isScheduled }
             // 13 is for messages that exist; a scheduled one is edited from its sheet (84).
             MessageAction.DETAILS -> single && !selected.first().isScheduled
-            MessageAction.EDIT_SCHEDULED, MessageAction.SEND_NOW, MessageAction.SELECT, MessageAction.OTHER_NUMBER -> false
+            MessageAction.EDIT_SCHEDULED, MessageAction.SEND_NOW, MessageAction.SELECT,
+            MessageAction.OTHER_NUMBER, MessageAction.REMIND, MessageAction.PIN, MessageAction.UNPIN -> false
             MessageAction.STAR -> !state.isRecycleBin && !allStarred
             MessageAction.UNSTAR -> !state.isRecycleBin && allStarred
             MessageAction.SHARE, MessageAction.SELECT_TEXT -> single && hasText
@@ -310,12 +344,16 @@ fun tapActions(message: Message, state: ThreadUiState): List<MessageAction> {
     val failed = message.type == android.provider.Telephony.Sms.MESSAGE_TYPE_FAILED
     return listOf(
         MessageAction.COPY, MessageAction.FORWARD, MessageAction.OTHER_NUMBER, MessageAction.STAR, MessageAction.UNSTAR, MessageAction.SHARE,
+        MessageAction.PIN, MessageAction.UNPIN, MessageAction.REMIND,
         MessageAction.SELECT_TEXT, MessageAction.DETAILS, MessageAction.SELECT, MessageAction.DELETE,
     ).filter { action ->
         when (action) {
             MessageAction.COPY -> message.body.isNotEmpty()
             MessageAction.SHARE -> !failed && message.body.isNotEmpty()
             MessageAction.SELECT_TEXT -> message.body.isNotBlank()
+            MessageAction.PIN -> !failed && !state.isRecycleBin && !state.isPinned(message)
+            MessageAction.UNPIN -> !state.isRecycleBin && state.isPinned(message)
+            MessageAction.REMIND -> !failed && !state.isRecycleBin
             MessageAction.OTHER_NUMBER -> !message.isReceivedMessage() && !state.isRecycleBin && state.header.numbers.size > 1
             MessageAction.STAR -> !failed && !state.isRecycleBin && !state.isStarred(message)
             MessageAction.UNSTAR -> !failed && !state.isRecycleBin && state.isStarred(message)

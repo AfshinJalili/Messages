@@ -4,6 +4,7 @@ import com.afsh.messages.R
 import com.afsh.messages.extensions.config
 import com.afsh.messages.extensions.getAddresses
 import com.afsh.messages.extensions.getThreadTitle
+import com.afsh.messages.helpers.ChatLock
 import com.afsh.messages.helpers.IS_LAUNCHED_FROM_SHORTCUT
 import com.afsh.messages.helpers.IS_RECYCLE_BIN
 import com.afsh.messages.helpers.MessageSendCoordinator
@@ -14,9 +15,12 @@ import com.afsh.messages.helpers.ThreadRepository
 import com.afsh.messages.helpers.UndoDeletion
 import com.afsh.messages.helpers.containsNumber
 import com.afsh.messages.helpers.isBlockedOnPhone
+import com.afsh.messages.helpers.pinnedMessage
+import com.afsh.messages.helpers.repeats
 import com.afsh.messages.models.Conversation
 import com.afsh.messages.models.Message
 import com.afsh.messages.models.ThreadItem
+import com.afsh.messages.ui.thread.ThreadExtras
 import com.afsh.messages.ui.thread.ThreadFacts
 import com.afsh.messages.ui.thread.ThreadStateHolder
 import com.afsh.messages.ui.thread.starKey
@@ -81,6 +85,7 @@ internal class ThreadVisit(val activity: ThreadActivity) {
 
     /** Pauses this visit: saves its draft and flushes read state. */
     fun pause() {
+        composer.finishPendingSend()
         composer.saveDraft()
         loader.paused()
     }
@@ -114,6 +119,7 @@ internal class ThreadVisit(val activity: ThreadActivity) {
                 alwaysSpam = single && config.spamNumbers.containsNumber(participants.getAddresses().first()),
                 blockedOnPhone = single && blockedOnPhone,
                 muted = config.isConversationMuted(threadId),
+                locked = ChatLock.from(activity).isLocked(threadId),
                 specialNumber = people.isSpecialNumber,
                 groupAsMms = config.sendGroupMessageMMS,
                 hasSpam = data.list.any { data.isSpam(it) },
@@ -129,9 +135,22 @@ internal class ThreadVisit(val activity: ThreadActivity) {
         )
     }
 
+    private fun showExtras() {
+        val config = activity.config
+        val person = people.participants.singleOrNull()
+        holder.showExtras(
+            ThreadExtras(
+                pinned = config.pinnedMessage(threadId),
+                repeats = config.repeats(),
+                savedContact = person != null && !person.doesHavePhoneNumber(person.name),
+            ),
+        )
+    }
+
     /** Pushes [items] and everything derived from them to the Compose timeline. Main thread only. */
     fun publish(items: List<ThreadItem> = threadItems) {
         val config = activity.config
+        showExtras()
         holder.showItems(
             items = items,
             starred = items.filterIsInstance<Message>().filter { config.isMessageStarred(it.id, it.isMMS) }.mapTo(HashSet()) { it.starKey() },

@@ -16,6 +16,7 @@ import androidx.compose.runtime.setValue
 import com.afsh.commons.extensions.isSameNumber
 import com.afsh.commons.extensions.launchActivityIntent
 import com.afsh.commons.extensions.notificationManager
+import com.afsh.commons.extensions.toast
 import com.afsh.messages.extensions.subscriptionManagerCompat
 import com.afsh.commons.helpers.KEY_PHONE
 import com.afsh.commons.helpers.ensureBackgroundThread
@@ -35,6 +36,8 @@ import com.afsh.messages.helpers.OPEN_THREAD_SEARCH
 import com.afsh.messages.helpers.THREAD_ID
 import com.afsh.messages.messaging.isShortCodeWithLetters
 import com.afsh.messages.models.Conversation
+import com.afsh.messages.ui.components.chooseMute
+import com.afsh.messages.ui.components.mutedText
 import com.afsh.messages.ui.components.showRenameDialog
 import com.afsh.messages.ui.details.ConversationDetailsScreen
 import com.afsh.messages.ui.details.ConversationDetailsUiState
@@ -119,11 +122,7 @@ class ConversationDetailsActivity : ComposePageActivity() {
                 offerUndo = { message, undo -> offerUndo(message, onUndo = undo, onTimeout = {}) },
                 onChanged = ::reloadSpam,
             )
-            DetailsEvent.ToggleMute -> {
-                val muted = !state.muted
-                config.setConversationMuted(threadId, muted)
-                state = state.copy(muted = muted)
-            }
+            DetailsEvent.ToggleMute -> if (state.muted) setMuted(false) else chooseMute { setMuted(true, it) }
             is DetailsEvent.OpenContact -> openContact(event.member.number)
             DetailsEvent.Rename -> conversation?.let { current ->
                 showRenameDialog(current) { title ->
@@ -139,6 +138,12 @@ class ConversationDetailsActivity : ComposePageActivity() {
                 state = state.copy(sim = event.subscriptionId)
             }
         }
+    }
+
+    private fun setMuted(muted: Boolean, until: Long? = null) {
+        config.setConversationMuted(threadId, muted, until)
+        state = state.copy(muted = muted)
+        if (muted) toast(mutedText(until))
     }
 
     private fun setDefaultNumber(number: String?) {

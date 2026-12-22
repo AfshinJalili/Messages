@@ -21,6 +21,7 @@ object BackupSerializer :
         return when (element.jsonObject["backupType"]?.jsonPrimitive?.content) {
             "sms" -> SmsBackup.serializer()
             "mms" -> MmsBackup.serializer()
+            "app" -> AppBackup.serializer()
             else -> throw SerializationException("ERROR: No Serializer found. Serialization failed.")
         }
     }

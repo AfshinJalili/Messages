@@ -8,7 +8,7 @@ import kotlinx.serialization.json.encodeToStream
 
 enum class ExportOutcome { EXPORTED, NOTHING_TO_EXPORT, FAILED }
 
-/** Writes the chosen kinds of messages to a JSON backup (30 · Export / options). Call off the main thread. */
+/** Writes the chosen kinds of messages, and what the app keeps about them (see [AppStateBackup]), to a JSON backup (30 · Export / options). Call off the main thread. */
 class MessagesExporter(private val context: Context) {
 
     @OptIn(kotlinx.serialization.ExperimentalSerializationApi::class)
@@ -21,7 +21,7 @@ class MessagesExporter(private val context: Context) {
                     return@getMessagesToExport
                 }
                 context.contentResolver.openOutputStream(uri)!!.buffered().use {
-                    Json { encodeDefaults = true }.encodeToStream(messages, it)
+                    Json { encodeDefaults = true }.encodeToStream(messages + AppStateBackup(context).capture(), it)
                 }
                 outcome = ExportOutcome.EXPORTED
             }

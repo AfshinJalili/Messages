@@ -184,6 +184,7 @@ fun ThreadComposer(
                     stringResource(R.string.separate_sms_notice_text),
                 ) { onEvent(ComposerEvent.GroupMode) }
             }
+            composer.pendingSend?.let { PendingSendRow(it) { onEvent(ComposerEvent.UndoSend) } }
             if (composer.attachments.isNotEmpty()) {
                 AttachmentTray(composer.attachments, onEvent)
             }
@@ -305,6 +306,31 @@ private fun ComposerNotice(icon: AfshIcon, title: String, text: String, onChange
             Text(text, style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
         }
         TextAction(stringResource(R.string.change), onClick = onChange)
+    }
+}
+
+/** After Send with a wait on: what goes, in how long, and the way to stop it. */
+@Composable
+private fun PendingSendRow(pending: PendingSend, onUndo: () -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    Surface(Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.medium, color = colors.secondaryContainer, contentColor = colors.onSecondaryContainer) {
+        Row(
+            Modifier.padding(start = Afsh.spacing.lg, end = Afsh.spacing.sm),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(Afsh.spacing.md),
+        ) {
+            Icon(AfshIcon.Schedule.painter(), contentDescription = null)
+            Column(Modifier.weight(1f).padding(vertical = Afsh.spacing.sm)) {
+                Text(
+                    pluralStringResource(R.plurals.sending_in, pending.secondsLeft, pending.secondsLeft),
+                    style = MaterialTheme.typography.titleSmall,
+                )
+                if (pending.text.isNotEmpty()) {
+                    ContentText(pending.text, style = MaterialTheme.typography.bodySmall, color = colors.onSecondaryContainer, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                }
+            }
+            TextAction(stringResource(com.afsh.commons.R.string.undo), onClick = onUndo)
+        }
     }
 }
 

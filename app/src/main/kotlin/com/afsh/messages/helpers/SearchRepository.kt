@@ -46,13 +46,14 @@ class SearchRepository(
     ): SearchResults = withContext(Dispatchers.IO) {
         val wanted = SearchQuery(query)
         val browsePhotos = wanted.isBlank && includeMessageResults
+        val locked = ChatLock.from(context).threads
         val book = contacts()
         val labels = ContactNumbers(book).labelsToTellApart(
             conversations.getAll().filterNot { it.isGroupConversation }.associate { it.threadId to it.phoneNumber },
         )
         val people = if (browsePhotos) emptyList() else findPeople(wanted, book, labels)
         ensureActive()
-        if (!includeMessageResults) return@withContext SearchResults(people)
+        if (!includeMessageResults) return@withContext SearchResults(people.filterNot { it.result.threadId in locked })
 
         val kind = when {
             browsePhotos -> MessageKind.WITH_PHOTO
@@ -60,8 +61,8 @@ class SearchRepository(
             else -> MessageKind.ALL
         }
         val found = messages.find(wanted, limit, kind) { ensureActive() }
-        val messageMatches = messages.load(found.hits).map { messageMatch(it, wanted, labels[it.threadId]) }
-        SearchResults(people + messageMatches, found.more, found.historyFailed)
+        val messageMatches = messages.load(found.hits).filterNot { it.threadId in locked }.map { messageMatch(it, wanted, labels[it.threadId]) }
+        SearchResults(people.filterNot { it.result.threadId in locked } + messageMatches, found.more, found.historyFailed)
     }
 
     private fun findPeople(query: SearchQuery, book: List<ContactNumber>, labels: Map<Long, String>): List<SearchMatch> {

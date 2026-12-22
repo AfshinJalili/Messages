@@ -143,11 +143,12 @@ fun rememberDayAndTime(millis: Long): String {
     val context = LocalContext.current
     val configuration = LocalConfiguration.current
     val calendar = appCalendar(context)
-    return remember(millis, calendar, configuration) {
-        val time = DateFormat.format(context.getTimeFormat(), millis).toString()
-        context.getString(R.string.day_and_time, dayLabel(context, millis), time)
-    }
+    return remember(millis, calendar, configuration) { dayAndTime(context, millis) }
 }
+
+/** [rememberDayAndTime] outside a composition. */
+fun dayAndTime(context: Context, millis: Long): String =
+    context.getString(R.string.day_and_time, dayLabel(context, millis), DateFormat.format(context.getTimeFormat(), millis).toString())
 
 /** For send times: Today, Tomorrow, or "Fri 25 Sep" (with the year when it is not this year). */
 fun upcomingDayLabel(context: Context, millis: Long, now: Calendar = Calendar.getInstance()): String {

@@ -14,6 +14,7 @@ import com.afsh.messages.extensions.getThreadId
 import com.afsh.messages.extensions.insertNewSMS
 import com.afsh.messages.extensions.messagesDB
 import com.afsh.messages.extensions.shouldUnarchive
+import com.afsh.messages.helpers.CodeCleanup
 import com.afsh.messages.helpers.ConversationPreview
 import com.afsh.messages.helpers.ConversationRepository
 import com.afsh.messages.helpers.IncomingSpamClassifier
@@ -42,6 +43,7 @@ class SmsReceiver : BroadcastReceiver() {
                 date = System.currentTimeMillis(),
                 subscriptionId = intent.getIntExtra("subscription", -1),
             )
+            CodeCleanup(appContext).clearIfDue()
         }
     }
 

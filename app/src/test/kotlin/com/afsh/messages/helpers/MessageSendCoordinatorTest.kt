@@ -52,6 +52,8 @@ private class FakeSendPlatform : MessageSendCoordinator.Platform {
         alarmError?.let { throw it }
         alarms += message
     }
+    val repeats = HashMap<Long, ScheduleRepeat>()
+    override fun setRepeat(messageId: Long, repeat: ScheduleRepeat) { repeats[messageId] = repeat }
     override fun sendScheduled(messageId: Long, subscriptionId: Int?): Boolean {
         scheduledSends += messageId to subscriptionId
         return scheduledSendWorks

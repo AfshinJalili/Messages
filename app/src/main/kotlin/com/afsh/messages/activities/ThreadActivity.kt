@@ -17,6 +17,7 @@ import androidx.core.net.toUri
 import com.afsh.commons.extensions.toast
 import com.afsh.commons.helpers.PERMISSION_READ_PHONE_STATE
 import com.afsh.messages.extensions.config
+import com.afsh.messages.helpers.ChatLock
 import com.afsh.messages.helpers.IS_RECYCLE_BIN
 import com.afsh.messages.helpers.OPEN_MANAGE_PEOPLE
 import com.afsh.messages.helpers.OPEN_THREAD_SEARCH
@@ -28,6 +29,7 @@ import com.afsh.messages.helpers.THREAD_NUMBER
 import com.afsh.messages.helpers.THREAD_TEXT
 import com.afsh.messages.helpers.THREAD_TITLE
 import com.afsh.messages.helpers.UndoDeletion
+import com.afsh.messages.models.Message
 import com.afsh.messages.ui.AfshSystemBars
 import com.afsh.messages.ui.AfshTheme
 import com.afsh.messages.ui.afshDark
@@ -79,8 +81,14 @@ class ThreadActivity : SimpleActivity(), UndoDeletion.UndoHost {
     /** The whole screen is one Compose tree; this view also posts the read-state checks. */
     internal val root by lazy { ComposeView(this) }
 
-    internal val sendLater = registerForActivityResult(SendLaterActivity.Contract()) { millis ->
-        if (millis != null) visit.composer.onSendTimeChosen(millis)
+    internal val sendLater = registerForActivityResult(SendLaterActivity.Contract()) { chosen ->
+        if (chosen != null) visit.composer.onSendTimeChosen(chosen)
+    }
+    /** The message a reminder time is being picked for. */
+    internal var reminderFor: Pair<Message, String>? = null
+    internal val pickReminderTime = registerForActivityResult(SendLaterActivity.Contract()) { chosen ->
+        val (message, title) = reminderFor ?: return@registerForActivityResult
+        if (chosen != null) setReminder(message, title, chosen.millis)
     }
     internal val editScheduled = registerForActivityResult(ScheduledMessageActivity.Contract()) { result ->
         result?.let { (messageId, decision) -> visit.composer.onScheduledDecision(messageId, decision) }
@@ -91,6 +99,7 @@ class ThreadActivity : SimpleActivity(), UndoDeletion.UndoHost {
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
+        if (askForCode(intent)) return
         val incomingThreadId = intent.getLongExtra(THREAD_ID, 0L)
         val incomingRecycleBin = intent.getBooleanExtra(IS_RECYCLE_BIN, false)
         if (incomingThreadId == visit.threadId && incomingRecycleBin == visit.isRecycleBin) {
@@ -190,6 +199,10 @@ class ThreadActivity : SimpleActivity(), UndoDeletion.UndoHost {
         // Keeps the side padding for display cutouts; the composer pads itself for the keyboard and navigation bar.
         setupEdgeToEdge()
 
+        if (askForCode(intent)) {
+            finish()
+            return
+        }
         if (intent.extras == null) {
             toast(com.afsh.commons.R.string.unknown_error_occurred)
             finish()
@@ -202,6 +215,14 @@ class ThreadActivity : SimpleActivity(), UndoDeletion.UndoHost {
             if (granted) open(savedInstanceState) else finish()
         }
         visit.showFacts()
+    }
+
+    /** A locked conversation opens only after its code: that page takes over, and opens it. */
+    private fun askForCode(intent: Intent): Boolean {
+        val threadId = intent.getLongExtra(THREAD_ID, 0L)
+        if (ChatLock.open || !ChatLock.from(this).isLocked(threadId)) return false
+        startActivity(LockedChatsActivity.intent(this, threadId))
+        return true
     }
 
     /** Text and attachments from before a recreation win over the intent extras. */

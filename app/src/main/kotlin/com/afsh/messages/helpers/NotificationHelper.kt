@@ -58,6 +58,10 @@ class NotificationHelper(private val context: Context) {
         sender: String,
         /** The slot of the SIM it came in on, on a two-SIM phone. */
         sim: String?,
+        /** The chat is locked: say only that there is a message. */
+        hidden: Boolean = false,
+        /** What to be careful about in this message, in a few words. */
+        warning: String? = null,
         continuing: Boolean,
         stillAlerts: () -> Boolean,
     ): Boolean {
@@ -69,8 +73,7 @@ class NotificationHelper(private val context: Context) {
             createDefaultChannel()
         }
 
-        val shortcut = context.shortcutHelper.getShortcut(threadId)
-            ?: context.shortcutHelper.createOrUpdateShortcut(threadId)
+        val shortcut = if (hidden) null else context.shortcutHelper.getShortcut(threadId) ?: context.shortcutHelper.createOrUpdateShortcut(threadId)
 
         val notificationId = threadId.hashCode()
         // The thread's message notification as it shows now; the thread's "not sent" one has a tag.
@@ -82,7 +85,7 @@ class NotificationHelper(private val context: Context) {
         // Android's default lock screen shows a notification's own content: only its "hide sensitive
         // content" option shows the public version, and an app cannot ask for that on a channel that
         // already exists. So when the lock-screen setting hides the message, the notification leaves it out.
-        val lockScreenVisibility = context.config.lockScreenVisibilitySetting
+        val lockScreenVisibility = if (hidden) LOCK_SCREEN_NOTHING else context.config.lockScreenVisibilitySetting
         val showsMessage = lockScreenShowsMessage(lockScreenVisibility)
         val style = if (showsMessage) getMessagesStyle(address, body, sender, oldMessages = shown?.let(::messagesOf).orEmpty()) else null
         val shownMessages = shownMessagesAfter(
@@ -127,10 +130,11 @@ class NotificationHelper(private val context: Context) {
 
         var replyAction: NotificationCompat.Action? = null
         val isNoReplySms = isShortCodeWithLetters(address)
-        if (!isNoReplySms) {
+        if (!isNoReplySms && !hidden) {
             val replyLabel = context.getString(R.string.reply)
             val remoteInput = RemoteInput.Builder(REPLY)
                 .setLabel(replyLabel)
+                .setChoices(context.quickReplies.take(NOTIFICATION_REPLIES).toTypedArray())
                 .build()
 
             val replyIntent = Intent(context, DirectReplyReceiver::class.java).apply {
@@ -174,7 +178,8 @@ class NotificationHelper(private val context: Context) {
 
             color = context.primaryRoleColor()
             setSmallIcon(R.drawable.ic_message_bubble)
-            sim?.let { setSubText(context.getString(R.string.message_sim_label, it)) }
+            val details = listOfNotNull(sim?.let { context.getString(R.string.message_sim_label, it) }, warning.takeUnless { hidden })
+            if (details.isNotEmpty()) setSubText(details.joinToString(" · "))
             setContentIntent(contentPendingIntent)
             priority = NotificationCompat.PRIORITY_MAX
             setDefaults(Notification.DEFAULT_LIGHTS)
@@ -187,7 +192,7 @@ class NotificationHelper(private val context: Context) {
             builder.addAction(replyAction)
         }
 
-        body.extractOtpCode()?.let { code ->
+        body.extractOtpCode()?.takeUnless { hidden }?.let { code ->
             val copyOtpIntent = Intent(context, CopyOtpReceiver::class.java).apply {
                 putExtra(OTP_CODE, code)
                 putExtra(THREAD_ID, threadId)
@@ -225,7 +230,7 @@ class NotificationHelper(private val context: Context) {
         }
 
         notificationManager.notify(notificationId, builder.build())
-        context.shortcutHelper.reportReceiveMessageUsage(threadId)
+        if (!hidden) context.shortcutHelper.reportReceiveMessageUsage(threadId)
         return true
     }
 
@@ -272,6 +277,29 @@ class NotificationHelper(private val context: Context) {
             .setChannelId(notificationChannelId)
 
         notificationManager.notify(SEND_FAILURE_TAG, notificationId, builder.build())
+    }
+
+    /** [reminder]'s message, brought up again. A tap opens it in its conversation; [hidden] tells nothing about it. */
+    fun showReminder(reminder: Reminder, hidden: Boolean) {
+        createDefaultChannel()
+        val intent = Intent(context, ThreadActivity::class.java)
+            .putExtra(THREAD_ID, reminder.threadId)
+            .putExtra(THREAD_TITLE, reminder.title)
+            .putExtra(SEARCHED_MESSAGE_ID, reminder.messageId)
+            .putExtra(SEARCHED_MESSAGE_IS_MMS, reminder.isMms)
+        val open = PendingIntent.getActivity(context, reminder.id, intent, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+        val notification = NotificationCompat.Builder(context, NOTIFICATION_CHANNEL_ID)
+            .setContentTitle(if (hidden) context.getString(R.string.app_launcher_name) else reminder.title)
+            .setContentText(if (hidden) context.getString(R.string.reminder) else reminder.text)
+            .setSubText(context.getString(R.string.reminder))
+            .setColor(context.primaryRoleColor())
+            .setSmallIcon(R.drawable.ic_message_bubble)
+            .setContentIntent(open)
+            .setCategory(Notification.CATEGORY_REMINDER)
+            .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
+            .setAutoCancel(true)
+        if (!hidden) notification.setStyle(NotificationCompat.BigTextStyle().bigText(reminder.text))
+        notificationManager.notify(REMINDER_TAG, reminder.id, notification.build())
     }
 
     fun cancelSendFailureNotification(threadId: Long) {
@@ -379,6 +407,10 @@ class NotificationHelper(private val context: Context) {
     private companion object {
         /** Sets a thread's "not sent" notification apart from its message notification, which has the same id. */
         const val SEND_FAILURE_TAG = "send_failure"
+        const val REMINDER_TAG = "reminder"
+
+        /** Ready replies that fit under a notification. */
+        const val NOTIFICATION_REPLIES = 3
         const val SHOWN_MESSAGE_IDS = "com.afsh.messages.shown_message_ids"
         const val SHOWN_MESSAGES_ARE_MMS = "com.afsh.messages.shown_messages_are_mms"
     }
