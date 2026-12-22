@@ -99,7 +99,13 @@ private const val NO_LETTER = "#"
 data class PhoneChoice(val number: String, val label: String)
 
 @Immutable
-data class Person(val name: String, val photoUri: String, val phones: List<PhoneChoice>)
+data class Person(
+    val name: String,
+    val photoUri: String,
+    val phones: List<PhoneChoice>,
+    /** The one of [phones] chosen as the contact's default, which is written to without asking. */
+    val defaultNumber: String? = null,
+)
 
 /** [contacts] is null while they load; [canReadContacts] is false until the permission is granted. */
 @Immutable
@@ -145,7 +151,12 @@ fun NewMessageScreen(state: NewMessageUiState, onEvent: (NewMessageEvent) -> Uni
     }
 
     fun pick(person: Person) {
-        if (person.phones.size > 1) choosingNumber = person else person.phones.firstOrNull()?.let { pick(Recipient(it.number, person.name)) }
+        val number = person.phones.singleOrNull()?.number ?: person.defaultNumber
+        if (number != null) {
+            pick(Recipient(number, person.name))
+        } else if (person.phones.isNotEmpty()) {
+            choosingNumber = person
+        }
     }
 
     fun submitTyped() {

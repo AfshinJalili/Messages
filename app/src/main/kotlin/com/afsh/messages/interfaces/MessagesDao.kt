@@ -29,6 +29,9 @@ interface MessagesDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     fun insertRecycleBinEntry(recycleBinMessage: RecycleBinMessage)
 
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    fun insertRecycleBinEntries(entries: List<RecycleBinMessage>)
+
     @Insert(onConflict = OnConflictStrategy.IGNORE)
     fun insertSpamMarker(spamMessage: SpamMessage)
 
@@ -54,7 +57,7 @@ interface MessagesDao {
     fun insertOrIgnore(message: Message): Long
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
-    fun insertMessages(vararg message: Message)
+    fun insertMessages(messages: List<Message>)
 
     @Query("SELECT * FROM messages")
     fun getAll(): List<Message>
@@ -93,6 +96,14 @@ interface MessagesDao {
 
     @Query("SELECT COUNT(*) FROM spam_messages WHERE thread_id = :threadId")
     fun getThreadSpamCount(threadId: Long): Int
+
+    /** How many messages of [threadId] are in the recycle bin, spam left out: [getThreadSpamCount] has it. */
+    @Query(
+        """SELECT COUNT(*) FROM messages $JOIN_RECYCLE_BIN
+        WHERE recycle_bin_messages.id IS NOT NULL AND messages.thread_id = :threadId
+        AND NOT (messages.is_mms = 0 AND messages.id IN (SELECT id FROM spam_messages))"""
+    )
+    fun getThreadRecycledCount(threadId: Long): Int
 
     @Query("SELECT thread_id FROM messages WHERE id = :id AND is_mms = :isMms")
     fun getThreadIdForMessage(id: Long, isMms: Boolean): Long?
@@ -143,6 +154,14 @@ interface MessagesDao {
     fun getSearchableRefs(): List<MessageRef>
 
     /** Every message a search inside [threadId] may show: its spam too, which the conversation shows. */
+    /** The newest received SMS with a word bank transactions use; the caller reads which of them are one. */
+    @Query("SELECT messages.* FROM messages $JOIN_RECYCLE_BIN WHERE recycle_bin_messages.id IS NULL AND type = 1 AND messages.is_mms = 0 AND (body LIKE '%مانده%' OR body LIKE '%موجودی%' OR body LIKE '%حساب%' OR body LIKE '%کارت%') ORDER BY date DESC LIMIT :limit")
+    fun getBankTexts(limit: Int): List<Message>
+
+    /** Received SMS from before [before] (seconds) that are not in the recycle bin. */
+    @Query("SELECT messages.* FROM messages $JOIN_RECYCLE_BIN WHERE recycle_bin_messages.id IS NULL AND type = 1 AND messages.is_mms = 0 AND is_scheduled = 0 AND date < :before")
+    fun getReceivedTextsBefore(before: Int): List<Message>
+
     @Query("SELECT messages.id AS id, messages.is_mms AS isMms, messages.date AS date FROM messages $JOIN_RECYCLE_BIN WHERE recycle_bin_messages.id IS NULL AND thread_id = :threadId")
     fun getThreadRefs(threadId: Long): List<MessageRef>
 

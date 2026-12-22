@@ -157,3 +157,11 @@ fun generateStableId(type: Int, key: Long): Long {
     require(type in 0 until (1 shl THREAD_TYPE_BITS))
     return (type.toLong() shl THREAD_TYPE_SHIFT) or (key and THREAD_KEY_MASK)
 }
+const val DEFAULT_NUMBERS = "default_numbers"
+const val MUTED_UNTIL = "muted_until"
+const val CHAT_LOCK_HASH = "chat_lock_hash"
+const val DELETE_OLD_CODES = "delete_old_codes"
+const val LAST_CODE_CLEANUP = "last_code_cleanup"
+const val UNDO_SEND_SECONDS = "undo_send_seconds"
+const val WEEKLY_BACKUP_FOLDER = "weekly_backup_folder"
+const val LAST_WEEKLY_BACKUP = "last_weekly_backup"

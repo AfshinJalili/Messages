@@ -52,6 +52,8 @@ private class FakeSendPlatform : MessageSendCoordinator.Platform {
         alarmError?.let { throw it }
         alarms += message
     }
+    val repeats = HashMap<Long, ScheduleRepeat>()
+    override fun setRepeat(messageId: Long, repeat: ScheduleRepeat) { repeats[messageId] = repeat }
     override fun sendScheduled(messageId: Long, subscriptionId: Int?): Boolean {
         scheduledSends += messageId to subscriptionId
         return scheduledSendWorks
@@ -122,6 +124,28 @@ class MessageSendCoordinatorTest {
         assertEquals(listOf(2L), host.shown.map { it.id })
         assertEquals(listOf(2L), platform.persisted.map { it.id })
         assertEquals(listOf("sent"), host.events)
+    }
+
+    @Test
+    fun `forwarding sends each message on its own, in order, and leaves the composer alone`() {
+        val photos = arrayListOf(attachment("content://a"), attachment("content://b"))
+        val withPhotos = provider(5).copy(
+            body = "look",
+            isMMS = true,
+            attachment = MessageAttachment(5, "look", photos),
+        )
+        platform.provider = listOf(provider(13), provider(12), provider(11), provider(10))
+
+        sender.forward(listOf(provider(4).copy(body = "first"), withPhotos), subscriptionId = 3)
+
+        assertEquals(listOf("first", "look"), platform.transmits.map { it.text })
+        assertEquals(listOf(0, 2), platform.transmits.map { it.attachments.size })
+        assertEquals(
+            "One text and one MMS per photo",
+            listOf(12L, 13L, 11L).sorted(),
+            host.shown.map { it.id }.sorted(),
+        )
+        assertFalse("sent" in host.events)
     }
 
     @Test

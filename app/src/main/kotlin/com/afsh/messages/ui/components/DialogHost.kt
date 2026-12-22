@@ -6,6 +6,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.ViewCompositionStrategy
 import com.afsh.messages.R
+import com.afsh.messages.helpers.MuteDuration
 import com.afsh.messages.models.Conversation
 import com.afsh.messages.ui.AfshTheme
 import com.afsh.messages.ui.afshDark
@@ -28,12 +29,13 @@ fun Activity.showAfshDialog(content: @Composable (dismiss: () -> Unit) -> Unit) 
     root.addView(host, ViewGroup.LayoutParams(0, 0))
 }
 
-/** A [ConfirmationDialog] from any activity; [onConfirm] runs after the dialog closes. */
+/** A [ConfirmationDialog] from any activity; [onConfirm] or [onDismissed] runs after the dialog closes. */
 fun Activity.confirm(
     title: String,
     explanation: String,
     confirmLabel: String,
     destructive: Boolean = false,
+    onDismissed: () -> Unit = {},
     onConfirm: () -> Unit,
 ) = showAfshDialog { dismiss ->
     ConfirmationDialog(
@@ -45,7 +47,10 @@ fun Activity.confirm(
             dismiss()
             onConfirm()
         },
-        onDismiss = dismiss,
+        onDismiss = {
+            dismiss()
+            onDismissed()
+        },
         destructive = destructive,
     )
 }
@@ -60,20 +65,30 @@ fun Activity.inform(title: String, text: String) = showAfshDialog { dismiss ->
     )
 }
 
-/** A [ChoiceDialog] from any activity; [onChoose] runs after the dialog closes. */
-fun <T> Activity.choose(title: String, choices: List<Choice<T>>, onChoose: (T) -> Unit) = showAfshDialog { dismiss ->
-    ChoiceDialog(
-        title = title,
-        choices = choices,
-        selected = null,
-        dismissLabel = getString(com.afsh.commons.R.string.cancel),
-        onChoose = {
-            dismiss()
-            onChoose(it)
+/** How long to mute for; [onChoose] gets when alerts come back, or null for never. */
+fun Activity.chooseMute(onChoose: (until: Long?) -> Unit) {
+    val now = System.currentTimeMillis()
+    pick(
+        title = getString(R.string.mute_conversation),
+        options = MuteDuration.entries.map { duration ->
+            val until = duration.until(now)
+            SheetOption(
+                duration,
+                getString(duration.label),
+                if (until == null) AfshIcon.NotificationsOff else AfshIcon.Snooze,
+                supporting = until?.let { upcomingDayAndTime(this, it) },
+            )
         },
-        onDismiss = dismiss,
-    )
+    ) { onChoose(it.until(System.currentTimeMillis())) }
 }
+
+/** What a mute that ends by itself says: "Muted until 15:30". */
+fun Activity.mutedText(until: Long?): String =
+    if (until == null) {
+        resources.getQuantityString(R.plurals.conversation_muted, 1, 1)
+    } else {
+        getString(R.string.muted_until, upcomingDayAndTime(this, until))
+    }
 
 /** 39 · Rename, prefilled with the custom name if there is one; [onRename] gets the trimmed name. */
 fun Activity.showRenameDialog(conversation: Conversation, onRename: (String) -> Unit) = showAfshDialog { dismiss ->

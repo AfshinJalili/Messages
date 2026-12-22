@@ -37,13 +37,16 @@ SYMBOLS = {
     "picture_as_pdf": None, "folder_zip": None,
     # Commons / remaining-surface symbols (About/Donation-only glyphs dropped with #276)
     "drag_handle": None, "do_not_disturb_on": None, "volunteer_activism": None,
+    # Choosing a number, snoozing, folders, repeats, reminders, bank accounts, quick replies, locked chats, scam warnings
+    "keyboard_arrow_down": None, "swap_horiz": None, "snooze": None, "folder": None, "create_new_folder": None,
+    "list": None, "repeat": None, "alarm": None, "account_balance": None, "quickreply": None, "lock_open": None, "gpp_maybe": None,
     # Filled variants (FILL 1) for selected/active states
     "star_fill": "star", "keep_fill": "keep", "forum_fill": "forum", "layers_fill": "layers", "settings_fill": "settings",
 }
 
 # Direction-bearing glyphs flip under RTL.
 MIRRORED = {
-    "arrow_back", "arrow_forward", "chevron_right", "chevron_left", "forward", "arrow_outward",
+    "arrow_back", "arrow_forward", "chevron_right", "chevron_left", "forward", "arrow_outward", "list",
 }
 
 ROOT = Path(__file__).resolve().parents[1]

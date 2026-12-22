@@ -4,6 +4,7 @@ import com.afsh.messages.R
 import com.afsh.messages.extensions.config
 import com.afsh.messages.extensions.getAddresses
 import com.afsh.messages.extensions.getThreadTitle
+import com.afsh.messages.helpers.ChatLock
 import com.afsh.messages.helpers.IS_LAUNCHED_FROM_SHORTCUT
 import com.afsh.messages.helpers.IS_RECYCLE_BIN
 import com.afsh.messages.helpers.MessageSendCoordinator
@@ -14,9 +15,12 @@ import com.afsh.messages.helpers.ThreadRepository
 import com.afsh.messages.helpers.UndoDeletion
 import com.afsh.messages.helpers.containsNumber
 import com.afsh.messages.helpers.isBlockedOnPhone
+import com.afsh.messages.helpers.pinnedMessages
+import com.afsh.messages.helpers.repeats
 import com.afsh.messages.models.Conversation
 import com.afsh.messages.models.Message
 import com.afsh.messages.models.ThreadItem
+import com.afsh.messages.ui.thread.ThreadExtras
 import com.afsh.messages.ui.thread.ThreadFacts
 import com.afsh.messages.ui.thread.ThreadStateHolder
 import com.afsh.messages.ui.thread.starKey
@@ -45,6 +49,7 @@ internal class ThreadVisit(val activity: ThreadActivity) {
     val spam = ThreadSpamActions(this)
     val actions = ThreadConversationActions(this)
     val managePeople = ThreadPeopleActions(this)
+    val numbers = ThreadNumbers(this)
 
     /** The cached conversation row; null until it loads, or for a thread Room does not have. */
     @Volatile
@@ -54,14 +59,18 @@ internal class ThreadVisit(val activity: ThreadActivity) {
     @Volatile
     var isVisible = false
 
-    /** Android blocks the single participant; read off the main thread by [readBlockedOnPhone]. */
+    /** Android blocks the single participant; read off the main thread by [readPerson]. */
     @Volatile
     var blockedOnPhone = false
 
-    /** Blocking. Reads Android's block list for the single participant; [showFacts] shows it. */
-    fun readBlockedOnPhone() {
+    /**
+     * Blocking. Reads Android's block list and the contact's other numbers for the single participant; [showFacts]
+     * shows them.
+     */
+    fun readPerson() {
         val addresses = people.participants.getAddresses()
         blockedOnPhone = addresses.size == 1 && activity.isBlockedOnPhone(addresses)
+        numbers.read()
     }
 
     /** The timeline as last built. */
@@ -79,6 +88,7 @@ internal class ThreadVisit(val activity: ThreadActivity) {
 
     /** Pauses this visit: saves its draft and flushes read state. */
     fun pause() {
+        composer.finishPendingSend()
         composer.saveDraft()
         loader.paused()
     }
@@ -112,7 +122,9 @@ internal class ThreadVisit(val activity: ThreadActivity) {
                 alwaysSpam = single && config.spamNumbers.containsNumber(participants.getAddresses().first()),
                 blockedOnPhone = single && blockedOnPhone,
                 muted = config.isConversationMuted(threadId),
+                locked = ChatLock.from(activity).isLocked(threadId),
                 specialNumber = people.isSpecialNumber,
+                groupAsMms = config.sendGroupMessageMMS,
                 hasSpam = data.list.any { data.isSpam(it) },
                 deletePending = threadId in UndoDeletion.threads,
                 groupSubtitle = if (participants.size > 1) {
@@ -121,6 +133,19 @@ internal class ThreadVisit(val activity: ThreadActivity) {
                     ""
                 },
                 specialSubtitle = activity.getString(R.string.thread_automated_sender),
+                numbers = numbers.options,
+            ),
+        )
+    }
+
+    private fun showExtras() {
+        val config = activity.config
+        val person = people.participants.singleOrNull()
+        holder.showExtras(
+            ThreadExtras(
+                pinned = config.pinnedMessages(threadId),
+                repeats = config.repeats(),
+                savedContact = person != null && !person.doesHavePhoneNumber(person.name),
             ),
         )
     }
@@ -128,6 +153,7 @@ internal class ThreadVisit(val activity: ThreadActivity) {
     /** Pushes [items] and everything derived from them to the Compose timeline. Main thread only. */
     fun publish(items: List<ThreadItem> = threadItems) {
         val config = activity.config
+        showExtras()
         holder.showItems(
             items = items,
             starred = items.filterIsInstance<Message>().filter { config.isMessageStarred(it.id, it.isMMS) }.mapTo(HashSet()) { it.starKey() },

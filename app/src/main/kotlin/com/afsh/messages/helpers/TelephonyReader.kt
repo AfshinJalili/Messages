@@ -135,7 +135,7 @@ class TelephonyReader(context: Context) {
     /** Every Telephony thread id, oldest thread first. */
     fun threadIds(): List<Long> {
         val ids = mutableListOf<Long>()
-        context.queryCursor(Threads.CONTENT_URI, arrayOf(Threads._ID), null, null, "${Threads.DATE} ASC", true) { cursor ->
+        context.queryCursor(THREADS_URI, arrayOf(Threads._ID), null, null, "${Threads.DATE} ASC", true) { cursor ->
             ids.add(cursor.getLongValue(Threads._ID))
         }
         return ids

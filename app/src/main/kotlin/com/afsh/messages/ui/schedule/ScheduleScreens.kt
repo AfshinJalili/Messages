@@ -1,5 +1,7 @@
 package com.afsh.messages.ui.schedule
 
+import androidx.compose.foundation.layout.PaddingValues
+import com.afsh.messages.helpers.ScheduleRepeat
 import com.afsh.messages.ui.components.dateText
 import com.afsh.messages.ui.Afsh
 import com.afsh.messages.ui.components.AfshIcon
@@ -98,6 +100,9 @@ fun SendLaterScreen(
     onSchedule: (Long) -> Unit,
     modifier: Modifier = Modifier,
     now: () -> Long = System::currentTimeMillis,
+    /** How often it goes again, or null to not ask. */
+    repeat: ScheduleRepeat? = null,
+    onRepeat: (ScheduleRepeat) -> Unit = {},
 ) {
     var millis by rememberSaveable { mutableStateOf(initial) }
     val future = millis > now()
@@ -121,6 +126,10 @@ fun SendLaterScreen(
             DateChoice(millis, now = now(), onChange = { millis = it })
             SectionHeading(stringResource(R.string.time_label))
             TimeChoice(millis, onChange = { millis = it })
+            if (repeat != null) {
+                SectionHeading(stringResource(R.string.repeat_label))
+                RepeatChoice(repeat, onRepeat)
+            }
             if (!future) {
                 Text(
                     stringResource(R.string.must_pick_time_in_the_future),
@@ -265,6 +274,27 @@ private fun DateChip(label: String, selected: Boolean, onClick: () -> Unit) {
     }
 }
 
+/** Once, every day, every week or every month, as chips. */
+@Composable
+private fun RepeatChoice(repeat: ScheduleRepeat, onRepeat: (ScheduleRepeat) -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    Card(
+        Modifier.fillMaxWidth(),
+        shape = MaterialTheme.shapes.medium,
+        colors = CardDefaults.cardColors(containerColor = colors.surfaceContainer, contentColor = colors.onSurface),
+    ) {
+        LazyRow(
+            Modifier.selectableGroup(),
+            contentPadding = PaddingValues(Afsh.spacing.lg),
+            horizontalArrangement = Arrangement.spacedBy(Afsh.spacing.sm),
+        ) {
+            items(ScheduleRepeat.entries, key = { it.name }) { option ->
+                DateChip(stringResource(option.label), selected = option == repeat) { onRepeat(option) }
+            }
+        }
+    }
+}
+
 /** The time in display type; a tap opens the clock. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -337,6 +367,7 @@ fun ScheduledMessageScreen(
     timeChanged: Boolean,
     onEvent: (ScheduledEvent) -> Unit,
     modifier: Modifier = Modifier,
+    repeat: ScheduleRepeat = ScheduleRepeat.NEVER,
 ) {
     val colors = MaterialTheme.colorScheme
     val context = LocalContext.current
@@ -376,6 +407,13 @@ fun ScheduledMessageScreen(
                         style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.ExtraBold),
                         color = colors.onSecondaryContainer,
                     )
+                    if (repeat != ScheduleRepeat.NEVER) {
+                        Text(
+                            stringResource(repeat.label),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = colors.onSecondaryContainer,
+                        )
+                    }
                     ContentText(target.recipient, style = MaterialTheme.typography.bodySmall, color = Afsh.colors.onSecondaryContainerVariant)
                 }
             }

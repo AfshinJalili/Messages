@@ -25,6 +25,40 @@ class OtpCodeTest {
     }
 
     @Test
+    fun `Persian services name the code in many ways`() {
+        mapOf(
+            "رمز پویا: 123456\nمبلغ: 2,500,000 ریال" to "123456",
+            "رمز پویا 98765432 برای خرید" to "98765432",
+            "رمز دوم پویا: 445566" to "445566",
+            "کد ورود: 4821" to "4821",
+            "کد ورود شما: 48213" to "48213",
+            "کد فعالسازی: 55667" to "55667",
+            "کد فعال سازی شما 55667" to "55667",
+            "کد فعال\u200cسازی: 55667" to "55667",
+            "کد احراز هویت شما: 778899" to "778899",
+            "کد امنیتی: ۱۲۳۴۵" to "۱۲۳۴۵",
+            "کد ورود به اسنپ: 90817" to "90817",
+            "کد تایید برای ورود به حساب: 90817" to "90817",
+        ).forEach { (body, expected) -> assertEquals(body, expected, code(body)) }
+    }
+
+    @Test
+    fun `a code may come before its word`() {
+        assertEquals("123456", code("123456 is your WhatsApp code"))
+        assertEquals("123456", code("G-123456 is your Google verification code."))
+        assertEquals("482913", code("Use 482913 to sign in to your account"))
+        assertEquals("482913", code("482913 is your code. Enter code 482913 to continue"))
+    }
+
+    @Test
+    fun `other numbers after code-like words are not codes`() {
+        listOf(
+            "کد ملی 0012345678", "کد پستی: 1234567890", "کد تخفیف 50 درصدی", "کد رهگیری: 12345678901234",
+            "123456 is your order", "Use 2030 for the meeting", "رمز ورود را به کسی ندهید 1500",
+        ).forEach { assertEquals(it, null, code(it)) }
+    }
+
+    @Test
     fun `a bare number is not a code`() {
         // Keyword-gated: a bare number must not produce a Copy chip.
         listOf("See you at 2030", "Your order 12345678901 has shipped", "Balance is 4500").forEach { assertEquals(it, null, code(it)) }

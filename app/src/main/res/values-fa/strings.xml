@@ -39,7 +39,7 @@
     <string name="conversation_details">جزئیات گفت‌وگو</string>
     <string name="archived_conversations">بایگانی</string>
     <string name="empty_archive_confirmation">بایگانی، خالی شود؟ همه‌ی پیام‌های بایگانی برای همیشه حذف می‌شوند.</string>
-    <string name="empty_recycle_bin_messages_confirmation">سطل زباله، خالی شود؟ پیام‌ها برای همیشه حذف می‌شوند.</string>
+    <string name="empty_recycle_bin_messages_confirmation">زباله‌دان خالی شود؟ پیام‌ها برای همیشه حذف می‌شوند.</string>
     <plurals name="delete_messages">
         <item quantity="one">‏%d پیام</item>
         <item quantity="other">‏%d پیام</item>
@@ -193,7 +193,7 @@
     <string name="thread_empty_text">به %s سلام کنید.</string>
     <string name="attach_title">افزودن به پیام</string>
     <string name="attach_photos">عکس</string>
-    <string name="attach_photos_text">یک عکس انتخاب کنید</string>
+    <string name="attach_photos_text">یک یا چند عکس انتخاب کنید</string>
     <string name="attach_camera">دوربین</string>
     <string name="attach_camera_text">همین حالا عکس بگیرید</string>
     <string name="attach_video">ویدیو</string>
@@ -552,8 +552,8 @@
         <item quantity="other">%d گفت‌وگو حذف شوند؟</item>
     </plurals>
     <plurals name="delete_conversations_to_bin_text">
-        <item quantity="one">به سطل بازیافت می‌رود و تا ۳۰ روز قابل بازگردانی است.</item>
-        <item quantity="other">به سطل بازیافت می‌روند و تا ۳۰ روز قابل بازگردانی هستند.</item>
+        <item quantity="one">به زباله‌دان می‌رود و تا ۳۰ روز قابل بازگردانی است.</item>
+        <item quantity="other">به زباله‌دان می‌روند و تا ۳۰ روز قابل بازگردانی هستند.</item>
     </plurals>
     <plurals name="delete_conversations_forever_text">
         <item quantity="one">دیگر قابل بازگردانی نیست.</item>
@@ -564,8 +564,8 @@
         <item quantity="other">%d پیام حذف شوند؟</item>
     </plurals>
     <plurals name="delete_messages_to_bin_text">
-        <item quantity="one">به سطل بازیافت می‌رود و تا ۳۰ روز قابل بازگردانی است.</item>
-        <item quantity="other">به سطل بازیافت می‌روند و تا ۳۰ روز قابل بازگردانی هستند.</item>
+        <item quantity="one">به زباله‌دان می‌رود و تا ۳۰ روز قابل بازگردانی است.</item>
+        <item quantity="other">به زباله‌دان می‌روند و تا ۳۰ روز قابل بازگردانی هستند.</item>
     </plurals>
     <plurals name="delete_messages_forever_text">
         <item quantity="one">دیگر قابل بازگردانی نیست.</item>
@@ -705,4 +705,151 @@
     <string name="spam_why_separator">"، "</string>
     <string name="add_people">افزودن افراد</string>
     <string name="add_people_detail">شروع گفت‌وگوی گروهی</string>
+    <string name="send_to_other_number">فرستادن به شماره‌ی دیگر</string>
+    <string name="change_number">تغییر شماره</string>
+    <string name="which_number">به کدام شماره؟</string>
+    <string name="last_message_on">آخرین پیام: %s</string>
+    <string name="no_messages_yet">هنوز پیامی نیست</string>
+    <string name="default_number">شماره‌ی پیش‌فرض</string>
+    <string name="no_default_number">هر بار بپرس</string>
+    <plurals name="separate_sms_notice">
+        <item quantity="one">جدا برای %d نفر فرستاده می‌شود</item>
+        <item quantity="other">جدا برای %d نفر فرستاده می‌شود</item>
+    </plurals>
+    <string name="separate_sms_notice_text">جواب هر نفر به گفت‌وگوی خودش می‌آید</string>
+    <string name="group_mode_title">فرستادن به این گروه</string>
+    <string name="group_mode_sms">پیامک جدا به هر نفر</string>
+    <string name="group_mode_sms_text">روی همه‌ی گوشی‌ها کار می‌کند؛ کسی بقیه را نمی‌بیند</string>
+    <string name="group_mode_mms">یک گفت‌وگوی گروهی (MMS)</string>
+    <string name="group_mode_mms_text">همه جواب‌ها را می‌بینند؛ به MMS اپراتور نیاز دارد</string>
+    <string name="message_number">فرستادن پیام</string>
+    <string name="scam_app_file">این لینک برنامه نصب می‌کند. بدافزارهای پیامکی همین‌طور پخش می‌شوند، گاهی از گوشی یک آشنا.</string>
+    <string name="scam_court">پیامک واقعی ثنا از ADLIRAN می‌آید و لینک ندارد.</string>
+    <string name="scam_official">سازمان‌ها چنین چیزی را با لینک ناشناس نمی‌فرستند. از سایت یا برنامه‌ی خودشان بروید.</string>
+    <string name="repeat_never">یک بار</string>
+    <string name="repeat_daily">هر روز</string>
+    <string name="repeat_weekly">هر هفته</string>
+    <string name="repeat_monthly">هر ماه</string>
+    <string name="mute_hour">۱ ساعت</string>
+    <string name="mute_eight_hours">۸ ساعت</string>
+    <string name="mute_tomorrow">تا فردا صبح</string>
+    <string name="mute_always">تا وقتی خودم روشن کنم</string>
+    <string name="muted_until">ساکت تا %s</string>
+    <string name="add_to_folder">افزودن به پوشه</string>
+    <string name="new_folder">پوشه‌ی تازه</string>
+    <string name="folder_name">نام پوشه</string>
+    <string name="folder_name_text">گفت‌وگوها در صندوق هم می‌مانند</string>
+    <string name="delete_folder">حذف پوشه</string>
+    <string name="folder_empty">این پوشه گفت‌وگویی ندارد</string>
+    <string name="folder_empty_text">گفت‌وگو را نگه دارید و «افزودن به پوشه» را بزنید</string>
+    <string name="toman_amount">%s تومان</string>
+    <string name="bank_deposit">واریز</string>
+    <string name="bank_withdrawal">برداشت</string>
+    <string name="bank_balance">مانده: %s</string>
+    <string name="scam_title">شبیه پیام کلاهبرداری است</string>
+    <string name="scam_block">مسدود کردن فرستنده</string>
+    <string name="scam_notification">شبیه کلاهبرداری</string>
+    <string name="pinned_message">پیام سنجاق‌شده</string>
+    <string name="pin_message">سنجاق در این گفت‌وگو</string>
+    <string name="unpin_message">برداشتن سنجاق</string>
+    <string name="remind_me">یادآوری</string>
+    <string name="risky_link_title">این لینک باز شود؟</string>
+    <string name="risky_link_text">این لینک %s را باز می‌کند. در آن شماره‌ی کارت، رمز یا کد وارد نکنید و چیزی از آن نصب نکنید.</string>
+    <string name="open_anyway">باز کن</string>
+    <string name="remind_hour">یک ساعت دیگر</string>
+    <string name="remind_evening">امشب</string>
+    <string name="remind_morning">فردا صبح</string>
+    <string name="remind_other">زمان دیگر…</string>
+    <string name="reminder_set">یادآوری برای %s</string>
+    <string name="reminder">یادآوری</string>
+    <string name="repeat_label">تکرار</string>
+    <plurals name="sending_in">
+        <item quantity="one">تا %d ثانیه‌ی دیگر می‌رود</item>
+        <item quantity="other">تا %d ثانیه‌ی دیگر می‌رود</item>
+    </plurals>
+    <string name="quick_replies">جواب‌های آماده</string>
+    <string name="quick_replies_text">متن‌هایی که زیاد می‌فرستید</string>
+    <string name="quick_reply_new">افزودن جواب</string>
+    <string name="quick_reply_remove">حذف %s</string>
+    <string name="quick_reply_1">تو راهم</string>
+    <string name="quick_reply_2">بعداً زنگ می‌زنم</string>
+    <string name="quick_reply_3">باشه، ممنون</string>
+    <string name="locked_chats">گفت‌وگوهای قفل‌شده</string>
+    <string name="locked_chats_setting">با کد جداگانه باز می‌شوند</string>
+    <string name="locked_chats_empty">گفت‌وگوی قفل‌شده‌ای نیست</string>
+    <string name="locked_chats_empty_text">گفت‌وگو را باز کنید و از منوی آن «قفل کردن» را بزنید</string>
+    <string name="lock_chat">قفل کردن</string>
+    <string name="unlock_chat">برداشتن قفل</string>
+    <string name="chat_code">کد</string>
+    <string name="chat_code_new">یک کد انتخاب کنید</string>
+    <string name="chat_code_new_text">برای دیدن گفت‌وگوهای قفل‌شده، همین کد را در جست‌وجوی صندوق بنویسید</string>
+    <string name="chat_code_short">دست‌کم %d نویسه</string>
+    <string name="chat_code_enter">کد گفت‌وگوهای قفل‌شده را وارد کنید</string>
+    <string name="chat_code_wrong">کد اشتباه است</string>
+    <string name="chat_code_open">باز کردن</string>
+    <string name="chat_code_change">تغییر کد</string>
+    <string name="chat_code_changed">کد عوض شد</string>
+    <string name="chat_code_forgot">کد یادم نیست</string>
+    <string name="chat_code_forgot_text">با قفل خود گوشی باز کنید</string>
+    <string name="chat_code_no_phone_lock">اول برای گوشی قفل صفحه بگذارید</string>
+    <string name="chat_locked">قفل شد. برای دیدنش کد را در جست‌وجو بنویسید</string>
+    <string name="chat_unlocked">گفت‌وگو به صندوق برگشت</string>
+    <string name="bank_accounts">حساب‌های بانکی</string>
+    <string name="library_bank_description">مانده و تراکنش‌ها، از روی پیامک‌های بانک در همین گوشی</string>
+    <string name="bank_accounts_empty">هنوز تراکنش بانکی نیست</string>
+    <string name="bank_accounts_empty_text">وقتی بانک پیامک بفرستد، مانده این‌جا می‌آید</string>
+    <string name="bank_account_ending">حساب منتهی به %s</string>
+    <string name="bank_month_in">واریز این ماه</string>
+    <string name="bank_month_out">برداشت این ماه</string>
+    <string name="bank_show_all">همه‌ی تراکنش‌ها</string>
+    <string name="bank_show_fewer">کمتر</string>
+    <string name="undo_send">مهلت لغو ارسال</string>
+    <plurals name="seconds">
+        <item quantity="one">%d ثانیه</item>
+        <item quantity="other">%d ثانیه</item>
+    </plurals>
+    <string name="delete_old_codes">پاک کردن کدهای قدیمی</string>
+    <string name="delete_old_codes_text">کدهای یک‌بارمصرف ۲۴ ساعت بعد از رسیدن می‌روند</string>
+    <string name="turn_on">روشن کردن</string>
+    <plurals name="old_codes_to_bin">
+        <item quantity="one">%d کد قدیمی همین حالا به زباله‌دان می‌رود و از آن‌جا برمی‌گردد.</item>
+        <item quantity="other">%d کد قدیمی همین حالا به زباله‌دان می‌رود و از آن‌جا برمی‌گردد.</item>
+    </plurals>
+    <plurals name="old_codes_forever">
+        <item quantity="one">%d کد قدیمی همین حالا برای همیشه پاک می‌شود، چون زباله‌دان خاموش است.</item>
+        <item quantity="other">%d کد قدیمی همین حالا برای همیشه پاک می‌شود، چون زباله‌دان خاموش است.</item>
+    </plurals>
+    <plurals name="old_codes_cleared">
+        <item quantity="one">%d کد پاک شد</item>
+        <item quantity="other">%d کد پاک شد</item>
+    </plurals>
+    <string name="weekly_backup">پشتیبان هفتگی</string>
+    <string name="weekly_backup_text">در پوشه‌ای که انتخاب می‌کنید؛ ۳ تای آخر می‌ماند</string>
+    <string name="last_backup">آخرین پشتیبان: %s</string>
+    <string name="rename_folder">تغییر نام پوشه</string>
+    <string name="forward_to">ارسال به</string>
+    <string name="forward_choose_several">انتخاب چند گفت‌وگو</string>
+    <plurals name="forward_send_to">
+        <item quantity="one">ارسال به %d گفت‌وگو</item>
+        <item quantity="other">ارسال به %d گفت‌وگو</item>
+    </plurals>
+    <string name="forward_question">برای %s فرستاده شود؟</string>
+    <plurals name="forward_to_chats_question">
+        <item quantity="one">برای %d گفت‌وگو فرستاده شود؟</item>
+        <item quantity="other">برای %d گفت‌وگو فرستاده شود؟</item>
+    </plurals>
+    <plurals name="forward_more">
+        <item quantity="one">و %d پیام دیگر</item>
+        <item quantity="other">و %d پیام دیگر</item>
+    </plurals>
+    <plurals name="forwarded_to_chats">
+        <item quantity="one">برای %d گفت‌وگو فرستاده شد</item>
+        <item quantity="other">برای %d گفت‌وگو فرستاده شد</item>
+    </plurals>
+    <string name="pinned_message_of">پیام سنجاق‌شده %1$d از %2$d</string>
+    <string name="pinned_messages">پیام‌های سنجاق‌شده</string>
+    <string name="move_folder_earlier">جلوتر بردن</string>
+    <string name="move_folder_later">عقب‌تر بردن</string>
+    <string name="folder_deleted">پوشه حذف شد</string>
+    <string name="option_on">روشن</string>
 </resources>

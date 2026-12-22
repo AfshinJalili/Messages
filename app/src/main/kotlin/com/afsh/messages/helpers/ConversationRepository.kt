@@ -316,7 +316,8 @@ class ConversationRepository(
 
     /**
      * Recomputes [threadId]'s denormalized inbox preview from Room: the latest message that is neither
-     * spam nor in the recycle bin, its date only when the thread has spam, and whether it is all spam.
+     * spam nor in the recycle bin, its date only when the thread has spam, and whether nothing else is left
+     * (all_spam: every message is spam or in the bin), which takes the thread out of the inbox.
      * Nothing when Room has no row. When Room has not cached the newest message yet (see
      * [holdsNewestMessage]), no override is written and the conversation's own snippet and date show.
      */
@@ -324,11 +325,12 @@ class ConversationRepository(
         val conversation = conversations.getConversationWithThreadId(threadId) ?: return
         val latest = if (holdsNewestMessage(conversation)) messages.getLatestVisiblePreview(threadId) else null
         val spamCount = messages.getThreadSpamCount(threadId)
+        val hiddenCount = spamCount + messages.getThreadRecycledCount(threadId)
         conversations.updatePreview(
             threadId = threadId,
             snippet = latest?.body,
             date = if (spamCount > 0) latest?.date else null,
-            allSpam = conversation.messageCount > 0 && spamCount >= conversation.messageCount,
+            allSpam = conversation.messageCount > 0 && hiddenCount >= conversation.messageCount && latest == null,
         )
     }
 

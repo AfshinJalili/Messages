@@ -15,6 +15,9 @@ import com.afsh.messages.extensions.launchViewIntent
 import com.afsh.messages.extensions.removeDiacriticsIfNeeded
 import com.afsh.messages.helpers.EXTRA_VCARD_URI
 import com.afsh.messages.helpers.MessagingEvents
+import com.afsh.messages.helpers.PinnedMessage
+import com.afsh.messages.helpers.pinMessage
+import com.afsh.messages.helpers.unpinMessage
 import com.afsh.messages.models.Attachment
 import com.afsh.messages.models.Message
 import com.afsh.messages.ui.components.inform
@@ -41,6 +44,7 @@ internal class ThreadEvents(private val visit: ThreadVisit) : ThreadStateHolder.
             ThreadEvent.Back -> activity.onBackPressedDispatcher.onBackPressed()
             ThreadEvent.OpenDetails -> if (visit.conversation != null && !visit.isRecycleBin) activity.launchConversationDetails(visit.threadId)
             ThreadEvent.Dial -> if (people.participants.isNotEmpty()) visit.actions.dial()
+            is ThreadEvent.SwitchNumber -> visit.numbers.switchTo(event.number)
             is ThreadEvent.Menu -> if (people.participants.isNotEmpty()) onMenuAction(event.action)
             is ThreadEvent.SearchSubmit -> visit.loader.searchNext(event.query)
             ThreadEvent.SearchOlder -> visit.loader.stepSearch(SearchDirection.OLDER)
@@ -56,7 +60,11 @@ internal class ThreadEvents(private val visit: ThreadVisit) : ThreadStateHolder.
                 }
             }
             is ThreadEvent.OpenAttachment -> openAttachment(event.message, event.attachment)
+            is ThreadEvent.RiskyLink -> activity.askToOpen(event.url)
+            is ThreadEvent.OpenPinned -> visit.loader.jumpTo(event.pinned.messageId, event.pinned.isMms)
+            is ThreadEvent.Unpin -> unpin(event.pinned)
             is ThreadEvent.CopyText -> activity.copyToClipboard(event.text)
+            is ThreadEvent.Number -> visit.numbers.act(event.number, event.action)
             ThreadEvent.JumpToLatest -> {
                 MessagingEvents.clearConversationNotification(visit.threadId)
                 holder.scrollToBottom()
@@ -84,6 +92,8 @@ internal class ThreadEvents(private val visit: ThreadVisit) : ThreadStateHolder.
             }
             ComposerEvent.Unblock -> visit.spam.unblock()
             ComposerEvent.SpamAndBlocking -> visit.spam.openSheet()
+            ComposerEvent.UndoSend -> composer.undoSend()
+            ComposerEvent.GroupMode -> visit.managePeople.chooseGroupMode()
             ComposerEvent.ReplyInfo ->
                 activity.inform(activity.getString(R.string.cannot_reply_title), activity.getString(R.string.invalid_short_code_desc))
             // The rest is the holder's own.
@@ -109,7 +119,7 @@ internal class ThreadEvents(private val visit: ThreadVisit) : ThreadStateHolder.
         activity.backCallback.isEnabled = enabled
     }
 
-    override fun simChosen(subscriptionId: Int) = people.chooseSim(subscriptionId)
+    override fun simChosen(subscriptionId: Int) = visit.people.chooseSim(subscriptionId)
 
     override fun isMms(text: String, hasAttachments: Boolean) = visit.sender.isMms(text, hasAttachments)
 
@@ -130,14 +140,16 @@ internal class ThreadEvents(private val visit: ThreadVisit) : ThreadStateHolder.
             ThreadMenuAction.RESTORE -> visit.deletion.askRestoreConversation()
             ThreadMenuAction.ARCHIVE -> actions.setArchived(true)
             ThreadMenuAction.UNARCHIVE -> actions.setArchived(false)
+            ThreadMenuAction.LOCK -> visit.lockChat()
+            ThreadMenuAction.UNLOCK -> visit.unlockChat()
             ThreadMenuAction.RENAME -> actions.rename()
             ThreadMenuAction.DETAILS -> activity.launchConversationDetails(visit.threadId)
             ThreadMenuAction.ADD_TO_CONTACT -> actions.addNumberToContact()
             ThreadMenuAction.COPY_NUMBER -> actions.copyNumber()
             ThreadMenuAction.ADD_PERSON -> visit.managePeople.toggle()
             ThreadMenuAction.MARK_UNREAD -> actions.markAsUnread()
-            ThreadMenuAction.MUTE -> actions.setMuted(true)
-            ThreadMenuAction.UNMUTE -> actions.setMuted(false)
+            ThreadMenuAction.MUTE -> actions.mute()
+            ThreadMenuAction.UNMUTE -> actions.unmute()
         }
     }
 
@@ -146,7 +158,11 @@ internal class ThreadEvents(private val visit: ThreadVisit) : ThreadStateHolder.
         val first = selected.first()
         when (action) {
             MessageAction.COPY -> activity.copyMessages(selected)
-            MessageAction.FORWARD -> activity.forwardMessage(first)
+            MessageAction.FORWARD -> visit.forward(selected)
+            MessageAction.PIN -> pin(first)
+            MessageAction.UNPIN -> unpin(first.toPinned())
+            MessageAction.REMIND -> activity.askReminder(first, holder.ui.header.title)
+            MessageAction.OTHER_NUMBER -> visit.numbers.sendToOther(first)
             MessageAction.STAR, MessageAction.UNSTAR -> {
                 selected.forEach { activity.config.setMessageStarred(it.id, it.isMMS, action == MessageAction.STAR) }
                 holder.clearSelection()
@@ -173,6 +189,24 @@ internal class ThreadEvents(private val visit: ThreadVisit) : ThreadStateHolder.
             // The holder selects itself.
             MessageAction.SELECT_ALL, MessageAction.SELECT -> Unit
         }
+    }
+
+    private fun Message.toPinned() = PinnedMessage(
+        threadId = visit.threadId,
+        messageId = id,
+        isMms = isMMS,
+        text = body.ifEmpty { attachment?.attachments?.firstOrNull()?.filename.orEmpty() },
+        date = date,
+    )
+
+    private fun pin(message: Message) {
+        activity.config.pinMessage(message.toPinned())
+        visit.publish()
+    }
+
+    private fun unpin(pinned: PinnedMessage) {
+        activity.config.unpinMessage(pinned)
+        visit.publish()
     }
 
     private fun openAttachment(message: Message, attachment: Attachment) {

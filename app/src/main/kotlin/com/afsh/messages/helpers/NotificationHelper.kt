@@ -30,6 +30,17 @@ import com.afsh.messages.receivers.MarkAsReadReceiver
 import com.afsh.messages.ui.components.AfshIcon
 import com.afsh.messages.ui.isolate
 
+/** Who a message is from, as its notification tells it. */
+data class MessageSource(
+    val sender: String,
+    /** The slot of the SIM it came in on, on a two-SIM phone. */
+    val sim: String? = null,
+    /** What to be careful about in this message, in a few words. */
+    val warning: String? = null,
+    /** The chat is locked: say only that there is a message. */
+    val hidden: Boolean = false,
+)
+
 class NotificationHelper(private val context: Context) {
 
     private val notificationManager = context.notificationManager
@@ -55,10 +66,13 @@ class NotificationHelper(private val context: Context) {
         body: String,
         threadId: Long,
         bitmap: Bitmap?,
-        sender: String,
+        source: MessageSource,
         continuing: Boolean,
         stillAlerts: () -> Boolean,
     ): Boolean {
+        val sender = source.sender
+        val warning = source.warning
+        val hidden = source.hidden
         val hasCustomNotifications =
             context.config.customNotifications.contains(threadId.toString())
         val notificationChannelId =
@@ -67,8 +81,11 @@ class NotificationHelper(private val context: Context) {
             createDefaultChannel()
         }
 
-        val shortcut = context.shortcutHelper.getShortcut(threadId)
-            ?: context.shortcutHelper.createOrUpdateShortcut(threadId)
+        val shortcut = if (hidden) {
+            null
+        } else {
+            context.shortcutHelper.getShortcut(threadId) ?: context.shortcutHelper.createOrUpdateShortcut(threadId)
+        }
 
         val notificationId = threadId.hashCode()
         // The thread's message notification as it shows now; the thread's "not sent" one has a tag.
@@ -80,9 +97,19 @@ class NotificationHelper(private val context: Context) {
         // Android's default lock screen shows a notification's own content: only its "hide sensitive
         // content" option shows the public version, and an app cannot ask for that on a channel that
         // already exists. So when the lock-screen setting hides the message, the notification leaves it out.
-        val lockScreenVisibility = context.config.lockScreenVisibilitySetting
+        val lockScreenVisibility = if (hidden) LOCK_SCREEN_NOTHING else context.config.lockScreenVisibilitySetting
         val showsMessage = lockScreenShowsMessage(lockScreenVisibility)
-        val style = if (showsMessage) getMessagesStyle(address, body, sender, oldMessages = shown?.let(::messagesOf).orEmpty()) else null
+        // Android's conversation layout has no other line for these.
+        val senderLine = listOfNotNull(
+            warning,
+            sender,
+            source.sim?.let { context.getString(R.string.message_sim_label, it) },
+        ).joinToString(" · ")
+        val style = if (showsMessage) {
+            getMessagesStyle(address, body, senderLine, oldMessages = shown?.let(::messagesOf).orEmpty())
+        } else {
+            null
+        }
         val shownMessages = shownMessagesAfter(
             shown, messageId, isMms,
             count = style?.messages?.size ?: NotificationCompat.MessagingStyle.MAXIMUM_RETAINED_MESSAGES,
@@ -125,10 +152,13 @@ class NotificationHelper(private val context: Context) {
 
         var replyAction: NotificationCompat.Action? = null
         val isNoReplySms = isShortCodeWithLetters(address)
-        if (!isNoReplySms) {
+        if (!isNoReplySms && !hidden) {
             val replyLabel = context.getString(R.string.reply)
             val remoteInput = RemoteInput.Builder(REPLY)
                 .setLabel(replyLabel)
+                .setChoices(
+                    if (warning == null) context.quickReplies.take(NOTIFICATION_REPLIES).toTypedArray() else null,
+                )
                 .build()
 
             val replyIntent = Intent(context, DirectReplyReceiver::class.java).apply {
@@ -178,13 +208,15 @@ class NotificationHelper(private val context: Context) {
             setCategory(Notification.CATEGORY_MESSAGE)
             setAutoCancel(true)
             setSound(soundUri, AudioManager.STREAM_NOTIFICATION)
+            // Android adds an "Open link" button of its own, the last thing a scam's notification should offer.
+            if (warning != null) setAllowSystemGeneratedContextualActions(false)
         }
 
         if (replyAction != null) {
             builder.addAction(replyAction)
         }
 
-        body.extractOtpCode()?.let { code ->
+        body.extractOtpCode()?.takeUnless { hidden }?.let { code ->
             val copyOtpIntent = Intent(context, CopyOtpReceiver::class.java).apply {
                 putExtra(OTP_CODE, code)
                 putExtra(THREAD_ID, threadId)
@@ -222,7 +254,7 @@ class NotificationHelper(private val context: Context) {
         }
 
         notificationManager.notify(notificationId, builder.build())
-        context.shortcutHelper.reportReceiveMessageUsage(threadId)
+        if (!hidden) context.shortcutHelper.reportReceiveMessageUsage(threadId)
         return true
     }
 
@@ -376,6 +408,9 @@ class NotificationHelper(private val context: Context) {
     private companion object {
         /** Sets a thread's "not sent" notification apart from its message notification, which has the same id. */
         const val SEND_FAILURE_TAG = "send_failure"
+
+        /** Ready replies that fit under a notification. */
+        const val NOTIFICATION_REPLIES = 3
         const val SHOWN_MESSAGE_IDS = "com.afsh.messages.shown_message_ids"
         const val SHOWN_MESSAGES_ARE_MMS = "com.afsh.messages.shown_messages_are_mms"
     }

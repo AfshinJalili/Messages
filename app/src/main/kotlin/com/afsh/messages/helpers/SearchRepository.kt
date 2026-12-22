@@ -1,6 +1,7 @@
 package com.afsh.messages.helpers
 
 import android.content.Context
+import com.afsh.messages.ui.inbox.titleWithNumber
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
@@ -51,8 +52,14 @@ class SearchRepository(
     ): SearchResults = withContext(Dispatchers.IO) {
         val wanted = SearchQuery(query)
         val browsePhotos = wanted.isBlank && includeMessageResults
-        val ranker = if (browsePhotos) null else Ranker(wanted, opened)
-        val people = ranker?.people().orEmpty()
+        // A locked chat is found by its code alone.
+        val locked = ChatLock.from(context).threads
+        val book = contacts()
+        val labels = ContactNumbers(book).labelsToTellApart(
+            conversations.getAll().filterNot { it.isGroupConversation }.associate { it.threadId to it.phoneNumber },
+        )
+        val ranker = if (browsePhotos) null else Ranker(wanted, opened, book, labels)
+        val people = ranker?.people().orEmpty().filterNot { it.match.result.threadId in locked }
         ensureActive()
         if (!includeMessageResults) {
             return@withContext SearchResults(orderSearchResults(people, emptyList(), SEARCH_PAGE))
@@ -64,9 +71,9 @@ class SearchRepository(
             else -> MessageKind.ALL
         }
         val found = messages.find(wanted, limit, kind) { ensureActive() }
-        val loaded = messages.load(found.hits)
+        val loaded = messages.load(found.hits).filterNot { it.threadId in locked }
         val matches = if (ranker == null) {
-            loaded.map { messageMatch(it, wanted) }
+            loaded.map { messageMatch(it, wanted, labels[it.threadId]) }
         } else {
             orderSearchResults(people, loaded.map(ranker::message), SEARCH_PAGE)
         }
@@ -74,7 +81,12 @@ class SearchRepository(
     }
 
     /** Scores what [query] finds. Blocking: reads the conversations and what is known of each. */
-    private inner class Ranker(private val query: SearchQuery, private val opened: Map<Long, Int>) {
+    private inner class Ranker(
+        private val query: SearchQuery,
+        private val opened: Map<Long, Int>,
+        private val book: List<ContactNumber>,
+        private val labels: Map<Long, String>,
+    ) {
         private val now = System.currentTimeMillis()
         private val all = conversations.getSearchablePeople().map { it.toConversation() }
         private val byThread = all.associateBy { it.threadId }
@@ -85,11 +97,11 @@ class SearchRepository(
             if (query.isBlank) return all.map(::person)
             val found = all.filter { it.isFoundBy(query) }
             val shown = found.filterNot { it.isGroupConversation }.map { it.phoneNumber }
-            return found.map(::person) + contactsWithoutConversation(contacts(), shown, query).map(::contact)
+            return found.map(::person) + contactsWithoutConversation(book, shown, query).map(::contact)
         }
 
         fun message(message: Message): RankedMatch {
-            val match = messageMatch(message, query)
+            val match = messageMatch(message, query, labels[message.threadId])
             val conversation = byThread[message.threadId]
             val age = now - message.millis()
             val strength = textStrength(query, match.result.snippet)
@@ -104,7 +116,7 @@ class SearchRepository(
             val age = now - conversation.date * MILLIS_PER_SECOND
             val strength = personStrength(conversation.title)
             val score = searchScore(strength, tie(conversation.threadId, conversation), age)
-            return RankedMatch(conversationMatch(conversation), strength, score)
+            return RankedMatch(conversationMatch(conversation, labels[conversation.threadId]), strength, score)
         }
 
         private fun contact(contact: ContactNumber): RankedMatch {
@@ -126,10 +138,10 @@ class SearchRepository(
         )
     }
 
-    private fun conversationMatch(conversation: Conversation) = SearchMatch(
+    private fun conversationMatch(conversation: Conversation, numberLabel: String?) = SearchMatch(
         SearchResult(
             messageId = CONVERSATION_SEARCH_RESULT_ID,
-            title = conversation.title,
+            title = titleWithNumber(conversation.title, numberLabel),
             snippet = conversation.phoneNumber,
             date = conversationListTimestamp(context, conversation.date * 1000L),
             threadId = conversation.threadId,
@@ -149,13 +161,15 @@ class SearchRepository(
         )
     )
 
-    private fun messageMatch(message: Message, query: SearchQuery): SearchMatch {
+    private fun messageMatch(message: Message, query: SearchQuery, numberLabel: String?): SearchMatch {
         val attachments = message.attachment?.attachments.orEmpty()
         val filename = attachments.firstOrNull { query.isBlank || query.matches(it.filename) }?.filename
         val bodyMatches = query.isBlank || query.matches(message.body)
         val snippet = if (bodyMatches && message.body.isNotBlank()) message.body else filename.orEmpty()
         return SearchMatch(
-            result = context.messageSearchResult(message).copy(snippet = snippet),
+            result = context.messageSearchResult(message).let {
+                it.copy(title = titleWithNumber(it.title, numberLabel), snippet = snippet)
+            },
             media = attachments.isNotEmpty(),
             photo = attachments.any { it.isPhoto() },
         )

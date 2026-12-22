@@ -128,8 +128,9 @@ object InboxRepository {
      */
     fun nextUnreadConversation(context: Context, currentThreadId: Long): Conversation? {
         val app = resolveContext(context) ?: return null
+        val hidden = UndoDeletion.threads + ChatLock.from(app).threads
         return app.conversationsDB.getNonArchived()
-            .filter { it.threadId !in UndoDeletion.threads }
+            .filter { it.threadId !in hidden }
             .nextUnreadConversation(currentThreadId, app.config.pinnedConversations)
     }
 

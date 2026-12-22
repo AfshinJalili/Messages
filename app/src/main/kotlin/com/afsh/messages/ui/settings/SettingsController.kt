@@ -18,10 +18,12 @@ import androidx.lifecycle.lifecycleScope
 import com.afsh.messages.BuildConfig
 import com.afsh.messages.R
 import com.afsh.messages.R as AppR
+import com.afsh.messages.activities.LockedChatsActivity
 import com.afsh.messages.activities.SimpleActivity
 import com.afsh.messages.extensions.config
 import com.afsh.messages.extensions.messagesDB
 import com.afsh.messages.helpers.BackupFile
+import com.afsh.messages.helpers.CodeCleanup
 import com.afsh.messages.helpers.ExportOutcome
 import com.afsh.messages.helpers.InvalidBackupException
 import com.afsh.messages.helpers.MessagesExporter
@@ -30,11 +32,15 @@ import com.afsh.messages.helpers.RecycleBinRepository
 import com.afsh.messages.helpers.NavBadges
 import com.afsh.messages.helpers.MessagingEvent
 import com.afsh.messages.helpers.MessagingEvents
+import com.afsh.messages.helpers.WeeklyBackup
+import com.afsh.messages.helpers.quickReplies
 import com.afsh.messages.models.ImportResult
 import androidx.compose.ui.graphics.toArgb
 import com.afsh.messages.ui.afshColorScheme
 import com.afsh.messages.ui.components.ScreenStack
+import com.afsh.messages.ui.components.dayAndTime
 import com.afsh.messages.ui.components.inform
+import com.afsh.messages.ui.components.showQuickReplies
 import com.afsh.messages.ui.spam.BlockRulesController
 import com.afsh.messages.ui.spam.BlockRulesEvent
 import com.afsh.messages.ui.spam.BlockRulesScreen
@@ -77,6 +83,12 @@ class SettingsController(
     }
     private val createBackup = activity.registerForActivityResult(ActivityResultContracts.CreateDocument(JSON)) { uri ->
         uri?.let(::exportTo)
+    }
+
+    private val chooseBackupFolder = activity.registerForActivityResult(
+        ActivityResultContracts.OpenDocumentTree(),
+    ) { uri ->
+        uri?.let(::startWeeklyBackup)
     }
 
     fun onCreate(savedInstanceState: Bundle?) {
@@ -223,6 +235,11 @@ class SettingsController(
         recentSearches = activity.config.recentSearches.size,
         exportSms = activity.config.exportSms,
         exportMms = activity.config.exportMms,
+        undoSendSeconds = activity.config.undoSendSeconds,
+        quickReplies = activity.quickReplies.size,
+        deleteOldCodes = activity.config.deleteOldCodes,
+        weeklyBackup = activity.config.weeklyBackupFolder.isNotEmpty(),
+        lastBackup = activity.config.lastWeeklyBackup.takeIf { it > 0 }?.let { dayAndTime(activity, it) }.orEmpty(),
         version = activity.getString(R.string.app_version_value, BuildConfig.VERSION_NAME, BuildConfig.VERSION_CODE),
     )
 
@@ -276,6 +293,18 @@ class SettingsController(
             is SettingsEvent.SetExportMms -> update { activity.config.exportMms = event.enabled }
             is SettingsEvent.SetExportName -> state = state.copy(exportName = event.name)
             SettingsEvent.CreateBackup -> startExport()
+            is SettingsEvent.SetUndoSend -> update { activity.config.undoSendSeconds = event.seconds }
+            SettingsEvent.EditQuickReplies -> activity.showQuickReplies()
+            is SettingsEvent.SetDeleteOldCodes -> setDeleteOldCodes(event.enabled)
+            SettingsEvent.ConfirmDeleteOldCodes -> clearOldCodes()
+            SettingsEvent.KeepOldCodes -> state = state.copy(oldCodes = 0)
+            SettingsEvent.OpenLockedChats -> activity.startActivity(LockedChatsActivity.intent(activity))
+            is SettingsEvent.SetWeeklyBackup ->
+                if (event.enabled) {
+                    chooseBackupFolder.launch(null)
+                } else {
+                    update { activity.config.weeklyBackupFolder = "" }
+                }
             SettingsEvent.ChooseBackup -> chooseBackup.launch(importTypes())
             is SettingsEvent.SetRestoreSms -> state.review?.let { state = state.copy(review = it.copy(restoreSms = event.enabled)) }
             is SettingsEvent.SetRestoreMms -> state.review?.let { state = state.copy(review = it.copy(restoreMms = event.enabled)) }
@@ -288,6 +317,42 @@ class SettingsController(
     private inline fun update(write: () -> Unit) {
         write()
         state = readSettings()
+    }
+
+    /** Turning it on clears the codes there already; the person agrees to that first. */
+    private fun setDeleteOldCodes(enabled: Boolean) {
+        if (!enabled) {
+            update { activity.config.deleteOldCodes = false }
+            return
+        }
+        activity.lifecycleScope.launch {
+            val count = withContext(Dispatchers.IO) { CodeCleanup(activity).oldCodes().size }
+            if (count == 0) update { activity.config.deleteOldCodes = true } else state = state.copy(oldCodes = count)
+        }
+    }
+
+    private fun clearOldCodes() {
+        activity.lifecycleScope.launch {
+            activity.config.deleteOldCodes = true
+            val cleared = withContext(Dispatchers.IO) { CodeCleanup(activity).clear() }
+            state = readSettings().copy(oldCodes = 0)
+            MessagingEvents.publish(MessagingEvent.ConversationsChanged(reconcile = false))
+            report(activity.resources.getQuantityString(R.plurals.old_codes_cleared, cleared, cleared))
+        }
+    }
+
+    /** Keeps the right to write in [folder], then writes the first backup so the person sees that it works. */
+    private fun startWeeklyBackup(folder: Uri) {
+        val access = Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION
+        activity.contentResolver.takePersistableUriPermission(folder, access)
+        activity.config.weeklyBackupFolder = folder.toString()
+        state = readSettings().copy(busy = true)
+        activity.lifecycleScope.launch {
+            val written = withContext(Dispatchers.IO) { WeeklyBackup(activity).run() }
+            state = readSettings().copy(busy = false)
+            val exported = com.afsh.commons.R.string.exporting_successful
+            report(activity.getString(if (written) exported else com.afsh.commons.R.string.exporting_failed))
+        }
     }
 
     private fun setTheme(theme: ThemeChoice) {

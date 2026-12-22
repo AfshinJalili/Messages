@@ -34,7 +34,7 @@ internal class ThreadSendHost(private val visit: ThreadVisit) : MessageSendCoord
     }
 
     override fun reload() = visit.loader.reload()
-    override fun sent() = visit.holder.clearMessage()
+    override fun sent() = visit.composer.sent()
 
     override fun scheduled() = activity.runOnUiThread {
         visit.holder.clearMessage()
