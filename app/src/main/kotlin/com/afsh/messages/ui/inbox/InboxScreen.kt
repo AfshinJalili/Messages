@@ -242,7 +242,8 @@ fun InboxScreen(
                             )
                         } else {
                             InboxList(
-                                state, listState, onOpen, onToggleSelection, onSwipe, onFilter, onFolder, onRetryRefresh,
+                                state, listState, onOpen, onToggleSelection, onSwipe,
+                                onFilter, onFolder, onRetryRefresh,
                                 modifier = Modifier.weight(1f),
                             )
                         }
@@ -317,7 +318,9 @@ private fun InboxList(
                 EmptyState(
                     icon = if (state.filter == InboxFilter.UNREAD) AfshIcon.CheckAll else AfshIcon.Chat,
                     illustration = emptyIllustration,
-                    title = stringResource(if (state.folder == null) state.filter.emptyTitle() else R.string.folder_empty),
+                    title = stringResource(
+                        if (state.folder == null) state.filter.emptyTitle() else R.string.folder_empty,
+                    ),
                     text = when {
                         state.folder != null -> stringResource(R.string.folder_empty_text)
                         state.filter == InboxFilter.ALL -> stringResource(R.string.inbox_empty_text)
@@ -604,7 +607,10 @@ private fun FilterRow(state: InboxUiState, onFilter: (InboxFilter) -> Unit, onFo
     ) {
         InboxFilter.entries.forEach { filter ->
             val selected = filter == state.filter && state.folder == null
-            FilterChip(selected, Modifier.selectable(selected = selected, role = Role.Tab, onClick = { onFilter(filter) })) { color ->
+            FilterChip(
+                selected,
+                Modifier.selectable(selected = selected, role = Role.Tab, onClick = { onFilter(filter) }),
+            ) { color ->
                 Text(stringResource(filter.label), style = MaterialTheme.typography.labelMedium, color = color)
             }
         }
@@ -622,12 +628,22 @@ private fun FilterRow(state: InboxUiState, onFilter: (InboxFilter) -> Unit, onFo
                     )
                     .semantics { this.selected = selected },
             ) { color ->
-                Icon(AfshIcon.Folder.painter(), contentDescription = null, tint = color, modifier = Modifier.size(FolderIconSize))
+                Icon(
+                    AfshIcon.Folder.painter(),
+                    contentDescription = null,
+                    tint = color,
+                    modifier = Modifier.size(FolderIconSize),
+                )
                 ContentText(folder.name, style = MaterialTheme.typography.labelMedium, color = color, maxLines = 1)
             }
         }
         FilterChip(selected = false, Modifier.clickable(role = Role.Button) { onFolder(FolderEvent.Create) }) { color ->
-            Icon(AfshIcon.FolderAdd.painter(), contentDescription = stringResource(R.string.new_folder), tint = color, modifier = Modifier.size(FolderIconSize))
+            Icon(
+                AfshIcon.FolderAdd.painter(),
+                contentDescription = stringResource(R.string.new_folder),
+                tint = color,
+                modifier = Modifier.size(FolderIconSize),
+            )
         }
     }
 }

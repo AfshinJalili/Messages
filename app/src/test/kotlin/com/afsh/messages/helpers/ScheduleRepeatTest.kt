@@ -16,7 +16,10 @@ class ScheduleRepeatTest {
         assertEquals(at(2026, 12, 23), ScheduleRepeat.DAILY.next(start, start, CalendarSystem.GREGORIAN))
         assertEquals(at(2026, 12, 29), ScheduleRepeat.WEEKLY.next(start, start, CalendarSystem.GREGORIAN))
         // The phone was off for ten days: it goes on from now, not once for each day missed.
-        assertEquals(at(2027, 1, 2), ScheduleRepeat.DAILY.next(start, at(2027, 1, 1, hour = 12), CalendarSystem.GREGORIAN))
+        assertEquals(
+            at(2027, 1, 2),
+            ScheduleRepeat.DAILY.next(start, at(2027, 1, 1, hour = 12), CalendarSystem.GREGORIAN),
+        )
     }
 
     @Test

@@ -39,13 +39,26 @@ class ContactNumbersTest {
     fun `chats are told apart only when the contact has more than one`() {
         assertEquals(
             mapOf(10L to "موبایل", 11L to "کار"),
-            contacts.labelsToTellApart(mapOf(10L to "09121111111", 11L to "+982122222222", 12L to "+989124444444", 13L to "Snapp")),
+            contacts.labelsToTellApart(
+                mapOf(10L to "09121111111", 11L to "+982122222222", 12L to "+989124444444", 13L to "Snapp"),
+            ),
         )
     }
 
     @Test
     fun `only real phone numbers offer to call`() {
-        listOf("0912 345 6789", "+98 21 2222 2222", "۰۹۱۲۳۴۵۶۷۸۹", "021-22222222").forEach { assertTrue(it, isPhoneNumber(it)) }
-        listOf("123456", "2,500,000", "6037-9911-2233-4455", "1405/09/30", "10:30").forEach { assertFalse(it, isPhoneNumber(it)) }
+        listOf(
+            "0912 345 6789",
+            "+98 21 2222 2222",
+            "۰۹۱۲۳۴۵۶۷۸۹",
+            "021-22222222",
+        ).forEach { assertTrue(it, isPhoneNumber(it)) }
+        listOf(
+            "123456",
+            "2,500,000",
+            "6037-9911-2233-4455",
+            "1405/09/30",
+            "10:30",
+        ).forEach { assertFalse(it, isPhoneNumber(it)) }
     }
 }

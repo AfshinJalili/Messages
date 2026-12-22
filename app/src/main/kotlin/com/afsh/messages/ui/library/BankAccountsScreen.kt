@@ -112,7 +112,10 @@ private fun AccountHeader(summary: BankAccountSummary) {
     val colors = MaterialTheme.colorScheme
     val account = summary.account
     Column(Modifier.padding(Afsh.spacing.lg), verticalArrangement = Arrangement.spacedBy(Afsh.spacing.md)) {
-        Column(Modifier.semantics(mergeDescendants = true) { heading() }, verticalArrangement = Arrangement.spacedBy(Afsh.spacing.xxs)) {
+        Column(
+            Modifier.semantics(mergeDescendants = true) { heading() },
+            verticalArrangement = Arrangement.spacedBy(Afsh.spacing.xxs),
+        ) {
             ContentText(account.bank, style = MaterialTheme.typography.titleMedium, color = colors.onSurface)
             if (account.account.isNotEmpty()) {
                 Text(
@@ -122,7 +125,9 @@ private fun AccountHeader(summary: BankAccountSummary) {
                 )
             }
         }
-        account.balance?.let { Text(tomanText(it), style = MaterialTheme.typography.headlineSmall, color = colors.onSurface) }
+        account.balance?.let {
+            Text(tomanText(it), style = MaterialTheme.typography.headlineSmall, color = colors.onSurface)
+        }
         Row(horizontalArrangement = Arrangement.spacedBy(Afsh.spacing.xl)) {
             MonthTotal(stringResource(R.string.bank_month_in), summary.deposits)
             MonthTotal(stringResource(R.string.bank_month_out), summary.withdrawals)
@@ -132,7 +137,10 @@ private fun AccountHeader(summary: BankAccountSummary) {
 
 @Composable
 private fun MonthTotal(label: String, rials: Long) {
-    Column(Modifier.semantics(mergeDescendants = true) {}, verticalArrangement = Arrangement.spacedBy(Afsh.spacing.xxs)) {
+    Column(
+        Modifier.semantics(mergeDescendants = true) {},
+        verticalArrangement = Arrangement.spacedBy(Afsh.spacing.xxs),
+    ) {
         Text(label, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         Text(tomanText(rials), style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurface)
     }
@@ -147,7 +155,10 @@ private fun EntryRow(entry: BankEntry, onClick: () -> Unit) {
         headlineColor = if (deposit) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
         supporting = { Text(rememberDayAndTime(entry.millis)) },
         trailing = {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Afsh.spacing.sm)) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(Afsh.spacing.sm),
+            ) {
                 Text(bankMoveText(entry.transaction.move), style = MaterialTheme.typography.labelMedium)
                 Icon(AfshIcon.ChevronForward.painter(), contentDescription = null)
             }

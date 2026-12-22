@@ -19,14 +19,17 @@ class CodeCleanup(private val context: Context, private val clock: () -> Long = 
         val personal = context.conversationsDB.getAll()
             .filter { it.category() == InboxFilter.PERSONAL }.mapTo(HashSet()) { it.threadId }
         return context.messagesDB.getReceivedTextsBefore(before)
-            .filter { it.threadId !in personal && !config.isMessageStarred(it.id, it.isMMS) && it.body.extractOtpCode() != null }
+            .filter { it.threadId !in personal && !config.isMessageStarred(it.id, it.isMMS) }
+            .filter { it.body.extractOtpCode() != null }
     }
 
     /** Blocking. Moves the old codes to the recycle bin, or deletes them when the bin is off. Returns how many. */
     fun clear(): Int {
         val codes = oldCodes()
         val bin = RecycleBinRepository.from(context)
-        codes.forEach { if (config.useRecycleBin) bin.moveToRecycleBin(it.id, it.isMMS) else context.deleteMessage(it.id, it.isMMS) }
+        codes.forEach {
+            if (config.useRecycleBin) bin.moveToRecycleBin(it.id, it.isMMS) else context.deleteMessage(it.id, it.isMMS)
+        }
         codes.map { it.threadId }.distinct().forEach { ConversationPreview.refresh(context, it) }
         config.lastCodeCleanup = clock()
         return codes.size

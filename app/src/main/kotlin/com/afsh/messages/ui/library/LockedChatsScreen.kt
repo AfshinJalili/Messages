@@ -49,7 +49,12 @@ import com.afsh.messages.ui.inbox.InboxRow
 private val LockIconSize = 48.dp
 
 /** [open] once the code was given; until then only the code is asked for. */
-data class LockedChatsUiState(val open: Boolean = false, val wrongCode: Boolean = false, val rows: List<InboxRow> = emptyList())
+data class LockedChatsUiState(
+    val open: Boolean = false,
+    val loading: Boolean = false,
+    val wrongCode: Boolean = false,
+    val rows: List<InboxRow> = emptyList(),
+)
 
 sealed interface LockedChatsEvent {
     data object Back : LockedChatsEvent
@@ -69,6 +74,7 @@ fun LockedChatsScreen(state: LockedChatsUiState, onEvent: (LockedChatsEvent) -> 
     ) {
         when {
             !state.open -> CodeEntry(state.wrongCode, onEvent)
+            state.loading -> Unit
             state.rows.isEmpty() -> EmptyState(
                 icon = AfshIcon.Lock,
                 title = stringResource(R.string.locked_chats_empty),
@@ -104,7 +110,12 @@ private fun CodeEntry(wrong: Boolean, onEvent: (LockedChatsEvent) -> Unit) {
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(Afsh.spacing.lg),
     ) {
-        Icon(AfshIcon.Lock.painter(), contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(LockIconSize))
+        Icon(
+            AfshIcon.Lock.painter(),
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.primary,
+            modifier = Modifier.size(LockIconSize),
+        )
         Text(
             stringResource(R.string.chat_code_enter),
             style = MaterialTheme.typography.bodyLarge,
@@ -114,7 +125,10 @@ private fun CodeEntry(wrong: Boolean, onEvent: (LockedChatsEvent) -> Unit) {
         OutlinedTextField(
             value = code,
             onValueChange = { code = it },
-            modifier = Modifier.fillMaxWidth().heightIn(min = fieldMinHeight()).focusRequester(focus).semantics { contentDescription = label },
+            modifier = Modifier.fillMaxWidth()
+                .heightIn(min = fieldMinHeight())
+                .focusRequester(focus)
+                .semantics { contentDescription = label },
             visualTransformation = PasswordVisualTransformation(),
             supportingText = if (wrong) ({ Text(stringResource(R.string.chat_code_wrong)) }) else null,
             isError = wrong,
@@ -124,7 +138,12 @@ private fun CodeEntry(wrong: Boolean, onEvent: (LockedChatsEvent) -> Unit) {
             shape = MaterialTheme.shapes.medium,
             colors = afshFieldColors(),
         )
-        AfshButton(stringResource(R.string.chat_code_open), onClick = enter, modifier = Modifier.fillMaxWidth(), enabled = code.isNotBlank())
+        AfshButton(
+            stringResource(R.string.chat_code_open),
+            onClick = enter,
+            modifier = Modifier.fillMaxWidth(),
+            enabled = code.isNotBlank(),
+        )
         TextAction(stringResource(R.string.chat_code_forgot), onClick = { onEvent(LockedChatsEvent.Forgot) })
     }
 }

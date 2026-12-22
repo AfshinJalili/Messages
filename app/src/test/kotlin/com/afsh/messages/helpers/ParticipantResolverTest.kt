@@ -200,7 +200,10 @@ class ParticipantResolverTest {
         source.preferred.clear()
         source.defaultSms = 22
         assertEquals(22, people.sendSubscriptionId(listOf("111"), emptyList()))
-        assertEquals(11, people.sendSubscriptionId(listOf("111"), listOf(sentOrReceived(1, INBOX, subscriptionId = 11))))
+        assertEquals(
+            11,
+            people.sendSubscriptionId(listOf("111"), listOf(sentOrReceived(1, INBOX, subscriptionId = 11))),
+        )
     }
 
     @Test

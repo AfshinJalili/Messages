@@ -40,7 +40,7 @@ class SearchBenchmarkChecks {
         val cases = SearchCorpus.textCases.filterIndexed { index, _ -> index % CASE_STEP == 0 }
         val ids = cases.map { it.stored }.distinct().withIndex().associate { (index, text) -> text to index + 1L }
         ids.entries.chunked(INSERTED_AT_ONCE).forEach { chunk ->
-            database.MessagesDao().insertMessages(*chunk.map { (text, id) -> fixtureMessage(id, text, threadId = id) }.toTypedArray())
+            database.MessagesDao().insertMessages(chunk.map { (text, id) -> fixtureMessage(id, text, threadId = id) })
         }
         ids.forEach { (text, id) -> database.ConversationsDao().insertOrUpdate(fixtureConversation(id, text, phone = "").copy(previewSnippet = text)) }
         val search = cachedSearch(database)
@@ -63,7 +63,7 @@ class SearchBenchmarkChecks {
             )
         }
         val dao = database.MessagesDao()
-        stored.filterKeys { it.cached }.values.chunked(INSERTED_AT_ONCE).forEach { dao.insertMessages(*it.toTypedArray()) }
+        stored.filterKeys { it.cached }.values.chunked(INSERTED_AT_ONCE).forEach { dao.insertMessages(it) }
         mailbox.mail.filter { it.recycled }.forEach { dao.insertRecycleBinEntry(RecycleBinMessage(it.key.id, it.key.isMms, 1)) }
         mailbox.mail.filter { it.spam }.forEach { dao.insertSpamMarker(SpamMessage(it.key.id, it.threadId, BLOCK_REASON_KEYWORD)) }
         val history = FixtureHistory(stored.values.toList())
@@ -104,7 +104,7 @@ class SearchBenchmarkChecks {
         val rows = ArrayList(listOf(insert(0, "علي $token"), insert(1, "draft $token", Telephony.Sms.MESSAGE_TYPE_DRAFT)))
         try {
             repeat(MESSAGES_LIMIT + 5) { rows += insert(it + 2, "filler $it") }
-            database.MessagesDao().insertMessages(*TelephonyReader(context).getMessages(threadId, includeScheduledMessages = false).toTypedArray())
+            database.MessagesDao().insertMessages(TelephonyReader(context).getMessages(threadId, includeScheduledMessages = false))
             val search = MessageSearch.from(context, database.MessagesDao())
             val query = SearchQuery("علی ${token.lowercase()} ")
             val everywhere = search.find(query, limit = SEARCH_PAGE)

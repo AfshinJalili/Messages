@@ -145,7 +145,8 @@ class ScheduledMessageSender(private val platform: Platform) {
 
         override fun scheduleNext(message: Message): Boolean {
             val config = app.config
-            val next = config.repeatOf(message.id).next(message.millis(), System.currentTimeMillis(), config.calendarSystem)
+            val next = config.repeatOf(message.id)
+                .next(message.millis(), System.currentTimeMillis(), config.calendarSystem)
                 ?: return false
             return try {
                 // It went, so the conversation is a real one now, whatever thread it waited in.

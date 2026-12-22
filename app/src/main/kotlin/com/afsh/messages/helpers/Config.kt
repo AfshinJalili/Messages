@@ -417,7 +417,8 @@ class Config(context: Context) : BaseConfig(context) {
     fun setConversationMuted(threadId: Long, muted: Boolean, until: Long? = null) {
         val id = threadId.toString()
         mutedConversations = if (muted) mutedConversations.plus(id) else mutedConversations.minus(id)
-        mutedUntil = mutedUntil.filterNot { it.startsWith("$id:") }.toSet() + setOfNotNull(until?.takeIf { muted }?.let { "$id:$it" })
+        mutedUntil = mutedUntil.filterNot { it.startsWith("$id:") }.toSet() +
+            setOfNotNull(until?.takeIf { muted }?.let { "$id:$it" })
     }
 
     // ponytail: entries are not pruned when a message is deleted. Prune on delete if these ever grow large.

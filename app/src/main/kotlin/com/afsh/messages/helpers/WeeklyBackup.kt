@@ -25,12 +25,17 @@ class WeeklyBackup(private val context: Context, private val clock: () -> Long =
         // The day in the name, so the files sort by date in any file manager.
         val name = "$PREFIX${SimpleDateFormat("yyyy-MM-dd-HHmm", Locale.ROOT).format(Date(clock()))}.json"
         val file = folder?.createFile("application/json", name)
-        if (file == null || MessagesExporter(context).export(file.uri, sms = true, mms = true) != ExportOutcome.EXPORTED) {
+        val outcome = file?.let { MessagesExporter(context).export(it.uri, sms = true, mms = true) }
+        if (outcome != ExportOutcome.EXPORTED) {
             Log.w("WeeklyBackup", "The weekly backup could not be written")
             return false
         }
         config.lastWeeklyBackup = clock()
-        folder.listFiles().filter { it.name.orEmpty().startsWith(PREFIX) }.sortedByDescending { it.name }.drop(KEPT_FILES).forEach { it.delete() }
+        folder.listFiles()
+            .filter { it.name.orEmpty().startsWith(PREFIX) }
+            .sortedByDescending { it.name }
+            .drop(KEPT_FILES)
+            .forEach { it.delete() }
         return true
     }
 

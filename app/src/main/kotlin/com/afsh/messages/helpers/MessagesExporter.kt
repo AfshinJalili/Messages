@@ -9,7 +9,10 @@ import kotlinx.serialization.json.encodeToStream
 
 enum class ExportOutcome { EXPORTED, NOTHING_TO_EXPORT, FAILED }
 
-/** Writes the chosen kinds of messages, and what the app keeps about them (see [AppStateBackup]), to a JSON backup (30 · Export / options). Call off the main thread. */
+/**
+ * Writes the chosen kinds of messages, and what the app keeps about them (see [AppStateBackup]), to a JSON backup
+ * (30 · Export / options). Call off the main thread.
+ */
 class MessagesExporter(private val context: Context) {
 
     @OptIn(kotlinx.serialization.ExperimentalSerializationApi::class)
@@ -26,8 +29,8 @@ class MessagesExporter(private val context: Context) {
                 }
                 outcome = ExportOutcome.EXPORTED
             }
-        } catch (e: Throwable) { // OutOfMemoryError included: a huge history must not crash the app.
-            Log.w("MessagesExporter", "The backup could not be written", e)
+        } catch (expected: Throwable) { // OutOfMemoryError included: a huge history must not crash the app.
+            Log.w("MessagesExporter", "The backup could not be written", expected)
             outcome = ExportOutcome.FAILED
         }
         if (outcome != ExportOutcome.EXPORTED) {

@@ -26,4 +26,5 @@ fun List<InboxFolder>.toggled(id: Long, threads: Set<Long>): List<InboxFolder> =
     }
 }
 
-fun List<InboxFolder>.renamed(id: Long, name: String): List<InboxFolder> = map { if (it.id == id) it.copy(name = name.trim()) else it }
+fun List<InboxFolder>.renamed(id: Long, name: String): List<InboxFolder> =
+    map { if (it.id == id) it.copy(name = name.trim()) else it }

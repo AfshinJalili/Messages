@@ -17,10 +17,14 @@ import kotlinx.coroutines.launch
 /** When to bring [message] of the conversation called [title] up again. */
 internal fun ThreadActivity.askReminder(message: Message, title: String) {
     val now = System.currentTimeMillis()
-    val times = ReminderTime.entries.map { it to it.millis(now) }.filter { (time, millis) -> millis != null || time == ReminderTime.OTHER }
+    val times = ReminderTime.entries
+        .map { it to it.millis(now) }
+        .filter { (time, millis) -> millis != null || time == ReminderTime.OTHER }
     choose(
         title = getString(R.string.remind_me),
-        choices = times.map { (time, millis) -> Choice(time to millis, getString(time.label), millis?.let { upcomingDayAndTime(this, it) }) },
+        choices = times.map { (time, millis) ->
+            Choice(time to millis, getString(time.label), millis?.let { upcomingDayAndTime(this, it) })
+        },
     ) { (_, millis) ->
         if (millis != null) {
             setReminder(message, title, millis)

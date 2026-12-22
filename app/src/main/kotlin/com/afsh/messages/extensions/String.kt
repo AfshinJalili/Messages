@@ -55,8 +55,10 @@ fun String.isPlainTextMimeType(): Boolean {
 }
 
 /** Words that may stand between the code word and the code: "رمز دوم پویا", "کد فعال‌سازی", "code for Snapp:". */
-private const val OTP_FILLER = "is|your|code|تایید|تأیید|شما|عبارت|است|از|یکبار|یک|بار|مصرف|پویا|پویای|دوم|اول|ورود|عبور|فعال|سازی|" +
-    "فعالسازی|احراز|هویت|امنیتی|عضویت|ثبت|نام|شناسایی|بازیابی|موقت|(?:به|برای|در|for|to)[ ‌]+(?:\\p{L}+[ ‌]+){0,3}\\p{L}+(?=\\s*:)"
+private const val OTP_FILLER =
+    "is|your|code|تایید|تأیید|شما|عبارت|است|از|یکبار|یک|بار|مصرف|پویا|پویای|دوم|اول|ورود|عبور|فعال|سازی|" +
+    "فعالسازی|احراز|هویت|امنیتی|عضویت|ثبت|نام|شناسایی|بازیابی|موقت|" +
+    "(?:به|برای|در|for|to)[ ‌]+(?:\\p{L}+[ ‌]+){0,3}\\p{L}+(?=\\s*:)"
 
 private val OTP_CODE = Regex(
     """(?<![\p{L}\p{N}_])(?:otp|code|pin|passcode|password|verification|verify|auth|token|رمز|کد|تایید|تأیید)(?![\p{L}\p{N}_])""" +
@@ -65,10 +67,14 @@ private val OTP_CODE = Regex(
     RegexOption.IGNORE_CASE
 )
 
-/** The code before its word, as many services write it in English: "G-123456 is your … code", "Use 123456 to sign in". */
+/**
+ * The code before its word, as many services write it in English: "G-123456 is your … code", "Use 123456 to sign in".
+ */
 private val OTP_CODE_FIRST = Regex(
-    """(?<![\p{L}\p{N}_.,:/\-])(?:[A-Z]-)?(\p{Nd}{4,8})\s+is\s+your\s+(?:\p{L}+\s+){0,3}(?:otp|code|pin|passcode|password)(?!\p{L})|""" +
-        """(?<!\p{L})use\s+(?:[A-Z]-)?(\p{Nd}{4,8})\s+(?:to|as|for)\s+(?:\p{L}+\s+){0,3}(?:sign|log|login|verify|confirm|code|otp|password)(?!\p{L})""",
+    """(?<![\p{L}\p{N}_.,:/\-])(?:[A-Z]-)?(\p{Nd}{4,8})\s+is\s+your\s+(?:\p{L}+\s+){0,3}""" +
+        """(?:otp|code|pin|passcode|password)(?!\p{L})|""" +
+        """(?<!\p{L})use\s+(?:[A-Z]-)?(\p{Nd}{4,8})\s+(?:to|as|for)\s+(?:\p{L}+\s+){0,3}""" +
+        """(?:sign|log|login|verify|confirm|code|otp|password)(?!\p{L})""",
     RegexOption.IGNORE_CASE
 )
 

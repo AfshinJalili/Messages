@@ -30,6 +30,16 @@ class TelephonyReaderChecks {
             put(Telephony.Mms.CONTENT_TYPE, "application/vnd.wap.multipart.related")
         }))
 
+    /** A backup reads the messages of these threads, so message ids in their place would leave most of it out. */
+    @Test fun threadIdsAreThreadsNotTheirNewestMessages() {
+        val sms = List(3) { ProviderSms(context, "555${System.currentTimeMillis() % 100000000}3$it", body = "backup $it") }
+        try {
+            assertTrue(TelephonyReader(context).threadIds().containsAll(sms.map { it.threadId }))
+        } finally {
+            sms.forEach { it.delete() }
+        }
+    }
+
     /** Two MMS downloads can finish together: each must announce its own row, not the newest one. */
     @Test fun downloadedMmsIsReadByItsIdNotAsTheNewest() {
         val threadId = context.getThreadId("555${System.currentTimeMillis() % 100000000}21")

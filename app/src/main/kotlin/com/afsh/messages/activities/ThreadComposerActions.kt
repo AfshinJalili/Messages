@@ -324,7 +324,13 @@ internal class ThreadComposerActions(private val visit: ThreadVisit) {
         if (wait > 0 && holder.scheduledMillis == null) {
             sendAfter(wait)
         } else {
-            sender.send(holder.text, holder.attachments, holder.sendSubscriptionId, holder.scheduledMillis, holder.scheduledRepeat)
+            sender.send(
+                holder.text,
+                holder.attachments,
+                holder.sendSubscriptionId,
+                holder.scheduledMillis,
+                holder.scheduledRepeat,
+            )
         }
     }
 
@@ -386,20 +392,34 @@ internal class ThreadComposerActions(private val visit: ThreadVisit) {
     /** 12 returned a time: with something written it is scheduled at once; otherwise the composer waits for it. */
     fun onSendTimeChosen(chosen: SendLaterActivity.Chosen) {
         val time = upcomingDayAndTime(activity, chosen.millis)
-        val label = if (chosen.repeat == ScheduleRepeat.NEVER) time else activity.getString(R.string.detail_pair, activity.getString(chosen.repeat.label), time)
+        val label = if (chosen.repeat == ScheduleRepeat.NEVER) {
+            time
+        } else {
+            activity.getString(R.string.detail_pair, activity.getString(chosen.repeat.label), time)
+        }
         holder.setSchedule(chosen.millis, label, chosen.repeat)
         if (holder.composer.hasContent(holder.text)) send()
     }
 
     fun editScheduled(message: Message) = activity.editScheduled.launch(
-        ScheduledMessageActivity.Request(message.id, ScheduleTarget(message.body, scheduleRecipient(message.subscriptionId)), message.millis(), activity.config.repeatOf(message.id)),
+        ScheduledMessageActivity.Request(
+            message.id,
+            ScheduleTarget(message.body, scheduleRecipient(message.subscriptionId)),
+            message.millis(),
+            activity.config.repeatOf(message.id),
+        ),
     )
 
     /** 47 decided: save the new text and time, send now, or cancel. */
     fun onScheduledDecision(messageId: Long, decision: ScheduledMessageActivity.Decision) {
         val message = visit.data.list.firstOrNull { it.id == messageId && it.isScheduled } ?: return
         when (decision) {
-            is ScheduledMessageActivity.Decision.Save -> sender.updateScheduled(message, decision.text, decision.time, decision.repeat)
+            is ScheduledMessageActivity.Decision.Save -> sender.updateScheduled(
+                message,
+                decision.text,
+                decision.time,
+                decision.repeat,
+            )
             ScheduledMessageActivity.Decision.SendNow -> sendScheduledNow(message)
             ScheduledMessageActivity.Decision.Cancel -> visit.deletion.deleteMessages(listOf(message), toRecycleBin = false, fromRecycleBin = false)
         }

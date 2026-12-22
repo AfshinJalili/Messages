@@ -855,4 +855,5 @@
     <string name="weekly_backup">Weekly backup</string>
     <string name="weekly_backup_text">Into a folder you choose; the last 3 are kept</string>
     <string name="last_backup">Last backup: %s</string>
+    <string name="rename_folder">Rename folder</string>
 </resources>

@@ -66,7 +66,10 @@ internal class ThreadNumbers(private val visit: ThreadVisit) {
         open(number, text, attachments)
     }
 
-    /** Writes sent [message] again to another of the contact's numbers. It waits in the composer: Send stays the person's. */
+    /**
+     * Writes sent [message] again to another of the contact's numbers. It waits in the composer: Send stays the
+     * person's.
+     */
     fun sendToOther(message: Message) {
         val others = options.filterNot { it.current }
         val attachments = message.attachment?.attachments.orEmpty().map { it.uriString }
@@ -86,16 +89,25 @@ internal class ThreadNumbers(private val visit: ThreadVisit) {
             NumberAction.CALL -> activity.dialNumber(number)
             NumberAction.MESSAGE -> open(number, text = "", attachments = emptyList(), title = number)
             NumberAction.SAVE -> activity.launchActivityIntent(
-                Intent(Intent.ACTION_INSERT_OR_EDIT).setType("vnd.android.cursor.item/contact").putExtra(KEY_PHONE, number),
+                Intent(Intent.ACTION_INSERT_OR_EDIT)
+                    .setType("vnd.android.cursor.item/contact")
+                    .putExtra(KEY_PHONE, number),
             )
             NumberAction.COPY -> activity.copyToClipboard(number)
         }
     }
 
-    private fun open(number: String, text: String, attachments: List<String>, title: String = visit.holder.ui.header.title) {
+    private fun open(
+        number: String,
+        text: String,
+        attachments: List<String>,
+        title: String = visit.holder.ui.header.title,
+    ) {
         ensureBackgroundThread {
             val threadId = activity.getThreadId(setOf(number))
-            activity.runOnUiThread { if (!activity.isDestroyed) activity.openNumber(threadId, title, number, text, attachments) }
+            activity.runOnUiThread {
+                if (!activity.isDestroyed) activity.openNumber(threadId, title, number, text, attachments)
+            }
         }
     }
 

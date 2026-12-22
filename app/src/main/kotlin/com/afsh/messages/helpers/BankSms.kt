@@ -27,8 +27,10 @@ private const val UNIT = "ریال|تومان"
 private val BALANCE = Regex("(?:مانده|موجودی)[^\\d\\n]{0,24}($AMOUNT)\\s*($UNIT)?")
 private val WORD_THEN_AMOUNT = Regex("($OUT|$IN)[^\\d\\n+-]{0,30}($SIGNED_AMOUNT)\\s*($UNIT)?")
 private val AMOUNT_THEN_WORD = Regex("($AMOUNT)\\s*($UNIT)[^\\d\\n]{0,40}?($OUT|$IN)")
-private val SIGNED_LINE = Regex("(?m)^\\s*(?:([+-])\\s*($AMOUNT)|($AMOUNT)\\s*([+-]))\\s*($UNIT)?\\s*$")
-private val ACCOUNT = Regex("(?:حساب|سپرده|کارت|(?:^|\\n)\\s*(?:از|به))\\s*(?:شماره)?\\s*[:：]?\\s*([\\d*.\\-xX]*\\d{4,})")
+private val SIGNED_LINE = Regex("(?m)^\\s*([+-]\\s*(?:$AMOUNT)|(?:$AMOUNT)\\s*[+-])\\s*($UNIT)?\\s*$")
+private val ACCOUNT = Regex(
+    "(?:حساب|سپرده|کارت|(?:^|\\n)\\s*(?:از|به))\\s*(?:شماره)?\\s*[:：]?\\s*([\\d*.\\-xX]*\\d{4,})",
+)
 private val WITHDRAWAL_WORD = Regex(OUT)
 
 /**
@@ -48,14 +50,17 @@ fun parseBankSms(body: String): BankTransaction? {
 }
 
 private fun readMove(text: String): Pair<BankMove, Long>? {
-    WORD_THEN_AMOUNT.find(text)?.let { return moveOf(it.groupValues[1]) to rials(it.groupValues[2], it.groupValues[3]) }
-    AMOUNT_THEN_WORD.find(text)?.let { return moveOf(it.groupValues[3]) to rials(it.groupValues[1], it.groupValues[2]) }
-    val line = SIGNED_LINE.find(text)?.groupValues ?: return null
-    val (_, before, first, second, after, unit) = line
-    return (if (before + after == "-") BankMove.WITHDRAWAL else BankMove.DEPOSIT) to rials(first + second, unit)
+    WORD_THEN_AMOUNT.find(text)?.let {
+        val (word, amount, unit) = it.destructured
+        return moveOf(word) to rials(amount, unit)
+    }
+    AMOUNT_THEN_WORD.find(text)?.let {
+        val (amount, unit, word) = it.destructured
+        return moveOf(word) to rials(amount, unit)
+    }
+    val (amount, unit) = SIGNED_LINE.find(text)?.destructured ?: return null
+    return (if ('-' in amount) BankMove.WITHDRAWAL else BankMove.DEPOSIT) to rials(amount, unit)
 }
-
-private operator fun <T> List<T>.component6() = this[5]
 
 private fun moveOf(word: String) = if (WITHDRAWAL_WORD.matches(word)) BankMove.WITHDRAWAL else BankMove.DEPOSIT
 

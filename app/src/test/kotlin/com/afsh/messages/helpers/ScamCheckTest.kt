@@ -7,7 +7,11 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class ScamCheckTest {
-    private fun sign(body: String, sender: String = "+989121234567", saved: Boolean = false) = ScamCheck.sign(body, sender, saved)
+    private fun sign(
+        body: String,
+        sender: String = "+989121234567",
+        saved: Boolean = false,
+    ) = ScamCheck.sign(body, sender, saved)
 
     @Test
     fun `court notices are doubted from a personal number or with a strange link`() {
@@ -43,9 +47,19 @@ class ScamCheckTest {
 
     @Test
     fun `odd addresses are asked about before they open`() {
-        listOf("http://a.xyz", "https://bit.ly/3x", "http://185.10.20.30/x", "http://xn--mgba.com", "https://site.ir/a.apk")
+        listOf(
+            "http://a.xyz",
+            "https://bit.ly/3x",
+            "http://185.10.20.30/x",
+            "http://xn--mgba.com",
+            "https://site.ir/a.apk",
+        )
             .forEach { assertTrue(it, ScamCheck.isOddLink(it)) }
-        listOf("https://www.digikala.com", "http://my.gov.ir/a", "mailto:ali@example.com").forEach { assertFalse(it, ScamCheck.isOddLink(it)) }
+        listOf(
+            "https://www.digikala.com",
+            "http://my.gov.ir/a",
+            "mailto:ali@example.com",
+        ).forEach { assertFalse(it, ScamCheck.isOddLink(it)) }
         assertEquals("evil.top", ScamCheck.hostOf("https://www.bank.ir@evil.top/login"))
     }
 }

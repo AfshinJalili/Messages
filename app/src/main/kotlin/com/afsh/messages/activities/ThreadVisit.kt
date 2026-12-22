@@ -63,7 +63,10 @@ internal class ThreadVisit(val activity: ThreadActivity) {
     @Volatile
     var blockedOnPhone = false
 
-    /** Blocking. Reads Android's block list and the contact's other numbers for the single participant; [showFacts] shows them. */
+    /**
+     * Blocking. Reads Android's block list and the contact's other numbers for the single participant; [showFacts]
+     * shows them.
+     */
     fun readPerson() {
         val addresses = people.participants.getAddresses()
         blockedOnPhone = addresses.size == 1 && activity.isBlockedOnPhone(addresses)

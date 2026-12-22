@@ -112,7 +112,7 @@ fun threadHeader(facts: ThreadFacts, fallbackTitle: String): ThreadHeaderState =
             participantCount > 1 -> groupSubtitle
             specialNumber -> specialSubtitle
             firstNumber != null && firstNumber != title ->
-                // Only which number: beside the header's buttons there is no room for the digits. The number sheet has them.
+                // No room for the digits beside the header's buttons; the number sheet has them.
                 numbers.firstOrNull { it.current }?.label ?: firstNumber
             else -> ""
         },

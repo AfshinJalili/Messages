@@ -408,7 +408,11 @@ fun ScheduledMessageScreen(
                         color = colors.onSecondaryContainer,
                     )
                     if (repeat != ScheduleRepeat.NEVER) {
-                        Text(stringResource(repeat.label), style = MaterialTheme.typography.bodyMedium, color = colors.onSecondaryContainer)
+                        Text(
+                            stringResource(repeat.label),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = colors.onSecondaryContainer,
+                        )
                     }
                     ContentText(target.recipient, style = MaterialTheme.typography.bodySmall, color = Afsh.colors.onSecondaryContainerVariant)
                 }

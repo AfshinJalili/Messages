@@ -32,7 +32,7 @@ import kotlinx.coroutines.withContext
  */
 class LockedChatsActivity : ComposePageActivity() {
     private val chatLock by lazy { ChatLock.from(this) }
-    private var state by mutableStateOf(LockedChatsUiState())
+    private var state by mutableStateOf(LockedChatsUiState(open = ChatLock.open, loading = true))
 
     /** The phone's own lock stands in for a forgotten code. */
     private val phoneLock = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
@@ -62,7 +62,11 @@ class LockedChatsActivity : ComposePageActivity() {
         when (event) {
             LockedChatsEvent.Back -> finish()
             is LockedChatsEvent.Enter -> lifecycleScope.launch {
-                if (withContext(Dispatchers.Default) { chatLock.matches(event.code) }) opened() else state = state.copy(wrongCode = true)
+                if (withContext(Dispatchers.Default) { chatLock.matches(event.code) }) {
+                    opened()
+                } else {
+                    state = state.copy(wrongCode = true)
+                }
             }
             LockedChatsEvent.Forgot -> forgot()
             LockedChatsEvent.ChangeCode -> askNewCode(this, chatLock) { toast(R.string.chat_code_changed) }
@@ -79,13 +83,20 @@ class LockedChatsActivity : ComposePageActivity() {
     }
 
     private fun open(threadId: Long, title: String?) {
-        startActivity(Intent(this, ThreadActivity::class.java).putExtra(THREAD_ID, threadId).putExtra(THREAD_TITLE, title.orEmpty()))
+        startActivity(
+            Intent(this, ThreadActivity::class.java)
+                .putExtra(THREAD_ID, threadId)
+                .putExtra(THREAD_TITLE, title.orEmpty()),
+        )
     }
 
     @Suppress("DEPRECATION")
     private fun forgot() {
         val prompt = getSystemService(KeyguardManager::class.java)
-            ?.createConfirmDeviceCredentialIntent(getString(R.string.chat_code_forgot), getString(R.string.chat_code_forgot_text))
+            ?.createConfirmDeviceCredentialIntent(
+                getString(R.string.chat_code_forgot),
+                getString(R.string.chat_code_forgot_text),
+            )
         if (prompt != null) phoneLock.launch(prompt) else toast(R.string.chat_code_no_phone_lock)
     }
 

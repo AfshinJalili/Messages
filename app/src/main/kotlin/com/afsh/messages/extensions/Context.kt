@@ -422,8 +422,8 @@ fun Context.subscriptionManagerCompat(): SubscriptionManager {
 }
 
 fun Context.updateScheduledMessagesThreadId(messages: List<Message>, newThreadId: Long) {
-    val scheduledMessages = messages.map { it.copy(threadId = newThreadId) }.toTypedArray()
-    messagesDB.insertMessages(*scheduledMessages)
+    val scheduledMessages = messages.map { it.copy(threadId = newThreadId) }
+    messagesDB.insertMessages(scheduledMessages)
 }
 
 fun Context.rescheduleAllScheduledMessages() {

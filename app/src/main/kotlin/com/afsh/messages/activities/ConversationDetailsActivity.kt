@@ -3,6 +3,7 @@ package com.afsh.messages.activities
 import android.annotation.SuppressLint
 import android.app.NotificationChannel
 import android.app.NotificationManager
+import android.content.Context
 import android.content.Intent
 import android.media.AudioAttributes
 import android.media.AudioManager
@@ -77,7 +78,12 @@ class ConversationDetailsActivity : ComposePageActivity() {
         val spam = senderStanding(members.map { it.number })
         val contacts = ContactNumbers.of(this)
         val numbers = single?.let { contacts.ofSameContact(it.number) }.orEmpty().map {
-            NumberOption(it.number, contacts.label(it.number).orEmpty(), lastMessage = null, current = it.number.isSameNumber(single!!.number))
+            NumberOption(
+                it.number,
+                contacts.label(it.number).orEmpty(),
+                lastMessage = null,
+                current = it.number.isSameNumber(single!!.number),
+            )
         }
         val sims = activeSims().map { sim ->
             val slot = getString(R.string.message_sim_label, "%d".format(sim.slotIndex + 1))
@@ -131,7 +137,10 @@ class ConversationDetailsActivity : ComposePageActivity() {
             }
             is DetailsEvent.SetCustomNotifications -> setCustomNotifications(event.enabled)
             DetailsEvent.OpenNotificationSettings -> openNotificationSettings()
-            is DetailsEvent.SetDefaultNumber -> setDefaultNumber(event.number)
+            is DetailsEvent.SetDefaultNumber -> {
+                config.setDefaultNumber(state.numbers.map { it.number }, event.number)
+                state = state.copy(defaultNumber = event.number)
+            }
             is DetailsEvent.SetSim -> {
                 state.members.forEach { config.saveUseSIMIdAtNumber(it.number, event.subscriptionId) }
                 state = state.copy(sim = event.subscriptionId)
@@ -143,11 +152,6 @@ class ConversationDetailsActivity : ComposePageActivity() {
         config.setConversationMuted(threadId, muted, until)
         state = state.copy(muted = muted)
         if (muted) toast(mutedText(until))
-    }
-
-    private fun setDefaultNumber(number: String?) {
-        config.setDefaultNumber(state.numbers.map { it.number }, number)
-        state = state.copy(defaultNumber = number)
     }
 
     /** The Spam and blocking row follows the sheet. */
@@ -183,7 +187,7 @@ class ConversationDetailsActivity : ComposePageActivity() {
     private fun setCustomNotifications(enabled: Boolean) {
         if (enabled) {
             config.addCustomNotificationsByThreadId(threadId)
-            createNotificationChannel()
+            createConversationChannel(threadId, state.title)
         } else {
             config.removeCustomNotificationsByThreadId(threadId)
             notificationManager.deleteNotificationChannel(threadId.toString())
@@ -198,19 +202,20 @@ class ConversationDetailsActivity : ComposePageActivity() {
             launchActivityIntent(this)
         }
     }
+}
 
-    private fun createNotificationChannel() {
-        val audioAttributes = AudioAttributes.Builder()
-            .setUsage(AudioAttributes.USAGE_NOTIFICATION)
-            .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
-            .setLegacyStreamType(AudioManager.STREAM_NOTIFICATION)
-            .build()
-        NotificationChannel(threadId.toString(), state.title, NotificationManager.IMPORTANCE_HIGH).apply {
-            setBypassDnd(false)
-            enableLights(true)
-            setSound(RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION), audioAttributes)
-            enableVibration(true)
-            notificationManager.createNotificationChannel(this)
-        }
+/** Conversation [threadId]'s own channel, called [name], so its sound can be set apart. */
+private fun Context.createConversationChannel(threadId: Long, name: String) {
+    val audioAttributes = AudioAttributes.Builder()
+        .setUsage(AudioAttributes.USAGE_NOTIFICATION)
+        .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+        .setLegacyStreamType(AudioManager.STREAM_NOTIFICATION)
+        .build()
+    NotificationChannel(threadId.toString(), name, NotificationManager.IMPORTANCE_HIGH).apply {
+        setBypassDnd(false)
+        enableLights(true)
+        setSound(RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION), audioAttributes)
+        enableVibration(true)
+        notificationManager.createNotificationChannel(this)
     }
 }

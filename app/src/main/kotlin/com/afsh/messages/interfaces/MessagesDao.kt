@@ -57,7 +57,7 @@ interface MessagesDao {
     fun insertOrIgnore(message: Message): Long
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
-    fun insertMessages(vararg message: Message)
+    fun insertMessages(messages: List<Message>)
 
     @Query("SELECT * FROM messages")
     fun getAll(): List<Message>

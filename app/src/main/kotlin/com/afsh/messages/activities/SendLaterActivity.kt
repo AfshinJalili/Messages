@@ -76,6 +76,7 @@ class SendLaterActivity : ComposePageActivity() {
         const val EXTRA_TIME = "time"
         const val EXTRA_REPEAT = "repeat"
 
-        fun Bundle.repeat() = getString(EXTRA_REPEAT)?.let { name -> ScheduleRepeat.entries.firstOrNull { it.name == name } }
+        fun Bundle.repeat() =
+            getString(EXTRA_REPEAT)?.let { name -> ScheduleRepeat.entries.firstOrNull { it.name == name } }
     }
 }

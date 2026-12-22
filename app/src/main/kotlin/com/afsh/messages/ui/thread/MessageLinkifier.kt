@@ -111,7 +111,9 @@ internal fun linkify(body: String, linkColor: Color = Color.Unspecified, onCopy:
     return if (links.isEmpty()) AnnotatedString(body) else buildLinkifiedText(body, links, linkColor, onCopy = onCopy)
 }
 
-private val PHONE_DIGITS = 7..15
+private const val SHORTEST_PHONE = 7
+private const val LONGEST_PHONE = 15
+private val PHONE_DIGITS = SHORTEST_PHONE..LONGEST_PHONE
 
 /**
  * Whether a number found in a message can be called or written to: "0912 345 6789" and "+98 21 …" can; an amount, a
