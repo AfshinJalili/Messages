@@ -19,7 +19,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        part: ["Numbers#a1_inbox,com.afsh.messages.demo.DemoNumbers#a2_switch", "Numbers#a3_wrong_number,com.afsh.messages.demo.DemoNumbers#a4_default,com.afsh.messages.demo.DemoNumbers#a5_family", Sims, Safety, "Compose#d1_undo,com.afsh.messages.demo.DemoCompose#d2_repeat,com.afsh.messages.demo.DemoCompose#d3_quick,com.afsh.messages.demo.DemoCompose#d4_counter", "Compose#d5_group,com.afsh.messages.demo.DemoCompose#d6_photos,com.afsh.messages.demo.DemoCompose#d7_forward,com.afsh.messages.demo.DemoCompose#d8_forward_many", "Chat#e1_partial,com.afsh.messages.demo.DemoChat#e2_number,com.afsh.messages.demo.DemoChat#e3_pin", "Chat#e4_reminder,com.afsh.messages.demo.DemoChat#e5_snooze,com.afsh.messages.demo.DemoChat#e6_folders", Money]
+        part: ["Compose#d7_forward"]
     steps:
       - uses: actions/checkout@v7
       - name: Start fetching the emulator

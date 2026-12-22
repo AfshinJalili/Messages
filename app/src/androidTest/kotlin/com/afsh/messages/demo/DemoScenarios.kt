@@ -456,7 +456,7 @@ class DemoCompose : DemoPart() {
 
     @Test fun d7_forward() = record("d7_forward_several") {
         openChat(DemoSeed.REZA)
-        swipe(500, 900)
+        pause(700)
         hold("شماره‌ی تعمیرکار")
         tap("آدرس کلینیک")
         pause(1200)
