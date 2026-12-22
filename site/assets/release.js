@@ -56,16 +56,16 @@
     const latest = `<bdi>${persian(data.stable.version)}</bdi>`;
 
     if (/nightly/i.test(installedName)) {
-      text.innerHTML = `نسخهٔ شبانهٔ ${mine} روی گوشی شماست. تازه‌ترین نسخهٔ شبانه پایین همین صفحه است.`;
+      text.innerHTML = `نسخهٔ شبانهٔ ${mine} روی گوشی شماست. تازه‌ترین نسخهٔ شبانه پایین همین صفحه‌ست.`;
       document.getElementById("nightly")?.classList.add("highlight");
     } else if (compare(installed, parts(data.stable.version)) < 0) {
       box.classList.add("new");
-      icon.setAttribute("href", "assets/icons.svg#i-download");
-      text.innerHTML = `نسخهٔ تازه آماده است: ${latest}. نسخهٔ شما ${mine} است. فایل تازه را روی همان برنامه نصب کنید؛ پیام‌ها و تنظیمات سر جایشان می‌مانند.`;
+      icon.setAttribute("href", "#i-download");
+      text.innerHTML = `نسخهٔ تازه آماده‌ست: ${latest}. روی گوشی شما ${mine} نصبه. فایل تازه رو روی همون برنامه نصب کنید؛ پیام‌ها و تنظیماتتون سر جاشون می‌مونن.`;
     } else {
       box.classList.add("current");
-      icon.setAttribute("href", "assets/icons.svg#i-check_circle");
-      text.innerHTML = `برنامهٔ شما به‌روز است. نسخهٔ ${mine} تازه‌ترین نسخه است.`;
+      icon.setAttribute("href", "#i-check_circle");
+      text.innerHTML = `برنامه‌تون به‌روزه. نسخهٔ ${mine} تازه‌ترین نسخه‌ست.`;
     }
     box.hidden = false;
   }
