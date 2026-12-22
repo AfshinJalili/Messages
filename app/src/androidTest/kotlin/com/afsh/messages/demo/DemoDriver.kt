@@ -49,7 +49,12 @@ object DemoDriver {
         context.startActivity(
             Intent(context, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK),
         )
-        find(fa(com.afsh.messages.R.string.inbox_all), 30_000)
+        if (findOrNull(fa(com.afsh.messages.R.string.inbox_all), 90_000) == null) {
+            Log.e("DEMO", "inbox did not open")
+            device.takeScreenshot(File(context.cacheDir, "inbox.png"))
+            File(context.cacheDir, "inbox.png").copyTo(File(context.getExternalFilesDir(null)!!, "FAIL-inbox.png"), overwrite = true)
+            error("The inbox did not open")
+        }
         pause(1500)
     }
 

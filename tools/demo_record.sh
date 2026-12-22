@@ -25,5 +25,7 @@ grep -E "INSTRUMENTATION_STATUS: (test|stack)=|^OK|^FAILURES|Tests run|not on|No
 adb pull /sdcard/demo $out/ || true
 adb pull /sdcard/Android/data/$APP/files $out/fail >/dev/null 2>&1 || true
 adb exec-out screencap -p > $out/last.png
+adb shell ls -l /sdcard/Documents > $out/documents.txt
+adb pull /sdcard/Documents $out/documents >/dev/null 2>&1 || true
 adb logcat -d | grep -E "AndroidRuntime|DEMO|FATAL|MessagesExporter|WeeklyBackup" | tail -600 > $out/logcat.txt
 exit 0

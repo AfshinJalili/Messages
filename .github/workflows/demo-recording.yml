@@ -19,7 +19,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        part: [Numbers, Sims, Safety, Compose, Chat, Money]
+        part: [Numbers, Sims, Safety, Compose, Chat, Money, Probe]
     steps:
       - uses: actions/checkout@v7
       - name: Start fetching the emulator

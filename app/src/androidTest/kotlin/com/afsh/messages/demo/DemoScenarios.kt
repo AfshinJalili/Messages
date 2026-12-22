@@ -90,7 +90,8 @@ class DemoNumbers : DemoPart() {
         tap(fa(R.string.inbox_search_hint))
         type("علی رض")
         device.pressBack()
-        pause(2500)
+        find("+982188001122", 25_000)
+        pause(3000)
     }
 
     @Test fun a2_switch() = record("a2_switch_number") {
@@ -306,7 +307,8 @@ class DemoSafety : DemoPart() {
         pause(3000)
         tap(fa(R.string.inbox_search_hint))
         type("سارا")
-        pause(2500)
+        findOrNull(fa(R.string.search_empty_hint), 12_000)
+        pause(1500)
         tapAt(device.findObject(By.clazz("android.widget.EditText")).visibleBounds)
         val field = device.findObject(By.clazz("android.widget.EditText"))
         field.text = ""
@@ -412,6 +414,9 @@ class DemoCompose : DemoPart() {
         pause(1500)
         type("لطفاً کفش مناسب و آب همراهتون باشه. اگه کسی ماشین میاره بگه که هماهنگ کنیم، برگشت هم حدود دو بعدازظهره.")
         pause(2500)
+        // Not left behind as a draft for the later scenarios.
+        device.findObject(By.clazz("android.widget.EditText")).text = ""
+        pause(500)
     }
 
     @Test fun d5_group() = record("d5_group_notice") {
@@ -492,7 +497,8 @@ class DemoChat : DemoPart() {
         tapAt(checkNotNull(device.findObject(By.text("کپی")) ?: device.findObject(By.text("Copy"))) { "No text toolbar" }.visibleBounds)
         pause(1200)
         device.pressBack()
-        pause(900)
+        // Android's own "copied" card sits over the message field for a few seconds.
+        pause(7500)
         tapComposer()
         DemoDriver.paste()
         pause(1500)
@@ -581,9 +587,6 @@ class DemoChat : DemoPart() {
         pause(2000)
         device.pressBack()
         pause(700)
-        repeat(2) { swipeChips(back = true) }
-        tapRes(R.string.inbox_all)
-        pause(1200)
     }
 
     /** Persian chips start at the right, so later ones come in from the left. */
@@ -617,6 +620,22 @@ class DemoMoney : DemoPart() {
         pause(3000)
     }
 
+    /** What the backup read before and reads now: rows of the plain address against the threads table. */
+    private fun logThreadIds() {
+        fun ids(uri: String) = buildList {
+            context.contentResolver.query(android.net.Uri.parse(uri), arrayOf("_id"), null, null, "date ASC")?.use {
+                while (it.moveToNext()) add(it.getLong(0))
+            }
+        }
+        val threads = ids("content://mms-sms/conversations?simple=true")
+        val before = ids("content://mms-sms/conversations")
+        fun count(threadIds: Collection<Long>) = threadIds.sumOf { id ->
+            context.contentResolver.query(android.provider.Telephony.Sms.CONTENT_URI, arrayOf("_id"), "thread_id = $id", null, null)?.use { it.count } ?: 0
+        }
+        android.util.Log.i("DEMO", "threads ${threads.size}: ${threads.take(8)}; before ${before.size}: ${before.take(8)}")
+        android.util.Log.i("DEMO", "messages a backup reads now ${count(threads)}, before ${count(before)}")
+    }
+
     @Test fun f2_backup() = record("f2_weekly_backup") {
         tab(Commons.settings)
         swipe(1150, 500)
@@ -630,6 +649,8 @@ class DemoMoney : DemoPart() {
         tapAt(use.visibleBounds)
         pause(1500)
         (findOrNull("ALLOW", 2500) ?: findOrNull("Allow", 1000))?.let { tapAt(it.visibleBounds) }
-        pause(9000)
+        findOrNull(fa(Commons.exporting_successful), 60_000)
+        pause(5000)
+        logThreadIds()
     }
 }
