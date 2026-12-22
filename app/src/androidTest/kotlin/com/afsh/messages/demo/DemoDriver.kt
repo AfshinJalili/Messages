@@ -64,8 +64,8 @@ object DemoDriver {
         pause(1300)
         try {
             block()
-            // The software encoder runs seconds behind; what it has not written is lost when it stops.
-            pause(6000)
+            pause(1500)
+            flushRecorder()
         } catch (e: Throwable) {
             Log.e("DEMO", "$name failed", e)
             device.takeScreenshot(File(context.cacheDir, "$name.png"))
@@ -277,6 +277,28 @@ object DemoDriver {
             windows.addView(view, params(x, y))
             dot = view
         }
+    }
+
+    /**
+     * The encoder keeps its newest frames until more arrive, and drops them when it stops: a still screen would lose
+     * its last change. This gives it more, with a speck nobody sees.
+     */
+    private fun flushRecorder() {
+        val speck = View(context)
+        val at = params(0, 0).apply { width = 2; height = 2; alpha = 0.02f }
+        instrumentation.runOnMainSync {
+            speck.setBackgroundColor(0xFF808080.toInt())
+            runCatching { windows.addView(speck, at) }
+        }
+        repeat(60) { step ->
+            instrumentation.runOnMainSync {
+                at.x = step % 2
+                runCatching { windows.updateViewLayout(speck, at) }
+            }
+            pause(40)
+        }
+        instrumentation.runOnMainSync { runCatching { windows.removeViewImmediate(speck) } }
+        pause(600)
     }
 
     private fun moveDot(x: Int, y: Int) = instrumentation.runOnMainSync {
