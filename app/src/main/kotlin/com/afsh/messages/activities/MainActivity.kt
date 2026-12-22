@@ -226,6 +226,7 @@ class MainActivity : SimpleActivity(), UndoDeletion.UndoHost {
             filter = SearchFilter.entries.getOrNull(savedInstanceState?.getInt(SEARCH_FILTER) ?: 0) ?: SearchFilter.ALL,
             recent = config.recentSearches,
         )
+        search = search.copy(opened = config.openedFromSearch(search.query))
         if (search.open) loadSearchResults()
         refreshInboxTheme()
         root.setContent {
@@ -985,6 +986,7 @@ class MainActivity : SimpleActivity(), UndoDeletion.UndoHost {
         search = search.copy(
             query = query,
             filter = filter,
+            opened = config.openedFromSearch(query),
             matches = emptyList(),
             failed = false,
             loading = query.isNotBlank(),
@@ -1010,6 +1012,7 @@ class MainActivity : SimpleActivity(), UndoDeletion.UndoHost {
         val query = search.query
         val limit = search.limit
         val mediaOnly = search.filter == SearchFilter.MEDIA
+        val opened = search.opened
         val includeMessages = query.isNotBlank() || search.filter != SearchFilter.PEOPLE
         search = search.copy(loading = true, failed = false)
         searchJob = lifecycleScope.launch {
@@ -1019,7 +1022,7 @@ class MainActivity : SimpleActivity(), UndoDeletion.UndoHost {
                 return@launch
             }
             try {
-                val results = searchRepository.search(query, includeMessages, mediaOnly, limit)
+                val results = searchRepository.search(query, includeMessages, mediaOnly, limit, opened)
                 search = search.copy(
                     matches = results.matches,
                     more = results.more,
@@ -1046,6 +1049,7 @@ class MainActivity : SimpleActivity(), UndoDeletion.UndoHost {
         // only queries that led somewhere are worth offering again
         if (search.query.isNotBlank()) {
             config.addRecentSearch(search.query.trim())
+            if (result.contactNumber == null) config.addOpenedSearchResult(search.query, result.threadId)
             search = search.copy(recent = config.recentSearches)
         }
         hideKeyboard()

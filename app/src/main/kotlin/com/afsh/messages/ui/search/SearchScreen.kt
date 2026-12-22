@@ -38,7 +38,10 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -120,6 +123,7 @@ fun SearchContent(
 ) {
     val matches = remember(state.matches, state.filter, state.entry) { state.visibleMatches }
     val listState = rememberLazyListState()
+    var unfolded by remember(state.query, state.filter) { mutableStateOf(emptySet<Long>()) }
     LaunchedEffect(state.query, state.filter) { listState.scrollToItem(0) }
     LazyColumn(
         modifier = modifier,
@@ -164,14 +168,7 @@ fun SearchContent(
                 item(key = "count") {
                     SearchHeading(stringResource(state.countLabel, matches.size, conversationCount(matches)))
                 }
-                val groups = matches.groupBy { it.person }
-                groups.forEach { (people, results) ->
-                    item(key = "heading:$people") {
-                        SearchHeading(stringResource(if (people) R.string.search_people else R.string.messages))
-                    }
-                    items(results, key = { it.key }) { match -> SearchResultRow(match.result, state.query, onOpen) }
-                }
-                loadMoreAtEnd(state, onMore)
+                searchResults(state, matches, unfolded, { unfolded = unfolded + it }, onOpen, onMore)
             }
         }
     }
@@ -218,7 +215,7 @@ private fun SearchFilters(state: SearchUiState, onFilter: (SearchFilter) -> Unit
 }
 
 @Composable
-private fun SearchHeading(text: String) {
+internal fun SearchHeading(text: String) {
     Text(
         text.uppercase(),
         Modifier.widthIn(max = SearchContentWidth).fillMaxWidth().semantics { heading() },
@@ -243,7 +240,7 @@ private fun SearchEmpty(query: String) {
 }
 
 @Composable
-private fun SearchResultRow(result: SearchResult, query: String, onOpen: (SearchResult) -> Unit) {
+internal fun SearchResultRow(result: SearchResult, query: String, onOpen: (SearchResult) -> Unit) {
     Column(
         Modifier.widthIn(max = SearchContentWidth).fillMaxWidth()
             .clickable { onOpen(result) }
