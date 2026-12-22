@@ -43,15 +43,17 @@ class RecycleBinRepository(
 
     /**
      * Blocking. Bins every message of [threadId]. Room caches only the newest ones and the bin needs their rows, so
-     * the rest are stored first. Scheduled messages are cancelled: they are not history to bring back.
+     * the rest are stored first. Scheduled messages are cancelled: they are not history to bring back. False when
+     * that leaves nothing to keep, so the conversation itself still has to go.
      */
-    fun moveConversationToRecycleBin(threadId: Long) {
+    fun moveConversationToRecycleBin(threadId: Long): Boolean {
         val (scheduled, messages) = loadConversation(threadId).partition { it.isScheduled }
         scheduled.forEach { dropScheduled(it.id) }
         dao.insertMessages(messages)
         val now = clock()
         dao.insertRecycleBinEntries(messages.map { RecycleBinMessage(it.id, it.isMMS, now) })
         refreshPreview(threadId)
+        return messages.isNotEmpty()
     }
 
     fun restore(messageId: Long, isMms: Boolean) {
@@ -119,9 +121,6 @@ class RecycleBinRepository(
 
 /** Blocking. Deletes conversation [threadId]: into the recycle bin, or for good. */
 fun Context.deleteConversation(threadId: Long, toRecycleBin: Boolean) {
-    if (toRecycleBin) {
-        RecycleBinRepository.from(this).moveConversationToRecycleBin(threadId)
-    } else {
-        ConversationRepository.from(this).delete(threadId)
-    }
+    val kept = toRecycleBin && RecycleBinRepository.from(this).moveConversationToRecycleBin(threadId)
+    if (!kept) ConversationRepository.from(this).delete(threadId)
 }

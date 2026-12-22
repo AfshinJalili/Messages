@@ -4,6 +4,8 @@ import com.afsh.messages.interfaces.MessagesDao
 import com.afsh.messages.models.Message
 import com.afsh.messages.models.RecycleBinMessage
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.lang.reflect.Proxy
 
@@ -72,7 +74,7 @@ class RecycleBinRepositoryTest {
             cached.copy(id = 8, threadId = 10),
         )
 
-        repository.moveConversationToRecycleBin(9)
+        assertTrue(repository.moveConversationToRecycleBin(9))
 
         assertEquals(setOf(5L to false, 6L to false, 5L to true), dao.bin.keys)
         assertEquals(dao.bin.keys, dao.messages.keys)
@@ -81,6 +83,16 @@ class RecycleBinRepositoryTest {
         assertEquals("nothing is erased", emptyList<Any>(), deleted)
 
         repository.restoreConversation(9)
+        assertEquals(emptySet<Any>(), dao.bin.keys)
+    }
+
+    @Test
+    fun `a conversation of only scheduled messages leaves nothing for the bin`() {
+        provider += message(id = 7, threadId = 9).copy(isScheduled = true)
+
+        assertFalse(repository.moveConversationToRecycleBin(9))
+
+        assertEquals(listOf(7L), cancelled)
         assertEquals(emptySet<Any>(), dao.bin.keys)
     }
 
