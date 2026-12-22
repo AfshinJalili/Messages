@@ -1,5 +1,6 @@
 package com.afsh.messages
 
+import android.provider.Telephony
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -150,6 +151,71 @@ class SearchChecks {
         check(people.map { it.result.threadId } == listOf(notImported)) {
             "People search must find a thread with no cached messages and still hide one whose cached messages are all recycled"
         }
+    }
+
+    @Test
+    fun someoneTheUserWritesToComesBeforeANewerAdvert() = withInMemoryDatabase { database ->
+        val father = 8_301L
+        val advert = 8_302L
+        val quiet = 8_303L
+        val now = (System.currentTimeMillis() / 1000).toInt()
+        val day = 24 * 60 * 60
+        val messages = database.MessagesDao()
+        fun conversation(threadId: Long, title: String, date: Int, previewDate: Int? = null) =
+            database.ConversationsDao().insertOrUpdate(
+                fixtureConversation(threadId, title, date = date, phone = "+1555010$threadId").copy(previewSnippet = "hi", previewDate = previewDate),
+            )
+        conversation(father, "Baba", date = now - 3 * day)
+        conversation(advert, "Ali Baba", date = now)
+        // Its newest message is hidden spam: the row shows the older date, and the order must follow it.
+        conversation(quiet, "Vali Baba", date = now, previewDate = now - 90 * day)
+        repeat(5) { index ->
+            messages.insertOrUpdate(
+                fixtureMessage(83_010L + index, "on my way", father, date = now - 3 * day - index, type = Telephony.Sms.MESSAGE_TYPE_SENT),
+            )
+            messages.insertOrUpdate(fixtureMessage(83_020L + index, "Baba sale", advert, date = now - index))
+        }
+        messages.insertOrUpdate(fixtureMessage(83_031, "call Baba", father, date = now - 9 * day))
+
+        fun search(query: String, pinned: Set<String> = emptySet()) =
+            runBlocking { cachedSearch(database, pinned = pinned).search(query).matches }
+        fun people(query: String, pinned: Set<String> = emptySet()) =
+            search(query, pinned).filter { it.person }.map { it.result.threadId }
+
+        check(people("baba") == listOf(father, advert, quiet)) { "Got ${people("baba")}" }
+        check(people("ali") == listOf(advert, quiet)) { "The advert is first when the query names it: ${people("ali")}" }
+        check(people("baba", pinned = setOf("$quiet")) == listOf(father, quiet, advert)) { "A pin brings a conversation closer" }
+        val threads = search("baba").filterNot { it.person }.map { it.result.threadId }
+        check(threads == listOf(father) + List(5) { advert }) { "Messages follow the same order, by conversation: $threads" }
+    }
+
+    @Test
+    fun aConversationShowsOneMessageUntilTheRestAreAskedFor() {
+        val messages = List(3) { SearchMatch(result(8_401L + it, "Fixture chatty", "needle $it", threadId = 8_401)) } +
+            SearchMatch(result(8_410, "Fixture quiet", "needle elsewhere"))
+        val person = SearchMatch(result(CONVERSATION_SEARCH_RESULT_ID, "Fixture sneedler", "fixture-address", threadId = 8_411))
+        compose.setContent {
+            AfshTheme(dark = false) {
+                SearchContent(
+                    state = SearchUiState(query = "needle", matches = messages + person),
+                    onQuery = {},
+                    onFilter = {},
+                    onOpen = {},
+                    onRetry = {},
+                )
+            }
+        }
+
+        compose.onNodeWithText("needle 0").assertExists()
+        compose.onNodeWithText("needle 1").assertDoesNotExist()
+        compose.onNodeWithText("needle elsewhere").assertExists()
+        fun top(text: String) = compose.onNodeWithText(text, useUnmergedTree = true).getUnclippedBoundsInRoot().top
+        check(top("needle elsewhere") < top("Fixture sneedler")) { "The screen keeps the order it is given, messages first here" }
+
+        compose.onNodeWithText(compose.activity.quantity(R.plurals.search_more_in_conversation, 2)).performClick()
+        compose.onNodeWithText("needle 1").assertExists()
+        compose.onNodeWithText("needle 2").assertExists()
+        compose.onNodeWithText(compose.activity.quantity(R.plurals.search_more_in_conversation, 2)).assertDoesNotExist()
     }
 
     @Test
@@ -366,6 +432,33 @@ class SearchChecks {
         compose.onNode(hasScrollToNodeAction()).performTouchInput { swipeUp() }
         compose.waitForIdle()
         check(asked == 1) { "Reaching the end must ask for more once, not $asked times" }
+    }
+
+    @Test
+    fun matchesFoldedOutOfSightDoNotLoadTheWholeMailbox() {
+        fun page(count: Int) = List(count) { SearchMatch(result(9_500L + it, "Fixture chatty", "needle $it", threadId = 9_500)) }
+        var state by mutableStateOf(SearchUiState(query = "needle", matches = page(10), more = true))
+        var asked = 0
+        compose.setContent {
+            AfshTheme(dark = false) {
+                SearchContent(
+                    state = state,
+                    onQuery = {},
+                    onFilter = {},
+                    onOpen = {},
+                    onRetry = {},
+                    onMore = {
+                        asked++
+                        state = state.copy(matches = page(10 + asked * 10), more = asked < 50)
+                    },
+                )
+            }
+        }
+        compose.waitForIdle()
+        check(asked == 1) { "A page that added no row must not bring the next one by itself: asked $asked times" }
+        compose.onNodeWithText(text(R.string.search_older)).performClick()
+        compose.waitForIdle()
+        check(asked == 2) { "Older results come when asked for, not $asked times" }
     }
 
     @Test

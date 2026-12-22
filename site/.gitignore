@@ -1,5 +1,2 @@
 # Written by .github/workflows/pages.yml at deploy time.
 release.json
-favicon.svg
-# Copied from app/src/main/assets/illustrations at deploy (pages.yml); one home for the character art.
-assets/cast/

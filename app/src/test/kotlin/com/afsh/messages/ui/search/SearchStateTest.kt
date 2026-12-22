@@ -61,6 +61,16 @@ class SearchStateTest {
     }
 
     @Test
+    fun `a conversation shows its first message and counts the rest until it is unfolded`() {
+        val chatty = List(3) { SearchMatch(result(9_101L + it, "Fixture chatty", "needle", threadId = 9_100)) }
+        val quiet = SearchMatch(result(9_201, "Fixture quiet", "needle"))
+        val messages = listOf(chatty[0], quiet, chatty[1], chatty[2])
+
+        assertEquals(listOf(SearchRow(chatty[0], hidden = 2), SearchRow(quiet)), foldMessages(messages, emptySet()))
+        assertEquals((chatty + quiet).map { SearchRow(it) }, foldMessages(messages, setOf(9_100L)))
+    }
+
+    @Test
     fun `a long excerpt keeps context before the literal match`() {
         val snippet = "before ".repeat(12) + "Needle" + " after".repeat(12)
         val matchIndex = snippet.indexOf("Needle")
