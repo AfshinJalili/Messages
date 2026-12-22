@@ -70,7 +70,8 @@ class DemoSpam : DemoPart() {
         hold("وام فوری")
         pause(900)
         tapRes(R.string.not_spam_short)
-        pause(2500)
+        // It moves once the Undo offer is over.
+        pause(8500)
         tab(R.string.inbox_nav_inbox)
         pause(2500)
     }
@@ -92,18 +93,13 @@ class DemoSpam : DemoPart() {
     }
 
     @Test fun g4_sender() = record("g4_sender_rule") {
-        openChat("PostYar")
+        openChat("TaxiYab")
         tap(fa(Commons.more_options))
         pause(900)
         tapRes(R.string.filter_rules)
         pause(2500)
         tapRes(R.string.sender_filter_always)
         pause(2500)
-        findOrNull(fa(R.string.change), 1500)
-        tap(fa(Commons.more_options))
-        pause(900)
-        tapRes(R.string.filter_rules)
-        pause(1500)
         tapRes(R.string.sender_filter_automatic)
         pause(2000)
     }
@@ -137,8 +133,9 @@ class DemoFind : DemoPart() {
         pause(3000)
         field().text = ""
         pause(500)
-        type("09123456789")
-        pause(3500)
+        type("OK SEE")
+        findOrNull("در این گفت", 15_000)
+        pause(3000)
     }
 
     @Test fun h2_in_chat() = record("h2_search_in_chat") {
@@ -156,15 +153,25 @@ class DemoFind : DemoPart() {
         pause(1000)
     }
 
-    @Test fun i1_filters() = record("i1_inbox_filters") {
+    @Test fun i1_filters() {
         incoming(DemoSeed.SARA_NUMBER, "عکس‌های تولد رو دیدی؟")
         incoming("+989017770022", "سلام، شما آقای کریمی هستید؟")
-        pause(3500)
+        // Their alerts cover the chips for a while.
+        pause(14_000)
+        device.executeShellCommand("cmd statusbar collapse")
+        filters()
+    }
+
+    private fun filters() = record("i1_inbox_filters") {
+        pause(800)
         listOf(R.string.inbox_unread, R.string.inbox_personal, R.string.inbox_business, R.string.inbox_unknown).forEach {
+            if (it == R.string.inbox_unknown) {
+                val y = find(fa(R.string.inbox_business)).visibleBounds.centerY()
+                DemoDriver.slide(140, 600, y, 16)
+            }
             tapRes(it)
             pause(1800)
         }
-        device.swipe(120, find(fa(R.string.inbox_unknown)).visibleBounds.centerY(), 620, find(fa(R.string.inbox_unknown)).visibleBounds.centerY(), 14)
     }
 
     @Test fun i2_swipe() = record("i2_swipe_archive") {
@@ -350,12 +357,9 @@ class DemoLook : DemoPart() {
             openSetting(R.string.settings_privacy)
             tapRes(R.string.app_lock)
             pause(1800)
-            tap(fa(Commons.pin))
+            pattern()
             pause(1200)
-            repeat(2) {
-                pin("2580")
-                pause(900)
-            }
+            pattern()
             pause(2000)
             findOrNull(fa(Commons.ok), 1500)?.let { tapAt(it.visibleBounds) }
             pause(900)
@@ -366,7 +370,7 @@ class DemoLook : DemoPart() {
                     .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK or android.content.Intent.FLAG_ACTIVITY_CLEAR_TASK),
             )
             pause(3000)
-            pin("2580")
+            pattern()
             pause(3500)
         }
         context.config.isAppPasswordProtectionOn = false
@@ -375,13 +379,14 @@ class DemoLook : DemoPart() {
         device.pressHome()
     }
 
-    private fun pin(digits: String) {
-        digits.forEach { digit ->
-            tapAt(checkNotNull(device.findObject(By.text(digit.toString()))) { "No $digit" }.visibleBounds)
-        }
-        val ok = context.getString(android.R.string.ok)
-        val done = device.findObject(By.desc(ok)) ?: device.findObject(By.desc("تأیید")) ?: device.findObject(By.desc("OK")) ?: device.findObject(By.desc("تایید"))
-        tapAt(checkNotNull(done) { "No confirm button" }.visibleBounds)
+    /** An L over the dots, which are drawn and so have no node; they hang at a fixed distance under the title. */
+    private fun pattern() {
+        val title = findOrNull(fa(Commons.repeat_pattern), 600) ?: find(fa(Commons.insert_pattern))
+        val top = title.visibleBounds.centerY() + 204
+        val step = 106
+        val dots = listOf(-1 to 0, -1 to 1, -1 to 2, 0 to 2, 1 to 2).map { (x, y) -> android.graphics.Point(360 + x * step, top + y * step) }
+        device.swipe(dots.toTypedArray(), 26)
+        pause(900)
     }
 
     @Test fun m1_export() = record("m1_export_messages") {

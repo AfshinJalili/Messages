@@ -19,7 +19,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        part: [Spam, "Find#h1_spelling,com.afsh.messages.demo.DemoFind#h2_in_chat,com.afsh.messages.demo.DemoFind#i1_filters", "Find#i2_swipe,com.afsh.messages.demo.DemoFind#i3_pin_top,com.afsh.messages.demo.DemoFind#i4_next_unread", Talk, "Look#k1_dark,com.afsh.messages.demo.DemoLook#k2_calendar,com.afsh.messages.demo.DemoLook#k4_lock_screen", "Look#l1_app_lock,com.afsh.messages.demo.DemoLook#m1_export"]
+        part: ["Spam#g2_not_spam,com.afsh.messages.demo.DemoSpam#g4_sender", "Find#h1_spelling,com.afsh.messages.demo.DemoFind#i1_filters", "Look#l1_app_lock"]
     steps:
       - uses: actions/checkout@v7
       - name: Start fetching the emulator
