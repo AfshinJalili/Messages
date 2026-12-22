@@ -57,6 +57,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.afsh.messages.R
+import com.afsh.messages.helpers.findSearchRanges
 import com.afsh.messages.models.SearchResult
 import com.afsh.messages.ui.components.ContentDirection
 import com.afsh.messages.ui.components.ContentText
@@ -67,7 +68,7 @@ import com.afsh.messages.ui.withLabelDirection
 
 private val ControlHeight = 56.dp
 private val TouchTarget = 48.dp
-private val ContentWidth = 640.dp
+internal val SearchContentWidth = 640.dp
 private const val EXCERPT_LINES = 3
 
 @Composable
@@ -115,6 +116,7 @@ fun SearchContent(
     onOpen: (SearchResult) -> Unit,
     onRetry: () -> Unit,
     modifier: Modifier = Modifier,
+    onMore: () -> Unit = {},
 ) {
     val matches = remember(state.matches, state.filter, state.entry) { state.visibleMatches }
     val listState = rememberLazyListState()
@@ -128,7 +130,7 @@ fun SearchContent(
     ) {
         item(key = "filters") { SearchFilters(state, onFilter) }
         state.importProgress?.let { progress ->
-            item(key = "import") { ImportNotice(progress, Modifier.widthIn(max = ContentWidth).fillMaxWidth()) }
+            item(key = "import") { ImportNotice(progress, Modifier.widthIn(max = SearchContentWidth).fillMaxWidth()) }
         }
         when {
             state.showingHistory -> {
@@ -139,29 +141,28 @@ fun SearchContent(
                 item(key = "help") {
                     Text(
                         stringResource(R.string.search_help),
-                        modifier = Modifier.widthIn(max = ContentWidth).fillMaxWidth(),
+                        modifier = Modifier.widthIn(max = SearchContentWidth).fillMaxWidth(),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
             }
             state.loading && matches.isEmpty() -> item(key = "loading") {
-                LinearProgressIndicator(Modifier.widthIn(max = ContentWidth).fillMaxWidth())
+                LinearProgressIndicator(Modifier.widthIn(max = SearchContentWidth).fillMaxWidth())
             }
             state.failed && matches.isEmpty() -> item(key = "error") { SearchError(onRetry) }
             matches.isEmpty() -> item(key = "empty") { SearchEmpty(state.query) }
             else -> {
                 if (state.loading) {
                     item(key = "refresh") {
-                        LinearProgressIndicator(Modifier.widthIn(max = ContentWidth).fillMaxWidth())
+                        LinearProgressIndicator(Modifier.widthIn(max = SearchContentWidth).fillMaxWidth())
                     }
                 }
                 if (state.failed) {
                     item(key = "refresh-error") { SearchError(onRetry) }
                 }
                 item(key = "count") {
-                    val conversations = matches.map { it.result.threadId }.distinct().size
-                    SearchHeading(stringResource(R.string.search_result_count, matches.size, conversations))
+                    SearchHeading(stringResource(state.countLabel, matches.size, conversationCount(matches)))
                 }
                 val groups = matches.groupBy { it.person }
                 groups.forEach { (people, results) ->
@@ -170,6 +171,7 @@ fun SearchContent(
                     }
                     items(results, key = { it.key }) { match -> SearchResultRow(match.result, state.query, onOpen) }
                 }
+                loadMoreAtEnd(state, onMore)
             }
         }
     }
@@ -185,7 +187,8 @@ private fun SearchFilters(state: SearchUiState, onFilter: (SearchFilter) -> Unit
     }
     val scroll = rememberScrollState()
     Row(
-        Modifier.widthIn(max = ContentWidth).fillMaxWidth().fadingScrollEdges(scroll).horizontalScroll(scroll).selectableGroup(),
+        Modifier.widthIn(max = SearchContentWidth).fillMaxWidth()
+            .fadingScrollEdges(scroll).horizontalScroll(scroll).selectableGroup(),
         horizontalArrangement = Arrangement.spacedBy(Afsh.spacing.sm),
     ) {
         filters.forEach { filter ->
@@ -218,7 +221,7 @@ private fun SearchFilters(state: SearchUiState, onFilter: (SearchFilter) -> Unit
 private fun SearchHeading(text: String) {
     Text(
         text.uppercase(),
-        Modifier.widthIn(max = ContentWidth).fillMaxWidth().semantics { heading() },
+        Modifier.widthIn(max = SearchContentWidth).fillMaxWidth().semantics { heading() },
         style = MaterialTheme.typography.labelMedium,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
     )
@@ -235,14 +238,14 @@ private fun SearchEmpty(query: String) {
         title = title,
         text = stringResource(R.string.search_empty_hint),
         illustration = AfshIllustration.EmptySearch,
-        modifier = Modifier.widthIn(max = ContentWidth).fillMaxWidth(),
+        modifier = Modifier.widthIn(max = SearchContentWidth).fillMaxWidth(),
     )
 }
 
 @Composable
 private fun SearchResultRow(result: SearchResult, query: String, onOpen: (SearchResult) -> Unit) {
     Column(
-        Modifier.widthIn(max = ContentWidth).fillMaxWidth()
+        Modifier.widthIn(max = SearchContentWidth).fillMaxWidth()
             .clickable { onOpen(result) }
             .padding(vertical = Afsh.spacing.md, horizontal = Afsh.spacing.xs),
         verticalArrangement = Arrangement.spacedBy(Afsh.spacing.xs),
@@ -271,24 +274,19 @@ private fun HighlightedText(
     title: Boolean = false,
 ) {
     val colors = MaterialTheme.colorScheme
-    val term = query.trim()
-    val highlighted = remember(text, term, colors.secondaryContainer, colors.onSecondaryContainer) {
+    val highlighted = remember(text, query, colors.secondaryContainer, colors.onSecondaryContainer) {
         buildAnnotatedString {
             append(text)
-            if (term.isNotEmpty()) {
-                var index = text.indexOf(term, ignoreCase = true)
-                while (index >= 0) {
-                    addStyle(
-                        SpanStyle(
-                            background = colors.secondaryContainer,
-                            color = colors.onSecondaryContainer,
-                            fontWeight = FontWeight.Bold,
-                        ),
-                        index,
-                        index + term.length,
-                    )
-                    index = text.indexOf(term, index + term.length, ignoreCase = true)
-                }
+            findSearchRanges(text, query).forEach { range ->
+                addStyle(
+                    SpanStyle(
+                        background = colors.secondaryContainer,
+                        color = colors.onSecondaryContainer,
+                        fontWeight = FontWeight.Bold,
+                    ),
+                    range.first,
+                    range.last + 1,
+                )
             }
         }
     }
@@ -308,7 +306,7 @@ private fun HighlightedText(
 @Composable
 private fun RecentSearchRow(query: String, onQuery: (String) -> Unit) {
     Row(
-        Modifier.widthIn(max = ContentWidth).fillMaxWidth().heightIn(min = ControlHeight)
+        Modifier.widthIn(max = SearchContentWidth).fillMaxWidth().heightIn(min = ControlHeight)
             .clickable(role = Role.Button) { onQuery(query) },
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(Afsh.spacing.md),
@@ -336,7 +334,7 @@ private fun SearchEntryPreview() {
 
 @Composable
 private fun SearchError(onRetry: () -> Unit) {
-    Column(Modifier.widthIn(max = ContentWidth).fillMaxWidth()) {
+    Column(Modifier.widthIn(max = SearchContentWidth).fillMaxWidth()) {
         Text(stringResource(R.string.search_error), color = MaterialTheme.colorScheme.onSurface)
         TextButton(onClick = onRetry) { Text(stringResource(R.string.search_retry)) }
     }

@@ -38,6 +38,7 @@ import com.afsh.messages.helpers.SearchRepository
 import com.afsh.messages.ui.search.SearchUiState
 import com.afsh.messages.ui.search.SearchFilter
 import com.afsh.messages.ui.search.SEARCH_DEBOUNCE_MS
+import com.afsh.messages.ui.search.SEARCH_PAGE
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
@@ -74,6 +75,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.CompositionLocalProvider
 import com.afsh.messages.ui.components.confirm
 import com.afsh.messages.ui.components.showRenameDialog
+import com.afsh.messages.extensions.getThreadId
 import com.afsh.messages.extensions.clearAllMessagesIfNeeded
 import com.afsh.messages.extensions.config
 import com.afsh.messages.extensions.conversationsDB
@@ -94,6 +96,7 @@ import com.afsh.messages.helpers.SpamBackfill
 import com.afsh.messages.helpers.SwipeAction
 import com.afsh.messages.helpers.THREAD_ID
 import com.afsh.messages.helpers.testUndoDurationMs
+import com.afsh.messages.helpers.THREAD_NUMBER
 import com.afsh.messages.helpers.THREAD_TITLE
 import com.afsh.messages.helpers.UndoDeletion
 import com.afsh.messages.helpers.blockNumbersOnPhone
@@ -250,6 +253,7 @@ class MainActivity : SimpleActivity(), UndoDeletion.UndoHost {
                         onSearchResult = ::openSearchResult,
                         onSearchBack = ::closeSearch,
                         onSearchRetry = ::loadSearchResults,
+                        onSearchMore = ::loadMoreSearchResults,
                         onRetryRefresh = { InboxRepository.retry(this) },
                     )
                 }
@@ -488,7 +492,7 @@ class MainActivity : SimpleActivity(), UndoDeletion.UndoHost {
                         importProgress = progress
                         search = search.copy(importProgress = progress)
                         publish()
-                        // Search reads Room, so results found mid-import may be missing threads.
+                        // People come from Room, so results found mid-import may be missing threads.
                         if (finished && search.open) loadSearchResults()
                     }
                 }
@@ -888,7 +892,17 @@ class MainActivity : SimpleActivity(), UndoDeletion.UndoHost {
 
     private fun setSearchFilter(filter: SearchFilter) {
         search = search.copy(filter = filter)
-        if (search.entry) loadSearchResults()
+        if (search.filterNeedsSearch) {
+            search = search.copy(limit = SEARCH_PAGE)
+            loadSearchResults()
+        }
+    }
+
+    private fun loadMoreSearchResults() {
+        // The end of a list that is still loading says nothing about how many more to show.
+        if (search.loading || !search.canLoadMore) return
+        search = search.copy(limit = search.limit + SEARCH_PAGE)
+        loadSearchResults()
     }
 
     private fun searchTextChanged(query: String) {
@@ -900,6 +914,9 @@ class MainActivity : SimpleActivity(), UndoDeletion.UndoHost {
             matches = emptyList(),
             failed = false,
             loading = query.isNotBlank(),
+            limit = SEARCH_PAGE,
+            more = false,
+            mediaOnly = false,
         )
         loadSearchResults()
     }
@@ -907,17 +924,31 @@ class MainActivity : SimpleActivity(), UndoDeletion.UndoHost {
     private fun loadSearchResults() {
         searchJob?.cancel()
         if (search.showingHistory) {
-            search = search.copy(matches = emptyList(), loading = false, failed = false)
+            search = search.copy(
+                matches = emptyList(),
+                loading = false,
+                failed = false,
+                more = false,
+                mediaOnly = false,
+            )
             return
         }
         val query = search.query
+        val limit = search.limit
+        val mediaOnly = search.filter == SearchFilter.MEDIA
         val includeMessages = query.isNotBlank() || search.filter != SearchFilter.PEOPLE
         search = search.copy(loading = true, failed = false)
         searchJob = lifecycleScope.launch {
             delay(SEARCH_DEBOUNCE_MS)
             try {
-                val matches = searchRepository.search(query, includeMessageResults = includeMessages)
-                search = search.copy(matches = matches, loading = false)
+                val results = searchRepository.search(query, includeMessages, mediaOnly, limit)
+                search = search.copy(
+                    matches = results.matches,
+                    more = results.more,
+                    mediaOnly = mediaOnly,
+                    loading = false,
+                    failed = results.historyFailed,
+                )
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (_: Exception) {
@@ -933,11 +964,26 @@ class MainActivity : SimpleActivity(), UndoDeletion.UndoHost {
             search = search.copy(recent = config.recentSearches)
         }
         hideKeyboard()
+        val contactNumber = result.contactNumber
+        if (contactNumber != null) {
+            openContact(result.title, contactNumber)
+            return
+        }
         Intent(this, ThreadActivity::class.java).apply {
             putExtra(THREAD_ID, result.threadId)
             putExtra(THREAD_TITLE, result.title)
             putExtra(SEARCHED_MESSAGE_ID, result.messageId)
             putExtra(SEARCHED_MESSAGE_IS_MMS, result.isMms)
+            startActivity(this)
+        }
+    }
+
+    /** Someone found in the contacts: their conversation, new or not, as picking them for a new message opens it. */
+    private fun openContact(name: String, number: String) {
+        Intent(this, ThreadActivity::class.java).apply {
+            putExtra(THREAD_ID, getThreadId(setOf(number)))
+            putExtra(THREAD_TITLE, name)
+            putExtra(THREAD_NUMBER, number)
             startActivity(this)
         }
     }

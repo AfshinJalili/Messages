@@ -6,11 +6,13 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasScrollToNodeAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeUp
 import androidx.activity.ComponentActivity
@@ -19,7 +21,6 @@ import androidx.test.platform.app.InstrumentationRegistry
 import kotlinx.coroutines.runBlocking
 import com.afsh.messages.helpers.BLOCK_REASON_KEYWORD
 import com.afsh.messages.helpers.ImportProgress
-import com.afsh.messages.helpers.SearchRepository
 import com.afsh.messages.models.Attachment
 import com.afsh.messages.models.CONVERSATION_SEARCH_RESULT_ID
 import com.afsh.messages.models.MessageAttachment
@@ -92,11 +93,6 @@ class SearchChecks {
         messages.insertOrUpdate(searchMessage(matchingMmsId, 8_108, literalBody, isMms = true))
         messages.insertOrUpdate(searchMessage(irrelevantMmsId, 8_109, "synthetic wildXcard_under token", isMms = true))
 
-        val candidates = messages.searchCandidates("%wild\\%card\\_under%", "%wild\\%card\\_under%").map { it.id }.toSet()
-        check(matchingMmsId in candidates && irrelevantMmsId !in candidates) {
-            "Candidate search must include matching MMS rows and exclude irrelevant MMS rows"
-        }
-
         messages.insertOrUpdate(searchMessage(81_031, recycledThread, literalBody))
         messages.insertRecycleBinEntry(RecycleBinMessage(81_031, isMMS = false, deletedTS = 1))
         conversations.insertOrUpdate(searchConversation(recycledThread, "Fixture $query recycled"))
@@ -117,11 +113,11 @@ class SearchChecks {
             searchMessage(81_071, 8_107, "synthetic caption", fixtureAttachment(81_071, "clip-$query.mp4", "video/mp4"))
         )
 
-        val matches = runBlocking { SearchRepository(targetContext, database.MessagesDao(), database.ConversationsDao()).search(query) }
+        val matches = runBlocking { cachedSearch(database).search(query).matches }
         val people = matches.filter { it.person }
         val messageMatches = matches.filterNot { it.person }
         check(people.map { it.result.threadId } == listOf(liveThread)) {
-            "People search must honor literal LIKE wildcards and ignore recycled or spam-only threads"
+            "People search must take wildcards literally and ignore recycled or spam-only threads"
         }
         check(messageMatches.map { it.result.messageId }.toSet() == setOf(81_011L, matchingMmsId, 81_051L, 81_071L)) {
             "Message search must match literal wildcards and omit decoy, recycled, spam, and irrelevant MMS rows"
@@ -133,7 +129,7 @@ class SearchChecks {
         val video = messageMatches.single { it.result.messageId == 81_071L }
         check(video.media && !video.photo) { "Non-photo attachments must remain media without becoming photos" }
 
-        val mediaEntry = runBlocking { SearchRepository(targetContext, database.MessagesDao(), database.ConversationsDao()).search("") }.filterNot { it.person }
+        val mediaEntry = runBlocking { cachedSearch(database).search("").matches }.filterNot { it.person }
         check(mediaEntry.map { it.result.messageId }.toSet() == setOf(81_051L, 81_061L)) {
             "Blank Photos search must return image attachments and exclude nonimages"
         }
@@ -149,7 +145,7 @@ class SearchChecks {
         database.MessagesDao().insertOrUpdate(searchMessage(82_021, recycledOnly, "synthetic body"))
         database.MessagesDao().insertRecycleBinEntry(RecycleBinMessage(82_021, isMMS = false, deletedTS = 1))
 
-        val people = runBlocking { SearchRepository(targetContext, database.MessagesDao(), conversations).search("unopened") }
+        val people = runBlocking { cachedSearch(database).search("unopened").matches }
             .filter { it.person }
         check(people.map { it.result.threadId } == listOf(notImported)) {
             "People search must find a thread with no cached messages and still hide one whose cached messages are all recycled"
@@ -190,11 +186,11 @@ class SearchChecks {
                 searchMessage(id, id, "unmatched message body", fixtureAttachment(id, filename, "application/pdf"))
             )
         }
-        val repository = SearchRepository(targetContext, database.MessagesDao(), database.ConversationsDao())
+        val repository = cachedSearch(database)
 
         fixtures.forEach { (query, fixture) ->
             val (id, filename) = fixture
-            val match = runBlocking { repository.search(query) }.single { !it.person }
+            val match = runBlocking { repository.search(query).matches }.single { !it.person }
             check(match.result.messageId == id && match.result.snippet == filename) {
                 "Attachment search must match the decoded filename for query ${query.toCharArray().contentToString()}"
             }
@@ -339,6 +335,37 @@ class SearchChecks {
         compose.onNodeWithText(text(R.string.search_error)).assertExists()
         compose.onNodeWithText(text(R.string.search_retry)).performClick()
         check(retryCount == 1)
+    }
+
+    @Test
+    fun reachingTheEndAsksForMoreAndAContactOpensByItsNumber() {
+        val messages = List(40) { SearchMatch(result(9_400L + it, "Fixture sender $it", "needle $it")) }
+        val contact = SearchMatch(
+            SearchResult(CONVERSATION_SEARCH_RESULT_ID, "Needle Contact", "+15550100", "", 0, "", contactNumber = "+15550100"),
+        )
+        var asked = 0
+        var opened: SearchResult? = null
+        compose.setContent {
+            AfshTheme(dark = false) {
+                SearchContent(
+                    state = SearchUiState(query = "needle", matches = listOf(contact) + messages, more = true),
+                    onQuery = {},
+                    onFilter = {},
+                    onOpen = { opened = it },
+                    onRetry = {},
+                    onMore = { asked++ },
+                )
+            }
+        }
+        compose.onNodeWithText(compose.activity.getString(R.string.search_result_count_more, 41, 40).uppercase()).assertExists()
+        compose.onNodeWithText("Needle Contact").performClick()
+        check(opened?.contactNumber == "+15550100")
+        check(asked == 0) { "More results must wait until the end of the list is in view" }
+
+        compose.onNode(hasScrollToNodeAction()).performScrollToNode(hasText("Fixture sender 39"))
+        compose.onNode(hasScrollToNodeAction()).performTouchInput { swipeUp() }
+        compose.waitForIdle()
+        check(asked == 1) { "Reaching the end must ask for more once, not $asked times" }
     }
 
     @Test
