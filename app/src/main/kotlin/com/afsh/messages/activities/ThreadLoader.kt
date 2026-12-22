@@ -349,11 +349,11 @@ internal class ThreadLoader(private val visit: ThreadVisit) {
     }
 
     fun searchNext(query: String) {
+        val edit = holder.searchEdit
         ensureBackgroundThread {
-            // the Room cache also holds messages older than the loaded page
             val matches = repository.search(query)
             activity.runOnUiThread {
-                val next = holder.applySearchResults(query, matches)
+                val next = holder.applySearchResults(query, matches, edit)
                 if (next != null) {
                     jumpTo(next.id, next.isMMS)
                 }

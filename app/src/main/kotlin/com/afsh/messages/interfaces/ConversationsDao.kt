@@ -52,14 +52,14 @@ interface ConversationsDao {
     @Query("SELECT * FROM conversations WHERE thread_id = :threadId")
     fun getConversationWithThreadId(threadId: Long): Conversation?
 
+    /** Conversations people search may show, newest first: not spam, and not with every message recycled. */
     @Query(
         """SELECT $PREVIEW_COLUMNS FROM conversations WHERE all_spam = 0
-        AND (title LIKE :pattern ESCAPE '\' OR phone_number LIKE :pattern ESCAPE '\')
         AND (preview_snippet IS NOT NULL
             OR NOT EXISTS (SELECT 1 FROM messages WHERE messages.thread_id = conversations.thread_id))
         ORDER BY date DESC"""
     )
-    fun searchPeople(pattern: String): List<ConversationWithSnippetOverride>
+    fun getSearchablePeople(): List<ConversationWithSnippetOverride>
 
     @Query("UPDATE conversations SET read = 1, unread_count = 0 WHERE thread_id = :threadId")
     fun markRead(threadId: Long)

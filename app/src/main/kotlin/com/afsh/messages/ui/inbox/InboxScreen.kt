@@ -158,6 +158,7 @@ fun InboxScreen(
     onSearchResult: (SearchResult) -> Unit = {},
     onSearchBack: () -> Unit = {},
     onSearchRetry: () -> Unit = {},
+    onSearchMore: () -> Unit = {},
     onRetryRefresh: () -> Unit = {},
 ) {
     val listState = rememberLazyListState()
@@ -229,7 +230,10 @@ fun InboxScreen(
                             search, onSearchQuery, onSearchBack,
                         )
                         if (search.open) {
-                            SearchContent(search, onSearchQuery, onSearchFilter, onSearchResult, onSearchRetry)
+                            SearchContent(
+                                search, onSearchQuery, onSearchFilter, onSearchResult, onSearchRetry,
+                                onMore = onSearchMore,
+                            )
                         } else {
                             InboxList(
                                 state, listState, onOpen, onToggleSelection, onSwipe, onFilter, onRetryRefresh,

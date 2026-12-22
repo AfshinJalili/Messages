@@ -59,8 +59,8 @@ class ThreadRepository(
         fun moveScheduled(messages: List<Message>, threadId: Long)
         /** Spam reason per spam SMS id of [threadId]. */
         fun spamReasons(threadId: Long): Map<Long, Int>
-        /** Room's messages of any thread whose text contains [query], recycled ones left out. */
-        fun search(query: String): List<Message>
+        /** All messages of [threadId] whose text contains [query], cached or not, recycled ones left out. */
+        fun search(threadId: Long, query: SearchQuery): List<Message>
 
         /**
          * Telephony's newest page of [threadId], older than [before] when not -1; with [includeAllUnread] it reaches
@@ -336,11 +336,13 @@ class ThreadRepository(
         loadSpamReasons()
     }
 
-    /** Blocking. Loaded and older cached messages of this thread containing [query], newest first. */
+    /** Blocking. This thread's messages containing [query], loaded or older, newest first. */
     fun search(query: String): List<Message> {
-        val loaded = messages.list.filter { it.body.containsSearchQuery(query) }
-        val cached = platform.search(query).filter { it.threadId == threadId }
-        return (loaded + cached).distinctBy { it.getStableId() }.sortedByDescending { it.date }
+        val wanted = SearchQuery(query)
+        val loaded = messages.list.filter { wanted.matches(it.body) }
+        return (loaded + platform.search(threadId, wanted))
+            .distinctBy { it.getStableId() }
+            .sortedByDescending { it.date }
     }
 
     // endregion
@@ -433,7 +435,8 @@ class ThreadRepository(
         }
         override fun moveScheduled(messages: List<Message>, threadId: Long) = app.updateScheduledMessagesThreadId(messages, threadId)
         override fun spamReasons(threadId: Long) = room.getThreadSpamMarkers(threadId).associate { it.id to it.reason }
-        override fun search(query: String): List<Message> = room.getMessagesWithText("%$query%")
+        override fun search(threadId: Long, query: SearchQuery) =
+            MessageSearch.from(app, room).inThread(threadId, query)
 
         override fun providerMessages(
             threadId: Long,

@@ -220,6 +220,7 @@
     <string name="search_error">نتایج بارگیری نشد. دوباره تلاش کنید.</string>
     <string name="search_retry">تلاش دوباره</string>
     <string name="search_result_count">%1$d نتیجه در %2$d گفتگو</string>
+    <string name="search_result_count_more">%1$d نتیجه‌ی جدیدتر در %2$d گفتگو</string>
     <string name="search_no_matches">نتیجه‌ای پیدا نشد</string>
     <string name="search_nothing_yet">هنوز چیزی اینجا نیست</string>
     <string name="search_nothing_for">نتیجه‌ای برای «%1$s» نیست</string>
