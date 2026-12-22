@@ -244,6 +244,32 @@ class MessageSendCoordinator(
         }
     }
 
+    /** Sends a copy of each of [messages] here, in order, leaving the composer as it is. */
+    fun forward(messages: List<Message>, subscriptionId: Int?) {
+        val subscription = subscriptionId ?: platform.defaultSmsSubscriptionId()
+        refreshedSinceSent = false
+        background {
+            try {
+                messages.forEach { message ->
+                    val body = message.body.removeDiacriticsIfNeeded(platform.useSimpleCharacters)
+                    val attachments = message.attachment?.attachments.orEmpty()
+                    platform.transmit(
+                        body,
+                        people.addresses,
+                        subscription,
+                        attachments,
+                        resend = null,
+                        forceMms = false,
+                    )
+                }
+            } catch (e: Exception) {
+                host.failed(e)
+            }
+            // What did go shows, even when a later one failed.
+            storeSent(messages.sentParts())
+        }
+    }
+
     /** Retry: resends the failed [message] at once, leaving the composer as it is. */
     fun resend(message: Message, subscriptionId: Int?) {
         val subscription = subscriptionId ?: platform.defaultSmsSubscriptionId()

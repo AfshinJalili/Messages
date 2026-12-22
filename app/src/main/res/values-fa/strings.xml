@@ -700,15 +700,12 @@
     <string name="spam_why_separator">"، "</string>
     <string name="add_people">افزودن افراد</string>
     <string name="add_people_detail">شروع گفت‌وگوی گروهی</string>
-    <string name="sim_for_next_message">فقط پیام بعدی از سیم %s می‌رود</string>
-    <string name="sim_always">همیشه همین</string>
     <string name="send_to_other_number">فرستادن به شماره‌ی دیگر</string>
     <string name="change_number">تغییر شماره</string>
     <string name="which_number">به کدام شماره؟</string>
     <string name="last_message_on">آخرین پیام: %s</string>
     <string name="no_messages_yet">هنوز پیامی نیست</string>
     <string name="default_number">شماره‌ی پیش‌فرض</string>
-    <string name="default_number_text">پیام تازه بدون پرسیدن به این شماره می‌رود</string>
     <string name="no_default_number">هر بار بپرس</string>
     <plurals name="separate_sms_notice">
         <item quantity="one">جدا برای %d نفر فرستاده می‌شود</item>
@@ -735,7 +732,6 @@
     <string name="muted_until">ساکت تا %s</string>
     <string name="add_to_folder">افزودن به پوشه</string>
     <string name="new_folder">پوشه‌ی تازه</string>
-    <string name="edit_folder">ویرایش پوشه</string>
     <string name="folder_name">نام پوشه</string>
     <string name="folder_name_text">گفت‌وگوها در صندوق هم می‌مانند</string>
     <string name="delete_folder">حذف پوشه</string>
@@ -826,4 +822,29 @@
     <string name="weekly_backup_text">در پوشه‌ای که انتخاب می‌کنید؛ ۳ تای آخر می‌ماند</string>
     <string name="last_backup">آخرین پشتیبان: %s</string>
     <string name="rename_folder">تغییر نام پوشه</string>
+    <string name="forward_to">ارسال به</string>
+    <string name="forward_choose_several">انتخاب چند گفت‌وگو</string>
+    <plurals name="forward_send_to">
+        <item quantity="one">ارسال به %d گفت‌وگو</item>
+        <item quantity="other">ارسال به %d گفت‌وگو</item>
+    </plurals>
+    <string name="forward_question">برای %s فرستاده شود؟</string>
+    <plurals name="forward_to_chats_question">
+        <item quantity="one">برای %d گفت‌وگو فرستاده شود؟</item>
+        <item quantity="other">برای %d گفت‌وگو فرستاده شود؟</item>
+    </plurals>
+    <plurals name="forward_more">
+        <item quantity="one">و %d پیام دیگر</item>
+        <item quantity="other">و %d پیام دیگر</item>
+    </plurals>
+    <plurals name="forwarded_to_chats">
+        <item quantity="one">برای %d گفت‌وگو فرستاده شد</item>
+        <item quantity="other">برای %d گفت‌وگو فرستاده شد</item>
+    </plurals>
+    <string name="pinned_message_of">پیام سنجاق‌شده %1$d از %2$d</string>
+    <string name="pinned_messages">پیام‌های سنجاق‌شده</string>
+    <string name="move_folder_earlier">جلوتر بردن</string>
+    <string name="move_folder_later">عقب‌تر بردن</string>
+    <string name="folder_deleted">پوشه حذف شد</string>
+    <string name="option_on">روشن</string>
 </resources>

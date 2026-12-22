@@ -5,11 +5,13 @@ import androidx.compose.material3.SnackbarResult
 import androidx.lifecycle.lifecycleScope
 import com.afsh.commons.helpers.ensureBackgroundThread
 import com.afsh.messages.R
+import com.afsh.messages.extensions.config
 import com.afsh.messages.helpers.MessagingEvent
 import com.afsh.messages.helpers.MessagingEvents
 import com.afsh.messages.helpers.RecycleBinRepository
 import com.afsh.messages.helpers.UndoDeletion
 import com.afsh.messages.helpers.deleteConversation
+import com.afsh.messages.helpers.unpinDeleted
 import com.afsh.messages.models.Message
 import com.afsh.messages.ui.components.confirm
 import kotlinx.coroutines.launch
@@ -88,6 +90,7 @@ internal class ThreadDeletion(private val visit: ThreadVisit) {
 
     /** Blocking. */
     private fun delete(messages: List<Message>, toRecycleBin: Boolean, fromRecycleBin: Boolean) {
+        if (!fromRecycleBin) activity.config.unpinDeleted(messages)
         if (visit.repository.delete(messages, toRecycleBin, fromRecycleBin, visit.conversation)) {
             visit.loader.syncActiveThread()
         }

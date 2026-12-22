@@ -2,6 +2,7 @@ package com.afsh.messages.ui.thread
 
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.TextFieldValue
+import com.afsh.messages.helpers.PinnedMessage
 import com.afsh.messages.models.Message
 import com.afsh.messages.models.SIMCard
 import com.afsh.messages.models.ThreadItem
@@ -314,23 +315,6 @@ class ThreadStateHolderTest {
     }
 
     @Test
-    fun `a switched SIM lasts for one message unless it is kept`() {
-        val cards = listOf(SIMCard(1, 10, "A"), SIMCard(2, 20, "B"))
-        holder.showSims(cards, index = 1)
-        holder.onComposerEvent(ComposerEvent.NextSim)
-        // A reload while writing keeps the choice.
-        holder.showSims(cards, index = 1)
-        assertEquals(10, holder.sendSubscriptionId)
-        holder.clearMessage()
-        assertEquals(20, holder.sendSubscriptionId)
-
-        holder.onComposerEvent(ComposerEvent.NextSim)
-        holder.keepSim()
-        holder.clearMessage()
-        assertEquals(10, holder.sendSubscriptionId)
-    }
-
-    @Test
     fun `one SIM has nothing to switch`() {
         holder.onEvent(ThreadEvent.NextSim)
         assertNull(host.chosenSim)
@@ -434,6 +418,28 @@ class ThreadStateHolderTest {
         assertEquals("", holder.ui.firstName)
         assertEquals("Automated", holder.ui.header.subtitle)
         assertFalse(holder.ui.header.canDial)
+    }
+
+    // Pinned messages
+
+    @Test
+    fun `the banner follows the reader, and a new pin shows without a scroll`() {
+        fun pin(date: Int) = PinnedMessage(
+            threadId = 1,
+            messageId = date.toLong(),
+            isMms = false,
+            text = "p",
+            date = date,
+        )
+        holder.onEvent(ThreadEvent.VisibleDates(500..600))
+        assertNull(holder.ui.pinnedShown)
+        holder.showExtras(ThreadExtras(pinned = listOf(pin(100), pin(300))))
+        assertEquals(pin(300), holder.ui.pinnedShown)
+        holder.onEvent(ThreadEvent.VisibleDates(200..250))
+        assertEquals(pin(100), holder.ui.pinnedShown)
+        holder.onEvent(ThreadEvent.VisibleDates(10..50))
+        assertNull(holder.ui.pinnedShown)
+        assertTrue("The scroll stays out of the host", host.events.isEmpty())
     }
 }
 

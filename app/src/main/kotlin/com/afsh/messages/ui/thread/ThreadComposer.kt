@@ -1,6 +1,5 @@
 package com.afsh.messages.ui.thread
 
-import androidx.compose.material3.Badge
 import androidx.compose.ui.res.pluralStringResource
 import com.afsh.messages.ui.Afsh
 import com.afsh.messages.ui.AfshCorners
@@ -12,16 +11,10 @@ import com.afsh.messages.ui.components.afshFieldColors
 import com.afsh.messages.ui.components.fieldMinHeight
 import com.afsh.messages.ui.components.AfshSheet
 import com.afsh.messages.ui.components.AfshSheetItem
-import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.material3.Surface
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.ui.semantics.onClick
-import androidx.compose.animation.core.tween
-import androidx.compose.animation.expandHorizontally
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.shrinkHorizontally
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -124,7 +117,6 @@ private val FieldInset = 56.dp
 // How far the 48 dp remove target reaches past a tile's end and top edges, keeping the dot 4 dp inside the corner.
 private val BadgeOverhang = 9.dp
 private const val MAX_FIELD_LINES = 5
-private const val SWITCHER_MS = 220
 private const val ATTACH_IME_SETTLE_MS = 260L
 private const val THUMBNAIL_OVERSAMPLE = 3
 
@@ -132,9 +124,9 @@ const val COMPOSER_FIELD_TAG = "composer_field"
 const val COMPOSER_SEND_TAG = "composer_send"
 
 /**
- * Design 81 and Round 6: attachment tray, then one row of 56 dp controls: + · SIM switcher (dual SIM) ·
- * field · send, with the length pill above send. Design 78 when the sender cannot receive replies, 67 when
- * the sender is blocked.
+ * Design 81 and Round 6: attachment tray, then one row of 56 dp controls: + · field · send. The SIM switcher (dual
+ * SIM) and the length sit in the field's corner, so writing never changes the row's height. Design 78 when the
+ * sender cannot receive replies, 67 when the sender is blocked.
  */
 @Composable
 fun ThreadComposer(
@@ -195,42 +187,16 @@ fun ThreadComposer(
             }
             Row(verticalAlignment = Alignment.Bottom) {
                 val attachLabel = stringResource(R.string.attachment)
-                val sim = composer.sims.getOrNull(composer.simIndex).takeIf { composer.sims.size > 1 }
-                val writing = text.text.isNotEmpty()
-                Column {
-                    // Which SIM a message goes from matters most just before it goes. While writing, the switcher
-                    // moves over the + (beside the length pill), so the field keeps its width.
-                    if (sim != null && writing) {
-                        SimSwitcher(sim.slot, sim.label, onClick = { onEvent(ComposerEvent.NextSim) })
-                    }
-                    IconButton(
-                        onClick = openAttach,
-                        modifier = Modifier.size(TargetSize, fieldMinHeight()),
-                    ) {
-                        Icon(AfshIcon.Add.painter(), contentDescription = attachLabel, tint = colors.primary)
-                    }
+                IconButton(
+                    onClick = openAttach,
+                    modifier = Modifier.size(TargetSize, fieldMinHeight()),
+                ) {
+                    Icon(AfshIcon.Add.painter(), contentDescription = attachLabel, tint = colors.primary)
                 }
                 Spacer(Modifier.width(Afsh.spacing.sm))
-                AnimatedVisibility(
-                    visible = sim != null && !writing,
-                    enter = expandHorizontally(tween(SWITCHER_MS)) + fadeIn(tween(SWITCHER_MS)),
-                    exit = shrinkHorizontally(tween(SWITCHER_MS)) + fadeOut(tween(SWITCHER_MS)),
-                ) {
-                    if (sim != null) {
-                        SimSwitcher(
-                            sim.slot,
-                            sim.label,
-                            onClick = { onEvent(ComposerEvent.NextSim) },
-                            modifier = Modifier.padding(end = Afsh.spacing.sm),
-                        )
-                    }
-                }
                 EntryField(composer, firstName, text, sendOnEnter, onTextChange, onEvent, Modifier.weight(1f))
                 Spacer(Modifier.width(Afsh.spacing.sm))
-                Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(Afsh.spacing.sm)) {
-                    LengthPill(composer)
-                    ComposerSendButton(composer, text.text, onEvent)
-                }
+                ComposerSendButton(composer, text.text, onEvent)
             }
         }
     }
@@ -397,32 +363,68 @@ private fun EntryField(
     // Empty: keep the UI locale's bodyLarge so the cursor and placeholder share one line box.
     // Typed: script fonts via forFieldContent, never shrinking leading below bodyLarge.
     val fieldStyle = bodyLarge.forFieldContent(text.text)
-    OutlinedTextField(
-        value = text,
-        onValueChange = onTextChange,
-        modifier = modifier
-            .heightIn(min = fieldMinHeight())
-            .focusRequester(focus)
-            .onPreviewKeyEvent {
-                // Hardware keyboards send Enter rather than the IME's send action; Shift+Enter still breaks the line.
-                val enter = sendOnEnter && !it.isShiftPressed && (it.key == Key.Enter || it.key == Key.NumPadEnter)
-                if (enter && it.type == KeyEventType.KeyUp) send()
-                enter
-            }
-            .testTag(COMPOSER_FIELD_TAG),
-        textStyle = fieldStyle,
-        // The placeholder belongs to the edit box's own node, and TalkBack reads it only while empty.
-        placeholder = { MixedLocaleText(hint, style = bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis) },
-        visualTransformation = ContentFontVisualTransformation,
-        keyboardOptions = KeyboardOptions(
-            capitalization = KeyboardCapitalization.Sentences,
-            imeAction = if (sendOnEnter) ImeAction.Send else ImeAction.Default,
-        ),
-        keyboardActions = KeyboardActions(onSend = { send() }),
-        maxLines = MAX_FIELD_LINES,
-        shape = MaterialTheme.shapes.medium,
-        colors = afshFieldColors(colors.surface),
-    )
+    val sim = composer.sims.getOrNull(composer.simIndex).takeIf { composer.sims.size > 1 }
+    val length = composerLength(composer)
+    val hasCorner = sim != null || length != null
+    Box(modifier) {
+        OutlinedTextField(
+            value = text,
+            onValueChange = onTextChange,
+            modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(min = fieldMinHeight())
+                .focusRequester(focus)
+                .onPreviewKeyEvent {
+                    // Hardware keyboards send Enter, not the IME's send action; Shift+Enter still breaks the line.
+                    val enter = sendOnEnter && !it.isShiftPressed && (it.key == Key.Enter || it.key == Key.NumPadEnter)
+                    if (enter && it.type == KeyEventType.KeyUp) send()
+                    enter
+                }
+                .testTag(COMPOSER_FIELD_TAG),
+            textStyle = fieldStyle,
+            // The placeholder belongs to the edit box's own node, and TalkBack reads it only while empty.
+            placeholder = { MixedLocaleText(hint, style = bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+            // Only keeps the text clear of the corner: the slot itself centres its content in a tall field.
+            trailingIcon = if (hasCorner) ({ Spacer(Modifier.width(TargetSize)) }) else null,
+            visualTransformation = ContentFontVisualTransformation,
+            keyboardOptions = KeyboardOptions(
+                capitalization = KeyboardCapitalization.Sentences,
+                imeAction = if (sendOnEnter) ImeAction.Send else ImeAction.Default,
+            ),
+            keyboardActions = KeyboardActions(onSend = { send() }),
+            maxLines = MAX_FIELD_LINES,
+            shape = MaterialTheme.shapes.medium,
+            colors = afshFieldColors(colors.surface),
+        )
+        if (hasCorner) {
+            FieldCorner(
+                sim,
+                length,
+                onNextSim = { onEvent(ComposerEvent.NextSim) },
+                Modifier.align(Alignment.BottomEnd),
+            )
+        }
+    }
+}
+
+/**
+ * The field's bottom corner: the length over the SIM in use, together no taller than one line of the field. The SIM
+ * stays there while writing, a tap away from the other one.
+ */
+@Composable
+private fun FieldCorner(sim: SimOption?, length: ComposerLength?, onNextSim: () -> Unit, modifier: Modifier) {
+    Box(modifier.width(TargetSize).heightIn(min = fieldMinHeight()), contentAlignment = Alignment.Center) {
+        if (sim != null) {
+            val glyph = if (length == null) Modifier else Modifier.padding(top = Afsh.spacing.lg)
+            SimSwitcher(sim.slot, sim.label, onClick = onNextSim, glyph = glyph)
+        }
+        if (length != null) {
+            LengthLabel(
+                length,
+                if (sim == null) Modifier else Modifier.align(Alignment.TopCenter).padding(top = Afsh.spacing.sm),
+            )
+        }
+    }
 }
 
 @Composable
@@ -449,25 +451,16 @@ private fun ComposerSendButton(composer: ComposerState, text: String, onEvent: (
     // Mic while the field is empty and nothing is ready to send; dictation inserts, it never sends. A picked send time keeps
     // the schedule-send icon, disabled until there is content.
     val dictate = text.isEmpty() && !canSend && composer.scheduledAt == null
-    val sim = composer.sims.getOrNull(composer.simIndex).takeIf { composer.sims.size > 1 && !dictate }
-    val action = if (dictate) stringResource(R.string.speak_message) else sendLabel(composer)
-    val simLabel = sim?.let { stringResource(R.string.message_sim_label, "%d".format(it.slot)) }
-    val label = simLabel?.let { stringResource(R.string.detail_pair, action, it) } ?: action
     val sendIcon = if (composer.scheduledAt != null) AfshIcon.ScheduleSend else AfshIcon.SendArrow
-    Box {
-        SendButton(
-            icon = if (dictate) AfshIcon.Microphone else sendIcon,
-            description = label,
-            onClick = { onEvent(if (dictate) ComposerEvent.Dictate else ComposerEvent.Send) },
-            enabled = dictate || canSend,
-            modifier = Modifier
-                .size(SendWidth, fieldMinHeight())
-                .testTag(COMPOSER_SEND_TAG),
-        )
-        if (sim != null) {
-            SimBadge(sim.slot, Modifier.align(Alignment.TopEnd).padding(Afsh.spacing.xs))
-        }
-    }
+    SendButton(
+        icon = if (dictate) AfshIcon.Microphone else sendIcon,
+        description = if (dictate) stringResource(R.string.speak_message) else sendLabel(composer),
+        onClick = { onEvent(if (dictate) ComposerEvent.Dictate else ComposerEvent.Send) },
+        enabled = dictate || canSend,
+        modifier = Modifier
+            .size(SendWidth, fieldMinHeight())
+            .testTag(COMPOSER_SEND_TAG),
+    )
 }
 
 @Composable
@@ -479,40 +472,34 @@ private fun sendLabel(composer: ComposerState) = stringResource(
     },
 )
 
-/** Which SIM Send uses, on the button itself, in its own two colours swapped so it reads on it. */
+/** What the corner says about the message's length, and how TalkBack reads it. */
+private class ComposerLength(val text: String, val description: String)
+
+/** R6-45: "2 · 18" (SMS parts · characters left) with the counter on, or "MMS". Always Latin digits. */
 @Composable
-private fun SimBadge(slot: Int, modifier: Modifier) = Badge(
-    modifier.clearAndSetSemantics {},
-    containerColor = MaterialTheme.colorScheme.onPrimary,
-    contentColor = MaterialTheme.colorScheme.primary,
-) {
-    Text("%d".format(slot))
+private fun composerLength(composer: ComposerState): ComposerLength? = when {
+    composer.isMms -> stringResource(R.string.mms).let { ComposerLength(it, it) }
+    composer.smsParts > 0 -> ComposerLength(
+        String.format(Locale.US, "%d · %d", composer.smsParts, composer.smsLeft),
+        stringResource(R.string.composer_sms_counter, composer.smsLeft, composer.smsParts),
+    )
+    else -> null
 }
 
-/** R6-45: "2 · 18" (SMS parts · characters left) near the limit, or "MMS". Always Latin digits, never wider than send. */
 @Composable
-private fun LengthPill(composer: ComposerState) {
-    val text = when {
-        composer.isMms -> stringResource(R.string.mms)
-        composer.smsParts > 0 -> String.format(Locale.US, "%d · %d", composer.smsParts, composer.smsLeft)
-        else -> return
-    }
-    val description = if (composer.isMms) text else stringResource(R.string.composer_sms_counter, composer.smsLeft, composer.smsParts)
-    Surface(
-        Modifier
-            .width(SendWidth)
-            .heightIn(min = 28.dp)
-            .clearAndSetSemantics { contentDescription = description },
-        shape = CircleShape,
-        color = MaterialTheme.colorScheme.surfaceContainerHigh,
-        contentColor = MaterialTheme.colorScheme.primary,
-    ) {
-        Box(Modifier.padding(horizontal = Afsh.spacing.xs), contentAlignment = Alignment.Center) {
-            // Latin digits keep Latin order: RTL would turn "1 · 150" into "150 · 1".
-            Text(text, style = MaterialTheme.typography.bodySmall.copy(textDirection = TextDirection.Ltr), fontWeight = FontWeight.Bold, maxLines = 1)
-        }
-    }
-}
+private fun LengthLabel(length: ComposerLength, modifier: Modifier) = Text(
+    length.text,
+    modifier = modifier.clearAndSetSemantics { contentDescription = length.description },
+    // Latin digits keep Latin order: RTL would turn "1 · 150" into "150 · 1".
+    style = MaterialTheme.typography.labelSmall.copy(
+        fontSize = 12.sp,
+        lineHeight = 16.sp,
+        textDirection = TextDirection.Ltr,
+    ),
+    color = MaterialTheme.colorScheme.primary,
+    maxLines = 1,
+    softWrap = false,
+)
 
 /**
  * R6-43: a SIM card with its slot number. SIM 1 solid, SIM 2 outlined, so the two tell apart without reading. The cut corner
@@ -544,9 +531,18 @@ internal fun SimGlyph(slot: Int, modifier: Modifier = Modifier) {
     }
 }
 
-/** R6-42 and R6-46: the same 48×56 glyph as the composer. A labelled "SIM n" wraps once Persian is large. A tap moves to the next SIM; it never sends. */
+/**
+ * R6-42 and R6-46: the same 48×56 glyph in the composer's field and beside Retry. A labelled "SIM n" wraps once
+ * Persian is large. A tap moves to the next SIM; it never sends.
+ */
 @Composable
-internal fun SimSwitcher(slot: Int, carrier: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
+internal fun SimSwitcher(
+    slot: Int,
+    carrier: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    glyph: Modifier = Modifier,
+) {
     val simName = stringResource(R.string.sim_chip, slot)
     val description = listOf(stringResource(R.string.composer_change_sim), simName, carrier).filter { it.isNotEmpty() }.joinToString(", ")
     // One node for TalkBack: what it does, which SIM, and the carrier, read as a button that cycles SIMs.
@@ -561,7 +557,7 @@ internal fun SimSwitcher(slot: Int, carrier: String, onClick: () -> Unit, modifi
     }
     // Same pill ripple as the attach button beside it.
     IconButton(onClick = onClick, modifier = modifier.size(TargetSize, fieldMinHeight()).then(semantics)) {
-        SimGlyph(slot)
+        SimGlyph(slot, glyph)
     }
 }
 

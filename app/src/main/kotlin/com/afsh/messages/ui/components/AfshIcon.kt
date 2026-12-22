@@ -105,7 +105,8 @@ enum class AfshIcon(@DrawableRes val resource: Int, @DrawableRes val filledResou
     Bank(R.drawable.ic_msym_account_balance),
     QuickReply(R.drawable.ic_msym_quickreply),
     Unlock(R.drawable.ic_msym_lock_open),
-    ScamWarning(R.drawable.ic_msym_gpp_maybe);
+    ScamWarning(R.drawable.ic_msym_gpp_maybe),
+    List(R.drawable.ic_msym_list);
 
     /**
      * The icon painter. Pass `filled = true` to request the filled variant (FILL 1) for selected/active states; the

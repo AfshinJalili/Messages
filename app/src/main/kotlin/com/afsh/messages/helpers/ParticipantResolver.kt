@@ -230,6 +230,15 @@ class ParticipantResolver(
     }
 }
 
+/** Newest messages read to find the SIM a conversation comes in on. */
+private const val SIM_LOOK_BACK = 20
+
+/** Blocking. The SIM the conversation screen would send on in [threadId], for a send from anywhere else. */
+fun Context.backgroundSubscriptionId(threadId: Long, recipients: List<String>): Int? {
+    val recent = TelephonyReader(this).getMessages(threadId, includeScheduledMessages = false, limit = SIM_LOOK_BACK)
+    return ParticipantResolver.from(this).sendSubscriptionId(recipients, recent)
+}
+
 /** The SIMs in the phone now. Blocking. */
 @SuppressLint("MissingPermission")
 fun Context.activeSims(): List<SimSubscription> =

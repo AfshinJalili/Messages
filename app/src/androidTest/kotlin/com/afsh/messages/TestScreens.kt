@@ -10,6 +10,7 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.LayoutDirection
 import com.afsh.messages.ui.AfshTheme
 import com.afsh.messages.ui.components.TopDestination
+import com.afsh.messages.ui.inbox.FolderEvent
 import com.afsh.messages.ui.inbox.InboxScreen
 import com.afsh.messages.ui.inbox.InboxUiState
 import com.afsh.messages.ui.search.SearchUiState
@@ -44,6 +45,7 @@ fun TestInbox(
     onSearchBack: () -> Unit = {},
     onRetryRefresh: () -> Unit = {},
     selectedTab: TopDestination = TopDestination.INBOX,
+    onFolder: (FolderEvent) -> Unit = {},
 ) = InboxScreen(
     state = state,
     snackbarHostState = remember { SnackbarHostState() },
@@ -53,4 +55,5 @@ fun TestInbox(
     onSearchBack = onSearchBack,
     onRetryRefresh = onRetryRefresh,
     selectedTab = selectedTab,
+    onFolder = onFolder,
 )

@@ -62,7 +62,7 @@ internal class ThreadEvents(private val visit: ThreadVisit) : ThreadStateHolder.
             is ThreadEvent.OpenAttachment -> openAttachment(event.message, event.attachment)
             is ThreadEvent.RiskyLink -> activity.askToOpen(event.url)
             is ThreadEvent.OpenPinned -> visit.loader.jumpTo(event.pinned.messageId, event.pinned.isMms)
-            ThreadEvent.Unpin -> pin(null)
+            is ThreadEvent.Unpin -> unpin(event.pinned)
             is ThreadEvent.CopyText -> activity.copyToClipboard(event.text)
             is ThreadEvent.Number -> visit.numbers.act(event.number, event.action)
             ThreadEvent.JumpToLatest -> {
@@ -119,7 +119,7 @@ internal class ThreadEvents(private val visit: ThreadVisit) : ThreadStateHolder.
         activity.backCallback.isEnabled = enabled
     }
 
-    override fun simChosen(subscriptionId: Int) = visit.composer.offerToKeepSim(subscriptionId)
+    override fun simChosen(subscriptionId: Int) = visit.people.chooseSim(subscriptionId)
 
     override fun isMms(text: String, hasAttachments: Boolean) = visit.sender.isMms(text, hasAttachments)
 
@@ -158,9 +158,9 @@ internal class ThreadEvents(private val visit: ThreadVisit) : ThreadStateHolder.
         val first = selected.first()
         when (action) {
             MessageAction.COPY -> activity.copyMessages(selected)
-            MessageAction.FORWARD -> activity.forwardMessages(selected)
+            MessageAction.FORWARD -> visit.forward(selected)
             MessageAction.PIN -> pin(first)
-            MessageAction.UNPIN -> pin(null)
+            MessageAction.UNPIN -> unpin(first.toPinned())
             MessageAction.REMIND -> activity.askReminder(first, holder.ui.header.title)
             MessageAction.OTHER_NUMBER -> visit.numbers.sendToOther(first)
             MessageAction.STAR, MessageAction.UNSTAR -> {
@@ -191,14 +191,21 @@ internal class ThreadEvents(private val visit: ThreadVisit) : ThreadStateHolder.
         }
     }
 
-    private fun pin(message: Message?) {
-        val config = activity.config
-        if (message == null) {
-            config.unpinMessage(visit.threadId)
-        } else {
-            val text = message.body.ifEmpty { message.attachment?.attachments?.firstOrNull()?.filename.orEmpty() }
-            config.pinMessage(PinnedMessage(visit.threadId, message.id, message.isMMS, text))
-        }
+    private fun Message.toPinned() = PinnedMessage(
+        threadId = visit.threadId,
+        messageId = id,
+        isMms = isMMS,
+        text = body.ifEmpty { attachment?.attachments?.firstOrNull()?.filename.orEmpty() },
+        date = date,
+    )
+
+    private fun pin(message: Message) {
+        activity.config.pinMessage(message.toPinned())
+        visit.publish()
+    }
+
+    private fun unpin(pinned: PinnedMessage) {
+        activity.config.unpinMessage(pinned)
         visit.publish()
     }
 

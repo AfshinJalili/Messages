@@ -8,8 +8,9 @@ import com.afsh.messages.helpers.Reminder
 import com.afsh.messages.helpers.ReminderTime
 import com.afsh.messages.helpers.Reminders
 import com.afsh.messages.models.Message
-import com.afsh.messages.ui.components.Choice
-import com.afsh.messages.ui.components.choose
+import com.afsh.messages.ui.components.AfshIcon
+import com.afsh.messages.ui.components.SheetOption
+import com.afsh.messages.ui.components.pick
 import com.afsh.messages.ui.components.upcomingDayAndTime
 import com.afsh.messages.ui.schedule.ScheduleTarget
 import kotlinx.coroutines.launch
@@ -20,10 +21,11 @@ internal fun ThreadActivity.askReminder(message: Message, title: String) {
     val times = ReminderTime.entries
         .map { it to it.millis(now) }
         .filter { (time, millis) -> millis != null || time == ReminderTime.OTHER }
-    choose(
+    pick(
         title = getString(R.string.remind_me),
-        choices = times.map { (time, millis) ->
-            Choice(time to millis, getString(time.label), millis?.let { upcomingDayAndTime(this, it) })
+        options = times.map { (time, millis) ->
+            val icon = if (time == ReminderTime.OTHER) AfshIcon.Calendar else AfshIcon.Alarm
+            SheetOption(time to millis, getString(time.label), icon, millis?.let { upcomingDayAndTime(this, it) })
         },
     ) { (_, millis) ->
         if (millis != null) {

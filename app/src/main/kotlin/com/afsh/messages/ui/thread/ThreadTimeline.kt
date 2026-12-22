@@ -447,6 +447,16 @@ private fun TimelineEffects(state: ThreadUiState, newestFirst: List<ThreadItem>,
             .distinctUntilChanged()
             .collect { top -> if (newestFirst.isNotEmpty() && newestFirst.size - 1 - top <= LOAD_OLDER_THRESHOLD) onEvent(ThreadEvent.LoadOlder) }
     }
+    // Which pinned message is above depends on where the reader is.
+    LaunchedEffect(listState, newestFirst) {
+        fun visible() = listState.layoutInfo.visibleItemsInfo
+        snapshotFlow { (visible().firstOrNull()?.index ?: 0)..(visible().lastOrNull()?.index ?: -1) }
+            .distinctUntilChanged()
+            .collect { visible ->
+                val dates = visible.mapNotNull { (newestFirst.getOrNull(it) as? Message)?.date }
+                if (dates.isNotEmpty()) onEvent(ThreadEvent.VisibleDates(dates.min()..dates.max()))
+            }
+    }
     val initial = state.initialScroll
     LaunchedEffect(initial) {
         initial ?: return@LaunchedEffect

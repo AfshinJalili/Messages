@@ -37,7 +37,6 @@ import com.afsh.messages.helpers.folders
 import com.afsh.messages.ui.components.chooseMute
 import com.afsh.messages.ui.components.mutedText
 import com.afsh.messages.ui.inbox.FolderEvent
-import com.afsh.messages.ui.isolate
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -110,7 +109,6 @@ import com.afsh.messages.helpers.testUndoDurationMs
 import com.afsh.messages.helpers.THREAD_NUMBER
 import com.afsh.messages.helpers.THREAD_TITLE
 import com.afsh.messages.helpers.UndoDeletion
-import com.afsh.messages.helpers.blockNumbersOnPhone
 import com.afsh.messages.helpers.MessagingEvent
 import com.afsh.messages.helpers.MessagingEvents
 import com.afsh.messages.helpers.sortedForInbox
@@ -156,7 +154,12 @@ class MainActivity : SimpleActivity(), UndoDeletion.UndoHost {
     private var importObserved = false
     private var inboxFilter = InboxFilter.ALL
     private var inboxFolder: Long? = null
-    private val folders by lazy { InboxFolders(this) { clearSelection(); publish() } }
+    private val folders by lazy {
+        InboxFolders(this, offerUndo = { message, undo -> showUndo(message, onUndo = undo) }) {
+            clearSelection()
+            publish()
+        }
+    }
     private var drafts: Map<Long, String> = emptyMap()
     private var numberLabels: Map<Long, String> = emptyMap()
     private val pendingSwipes = mutableListOf<PendingSwipe>()
@@ -619,7 +622,9 @@ class MainActivity : SimpleActivity(), UndoDeletion.UndoHost {
                 publish()
             }
             FolderEvent.Create -> folders.create()
-            is FolderEvent.Edit -> folders.edit(event.folder)
+            is FolderEvent.Rename -> folders.rename(event.folder)
+            is FolderEvent.Delete -> folders.delete(event.folder)
+            is FolderEvent.Reorder -> folders.reorder(event.ids)
         }
     }
 

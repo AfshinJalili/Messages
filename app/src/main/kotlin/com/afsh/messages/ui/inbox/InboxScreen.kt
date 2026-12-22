@@ -1,7 +1,6 @@
 package com.afsh.messages.ui.inbox
 
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.combinedClickable
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.expandVertically
@@ -9,7 +8,6 @@ import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.ui.graphics.Color
-import com.afsh.messages.ui.components.ContentText
 import com.afsh.messages.ui.search.SearchContent
 import com.afsh.messages.ui.search.SearchInput
 import com.afsh.messages.ui.search.SearchUiState
@@ -127,7 +125,7 @@ import com.afsh.messages.ui.AfshTheme
 import java.util.Calendar
 
 private val TargetSize = 48.dp
-private val FolderIconSize = 18.dp
+internal val FolderIconSize = 18.dp
 
 // Room under the last row for the extended new-message button; geometry, not a spacing step.
 private val FabClearance = 88.dp
@@ -614,29 +612,7 @@ private fun FilterRow(state: InboxUiState, onFilter: (InboxFilter) -> Unit, onFo
                 Text(stringResource(filter.label), style = MaterialTheme.typography.labelMedium, color = color)
             }
         }
-        val editLabel = stringResource(R.string.edit_folder)
-        state.folders.forEach { folder ->
-            val selected = folder.id == state.folder
-            FilterChip(
-                selected,
-                Modifier
-                    .combinedClickable(
-                        role = Role.Tab,
-                        onLongClickLabel = editLabel,
-                        onLongClick = { onFolder(FolderEvent.Edit(folder)) },
-                        onClick = { onFolder(FolderEvent.Show(folder.id)) },
-                    )
-                    .semantics { this.selected = selected },
-            ) { color ->
-                Icon(
-                    AfshIcon.Folder.painter(),
-                    contentDescription = null,
-                    tint = color,
-                    modifier = Modifier.size(FolderIconSize),
-                )
-                ContentText(folder.name, style = MaterialTheme.typography.labelMedium, color = color, maxLines = 1)
-            }
-        }
+        FolderChips(state.folders, state.folder, scroll, onFolder)
         FilterChip(selected = false, Modifier.clickable(role = Role.Button) { onFolder(FolderEvent.Create) }) { color ->
             Icon(
                 AfshIcon.FolderAdd.painter(),
@@ -649,7 +625,7 @@ private fun FilterRow(state: InboxUiState, onFilter: (InboxFilter) -> Unit, onFo
 }
 
 @Composable
-private fun FilterChip(selected: Boolean, click: Modifier, content: @Composable (Color) -> Unit) {
+internal fun FilterChip(selected: Boolean, click: Modifier, content: @Composable (Color) -> Unit) {
     val colors = MaterialTheme.colorScheme
     Row(
         Modifier

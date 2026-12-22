@@ -152,7 +152,8 @@ private fun rememberRowTime(seconds: Int): String {
     val configuration = LocalConfiguration.current
     val calendar = appCalendar(context)
     return remember(seconds, calendar, configuration) {
-        conversationListTimestamp(context, seconds * 1000L)
+        // Someone with no conversation yet, in Forward to.
+        if (seconds == 0) "" else conversationListTimestamp(context, seconds * 1000L)
     }
 }
 

@@ -4,7 +4,6 @@ import com.afsh.commons.extensions.launchViewIntent
 import com.afsh.messages.helpers.RecycleBinRepository
 import com.afsh.messages.helpers.ScamCheck
 import com.afsh.messages.helpers.formatDate
-import android.content.Intent
 import com.afsh.commons.extensions.copyToClipboard
 import com.afsh.commons.extensions.getTimeFormat
 import com.afsh.commons.helpers.ensureBackgroundThread
@@ -60,17 +59,6 @@ internal fun SimpleActivity.confirmRestoreMessages(messages: List<Message>, rest
         confirmLabel = getString(R.string.restore),
     ) {
         ensureBackgroundThread { restore(messages) }
-    }
-}
-
-/** Every chosen message's text, oldest first, with all their attachments, in one message to someone else. */
-internal fun SimpleActivity.forwardMessages(messages: List<Message>) {
-    val attachments = messages.flatMap { it.attachment?.attachments.orEmpty() }.mapTo(ArrayList()) { it.getUri() }
-    Intent(this, NewConversationActivity::class.java).apply {
-        action = if (attachments.isEmpty()) Intent.ACTION_SEND else Intent.ACTION_SEND_MULTIPLE
-        putExtra(Intent.EXTRA_TEXT, messages.map { it.body }.filter { it.isNotEmpty() }.joinToString("\n\n"))
-        if (attachments.isNotEmpty()) putExtra(Intent.EXTRA_STREAM, attachments)
-        startActivity(this)
     }
 }
 

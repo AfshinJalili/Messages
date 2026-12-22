@@ -11,9 +11,14 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -26,8 +31,11 @@ import com.afsh.messages.helpers.ScamSign
 import com.afsh.messages.helpers.rialsToToman
 import com.afsh.messages.ui.Afsh
 import com.afsh.messages.ui.components.AfshIcon
+import com.afsh.messages.ui.components.AfshSheet
+import com.afsh.messages.ui.components.AfshSheetItem
 import com.afsh.messages.ui.components.ContentText
 import com.afsh.messages.ui.components.TextAction
+import com.afsh.messages.ui.components.dayAndTime
 
 /** Rials as people say them, grouped in the app's digits: "۲۵۰٬۰۰۰ تومان". */
 @Composable
@@ -97,12 +105,21 @@ internal fun ScamWarning(sign: ScamSign, onBlock: () -> Unit) {
     }
 }
 
-/** Under the top bar: the pinned message. A tap goes to it, the cross takes it down. */
+/**
+ * Under the top bar: the nearest pinned message above what is on screen. A tap goes to it, and the banner moves on
+ * to the one before. With several, the button at the end lists them all; with one, it takes the pin down.
+ */
 @Composable
-internal fun PinnedBanner(pinned: PinnedMessage, onOpen: () -> Unit, onUnpin: () -> Unit) {
+internal fun PinnedBanner(
+    shown: PinnedMessage,
+    all: List<PinnedMessage>,
+    onOpen: (PinnedMessage) -> Unit,
+    onUnpin: (PinnedMessage) -> Unit,
+) {
     val colors = MaterialTheme.colorScheme
+    var listing by rememberSaveable { mutableStateOf(false) }
     Surface(
-        onClick = onOpen,
+        onClick = { onOpen(shown) },
         modifier = Modifier.fillMaxWidth(),
         color = colors.surfaceContainer,
         contentColor = colors.onSurface,
@@ -115,21 +132,56 @@ internal fun PinnedBanner(pinned: PinnedMessage, onOpen: () -> Unit, onUnpin: ()
             Icon(AfshIcon.Pin.painter(filled = true), contentDescription = null, tint = colors.primary)
             Column(Modifier.weight(1f).padding(vertical = Afsh.spacing.sm)) {
                 Text(
-                    stringResource(R.string.pinned_message),
+                    if (all.size > 1) {
+                        stringResource(R.string.pinned_message_of, all.indexOf(shown) + 1, all.size)
+                    } else {
+                        stringResource(R.string.pinned_message)
+                    },
                     style = MaterialTheme.typography.labelMedium,
                     color = colors.primary,
                 )
                 ContentText(
-                    pinned.text.replace('\n', ' '),
+                    shown.text.replace('\n', ' '),
                     style = MaterialTheme.typography.bodyMedium,
                     color = colors.onSurface,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
             }
-            IconButton(onClick = onUnpin) {
-                Icon(AfshIcon.Close.painter(), contentDescription = stringResource(R.string.unpin_message))
+            if (all.size > 1) {
+                IconButton(onClick = { listing = true }) {
+                    Icon(AfshIcon.List.painter(), contentDescription = stringResource(R.string.pinned_messages))
+                }
+            } else {
+                IconButton(onClick = { onUnpin(shown) }) {
+                    Icon(AfshIcon.Close.painter(), contentDescription = stringResource(R.string.unpin_message))
+                }
             }
         }
+    }
+    if (listing) PinnedSheet(all, onOpen, onUnpin, onDismiss = { listing = false })
+}
+
+/** Every pinned message, newest first: a tap goes to it, the cross takes its pin down. */
+@Composable
+private fun PinnedSheet(
+    pinned: List<PinnedMessage>,
+    onOpen: (PinnedMessage) -> Unit,
+    onUnpin: (PinnedMessage) -> Unit,
+    onDismiss: () -> Unit,
+) = AfshSheet(title = stringResource(R.string.pinned_messages), onDismiss = onDismiss) {
+    val context = LocalContext.current
+    pinned.asReversed().forEach { pin ->
+        AfshSheetItem(
+            label = pin.text.replace('\n', ' '),
+            icon = AfshIcon.Pin,
+            supporting = dayAndTime(context, pin.date * 1000L),
+            onClick = { dismissThen { onOpen(pin) } },
+            trailing = {
+                IconButton(onClick = { onUnpin(pin) }) {
+                    Icon(AfshIcon.Close.painter(), contentDescription = stringResource(R.string.unpin_message))
+                }
+            },
+        )
     }
 }

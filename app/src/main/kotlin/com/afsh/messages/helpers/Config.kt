@@ -84,7 +84,7 @@ class Config(context: Context) : BaseConfig(context) {
 
     /** On by default: Persian text fills an SMS at 70 characters, and each further part costs another SMS. */
     var showCharacterCounter: Boolean
-        get() = prefs.getBoolean(SHOW_CHARACTER_COUNTER, true)
+        get() = prefs.getBoolean(SHOW_CHARACTER_COUNTER, false)
         set(showCharacterCounter) = prefs.edit()
             .putBoolean(SHOW_CHARACTER_COUNTER, showCharacterCounter).apply()
 
