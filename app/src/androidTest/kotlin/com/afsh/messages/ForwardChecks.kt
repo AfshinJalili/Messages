@@ -45,21 +45,24 @@ class ForwardChecks {
         }
     }
 
+    /** A row is one node with a description of its own. */
+    private fun chat(title: String) = compose.onNodeWithContentDescription(title, substring = true)
+
     private fun send(count: Int) =
         compose.onNodeWithText(compose.activity.resources.getQuantityString(R.plurals.forward_send_to, count, count))
 
     @Test
     fun aTapOpensThatConversation() {
         show()
-        compose.onNodeWithText("Dad").performClick()
+        chat("Dad").performClick()
         assertEquals(listOf<ForwardEvent>(ForwardEvent.Open(dad)), events)
     }
 
     @Test
     fun aLongPressStartsChoosingSeveral() {
         show()
-        compose.onNodeWithText("Mina Farahani").performTouchInput { longClick() }
-        compose.onNodeWithText("Dad").performClick()
+        chat("Mina Farahani").performTouchInput { longClick() }
+        chat("Dad").performClick()
         send(2).assertIsDisplayed().assertIsEnabled().performClick()
         assertEquals(listOf(ForwardEvent.Toggle(mina), ForwardEvent.Toggle(dad), ForwardEvent.SendToChosen), events)
     }
