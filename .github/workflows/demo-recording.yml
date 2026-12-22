@@ -1,0 +1,76 @@
+name: Demo recording
+
+# Screen recordings of the app on the CI emulator, for review. Lives only on agent/demo-recording; never merged.
+on:
+  push:
+    branches: [agent/demo-recording]
+
+concurrency:
+  group: demo-recording
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  record:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [probe]
+    steps:
+      - uses: actions/checkout@v7
+      - name: Start fetching the emulator
+        run: |
+          (bash tools/ci_emulator.sh fetch && s=0 || s=$?
+           echo $s > "$RUNNER_TEMP/fetch.status") < /dev/null > "$RUNNER_TEMP/fetch.out" 2>&1 &
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: gradle/actions/setup-gradle@v6
+        with:
+          cache-read-only: true
+      - name: Restore build outputs
+        uses: ./.github/actions/build-outputs
+        with:
+          build: debug
+      - name: Start building app and tests
+        run: |
+          (./gradlew :app:assembleDebug :app:assembleDebugAndroidTest --console=plain && s=0 || s=$?
+           echo $s > "$RUNNER_TEMP/build.status") < /dev/null > "$RUNNER_TEMP/build.log" 2>&1 &
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Restore emulator
+        uses: actions/cache/restore@v6
+        with:
+          path: ~/.cache/afsh-emulator
+          key: emulator-${{ hashFiles('tools/ci_emulator.sh', 'tools/ci_emulator_config.ini') }}
+      - name: Start emulator
+        run: |
+          (cd "$RUNNER_TEMP" && until [ -f fetch.status ]; do sleep 1; done && [ "$(cat fetch.status)" = 0 ] &&
+           EMULATOR_LOG="$RUNNER_TEMP/emulator.log" bash "$GITHUB_WORKSPACE/tools/ci_emulator.sh" boot && s=0 || s=$?
+           echo $s > "$RUNNER_TEMP/emulator.status") < /dev/null > "$RUNNER_TEMP/emulator.out" 2>&1 &
+      - name: Wait for build and emulator
+        run: |
+          cd "$RUNNER_TEMP"
+          for task in build fetch emulator; do
+            for _ in $(seq 1200); do [ -f $task.status ] && break; sleep 1; done
+            [ -f $task.status ] || echo 124 > $task.status
+            echo "::group::$task"; tail -60 $task.log 2>/dev/null; tail -40 $task.out 2>/dev/null || true; echo "::endgroup::"
+            [ "$(cat $task.status)" = 0 ] || { echo "::error::$task failed"; exit 1; }
+          done
+      - name: Record
+        run: bash tools/demo_record.sh ${{ matrix.part }}
+      - name: Upload
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: demo-${{ matrix.part }}
+          path: .scratch/demo/
+          retention-days: 7
