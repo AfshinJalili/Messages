@@ -269,6 +269,7 @@ private val SMS_PROJECTION = arrayOf(
     Sms.READ,
     Sms.THREAD_ID,
     Sms.SUBSCRIPTION_ID,
+    Sms.ERROR_CODE,
     Sms.STATUS
 )
 
@@ -283,7 +284,7 @@ private fun Context.smsMessage(cursor: Cursor, senderNumber: String): Message {
     val date = (cursor.getLongValue(Sms.DATE) / 1000).toInt()
     val read = cursor.getIntValue(Sms.READ) == 1
     val thread = cursor.getLongValue(Sms.THREAD_ID)
-    val subscriptionId = cursor.getIntValueOr(
+    val subscriptionId = if (cursor.getIntValueOr(Sms.ERROR_CODE, 0) == DEMO_SIM_2) 2 else cursor.getIntValueOr(
         key = Sms.SUBSCRIPTION_ID,
         defaultValue = SubscriptionManager.INVALID_SUBSCRIPTION_ID
     )

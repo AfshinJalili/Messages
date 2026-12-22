@@ -1,0 +1,614 @@
+package com.afsh.messages.demo
+
+import android.content.Intent
+import android.graphics.Point
+import android.graphics.Rect
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.uiautomator.By
+import com.afsh.commons.extensions.appLockManager
+import com.afsh.commons.helpers.PROTECTION_PIN
+import com.afsh.messages.R
+import com.afsh.messages.demo.DemoDriver.back
+import com.afsh.messages.demo.DemoDriver.context
+import com.afsh.messages.demo.DemoDriver.device
+import com.afsh.messages.demo.DemoDriver.fa
+import com.afsh.messages.demo.DemoDriver.find
+import com.afsh.messages.demo.DemoDriver.findOrNull
+import com.afsh.messages.demo.DemoDriver.hold
+import com.afsh.messages.demo.DemoDriver.home
+import com.afsh.messages.demo.DemoDriver.incoming
+import com.afsh.messages.demo.DemoDriver.openInbox
+import com.afsh.messages.demo.DemoDriver.pause
+import com.afsh.messages.demo.DemoDriver.record
+import com.afsh.messages.demo.DemoDriver.send
+import com.afsh.messages.demo.DemoDriver.swipe
+import com.afsh.messages.demo.DemoDriver.tap
+import com.afsh.messages.demo.DemoDriver.tapAt
+import com.afsh.messages.demo.DemoDriver.tapComposer
+import com.afsh.messages.demo.DemoDriver.tapRes
+import com.afsh.messages.demo.DemoDriver.type
+import com.afsh.messages.extensions.config
+import com.afsh.messages.helpers.Reminder
+import com.afsh.messages.helpers.Reminders
+import com.afsh.messages.receivers.ReminderReceiver
+import org.junit.Before
+import org.junit.BeforeClass
+import org.junit.FixMethodOrder
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.junit.runners.MethodSorters
+
+private typealias Commons = com.afsh.commons.R.string
+
+
+abstract class DemoPart {
+    @Before
+    fun inbox() {
+        device.pressHome()
+        openInbox()
+    }
+
+    protected fun openAli(label: String) {
+        tap(DemoSeed.ALI + " · " + label)
+        pause(1500)
+    }
+
+    protected fun openChat(title: String) {
+        tap(title)
+        pause(1500)
+    }
+
+    protected fun tab(id: Int) {
+        tap(fa(id))
+        pause(900)
+    }
+
+    protected fun bubble(text: String): Rect = find(text).visibleBounds
+
+    companion object {
+        @JvmStatic
+        @BeforeClass
+        fun seed() = DemoSeed.run()
+    }
+}
+
+@RunWith(AndroidJUnit4::class)
+@FixMethodOrder(MethodSorters.NAME_ASCENDING)
+class DemoNumbers : DemoPart() {
+    @Test fun a1_inbox() = record("a1_two_numbers_inbox") {
+        pause(1500)
+        repeat(4) { swipe(1200, 420, 9) }
+        repeat(5) { swipe(420, 1250, 9) }
+        pause(800)
+        tap(fa(R.string.inbox_search_hint))
+        type("علی رض")
+        device.pressBack()
+        pause(2500)
+    }
+
+    @Test fun a2_switch() = record("a2_switch_number") {
+        openAli("موبایل")
+        repeat(4) { swipe(450, 1150, 8) }
+        pause(700)
+        findOrNull(fa(R.string.scroll_to_latest_message), 1500)?.let { tapAt(it.visibleBounds) } ?: repeat(5) { swipe(1150, 400, 6) }
+        tapComposer()
+        type("جلسه‌ی فردا ساعت ده، دفتر ولیعصر. یادت نره")
+        pause(800)
+        tapRes(R.string.change_number)
+        pause(2200)
+        tap("کار")
+        pause(2500)
+        send()
+        pause(1800)
+    }
+
+    @Test fun a3_wrong_number() = record("a3_send_to_other_number") {
+        openAli("موبایل")
+        tapComposer()
+        type("نسخه‌ی نهایی قرارداد رو فرستادم")
+        send()
+        device.pressBack()
+        pause(900)
+        tapAt(bubble("نسخه‌ی نهایی"))
+        pause(1500)
+        tapRes(R.string.send_to_other_number)
+        pause(2500)
+        send()
+        pause(1500)
+    }
+
+    @Test fun a4_default() = record("a4_default_number") {
+        openAli("موبایل")
+        tap(DemoSeed.ALI)
+        pause(1500)
+        swipe(1150, 500)
+        pause(800)
+        tap("کار")
+        pause(1500)
+        back()
+        back()
+        tapRes(R.string.new_message)
+        pause(1200)
+        type("علی رضا")
+        pause(1200)
+        tap(DemoSeed.ALI)
+        pause(2500)
+    }
+
+    @Test fun a5_family() = record("a5_shared_home_number") {
+        tapRes(R.string.new_message)
+        pause(1500)
+        type("+982144")
+        pause(2500)
+        findOrNull(DemoSeed.DAD, 3000)
+        pause(1500)
+    }
+}
+
+@RunWith(AndroidJUnit4::class)
+@FixMethodOrder(MethodSorters.NAME_ASCENDING)
+class DemoSims : DemoPart() {
+    @Test fun b1_follows() = record("b1_right_sim") {
+        openChat(DemoSeed.MINA)
+        pause(1200)
+        tapComposer()
+        type("باشه، تا نیم ساعت دیگه می‌رسم")
+        pause(1500)
+        send()
+        pause(1200)
+        device.pressBack()
+        pause(500)
+        back()
+        pause(1200)
+        openChat(DemoSeed.MINA)
+        tapComposer()
+        type("رسیدم")
+        pause(2000)
+    }
+
+    @Test fun b2_once_or_always() = record("b2_sim_once_or_always") {
+        openChat(DemoSeed.MINA)
+        tapRes(R.string.composer_change_sim)
+        pause(1800)
+        tapComposer()
+        type("اینو از اون یکی خطم فرستادم")
+        pause(900)
+        send()
+        pause(2500)
+        tapRes(R.string.composer_change_sim)
+        pause(900)
+        tapRes(R.string.sim_always)
+        pause(900)
+        type("از این به بعد همین خط")
+        send()
+        pause(1800)
+    }
+
+    @Test fun b3_notification() = record("b3_sim_in_notification") {
+        home()
+        incoming(DemoSeed.ALI_WORK, "سلام، پیش‌نویس گزارش آماده‌ست. کی می‌رسی دفتر؟", sim = 2)
+        pause(3500)
+        device.openNotification()
+        pause(2500)
+        val choice = fa(R.string.quick_reply_1)
+        if (findOrNull(choice, 2500) == null) {
+            findOrNull(DemoSeed.ALI, 1500)?.let { swipe(it.visibleBounds.centerY(), it.visibleBounds.centerY() + 300, 20) }
+        }
+        tap(choice)
+        pause(2500)
+        device.pressBack()
+        openInbox()
+        openAli("کار")
+        pause(2000)
+    }
+}
+
+@RunWith(AndroidJUnit4::class)
+@FixMethodOrder(MethodSorters.NAME_ASCENDING)
+class DemoSafety : DemoPart() {
+    @Test fun c1_codes() = record("c1_copy_code") {
+        home()
+        incoming("TaxiYab", "کد ورود به تاکسی‌یاب: 482913\nاین کد را به کسی ندهید.")
+        pause(3500)
+        device.openNotification()
+        pause(2000)
+        if (findOrNull("482913", 1500) == null) swipe(420, 760, 20)
+        tap(fa(R.string.copy_otp_code, "482913"))
+        pause(1800)
+        incoming(DemoSeed.BANK, "رمز پویا: 91827364\nمبلغ: 2,500,000 ریال\nکارت: 6037****4321")
+        pause(3500)
+        device.pressBack()
+        pause(700)
+    }
+
+    @Test fun c2_scam() = record("c2_scam_warning") {
+        home()
+        incoming("+989017770011", "ابلاغیه‌ی الکترونیک شماره ۱۴۰۵۹۲ علیه شما ثبت شد. مشاهده و پیگیری: http://sana-eblagh.xyz/p")
+        pause(4000)
+        openInbox()
+        tap("+989017770011")
+        pause(3500)
+        val body = bubble("ابلاغیه")
+        // The link is on the bubble's last lines.
+        val link = device.findObjects(By.clickable(true)).map { it.visibleBounds }
+            .filter { body.contains(it.centerX(), it.centerY()) && it.height() < 120 && it.width() < body.width() }.minByOrNull { it.height() * it.width() }
+        if (link != null) tapAt(link)
+        pause(3000)
+        findOrNull(fa(Commons.cancel), 1500)?.let { tapAt(it.visibleBounds) }
+        pause(900)
+        tapRes(R.string.scam_block)
+        pause(2500)
+    }
+
+    @Test fun c3_old_codes() = record("c3_clear_old_codes") {
+        tap("MailBox")
+        pause(1800)
+        back()
+        tab(Commons.settings)
+        tapRes(R.string.settings_privacy)
+        pause(1200)
+        tapRes(R.string.delete_old_codes)
+        pause(2500)
+        tapRes(R.string.turn_on)
+        pause(3000)
+        device.pressBack()
+        pause(700)
+        tab(R.string.inbox_nav_library)
+        swipe(1100, 600)
+        tap(fa(Commons.recycle_bin))
+        pause(2500)
+    }
+
+    @Test fun c4_recents() {
+        record("c4_recents_hidden") {
+            openChat(DemoSeed.MINA)
+            device.pressRecentApps()
+            pause(2500)
+            device.pressHome()
+            pause(800)
+            context.config.appPasswordHash = "demo"
+            context.config.appProtectionType = PROTECTION_PIN
+            context.config.isAppPasswordProtectionOn = true
+            context.appLockManager.unlock()
+            openInbox()
+            openChat(DemoSeed.MINA)
+            pause(1200)
+            device.pressRecentApps()
+            pause(3000)
+        }
+        context.config.isAppPasswordProtectionOn = false
+        context.config.appPasswordHash = ""
+        context.appLockManager.unlock()
+        device.pressHome()
+    }
+
+    @Test fun c5_chat_lock() = record("c5_locked_chat") {
+        openChat(DemoSeed.SARA)
+        tap(fa(Commons.more_options))
+        pause(1200)
+        tapRes(R.string.lock_chat)
+        pause(1500)
+        type("2580")
+        tapRes(R.string.save_name)
+        pause(3000)
+        tap(fa(R.string.inbox_search_hint))
+        type("سارا")
+        pause(2500)
+        tapAt(device.findObject(By.clazz("android.widget.EditText")).visibleBounds)
+        val field = device.findObject(By.clazz("android.widget.EditText"))
+        field.text = ""
+        pause(500)
+        type("2580")
+        find(fa(R.string.locked_chats), 6000)
+        pause(1800)
+        tap(DemoSeed.SARA)
+        pause(2500)
+    }
+
+    @Test fun c6_bin() = record("c6_recycle_bin") {
+        hold("Kelinik")
+        tap(fa(Commons.delete))
+        pause(1800)
+        find(fa(Commons.cancel))
+        val confirm = device.findObjects(By.text(fa(Commons.delete))).maxByOrNull { it.visibleBounds.centerY() }!!
+        tapAt(confirm.visibleBounds)
+        pause(7500)
+        tab(R.string.inbox_nav_library)
+        swipe(1100, 600)
+        tap(fa(Commons.recycle_bin))
+        pause(1500)
+        tap("Kelinik")
+        pause(2000)
+        tap(fa(Commons.more_options))
+        pause(900)
+        tapRes(R.string.restore_all_messages)
+        pause(1200)
+        tapRes(R.string.restore)
+        pause(2500)
+    }
+}
+
+@RunWith(AndroidJUnit4::class)
+@FixMethodOrder(MethodSorters.NAME_ASCENDING)
+class DemoCompose : DemoPart() {
+    @Test fun d1_undo() = record("d1_undo_send") {
+        tab(Commons.settings)
+        tapRes(R.string.settings_writing)
+        pause(900)
+        tapRes(R.string.undo_send)
+        pause(1200)
+        tap("۵ ثانیه")
+        pause(1200)
+        device.pressBack()
+        pause(700)
+        tab(R.string.inbox_nav_inbox)
+        openChat(DemoSeed.MINA)
+        tapComposer()
+        type("فردا نمیام، حوصله‌ش رو ندارم")
+        send()
+        pause(1500)
+        tap(fa(Commons.undo))
+        pause(1200)
+        device.findObject(By.clazz("android.widget.EditText")).text = ""
+        type("فردا یه کم دیرتر می‌رسم")
+        send()
+        pause(6500)
+        context.config.undoSendSeconds = 0
+    }
+
+    @Test fun d2_repeat() = record("d2_repeat_every_month") {
+        openChat(DemoSeed.MOM)
+        tapComposer()
+        type("مامان جان، قبض‌های این ماه رو پرداخت کردم ❤️")
+        tapRes(R.string.attachment)
+        pause(1500)
+        tapRes(R.string.composer_send_later)
+        pause(1800)
+        swipe(1150, 500)
+        tapRes(R.string.repeat_monthly)
+        pause(1500)
+        swipe(1150, 500)
+        tapRes(R.string.schedule_message)
+        pause(3500)
+    }
+
+    @Test fun d3_quick() = record("d3_quick_replies") {
+        openChat(DemoSeed.REZA)
+        tapRes(R.string.attachment)
+        pause(1200)
+        tapRes(R.string.quick_replies)
+        pause(1800)
+        tapAt(device.findObject(By.clazz("android.widget.EditText")).visibleBounds)
+        type("پشت فرمونم، می‌رسم زنگ می‌زنم")
+        tap(fa(R.string.quick_reply_new))
+        device.pressBack()
+        pause(1200)
+        tap("پشت فرمونم")
+        pause(1200)
+        send()
+        pause(1500)
+    }
+
+    @Test fun d4_counter() = record("d4_sms_counter") {
+        openChat(DemoSeed.MINA)
+        tapComposer()
+        type("سلام، برنامه‌ی آخر هفته این شد: جمعه ساعت شش صبح دم مترو تجریش، بعدش می‌ریم دربند و صبحانه رو همون‌جا می‌خوریم. ")
+        pause(1500)
+        type("لطفاً کفش مناسب و آب همراهتون باشه. اگه کسی ماشین میاره بگه که هماهنگ کنیم، برگشت هم حدود دو بعدازظهره.")
+        pause(2500)
+    }
+
+    @Test fun d5_group() = record("d5_group_notice") {
+        tapRes(R.string.new_message)
+        pause(1200)
+        tapRes(R.string.start_a_group)
+        pause(1200)
+        listOf("مینا" to DemoSeed.MINA, "سارا" to DemoSeed.SARA, "رضا مح" to DemoSeed.REZA).forEach { (query, name) ->
+            type(query)
+            pause(700)
+            val hit = device.findObjects(By.textContains(name)).ifEmpty { device.findObjects(By.descContains(name)) }.maxByOrNull { it.visibleBounds.centerY() }
+            tapAt(checkNotNull(hit) { "No $name" }.visibleBounds)
+            pause(500)
+        }
+        device.pressBack()
+        pause(700)
+        tap("ادامه")
+        pause(3000)
+        tapRes(R.string.change)
+        pause(3000)
+        tapRes(R.string.group_mode_mms)
+        pause(2000)
+        context.config.sendGroupMessageMMS = false
+    }
+
+    @Test fun d6_photos() = record("d6_several_photos") {
+        openChat(DemoSeed.SARA)
+        tapRes(R.string.attachment)
+        pause(1200)
+        tapRes(R.string.attach_photos)
+        pause(3500)
+        val photos = device.findObjects(By.descContains("Photo")).ifEmpty { device.findObjects(By.clickable(true).hasChild(By.clazz("android.widget.ImageView"))) }
+            .map { it.visibleBounds }.filter { it.width() in 120..400 && it.height() in 120..400 }
+        check(photos.size >= 3) { "Photo picker shows ${photos.size} photos" }
+        photos.take(4).forEach { tapAt(it) }
+        pause(900)
+        (findOrNull("Add", 2000) ?: find("Done", 2000)).let { tapAt(it.visibleBounds) }
+        pause(4000)
+        tapComposer()
+        type("اینم عکس‌های جمعه")
+        pause(1800)
+    }
+
+    @Test fun d7_forward() = record("d7_forward_several") {
+        openChat(DemoSeed.REZA)
+        swipe(500, 900)
+        hold("شماره‌ی تعمیرکار")
+        tap("آدرس کلینیک")
+        pause(1500)
+        tapRes(R.string.forward_message)
+        pause(1800)
+        type("مینا")
+        pause(1000)
+        tap(DemoSeed.MINA)
+        pause(3000)
+    }
+}
+
+@RunWith(AndroidJUnit4::class)
+@FixMethodOrder(MethodSorters.NAME_ASCENDING)
+class DemoChat : DemoPart() {
+    @Test fun e1_partial() = record("e1_copy_part") {
+        openChat(DemoSeed.REZA)
+        swipe(600, 800)
+        val text = bubble("آدرس کلینیک")
+        DemoDriver.holdAt(text.centerX(), text.centerY())
+        pause(1200)
+        val now = bubble("آدرس کلینیک")
+        DemoDriver.holdAt(now.centerX(), now.top + 40)
+        pause(1500)
+        DemoDriver.drag(Point(now.centerX() - 30, now.top + 95), Point(now.left + 60, now.top + 95))
+        pause(2000)
+        (findOrNull("Copy", 1500) ?: findOrNull(fa(Commons.copy), 1000))?.let { tapAt(it.visibleBounds) }
+        pause(1800)
+    }
+
+    @Test fun e2_number() = record("e2_number_in_message") {
+        openChat(DemoSeed.REZA)
+        swipe(600, 800)
+        val body = bubble("شماره‌ی تعمیرکار")
+        val link = device.findObjects(By.clickable(true)).map { it.visibleBounds }
+            .filter { body.contains(it.centerX(), it.centerY()) && it.width() < body.width() - 20 && it.height() < body.height() - 20 }
+            .minByOrNull { it.width() * it.height() }
+        tapAt(checkNotNull(link) { "No link in $body" })
+        pause(2500)
+        tapRes(R.string.message_number)
+        pause(2500)
+    }
+
+    @Test fun e3_pin() = record("e3_pinned_message") {
+        openAli("موبایل")
+        repeat(9) { swipe(420, 1200, 6) }
+        val wanted = listOf("ساعت ده، دفتر", "رمز وای‌فای", "ساعت شش صبح", "تولد مامان", "بلیت‌ها رو")
+        var target: String? = null
+        for (attempt in 0..8) {
+            target = wanted.firstOrNull { findOrNull(it, 0)?.visibleBounds?.centerY() in 350..1100 }
+            if (target != null) break
+            swipe(500, 1000, 10)
+        }
+        tapAt(bubble(checkNotNull(target) { "None of the wanted messages came by" }))
+        pause(1200)
+        swipe(1300, 900)
+        tapRes(R.string.pin_message)
+        pause(1800)
+        findOrNull(fa(R.string.scroll_to_latest_message), 3000)?.let { tapAt(it.visibleBounds) }
+        pause(2500)
+        tapRes(R.string.pinned_message)
+        pause(3000)
+    }
+
+    @Test fun e4_reminder() = record("e4_reminder") {
+        openChat(DemoSeed.REZA)
+        swipe(600, 800)
+        tapAt(bubble("آدرس کلینیک").let { Rect(it.left, it.top, it.right, it.top + 60) })
+        pause(1000)
+        swipe(1300, 900)
+        tapRes(R.string.remind_me)
+        pause(2200)
+        tapRes(R.string.remind_hour)
+        pause(3000)
+        home()
+        // An hour later: the alarm's own broadcast, sent now.
+        val stored = context.config.storedList("message_reminders", Reminder.serializer())
+        context.sendBroadcast(Intent(context, ReminderReceiver::class.java).putExtra(Reminders.REMINDER_ID, stored.last().id))
+        pause(3000)
+        device.openNotification()
+        pause(2200)
+        tap("آدرس کلینیک")
+        pause(3000)
+    }
+
+    @Test fun e5_snooze() = record("e5_snooze_chat") {
+        hold("مدیر ساختمان".takeIf { findOrNull(it, 500) != null } ?: DemoSeed.SARA)
+        pause(900)
+        tapRes(R.string.mute_conversation)
+        pause(2200)
+        tapRes(R.string.mute_eight_hours)
+        pause(3000)
+        hold(DemoSeed.SARA)
+        pause(600)
+        findOrNull(fa(R.string.unmute_conversation), 1500)
+        device.pressBack()
+        pause(900)
+    }
+
+    @Test fun e6_folders() = record("e6_folders") {
+        hold(DemoSeed.MINA)
+        tap(DemoSeed.SARA)
+        tap(DemoSeed.MOM)
+        pause(900)
+        tap(fa(Commons.more_options))
+        pause(1000)
+        tapRes(R.string.add_to_folder)
+        pause(1300)
+        type("خانواده")
+        tapRes(R.string.save_name)
+        pause(1800)
+        repeat(2) { swipeChips() }
+        tap("خانواده")
+        pause(2500)
+        hold("خانواده".let { it })
+        pause(2000)
+        device.pressBack()
+        pause(700)
+        repeat(2) { swipeChips(back = true) }
+        tapRes(R.string.inbox_all)
+        pause(1200)
+    }
+
+    /** Persian chips start at the right, so later ones come in from the left. */
+    private fun swipeChips(back: Boolean = false) {
+        val y = find(fa(R.string.inbox_unread)).visibleBounds.centerY()
+        if (back) device.swipe(600, y, 120, y, 14) else device.swipe(120, y, 600, y, 14)
+        pause(700)
+    }
+}
+
+@RunWith(AndroidJUnit4::class)
+@FixMethodOrder(MethodSorters.NAME_ASCENDING)
+class DemoMoney : DemoPart() {
+    @Test fun f1_bank() = record("f1_bank_accounts") {
+        openChat(DemoSeed.BANK)
+        pause(1200)
+        repeat(3) { swipe(500, 1150, 10) }
+        back()
+        incoming(DemoSeed.BANK, "برداشت:12,750,000\nحساب:0104578321\nمانده:171,750,000")
+        pause(3000)
+        tab(R.string.inbox_nav_library)
+        tapRes(R.string.bank_accounts)
+        pause(3500)
+        swipe(1150, 500)
+        swipe(1150, 500)
+        pause(1200)
+        swipe(500, 1200)
+        swipe(500, 1200)
+        pause(800)
+        tap("۱٬۲۷۵٬۰۰۰")
+        pause(3000)
+    }
+
+    @Test fun f2_backup() = record("f2_weekly_backup") {
+        tab(Commons.settings)
+        swipe(1150, 500)
+        tapRes(R.string.settings_backup)
+        pause(1200)
+        tapRes(R.string.weekly_backup)
+        pause(3500)
+        findOrNull("Documents", 2500)?.let { tapAt(it.visibleBounds) }
+        pause(1800)
+        val use = findOrNull("USE THIS FOLDER", 3000) ?: find("Use this folder", 3000)
+        tapAt(use.visibleBounds)
+        pause(1500)
+        (findOrNull("ALLOW", 2500) ?: findOrNull("Allow", 1000))?.let { tapAt(it.visibleBounds) }
+        pause(9000)
+    }
+}

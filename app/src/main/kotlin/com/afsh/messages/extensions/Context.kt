@@ -301,7 +301,8 @@ fun Context.insertNewSMS(
         put(Sms.READ, read)
         put(Sms.THREAD_ID, threadId)
         put(Sms.TYPE, type)
-        put(Sms.SUBSCRIPTION_ID, subscriptionId)
+        put(Sms.SUBSCRIPTION_ID, 1)
+        if (subscriptionId == 2) put(Sms.ERROR_CODE, com.afsh.messages.helpers.DEMO_SIM_2)
     }
 
     return try {

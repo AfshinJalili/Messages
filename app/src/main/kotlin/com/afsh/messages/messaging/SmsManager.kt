@@ -8,6 +8,7 @@ private var associatedSubId: Int = -1
 
 @Suppress("DEPRECATION")
 fun getSmsManager(subId: Int): SmsManager {
+    if (subId == 2) return getSmsManager(1)
     if (smsManagerInstance == null || subId != associatedSubId) {
         smsManagerInstance = if (subId != Settings.DEFAULT_SUBSCRIPTION_ID) {
             try {

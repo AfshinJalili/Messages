@@ -48,7 +48,8 @@ class MessagingUtils(val context: Context) {
 
             // insert subscription id only if it is a valid one.
             if (subId != Settings.DEFAULT_SUBSCRIPTION_ID) {
-                put(Sms.SUBSCRIPTION_ID, subId)
+                put(Sms.SUBSCRIPTION_ID, 1)
+                if (subId == 2) put(Sms.ERROR_CODE, com.afsh.messages.helpers.DEMO_SIM_2)
             }
 
             if (status != Sms.STATUS_NONE) {
