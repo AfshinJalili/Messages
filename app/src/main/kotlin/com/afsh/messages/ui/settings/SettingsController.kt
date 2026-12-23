@@ -22,6 +22,7 @@ import com.afsh.messages.activities.LockedChatsActivity
 import com.afsh.messages.activities.SimpleActivity
 import com.afsh.messages.extensions.config
 import com.afsh.messages.extensions.messagesDB
+import com.afsh.messages.helpers.AppIcon
 import com.afsh.messages.helpers.BackupFile
 import com.afsh.messages.helpers.CodeCleanup
 import com.afsh.messages.helpers.ExportOutcome
@@ -207,6 +208,7 @@ class SettingsController(
             ColorUtils.calculateLuminance(activity.config.backgroundColor) < DARK_LUMINANCE -> ThemeChoice.DARK
             else -> ThemeChoice.LIGHT
         },
+        appIcon = activity.config.appIcon,
         fontSize = activity.config.fontSize,
         language = Locale.getDefault().displayLanguage,
         languagePicker = isTiramisuPlus(),
@@ -247,6 +249,7 @@ class SettingsController(
         when (event) {
             is SettingsEvent.Open -> pages += event.page
             is SettingsEvent.SetTheme -> setTheme(event.theme)
+            is SettingsEvent.SetAppIcon -> setAppIcon(event.icon)
             is SettingsEvent.SetFontSize -> update { activity.config.fontSize = event.size }.also { onThemeChanged() }
             SettingsEvent.ChangeLanguage -> if (isTiramisuPlus()) activity.launchChangeAppLanguageIntent()
             is SettingsEvent.SetUseEnglish -> {
@@ -365,6 +368,17 @@ class SettingsController(
             }
             activity.config.syncAccentWithTheme()
         }
+        onThemeChanged()
+    }
+
+    /** The icon on the home screen, and with it the app's colors and drawings. */
+    private fun setAppIcon(icon: AppIcon) {
+        if (icon == activity.config.appIcon) return
+        update {
+            activity.config.appIcon = icon
+            activity.config.syncAccentWithTheme()
+        }
+        icon.show(activity)
         onThemeChanged()
     }
 

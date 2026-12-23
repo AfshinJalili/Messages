@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Generated logo assets must match tools/export_icon.py from the foreground vector."""
+"""Generated logo assets must match tools/export_icon.py from the launcher icon."""
 import subprocess
 import sys
 from pathlib import Path

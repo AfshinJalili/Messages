@@ -12,7 +12,10 @@ import androidx.compose.ui.graphics.toArgb
 import com.afsh.commons.extensions.getProperPrimaryColor
 import com.afsh.commons.extensions.getThemeId
 import com.afsh.messages.activities.MainActivity
+import com.afsh.messages.helpers.AppIcon
+import com.afsh.messages.helpers.AppPalette
 import com.afsh.messages.helpers.Config
+import com.afsh.messages.helpers.afshPalette
 import com.afsh.messages.helpers.afshXmlTheme
 import com.afsh.messages.helpers.primaryRoleColor
 import com.afsh.messages.ui.afshColorScheme
@@ -59,9 +62,14 @@ class DesignChecks {
 
     @Test
     fun xmlThemesMirrorTheComposeRoles() {
-        for ((style, dark) in listOf(R.style.AppTheme_Afsh_Light to false, R.style.AppTheme_Afsh_Dark to true)) {
+        for ((style, dark, palette) in listOf(
+            Triple(R.style.AppTheme_Afsh_Light, false, AppPalette.BLUE),
+            Triple(R.style.AppTheme_Afsh_Dark, true, AppPalette.BLUE),
+            Triple(R.style.AppTheme_Afsh_Coral_Light, false, AppPalette.CORAL),
+            Triple(R.style.AppTheme_Afsh_Coral_Dark, true, AppPalette.CORAL),
+        )) {
             val context = ContextThemeWrapper(target, style)
-            val scheme = context.afshColorScheme(dark)
+            val scheme = context.afshColorScheme(dark, palette)
             fun attr(id: Int): Int = TypedValue().also { check(context.theme.resolveAttribute(id, it, true)) }.data
             for ((attrId, role) in listOf(
                 androidx.appcompat.R.attr.colorPrimary to scheme.primary,
@@ -74,12 +82,50 @@ class DesignChecks {
                 com.google.android.material.R.attr.colorOnSurface to scheme.onSurface,
             )) {
                 check(attr(attrId) == role.toArgb()) {
-                    "${context.resources.getResourceEntryName(attrId)} in ${if (dark) "dark" else "light"} is not its Compose role"
+                    "${context.resources.getResourceEntryName(attrId)} in $palette ${if (dark) "dark" else "light"} is not its Compose role"
                 }
             }
-            val primary = scheme.primary.toArgb()
-            check(ColorUtils.calculateContrast(primary, scheme.surface.toArgb()) >= 4.5)
-            check(ColorUtils.calculateContrast(scheme.onPrimary.toArgb(), primary) >= 4.5)
+        }
+    }
+
+    @Test
+    fun textIsReadableInEveryPalette() {
+        for (palette in AppPalette.entries) for (dark in listOf(false, true)) {
+            val scheme = target.afshColorScheme(dark, palette)
+            for ((name, text, behind) in listOf(
+                Triple("onPrimary", scheme.onPrimary, scheme.primary),
+                Triple("onPrimaryContainer", scheme.onPrimaryContainer, scheme.primaryContainer),
+                Triple("onSecondary", scheme.onSecondary, scheme.secondary),
+                Triple("onSecondaryContainer", scheme.onSecondaryContainer, scheme.secondaryContainer),
+                Triple("onTertiary", scheme.onTertiary, scheme.tertiary),
+                Triple("onTertiaryContainer", scheme.onTertiaryContainer, scheme.tertiaryContainer),
+                Triple("onError", scheme.onError, scheme.error),
+                Triple("onErrorContainer", scheme.onErrorContainer, scheme.errorContainer),
+                Triple("primary", scheme.primary, scheme.surface),
+                Triple("error", scheme.error, scheme.surface),
+                Triple("onSurfaceVariant", scheme.onSurfaceVariant, scheme.surfaceContainerHighest),
+                Triple("onSurface", scheme.onSurface, scheme.surfaceContainerHighest),
+                Triple("inversePrimary", scheme.inversePrimary, scheme.inverseSurface),
+            )) {
+                val contrast = ColorUtils.calculateContrast(text.toArgb(), behind.toArgb())
+                check(contrast >= 4.5) { "$name in $palette ${if (dark) "dark" else "light"} has a contrast of $contrast" }
+            }
+        }
+    }
+
+    @Test
+    fun theIconPicksThePalette() = withIsolatedPreferences { context, config ->
+        config.isSystemThemeEnabled = false
+        config.backgroundColor = context.surface(dark = false)
+        config.applyThemeDefaults()
+        check(config.appIcon == AppIcon.DEFAULT && context.afshPalette() == AppPalette.BLUE)
+        for (icon in AppIcon.entries) {
+            config.appIcon = icon
+            config.syncAccentWithTheme()
+            val role = context.afshColorScheme(dark = false, icon.palette).primary.toArgb()
+            check(context.primaryRoleColor() == role && context.getProperPrimaryColor() == role) { "$icon is not in its palette" }
+            val coral = icon.palette == AppPalette.CORAL
+            check(context.afshXmlTheme() == if (coral) R.style.AppTheme_Afsh_Coral_Light else R.style.AppTheme_Afsh_Light)
         }
     }
 

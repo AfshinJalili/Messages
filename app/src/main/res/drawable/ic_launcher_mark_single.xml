@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  The one bubble of the single icon as a flat silhouette, for themed icons.
+-->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path
+        android:fillColor="@color/m3_on_primary"
+        android:pathData="M46.19 35.78H61.81A13.88 13.88 0 0 1 75.69 49.66V57.47A13.88 13.88 0 0 1 61.81 71.35H36A3.69 3.69 0 0 1 32.31 67.66V49.66A13.88 13.88 0 0 1 46.19 35.78Z" />
+</vector>

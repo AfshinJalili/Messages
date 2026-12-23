@@ -24,39 +24,78 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
+import com.afsh.messages.helpers.AppPalette
 import com.afsh.messages.ui.Afsh
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
 private const val ASSET_DIR = "illustrations"
 private const val ALPHA_TRIM_THRESHOLD = 8
+
+/** Every drawing is shown at this size, so the character is equally tall on every screen. */
+private const val DP_PER_PIXEL = 0.9f
+
+/** The widest and the tallest drawing without its margin, in pixels at the common character size. */
+internal const val WIDEST_PIXELS = 366f
+internal const val TALLEST_PIXELS = 403f
+
 private val FallbackIconSize = 44.dp
 private val FallbackMedallionSize = 96.dp
 
 /**
  * Single owner of editorial character illustrations (lineless soft matte-gouache style; see `docs/illustrations.md`).
- * Each entry resolves `app/src/main/assets/illustrations/<assetName>_dark.webp` in dark mode when bundled, falling
- * back to `<assetName>.webp` and finally to a clean Material Symbol [fallbackIcon] when the raster asset is absent.
+ * Each entry resolves to one file per [AppPalette] and light or dark theme ([assetPath]), falling back to the light
+ * one and finally to a clean Material Symbol [fallbackIcon] when the raster asset is absent.
+ *
+ * [characterScale] is how large the character is drawn in the file, next to the standing pose of [OnboardingWelcome]:
+ * seated and lying poses fill the same square with a bigger figure. Showing each at `1 / characterScale` gives her one
+ * body size everywhere. It is measured on her face, which every pose shares; see the guide for how.
+ * [drawnHeight] is the height of the drawing in the file's pixels, without its margin, so its place is kept while
+ * the file loads.
  */
-enum class AfshIllustration(val assetName: String, val fallbackIcon: AfshIcon) {
-    OnboardingWelcome("onboarding_welcome", AfshIcon.Conversations),
-    OnboardingPrivacy("onboarding_privacy", AfshIcon.Lock),
-    OnboardingSpam("onboarding_spam", AfshIcon.SpamShield),
-    OnboardingCalendar("onboarding_calendar", AfshIcon.Calendar),
-    OnboardingPermissions("onboarding_permissions_alt", AfshIcon.Notifications),
-    EmptyInbox("empty_inbox", AfshIcon.Chat),
-    EmptySearch("empty_search_alt", AfshIcon.Search),
-    EmptyArchive("empty_archive", AfshIcon.Archive),
-    EmptyStarred("empty_starred", AfshIcon.Star),
-    EmptyUnread("empty_unread", AfshIcon.CheckAll),
+enum class AfshIllustration(
+    val assetName: String,
+    internal val characterScale: Float,
+    internal val drawnHeight: Int,
+    val fallbackIcon: AfshIcon,
+) {
+    OnboardingWelcome("onboarding_welcome", 1f, 401, AfshIcon.Conversations),
+    OnboardingPrivacy("onboarding_privacy", 1.20f, 401, AfshIcon.Lock),
+    OnboardingSpam("onboarding_spam", 1.20f, 394, AfshIcon.SpamShield),
+    OnboardingCalendar("onboarding_calendar", 1.19f, 400, AfshIcon.Calendar),
+    OnboardingPermissions("onboarding_permissions_alt", 1.05f, 403, AfshIcon.Notifications),
+    EmptyInbox("empty_inbox", 1.21f, 348, AfshIcon.Chat),
+    EmptySearch("empty_search_alt", 1.02f, 403, AfshIcon.Search),
+    EmptyArchive("empty_archive", 1f, 400, AfshIcon.Archive),
+    EmptyStarred("empty_starred", 1f, 402, AfshIcon.Star),
+    EmptyUnread("empty_unread", 1.14f, 401, AfshIcon.CheckAll),
+    ;
+
+    /** The coral drawings are the blue ones with recolored props, made by `tools/export_coral_illustrations.py`. */
+    internal fun assetPath(palette: AppPalette, dark: Boolean): String {
+        val folder = when (palette) {
+            AppPalette.BLUE -> ASSET_DIR
+            AppPalette.CORAL -> "$ASSET_DIR/coral"
+        }
+        return "$folder/$assetName${if (dark) "_dark" else ""}.webp"
+    }
 }
 
-private data class IllustrationCacheKey(val illustration: AfshIllustration, val dark: Boolean)
+private data class IllustrationCacheKey(val illustration: AfshIllustration, val palette: AppPalette, val dark: Boolean)
 
 private val illustrationCache =
     object : LruCache<IllustrationCacheKey, ImageBitmap>(AfshIllustration.entries.size * 2) {}
+
+/**
+ * How many dp one pixel of a drawing takes on a page [widthDp] wide. A page too narrow for the widest drawing
+ * shrinks all of them alike, so the character still never changes size from one screen to the next.
+ */
+internal fun illustrationDpPerPixel(widthDp: Float): Float = minOf(DP_PER_PIXEL, widthDp / WIDEST_PIXELS)
 
 private fun trimTransparentPadding(bitmap: Bitmap): Bitmap {
     val width = bitmap.width
@@ -91,27 +130,49 @@ private fun openAssetBitmap(context: Context, path: String): ImageBitmap? = runC
 
 private fun decodeIllustration(context: Context, key: IllustrationCacheKey): ImageBitmap? {
     illustrationCache.get(key)?.let { return it }
-    val name = key.illustration.assetName
-    val decoded = (if (key.dark) openAssetBitmap(context, "$ASSET_DIR/${name}_dark.webp") else null)
-        ?: openAssetBitmap(context, "$ASSET_DIR/$name.webp")
+    val decoded = openAssetBitmap(context, key.illustration.assetPath(key.palette, key.dark))
+        ?: openAssetBitmap(context, key.illustration.assetPath(key.palette, dark = false))
         ?: return null
     illustrationCache.put(key, decoded)
     return decoded
 }
 
 /**
- * Renders [illustration] from app assets when present (preferring the `_dark.webp` variant in dark theme, decoded off
- * the main thread and cached in memory), or a clean Material 3 circular icon medallion otherwise.
+ * Gives a drawing its size and place: full width, standing on the bottom edge. The slot is as tall as [illustration],
+ * or as the tallest one of all with [sharedHeight], and does not change when the picture loads.
+ */
+private fun Modifier.illustrationSlot(
+    illustration: AfshIllustration,
+    drawing: IntSize?,
+    sharedHeight: Boolean,
+) = layout { measurable, constraints ->
+    val dpPerPixel = illustrationDpPerPixel(constraints.maxWidth.toDp().value)
+    fun length(pixels: Int) = (pixels * dpPerPixel / illustration.characterScale).dp.roundToPx()
+    val height = if (sharedHeight) (TALLEST_PIXELS * dpPerPixel).dp.roundToPx() else length(illustration.drawnHeight)
+    val size = drawing?.let { IntSize(length(it.width), length(it.height)) } ?: IntSize(constraints.maxWidth, height)
+    val placeable = measurable.measure(Constraints.fixed(size.width, size.height))
+    layout(constraints.maxWidth, height) {
+        placeable.place((constraints.maxWidth - size.width) / 2, height - size.height)
+    }
+}
+
+/**
+ * Renders [illustration] from app assets when present (the active theme's palette and light or dark variant, decoded
+ * off the main thread and cached in memory), or a clean Material 3 circular icon medallion otherwise. It sizes itself,
+ * so the character is the same height on every screen: callers never pass a size. Pages the person swipes between
+ * pass [sharedHeight], which keeps the ground and the text under it in one place whatever the pose.
  */
 @Composable
 fun AfshIllustrationImage(
     illustration: AfshIllustration,
     modifier: Modifier = Modifier,
+    sharedHeight: Boolean = false,
     contentDescription: String? = null,
 ) {
     val context = LocalContext.current
     val dark = Afsh.dark
-    val key = remember(illustration, dark) { IllustrationCacheKey(illustration, dark) }
+    val palette = Afsh.palette
+    val key = remember(illustration, palette, dark) { IllustrationCacheKey(illustration, palette, dark) }
     var bitmap by remember(context, key) { mutableStateOf(illustrationCache.get(key)) }
     LaunchedEffect(context, key) {
         if (bitmap == null) {
@@ -119,16 +180,17 @@ fun AfshIllustrationImage(
         }
     }
     val loaded = bitmap
+    val slot = modifier.illustrationSlot(illustration, loaded?.let { IntSize(it.width, it.height) }, sharedHeight)
     if (loaded != null) {
         Image(
             bitmap = loaded,
             contentDescription = contentDescription,
-            contentScale = ContentScale.Fit,
-            modifier = modifier,
+            contentScale = ContentScale.FillBounds,
+            modifier = slot,
         )
     } else {
         val colors = MaterialTheme.colorScheme
-        Box(modifier, contentAlignment = Alignment.Center) {
+        Box(slot, contentAlignment = Alignment.Center) {
             Surface(
                 modifier = Modifier.size(FallbackMedallionSize),
                 shape = CircleShape,

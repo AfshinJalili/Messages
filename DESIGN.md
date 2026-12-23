@@ -1,16 +1,16 @@
 # AFSH design system
 
-Personal messaging as a clear, living line between people. The inbox favors sender, latest meaning, and urgency over decorative conversation cards. The palette is Google Material 3 (GM3) system colors — primary blue `#0B57D0` and its tonal surface and container roles — matching Google Messages when dynamic color is off. A fine route line, round contact markers, flat slabs, and strong typography.
+Personal messaging as a clear, living line between people. The inbox favors sender, latest meaning, and urgency over decorative conversation cards. The palette is Google Material 3 (GM3) system colors — primary blue `#0B57D0` and its tonal surface and container roles — matching Google Messages when dynamic color is off. Choosing a red or white launcher icon swaps it for the coral palette. A fine route line, round contact markers, flat slabs, and strong typography.
 
 This file is the design source. PNG exports in `design/exports/` are previews. Screens are specified at 390 × 844, and open questions are issues labeled `design-gap`.
 
-Theme: `ui/AfshTheme.kt`. The palette is Google Material 3 (GM3) system colors defined once in `commons/src/main/res/values/colors.xml` (`m3_*`, with `gm3-sys-color-*` sources cited in that file) because `tests/check_design_tokens.py` rejects inline colors, framework `@android:color/*` (except transparent), and duplicate color names across modules. Roles and type are in Kotlin, and only the theme looks up color resources: screens read `MaterialTheme.colorScheme` or `Afsh.colors` (for example `liftScrim` and `themePreview`), and `tests/check_ui_contract.py` rejects `colorResource` elsewhere. Light or dark follows Appearance → System (device night mode) or the explicit light/dark choice. There is no Material You / dynamic-color path — `afshColorScheme` always reads the static GM3 tokens. The Commons accent and custom color pickers do not apply to Compose screens. Fonts are bundled from google/fonts (OFL): Funnel Sans, Atkinson Hyperlegible, and Vazirmatn for RTL labels. Message content, previews, drafts, and search excerpts use Atkinson for Latin and Vazirmatn for Arabic-script runs regardless of app language, preserving weight and link styling. Content containing Arabic script uses 1.7em leading; other content uses 1.45em.
+Theme: `ui/AfshTheme.kt`. The palette is Google Material 3 (GM3) system colors defined once in `commons/src/main/res/values/colors.xml` (`m3_*`, with `gm3-sys-color-*` sources cited in that file) because `tests/check_design_tokens.py` rejects inline colors, framework `@android:color/*` (except transparent), and duplicate color names across modules. Roles and type are in Kotlin, and only the theme looks up color resources: screens read `MaterialTheme.colorScheme` or `Afsh.colors` (for example `liftScrim` and `themePreview`), and `tests/check_ui_contract.py` rejects `colorResource` elsewhere. Light or dark follows Appearance → System (device night mode) or the explicit light/dark choice. Blue or coral follows the launcher icon (Palettes below). There is no Material You / dynamic-color path — `afshColorScheme` always reads the static tokens. The Commons accent and custom color pickers do not apply to Compose screens. Fonts are bundled from google/fonts (OFL): Funnel Sans, Atkinson Hyperlegible, and Vazirmatn for RTL labels. Message content, previews, drafts, and search excerpts use Atkinson for Latin and Vazirmatn for Arabic-script runs regardless of app language, preserving weight and link styling. Content containing Arabic script uses 1.7em leading; other content uses 1.45em.
 
 ## Product idea
 
 The inbox acts like an open line: sender, latest meaning, and urgency are visible in one continuous list. Conversations put message text first and leave the composer at the bottom of the phone viewport. The navigation has three destinations: Inbox, Library, and Settings. Library collects saved, archived, spam, and recently deleted conversations so those tasks stay findable without crowding the inbox.
 
-The palette is Google Material 3 (GM3) static system colors (primary blue `#0B57D0` and its tonal roles), the same tokens Google Messages / Gmail / Drive use when dynamic color is off. Color also appears with words, shape, or line weight so status does not depend on hue alone. Sender initials identify contacts when a photo is unavailable.
+The palette is Google Material 3 (GM3) static system colors (primary blue `#0B57D0` and its tonal roles), the same tokens Google Messages / Gmail / Drive use when dynamic color is off. It is the default of two palettes. Color also appears with words, shape, or line weight so status does not depend on hue alone. Sender initials identify contacts when a photo is unavailable.
 
 ## Screen map
 
@@ -93,7 +93,9 @@ The family-album image used in earlier media-message concepts was generated in P
 
 ### Illustrations
 
-Empty states and onboarding surfaces pair concise, centered copy with soft lineless matte-gouache spot illustrations loaded by `ui/components/AfshIllustration.kt` from `app/src/main/assets/illustrations/` (`onboarding_welcome.webp`, `onboarding_spam.webp`, `onboarding_calendar.webp`, `onboarding_privacy.webp`, `empty_archive.webp`, `empty_search.webp`; character catalog and prompts in `docs/illustrations.md`). They share the GM3 blue (`#0B57D0`), periwinkle (`#D3E3FD`), cyan (`#C2E7FF`), and mint (`#C4EED0`) palette on calm `surfaceContainerLow` cards (`shapes.large`), sized at `180dp–220dp` square with generous breathing room above the `headlineSmall` title.
+Empty states and onboarding surfaces pair concise, centered copy with soft lineless matte-gouache spot illustrations loaded by `ui/components/AfshIllustration.kt` (character catalog and prompts in `docs/illustrations.md`). There is one set per palette: the drawings in `app/src/main/assets/illustrations/` have cobalt, sky and mint props, and those in `illustrations/coral/` are the same drawings with crimson, blush and amber props. The character herself is identical in both.
+
+**One body size.** `AfshIllustrationImage` sizes itself; callers never pass a height. Every drawing is shown at 0.9 dp per pixel divided by its `characterScale`, so the character is equally tall on every screen: about 360 dp standing, less when she sits or lies down. The title follows right under the drawing. The onboarding pages pass `sharedHeight`: there every drawing stands on the bottom edge of a slot as tall as the tallest one, so nothing jumps between slides. A page narrower than the widest drawing shrinks all of them alike.
 
 ### Icons
 
@@ -130,8 +132,9 @@ Android resources are the source of truth. This document describes how to use th
 
 | Definition | Source |
 | --- | --- |
-| GM3 palette values (`m3_*` light and `m3_*_dark`) | `commons/src/main/res/values/colors.xml` |
-| Launcher artwork tokens of all build types (`launcher_release_*`, `launcher_bubble_*`, `launcher_dev_*`, `launcher_nightly_*`; read only by `app/src/<type>/res/drawable/ic_launcher_*.xml`) | `commons/src/main/res/values/colors.xml` |
+| GM3 palette values (`m3_*` light and `m3_*_dark`) and the coral roles that differ (`m3_coral_*`) | `commons/src/main/res/values/colors.xml` |
+| Launcher icons, their palette and which one is shown | `app/src/main/kotlin/com/afsh/messages/helpers/AppIcon.kt` |
+| Launcher artwork tokens of all build types (`launcher_blue_*`, `launcher_red_*`, `launcher_white_*`, `launcher_dev_*`, `launcher_nightly_*`; read only by `app/src/<type>/res/drawable/ic_launcher_*.xml`) | `commons/src/main/res/values/colors.xml` |
 | Color roles (Material slots and `Afsh.colors`) | `afshColorScheme` and `AfshTheme` in `app/src/main/kotlin/com/afsh/messages/ui/AfshTheme.kt` |
 | Typography, font families, tabular/pattern styles, and field visual transformations | `app/src/main/kotlin/com/afsh/messages/ui/AfshTheme.kt` (`typography`, `tabular()`, `forPattern()`, `forFieldContent()`, `ContentFontVisualTransformation`, `PatternFontVisualTransformation`) |
 | Script-aware content, pattern, and mixed-locale text composables | `app/src/main/kotlin/com/afsh/messages/ui/components/ContentText.kt` (`ContentText`, `PatternText`, `MixedLocaleText`) |
@@ -141,7 +144,7 @@ Android resources are the source of truth. This document describes how to use th
 | Corner radii (Material shape scale and named component corners) | `AfshShapes` and `AfshCorners` in `app/src/main/kotlin/com/afsh/messages/ui/AfshTheme.kt` |
 | Shared opacity and font scale | `app/src/main/res/values/design_values.xml` (`opacity_surface_tint`); font scale via `afshTextScale()` in `ui/AfshTheme.kt` |
 | XML theme selection, the primary role for Commons and notifications, and API-compatible float resource access | `app/src/main/kotlin/com/afsh/messages/helpers/Design.kt` |
-| Launcher shape & release backdrop | `app/src/main/res/drawable/ic_launcher_foreground.xml`, `app/src/main/res/drawable/ic_launcher_background.xml` |
+| Launcher bubbles (rendered), plates and flat silhouettes | `app/src/main/res/drawable-nodpi/ic_launcher_*foreground.webp`, `app/src/main/res/drawable/ic_launcher_*background.xml`, `app/src/main/res/drawable/ic_launcher_mark*.xml` |
 | Screen and tab motion (durations, parallax, tab shift) | `app/src/main/res/values/motion.xml` |
 | Screen and tab motion easing | `app/src/main/res/interpolator/emphasized_decelerate.xml` and `EmphasizedDecelerate` in `ui/components/Motion.kt` |
 | Activity screen transitions | `AfshWindowAnimation` in `app/src/main/res/values/styles.xml` → `res/anim/screen_*.xml` (and `res/anim-ldrtl/` for RTL); exit/enter anims use `fillAfter`/`fillBefore` so the old window never snaps back for a frame |
@@ -190,6 +193,8 @@ The theme is the one color source. `commons/.../colors.xml` holds the Material 3
 
 **No dynamic color.** `afshColorScheme` has a single static path. `ColorSourceTest` locks the GM3 primary / onPrimary accent pair.
 
+**Palettes.** The launcher icon picks the palette (`AppIcon.palette`): the blue icon keeps the GM3 blue, and the red, single-bubble and white icons use coral. Coral is the blue scheme with some roles replaced: primary is the red of the icon, dark enough for text (`#C02508`), secondary is apricot, tertiary is the amber of the coral drawings, and containers and outlines are slightly warm. Background, surface and their text stay the same. Error moves from red to rose, so a destructive action never looks like the primary one. A new role that depends on hue goes into both palettes, and `DesignChecks` holds every text pair at 4.5:1 in all four combinations.
+
 Light or dark: `afshDark()` follows system night mode when Appearance is System, otherwise the stored light/dark background. `tests/check_design_tokens.py` rejects hardcoded colors outside `colors.xml` / `AfshTheme.kt`, and `tests/check_ui_contract.py` rejects `primaryContainer` outside the theme. `DesignChecks` asserts that the XML themes, Commons' accent and the Commons screens' theme match these roles. White icon paths are tint masks, not palette choices.
 
 ### Spacing
@@ -228,7 +233,9 @@ Keep system typography and the user's font-size choice via `afshTextScale()`. Re
 
 ### Icon exports and checks
 
-The adaptive foreground vector (`ic_launcher_foreground.xml`) is the single hand-edited brand mark, paired with `ic_launcher_background.xml` for the release backdrop. The adaptive monochrome layer references `ic_launcher_foreground.xml` (opaque silhouette alpha). `python3 tools/export_icon.py` regenerates `graphics/icon.svg`, the WebP/store PNGs, `graphics/icon.stamp` and `ic_message_bubble.xml` from those vectors and `commons/.../colors.xml`. `--check` (stdlib only) diffs the text outputs and compares the stamp's input hash so stale rasters are caught without pixel-diffing or Rsvg. The notification small icon is the same mark without adaptive-icon padding. Writing rasters needs Rsvg plus Pillow or `rsvg-convert`/`magick`. Exported assets are generated copies, not editable design sources.
+There are four launcher icons, soft 3D bubbles on a plain plate: blue (default; white over light blue), red (white over pink), single (one white bubble on red) and white (red over pink). `python3 tools/render_icons.py` (Blender) renders the bubbles with their shadow and prints the plate colors; each plate is a gradient of `launcher_*` tokens. `ic_launcher_mark.xml` and `ic_launcher_mark_single.xml` are the hand-edited flat silhouettes for themed icons. `python3 tools/export_icon.py` makes `ic_message_bubble.xml` (the notification icon), the store PNGs, `graphics/icon.webp` and `graphics/icon.stamp` from them; `--check` (stdlib only) compares the notification icon and the stamp's input hash, so a stale export is caught without pixel-diffing. Writing needs Pillow. Exported assets are generated copies, not editable design sources.
+
+Settings → Appearance → App icon switches between them. Each is an `activity-alias` of MainActivity and exactly one is enabled (`helpers/AppIcon.kt`). The splash shows the chosen icon on Android 12 and newer; Android 8 to 11 always show the default one there.
 
 `python3 tests/check_design_tokens.py` rejects inline colors and opacity values. `python3 tests/check_spacing_tokens.py` verifies that every spacing step in `AfshSpacing` is documented and used. `python3 tests/check_import_progress.py` keeps the first-run import notice as one rising percent with a fixed label. Android `DesignChecks` asserts only on theme roles: the XML themes and Commons' accent match the Compose roles in light and dark, an older stored accent moves to the primary role, and primary stays readable on the surface. No check names a palette value.
 

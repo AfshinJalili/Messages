@@ -17,6 +17,8 @@ import androidx.core.net.toUri
 import com.afsh.commons.extensions.toast
 import com.afsh.commons.helpers.PERMISSION_READ_PHONE_STATE
 import com.afsh.messages.extensions.config
+import com.afsh.messages.helpers.AppPalette
+import com.afsh.messages.helpers.afshPalette
 import com.afsh.messages.helpers.ChatLock
 import com.afsh.messages.helpers.IS_RECYCLE_BIN
 import com.afsh.messages.helpers.OPEN_MANAGE_PEOPLE
@@ -59,6 +61,7 @@ class ThreadActivity : SimpleActivity(), UndoDeletion.UndoHost {
     private var switchRises = false
 
     private var darkTheme by mutableStateOf(false)
+    private var palette by mutableStateOf(AppPalette.BLUE)
     private var textScale by mutableFloatStateOf(1f)
 
     @VisibleForTesting
@@ -194,7 +197,7 @@ class ThreadActivity : SimpleActivity(), UndoDeletion.UndoHost {
         onBackPressedDispatcher.addCallback(this, backCallback)
         refreshAfshTheme()
         root.setContent {
-            AfshTheme(dark = darkTheme, textScale = textScale) {
+            AfshTheme(dark = darkTheme, textScale = textScale, palette = palette) {
                 AfshSystemBars(window)
                 shownVisit?.let { onScreen ->
                     ConversationSwitch(onScreen, rises = switchRises) { shown ->
@@ -311,6 +314,7 @@ class ThreadActivity : SimpleActivity(), UndoDeletion.UndoHost {
 
     private fun refreshAfshTheme() {
         darkTheme = afshDark()
+        palette = afshPalette()
         textScale = afshTextScale()
     }
 

@@ -1,7 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- The default icon: blue plate, a white bubble over a light blue one. -->
 <adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
     <background android:drawable="@drawable/ic_launcher_background" />
     <foreground android:drawable="@drawable/ic_launcher_foreground" />
-    <!-- Same mark as the foreground; the system uses its alpha for the themed icon. -->
-    <monochrome android:drawable="@drawable/ic_launcher_foreground" />
+    <!-- Flat silhouette for themed icons; the system reads only its alpha. -->
+    <monochrome android:drawable="@drawable/ic_launcher_mark" />
 </adaptive-icon>

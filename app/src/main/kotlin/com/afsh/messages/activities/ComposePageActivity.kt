@@ -18,6 +18,8 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 import com.afsh.commons.helpers.isQPlus
+import com.afsh.messages.helpers.AppPalette
+import com.afsh.messages.helpers.afshPalette
 import com.afsh.messages.helpers.MessagingEvent
 import com.afsh.messages.helpers.MessagingEvents
 import com.afsh.messages.helpers.NavBadges
@@ -39,6 +41,7 @@ import com.afsh.messages.ui.afshTextScale
 abstract class ComposePageActivity : SimpleActivity(), UndoDeletion.UndoHost {
     protected val snackbarHost = SnackbarHostState()
     private var darkTheme by mutableStateOf(false)
+    private var palette by mutableStateOf(AppPalette.BLUE)
     private var textScale by mutableFloatStateOf(1f)
     private var undoJob: Job? = null
     private var undoSettle: (() -> Unit)? = null
@@ -67,7 +70,7 @@ abstract class ComposePageActivity : SimpleActivity(), UndoDeletion.UndoHost {
         setContentView(
             ComposeView(this).apply {
                 setContent {
-                    AfshTheme(dark = darkTheme, textScale = textScale) {
+                    AfshTheme(dark = darkTheme, textScale = textScale, palette = palette) {
                         AfshSystemBars(window)
                         Page()
                     }
@@ -105,6 +108,7 @@ abstract class ComposePageActivity : SimpleActivity(), UndoDeletion.UndoHost {
     /** Applies the app's light/dark and text size settings to the page; call after changing them. */
     protected fun refreshTheme() {
         darkTheme = afshDark()
+        palette = afshPalette()
         textScale = afshTextScale()
     }
 

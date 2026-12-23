@@ -27,12 +27,11 @@ object ListDetail {
     private const val FALLBACK_RATIO = 0.36f
 
     fun install(context: Context) {
-        val filter = SplitPairFilter(
-            ComponentName(context, MainActivity::class.java),
-            ComponentName(context, ThreadActivity::class.java),
-            null,
-        )
-        val rule = SplitPairRule.Builder(setOf(filter))
+        // Opened from the home screen, the inbox goes by the name of the chosen launcher icon.
+        val inboxNames = AppIcon.entries.map { it.component(context) } +
+            ComponentName(context, MainActivity::class.java)
+        val thread = ComponentName(context, ThreadActivity::class.java)
+        val rule = SplitPairRule.Builder(inboxNames.map { SplitPairFilter(it, thread, null) }.toSet())
             .setMinWidthDp(MIN_WIDTH_DP)
             .setMinSmallestWidthDp(0)
             // Opening another conversation replaces the one beside the list instead of stacking.

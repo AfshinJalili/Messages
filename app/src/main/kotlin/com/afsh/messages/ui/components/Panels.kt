@@ -36,7 +36,6 @@ import androidx.compose.ui.unit.dp
 import com.afsh.messages.ui.Afsh
 
 private val DestinationHeight = 76.dp
-private val EmptyIllustrationSize = 360.dp
 private val ProminentPanelPadding: PaddingValues
     @Composable get() = PaddingValues(horizontal = Afsh.spacing.md, vertical = Afsh.spacing.lg)
 private val CompactPanelPadding: PaddingValues
@@ -158,7 +157,7 @@ fun InfoPanel(body: String, modifier: Modifier = Modifier) {
 
 /**
  * Component / empty state. When [illustration] is supplied, renders directly on the page surface with no card
- * background (256dp hero art + headline + body + optional secondary pill CTA), matching the Stitch illustrated
+ * background (hero art + headline + body + optional secondary pill CTA), matching the Stitch illustrated
  * empty states. Otherwise renders the compact icon/text panel.
  */
 @Composable
@@ -180,12 +179,7 @@ fun EmptyState(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(Afsh.spacing.lg),
         ) {
-            AfshIllustrationImage(
-                illustration = illustration,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(EmptyIllustrationSize),
-            )
+            AfshIllustrationImage(illustration)
             Column(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(Afsh.spacing.sm),

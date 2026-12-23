@@ -42,13 +42,14 @@ A Persian-aware spam filter that works with no internet permission at all. No ac
 - Name: Messages (English launcher), پیام‌ها (Persian). AFSH is the product and design-system name.
 - Marketing name on the website: هیسمس (Hissmes), from «هیس» and «اسمس». The app itself is still called پیام‌ها.
 - Website mark: a sleeping white message bubble in front of an orange one.
-- App palette: Material 3 tokens in `commons/src/main/res/values/colors.xml` (primary cobalt `#0B57D0`).
-- Official character illustration system in `docs/illustrations.md`: matte-gouache protagonist with GM3 prop accents (cobalt, sky, cyan, mint), with light and dark variants in `app/src/main/assets/illustrations/`. Illustrations never contain text.
+- App icon: two soft 3D bubbles, white in front of light blue, on a blue plate. Three more to choose from in Settings → Appearance: red, a single bubble, and white.
+- App palette: Material 3 tokens in `commons/src/main/res/values/colors.xml` (primary cobalt `#0B57D0`). With a red or white icon the app turns coral.
+- Official character illustration system in `docs/illustrations.md`: matte-gouache protagonist with GM3 prop accents (cobalt, sky, cyan, mint) or, in the coral palette, crimson, blush and amber ones, with light and dark variants in `app/src/main/assets/illustrations/`. Illustrations never contain text.
 - Voice: plain, warm, conversational Persian; short answers; no hype.
 
 ## Evidence on Hand
 
-- Character illustrations (light and dark WebP, 448×448): welcome, spam calm, calendar, privacy, permissions, search, archive, starred, unread, inbox.
+- Character illustrations (blue and coral, light and dark WebP, 448×448): welcome, spam calm, calendar, privacy, permissions, search, archive, starred, unread, inbox.
 - App icon in `graphics/`.
 - No user testimonials, download counts, press or benchmarks exist; do not invent them.
 

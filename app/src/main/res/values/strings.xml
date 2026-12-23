@@ -450,6 +450,12 @@
     <string name="theme_system">System</string>
     <string name="theme_dark">Dark</string>
     <string name="theme_light">Light</string>
+    <string name="settings_app_icon">App icon</string>
+    <string name="settings_app_icon_hint">The app\'s colors and drawings follow the icon. Your home screen may take a moment to update.</string>
+    <string name="app_icon_blue">Blue</string>
+    <string name="app_icon_red">Red</string>
+    <string name="app_icon_single">Single</string>
+    <string name="app_icon_white">White</string>
     <string name="settings_reading">Reading</string>
     <string name="text_size">Text size</string>
     <string name="text_size_value">%s · follows system size</string>

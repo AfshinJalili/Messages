@@ -11,6 +11,7 @@ import android.os.Handler
 import android.os.Looper
 import android.provider.ContactsContract
 import android.view.WindowManager
+import androidx.compose.ui.graphics.toArgb
 import com.afsh.commons.AfshApp
 import com.afsh.commons.extensions.appLockManager
 import com.afsh.commons.extensions.hasPermission
@@ -28,6 +29,8 @@ import com.afsh.messages.helpers.MessagingEvents
 import com.afsh.messages.helpers.afshXmlTheme
 import com.afsh.messages.helpers.ListDetail
 import com.afsh.messages.helpers.MessagingCache
+import com.afsh.messages.ui.afshColorScheme
+import com.afsh.messages.ui.avatarFills
 
 class App : AfshApp() {
     override val isAppLockFeatureAvailable = true
@@ -40,6 +43,7 @@ class App : AfshApp() {
     }
 
     override fun onCreate() {
+        avatarFills = { context, dark -> context.afshColorScheme(dark).avatarFills().map { it.toArgb() } }
         super.onCreate()
         InboxRepository.init(this)
         MessagingEvents.init(this)
