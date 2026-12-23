@@ -811,6 +811,7 @@
     <string name="quick_reply_2">I will call you later</string>
     <string name="quick_reply_3">OK, thanks</string>
     <string name="locked_chats">Locked chats</string>
+    <string name="locked_chats_unread">New message in locked chats</string>
     <string name="locked_chats_setting">Opened with a code of their own</string>
     <string name="locked_chats_empty">No locked chats</string>
     <string name="locked_chats_empty_text">Open a chat and choose Lock chat from its menu</string>

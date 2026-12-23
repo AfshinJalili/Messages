@@ -642,7 +642,7 @@ internal fun FilterChip(selected: Boolean, click: Modifier, content: @Composable
 }
 
 @Composable
-private fun SectionHeader(section: InboxSection, modifier: Modifier = Modifier) {
+internal fun SectionHeader(section: InboxSection, modifier: Modifier = Modifier) {
     Text(
         text = stringResource(section.label).uppercase(),
         style = MaterialTheme.typography.labelMedium,
@@ -744,7 +744,7 @@ private fun InboxSelectionBar(state: InboxUiState, onAction: (InboxAction) -> Un
 }
 
 @Composable
-private fun InboxAction.toBarAction(onAction: (InboxAction) -> Unit) =
+internal fun InboxAction.toBarAction(onAction: (InboxAction) -> Unit) =
     BarAction(
         stringResource(label),
         icon,

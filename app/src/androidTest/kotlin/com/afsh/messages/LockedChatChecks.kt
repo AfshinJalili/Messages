@@ -1,7 +1,6 @@
 package com.afsh.messages
 
 import android.app.ActivityManager
-import android.app.Notification
 import android.app.NotificationManager
 import android.content.Intent
 import androidx.compose.ui.test.SemanticsMatcher
@@ -16,20 +15,22 @@ import androidx.compose.ui.test.performTextInput
 import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
-import androidx.test.uiautomator.By
 import androidx.test.uiautomator.UiDevice
-import androidx.test.uiautomator.Until
 import com.afsh.messages.activities.LockedChatsActivity
+import com.afsh.messages.activities.MainActivity
 import com.afsh.messages.activities.ThreadActivity
 import com.afsh.messages.extensions.config
 import com.afsh.messages.extensions.conversationsDB
 import com.afsh.messages.extensions.messagesDB
+import com.afsh.messages.extensions.shortcutHelper
+import com.afsh.messages.helpers.AttentionDecision
 import com.afsh.messages.helpers.ChatLock
 import com.afsh.messages.helpers.ConversationRepository
 import com.afsh.messages.helpers.MessagingEvent
 import com.afsh.messages.helpers.MessagingEvents
 import com.afsh.messages.helpers.THREAD_ID
 import org.junit.After
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -71,7 +72,6 @@ class LockedChatChecks {
         lock.unlock(setOf(sms.threadId))
         context.config.chatLockHash = savedCode
         ChatLock.open = false
-        notifications.cancel(sms.threadId.hashCode())
         sms.delete()
         context.messagesDB.deleteThreadMessages(sms.threadId)
         context.conversationsDB.deleteThreadId(sms.threadId)
@@ -128,25 +128,50 @@ class LockedChatChecks {
         }
     }
 
-    @Test
-    fun theNotificationOfALockedChatOpensItBehindTheCode() = ScreenRecording.of("locked-chat-notification") {
-        MessagingEvents.publish(
-            MessagingEvent.IncomingMessage(
-                sms.threadId, sms.id, isMms = false, isSpam = false, sms.address, senderName = sms.address, SECRET,
-            ),
-        )
-        compose.waitUntil(TIMEOUT_MS) { posted() != null }
-        val extras = checkNotNull(posted()).extras
-        val written = listOf(Notification.EXTRA_TITLE, Notification.EXTRA_TEXT, Notification.EXTRA_BIG_TEXT)
-            .joinToString { extras.getCharSequence(it).toString() }
-        assertFalse("The notification says: $written", SECRET in written || sms.address in written)
+    private fun incoming(message: ProviderSms) = MessagingEvent.IncomingMessage(
+        message.threadId, message.id, isMms = false, isSpam = false, message.address, senderName = message.address, message.body,
+    )
 
-        device.openNotification()
-        val shown = device.wait(Until.findObject(By.textContains(text(R.string.new_message))), TIMEOUT_MS)
-        Screenshots.capture("locked-chat-notification")
-        checkNotNull(shown) { "The notification is not in the shade" }.click()
-        opensAfterItsCode()
-        Screenshots.capture("locked-chat-opened")
+    /** It is heard, but neither its message nor a failure to send in it reaches the tray. */
+    @Test
+    fun aLockedChatPostsNoNotification() {
+        val other = ProviderSms(context, uniqueTestNumber(), "Not locked", read = true)
+        try {
+            assertEquals(AttentionDecision.PlayIncomingSound(sms.threadId), MessagingEvents.publish(incoming(sms)))
+            val failure = MessagingEvent.SendFailed(sms.threadId, sms.id, isMms = false, recipientName = sms.address, reason = "No service")
+            assertEquals(AttentionDecision.Suppress, MessagingEvents.publish(failure))
+            // The tray changes in order, so anything of the locked chat would be there before this one.
+            MessagingEvents.publish(incoming(other))
+            compose.waitUntil(TIMEOUT_MS) { posts(other) }
+            assertFalse("The locked chat is in the tray", posts(sms))
+        } finally {
+            notifications.cancel(other.threadId.hashCode())
+            context.shortcutHelper.removeShortcutForThread(other.threadId)
+            other.delete()
+        }
+    }
+
+    /** One dot on the navigation until the locked chats are read; their list counts like the inbox. */
+    @Test
+    fun aDotSaysThatALockedChatHasSomethingNew() = ScreenRecording.of("locked-chat-dot") {
+        val dot = hasContentDescription(text(R.string.locked_chats_unread))
+        val repository = ConversationRepository.from(context)
+        ActivityScenario.launch(MainActivity::class.java).use { inbox ->
+            awaitShown(hasText(text(R.string.messages)))
+            repository.markThreadUnread(sms.threadId)
+            awaitShown(dot)
+            assertEquals(1, compose.onAllNodes(dot, useUnmergedTree = true).fetchSemanticsNodes().size)
+            assertFalse("The inbox shows the locked chat", shows(secret))
+            Screenshots.capture("locked-chat-dot")
+
+            ChatLock.open = true
+            inbox.onActivity { it.startActivity(LockedChatsActivity.intent(it)) }
+            awaitShown(hasContentDescription(context.quantity(R.plurals.inbox_row_unread, 1), substring = true))
+            Screenshots.capture("locked-chats-unread")
+            device.pressBack()
+            repository.markThreadRead(sms.threadId)
+            compose.waitUntil(TIMEOUT_MS) { shows(hasText(text(R.string.messages))) && !shows(dot) }
+        }
     }
 
     @Test
@@ -160,7 +185,7 @@ class LockedChatChecks {
         assertTrue("Leaving the list locks it again", !ChatLock.open)
     }
 
-    private fun posted() = notifications.activeNotifications.find { it.id == sms.threadId.hashCode() }?.notification
+    private fun posts(message: ProviderSms) = notifications.activeNotifications.any { it.id == message.threadId.hashCode() }
 
     private companion object {
         const val SECRET = "The surprise party is on Friday"

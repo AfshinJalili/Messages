@@ -12,8 +12,8 @@ import com.afsh.messages.extensions.notificationHelper
 
 private const val REMINDER_TAG = "reminder"
 
-/** [reminder]'s message, brought up again. A tap opens it in its conversation; [hidden] tells nothing about it. */
-fun Context.showReminder(reminder: Reminder, hidden: Boolean) {
+/** [reminder]'s message, brought up again. A tap opens it in its conversation. */
+fun Context.showReminder(reminder: Reminder) {
     notificationHelper.createDefaultChannel()
     val intent = Intent(this, ThreadActivity::class.java)
         .putExtra(THREAD_ID, reminder.threadId)
@@ -27,8 +27,8 @@ fun Context.showReminder(reminder: Reminder, hidden: Boolean) {
         PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
     )
     val notification = NotificationCompat.Builder(this, NOTIFICATION_CHANNEL_ID)
-        .setContentTitle(if (hidden) getString(R.string.app_launcher_name) else reminder.title)
-        .setContentText(if (hidden) getString(R.string.reminder) else reminder.text)
+        .setContentTitle(reminder.title)
+        .setContentText(reminder.text)
         .setSubText(getString(R.string.reminder))
         .setColor(primaryRoleColor())
         .setSmallIcon(R.drawable.ic_message_bubble)
@@ -36,6 +36,6 @@ fun Context.showReminder(reminder: Reminder, hidden: Boolean) {
         .setCategory(Notification.CATEGORY_REMINDER)
         .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
         .setAutoCancel(true)
-    if (!hidden) notification.setStyle(NotificationCompat.BigTextStyle().bigText(reminder.text))
+        .setStyle(NotificationCompat.BigTextStyle().bigText(reminder.text))
     notificationManager.notify(REMINDER_TAG, reminder.id, notification.build())
 }

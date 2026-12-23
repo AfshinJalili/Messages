@@ -14,11 +14,19 @@ import com.afsh.commons.extensions.toast
 import com.afsh.commons.helpers.ensureBackgroundThread
 import com.afsh.messages.App
 import com.afsh.messages.R
+import com.afsh.messages.extensions.config
 import com.afsh.messages.extensions.conversationsDB
 import com.afsh.messages.helpers.ChatLock
+import com.afsh.messages.helpers.DraftsRepository
 import com.afsh.messages.helpers.THREAD_ID
 import com.afsh.messages.helpers.THREAD_TITLE
+import com.afsh.messages.helpers.UndoDeletion
 import com.afsh.messages.helpers.affectsConversationList
+import com.afsh.messages.helpers.deleteConversation
+import com.afsh.messages.helpers.numberLabel
+import com.afsh.messages.helpers.sortedForInbox
+import com.afsh.messages.models.Conversation
+import com.afsh.messages.ui.components.confirm
 import com.afsh.messages.ui.inbox.InboxRow
 import com.afsh.messages.ui.library.LockedChatsEvent
 import com.afsh.messages.ui.library.LockedChatsScreen
@@ -35,6 +43,7 @@ import kotlinx.coroutines.withContext
 class LockedChatsActivity : ComposePageActivity() {
     private val chatLock by lazy { ChatLock.from(this) }
     private val onlyAsks by lazy { intent.getBooleanExtra(ONLY_ASKS, false) }
+    private val actions = LockedChatActions(this, onChanged = ::changed, onDelete = ::confirmDelete)
     private var state by mutableStateOf(LockedChatsUiState(open = ChatLock.open, loading = true))
 
     /** The phone's own lock stands in for a forgotten code. */
@@ -59,7 +68,7 @@ class LockedChatsActivity : ComposePageActivity() {
     }
 
     @Composable
-    override fun Page() = LockedChatsScreen(state, ::onEvent)
+    override fun Page() = LockedChatsScreen(state, ::onEvent, snackbarHostState = snackbarHost)
 
     private fun onEvent(event: LockedChatsEvent) {
         when (event) {
@@ -79,7 +88,30 @@ class LockedChatsActivity : ComposePageActivity() {
                     .putExtra(THREAD_TITLE, event.row.conversation.title)
                     .putExtra(ThreadActivity.FROM_LOCKED_CHATS, true),
             )
+            is LockedChatsEvent.ToggleSelection -> {
+                val id = event.row.threadId
+                state = state.copy(selected = if (id in state.selected) state.selected - id else state.selected + id)
+            }
+            LockedChatsEvent.SelectAll -> state = state.copy(selected = state.rows.mapTo(HashSet()) { it.threadId })
+            LockedChatsEvent.ClearSelection -> state = state.copy(selected = emptySet())
+            is LockedChatsEvent.Act -> actions.run(event.action, state.selectedRows.map { it.conversation })
         }
+    }
+
+    private fun changed() {
+        state = state.copy(selected = emptySet())
+        reload()
+    }
+
+    /** For good: the Recycle Bin would show what was locked. */
+    private fun confirmDelete(chats: List<Conversation>) = confirm(
+        title = resources.getQuantityString(R.plurals.delete_conversations_title, chats.size, chats.size),
+        explanation = resources.getQuantityString(R.plurals.delete_conversations_forever_text, chats.size),
+        confirmLabel = getString(R.string.delete_forever),
+        destructive = true,
+    ) {
+        state = state.copy(selected = emptySet())
+        deleteConversationsWithUndo(chats.map { it.threadId }) { deleteConversation(it, toRecycleBin = false) }
     }
 
     private fun opened() {
@@ -105,15 +137,32 @@ class LockedChatsActivity : ComposePageActivity() {
 
     override fun reload() {
         if (!ChatLock.open) {
-            state = state.copy(open = false, rows = emptyList())
+            state = state.copy(open = false, rows = emptyList(), selected = emptySet())
             return
         }
         ensureBackgroundThread {
-            val locked = chatLock.threads
-            val rows = conversationsDB.getAll().filter { it.threadId in locked }.sortedByDescending { it.date }
-                .map { InboxRow(it, draft = null, pinned = false, muted = false) }
-            runOnUiThread { state = LockedChatsUiState(open = true, rows = rows) }
+            val rows = lockedRows()
+            val ids = rows.mapTo(HashSet()) { it.threadId }
+            runOnUiThread {
+                state = LockedChatsUiState(open = true, rows = rows, selected = state.selected intersect ids)
+            }
         }
+    }
+
+    /** The locked chats as the inbox would list them, with its previews; those with only spam have none. */
+    private fun lockedRows(): List<InboxRow> {
+        val shown = chatLock.threads - UndoDeletion.threads
+        val previewed = (conversationsDB.getNonArchived() + conversationsDB.getAllArchived())
+            .associateBy { it.threadId }
+        val drafts = DraftsRepository.from(this).getAll()
+        return conversationsDB.getAll()
+            .filter { it.threadId in shown }
+            .map { previewed[it.threadId] ?: it }
+            .sortedForInbox(config.pinnedConversations)
+            .map { chat ->
+                val label = if (chat.isGroupConversation) null else numberLabel(chat.threadId, chat.phoneNumber)
+                chat.toInboxRow(config, drafts[chat.threadId], label)
+            }
     }
 
     companion object {

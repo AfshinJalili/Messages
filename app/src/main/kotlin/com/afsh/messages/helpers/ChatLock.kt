@@ -16,8 +16,9 @@ private const val ROUNDS = 20_000
 const val CHAT_CODE_MIN_LENGTH = 4
 
 /**
- * Conversations hidden behind a code of their own: gone from the inbox, search, the archive and starred messages,
- * and announced only as "New message". Writing the code in the inbox's search opens them.
+ * Conversations hidden behind a code of their own: gone from the inbox, search, the archive and starred messages.
+ * They post no notification; a new message is only heard, and one dot on the navigation says that some locked chat
+ * has something unread ([lockedChatsUnread]). Writing the code in the inbox's search opens them.
  */
 class ChatLock(private val config: Config) {
 

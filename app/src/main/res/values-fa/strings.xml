@@ -781,6 +781,7 @@
     <string name="quick_reply_2">بعداً زنگ می‌زنم</string>
     <string name="quick_reply_3">باشه، ممنون</string>
     <string name="locked_chats">گفت‌وگوهای قفل‌شده</string>
+    <string name="locked_chats_unread">پیام تازه در گفت‌وگوهای قفل‌شده</string>
     <string name="locked_chats_setting">با کد جداگانه باز می‌شوند</string>
     <string name="locked_chats_empty">گفت‌وگوی قفل‌شده‌ای نیست</string>
     <string name="locked_chats_empty_text">گفت‌وگو را باز کنید و از منوی آن «قفل کردن» را بزنید</string>

@@ -6,7 +6,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import com.afsh.commons.helpers.ensureBackgroundThread
-import com.afsh.messages.extensions.config
 import com.afsh.messages.extensions.conversationsDB
 import com.afsh.messages.extensions.messagesDB
 import com.afsh.messages.helpers.Bank
@@ -19,9 +18,9 @@ import com.afsh.messages.helpers.SEARCHED_MESSAGE_ID
 import com.afsh.messages.helpers.THREAD_ID
 import com.afsh.messages.helpers.THREAD_TITLE
 import com.afsh.messages.helpers.bankAccounts
-import com.afsh.messages.helpers.calendarDate
 import com.afsh.messages.helpers.category
 import com.afsh.messages.helpers.parseBankSms
+import com.afsh.messages.helpers.transactionsInMonthOf
 import com.afsh.messages.ui.library.BankAccountsScreen
 import com.afsh.messages.ui.library.BankAccountsUiState
 import com.afsh.messages.ui.library.BankAccountSummary
@@ -57,11 +56,7 @@ class BankAccountsActivity : ComposePageActivity() {
     }
 
     private fun summary(account: BankAccount): BankAccountSummary {
-        val calendar = config.calendarSystem
-        val month = calendarDate(System.currentTimeMillis(), calendar).calendarMonth
-        val thisMonth = account.entries
-            .filter { calendarDate(it.millis, calendar).calendarMonth == month }
-            .map { it.transaction }
+        val thisMonth = account.transactionsInMonthOf(System.currentTimeMillis())
         fun total(move: BankMove) = thisMonth.filter { it.move == move }.sumOf { it.amount }
         return BankAccountSummary(account, deposits = total(BankMove.DEPOSIT), withdrawals = total(BankMove.WITHDRAWAL))
     }

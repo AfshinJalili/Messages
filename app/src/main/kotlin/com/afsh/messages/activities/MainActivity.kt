@@ -94,6 +94,7 @@ import com.afsh.messages.extensions.config
 import com.afsh.messages.extensions.conversationsDB
 import com.afsh.messages.extensions.dialNumber
 import com.afsh.messages.helpers.NavBadges
+import com.afsh.messages.helpers.lockedChatsUnread
 import com.afsh.messages.helpers.unreadMessageCount
 import com.afsh.messages.extensions.launchConversationDetails
 import com.afsh.messages.helpers.INBOX_FILTER
@@ -299,7 +300,7 @@ class MainActivity : SimpleActivity(), UndoDeletion.UndoHost {
         refreshInboxTheme()
         settings.onResume()
         if (search.open) loadSearchResults()
-        refreshSpamBadge()
+        refreshBadges()
         refreshDrafts()
         publish()
         checkShortcut()
@@ -503,7 +504,7 @@ class MainActivity : SimpleActivity(), UndoDeletion.UndoHost {
             archiving.retainAll(inboxConversations.map { it.threadId }.toSet())
             publish()
             // Marker changes also invalidate this query, so new spam updates the badge here.
-            refreshSpamBadge()
+            refreshBadges()
             refreshNumberLabels()
         }
         // Paint Room first; full Telephony reconcile only when the cheap digest says it is dirty.
@@ -538,14 +539,7 @@ class MainActivity : SimpleActivity(), UndoDeletion.UndoHost {
             .filter { if (folder != null) it.threadId in folder.threads else inboxFilter.matches(it) }
             .sortedForInbox(pinned)
             .map {
-                InboxRow(
-                    conversation = it,
-                    draft = drafts[it.threadId],
-                    pinned = it.threadId.toString() in pinned,
-                    muted = config.isConversationMuted(it.threadId),
-                    snoozed = config.mutedUntil(it.threadId) != null,
-                    numberLabel = numberLabels[it.threadId],
-                )
+                it.toInboxRow(config, draft = drafts[it.threadId], numberLabel = numberLabels[it.threadId])
             }
         val visibleIds = rows.map { it.threadId }.toSet()
         inbox = inbox.copy(
@@ -1091,11 +1085,12 @@ class MainActivity : SimpleActivity(), UndoDeletion.UndoHost {
         startActivity(Intent(applicationContext, target))
     }
 
-    private fun refreshSpamBadge() {
+    private fun refreshBadges() {
         ensureBackgroundThread {
             val unread = conversationRepository.unreadSpamCounts().values.sum()
+            val lockedUnread = lockedChatsUnread()
             runOnUiThread {
-                inbox = inbox.copy(unreadSpam = unread)
+                inbox = inbox.copy(unreadSpam = unread, lockedUnread = lockedUnread)
                 NavBadges.publish(inbox.navCounts)
             }
         }

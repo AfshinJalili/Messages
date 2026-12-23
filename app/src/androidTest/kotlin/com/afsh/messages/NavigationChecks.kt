@@ -19,6 +19,7 @@ import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.unit.dp
@@ -80,6 +81,45 @@ class NavigationChecks {
                     val badgeBounds = compose.onNodeWithText(badge, useUnmergedTree = true).getUnclippedBoundsInRoot()
                     check(badgeBounds inside item) { "Badge is clipped ($where): $badgeBounds in $item" }
                 }
+            }
+        }
+    }
+
+    /** The one dot for locked chats sits in the window's bottom corner, clear of every tab's label, on bar and rail. */
+    @Test
+    fun theLockedChatsDotSitsInTheCorner() {
+        var rtl by mutableStateOf(false)
+        var vertical by mutableStateOf(false)
+        var unread by mutableStateOf(false)
+        compose.setContent {
+            TestTheme(rtl = rtl, fontScale = 2f) {
+                Box(Modifier.width(360.dp).consumeWindowInsets(WindowInsets.systemBars)) {
+                    PrimaryNavigation(
+                        TopDestination.INBOX, onSelect = {}, modifier = Modifier.testTag(BAR),
+                        counts = NavCounts(lockedUnread = unread), vertical = vertical,
+                    )
+                }
+            }
+        }
+        val label = compose.activity.getString(R.string.locked_chats_unread)
+        compose.onNodeWithContentDescription(label).assertDoesNotExist()
+        unread = true
+        for (rail in listOf(false, true)) for (direction in listOf(false, true)) {
+            vertical = rail
+            rtl = direction
+            compose.waitForIdle()
+            val where = "rail=$rail rtl=$direction"
+            val dot = compose.onNodeWithContentDescription(label).getUnclippedBoundsInRoot()
+            val bar = compose.onNodeWithTag(BAR).getUnclippedBoundsInRoot()
+            check(dot inside bar && (bar.bottom - dot.bottom).value < 60f) { "The dot is not at the bottom ($where): $dot in $bar" }
+            // The bar's dot is at its end, the rail's at its start: the window's own corner in both.
+            val atLeft = rail != direction
+            val gap = if (atLeft) dot.left - bar.left else bar.right - dot.right
+            check(gap.value < 60f) { "The dot is not in the corner ($where): $dot in $bar" }
+            for (destination in TopDestination.entries) {
+                val text = compose.onNodeWithText(compose.activity.getString(destination.label), useUnmergedTree = true).getUnclippedBoundsInRoot()
+                val apart = dot.left >= text.right || dot.right <= text.left || dot.top >= text.bottom || dot.bottom <= text.top
+                check(apart) { "The dot covers ${destination.name} ($where): $dot on $text" }
             }
         }
     }

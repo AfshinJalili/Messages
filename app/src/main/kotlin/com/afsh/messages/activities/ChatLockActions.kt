@@ -46,6 +46,7 @@ internal fun ThreadVisit.lockChat() {
 
 private fun ThreadVisit.moveBehindLock(chatLock: ChatLock) = withSameNumber { chats ->
     chatLock.lock(chats)
+    chats.forEach(MessagingEvents::clearNotifications)
     // The launcher and the share sheet would still name the person.
     ensureBackgroundThread { chats.forEach(activity.shortcutHelper::removeShortcutForThread) }
     activity.toast(R.string.chat_locked, Toast.LENGTH_LONG)

@@ -47,6 +47,16 @@ fun bankAccounts(entries: List<BankEntry>): List<BankAccount> {
         .sortedByDescending { it.entries.first().millis }
 }
 
+/**
+ * What moved in the Jalali month [now] falls in. Always Jalali, whatever calendar dates are shown in: these are
+ * Iranian banks, and pay, rent and bills there go by that month.
+ */
+fun BankAccount.transactionsInMonthOf(now: Long): List<BankTransaction> {
+    fun monthOf(millis: Long) = calendarDate(millis, CalendarSystem.PERSIAN).calendarMonth
+    val month = monthOf(now)
+    return entries.filter { monthOf(it.millis) == month }.map { it.transaction }
+}
+
 /** Fewer digits than this may be another account's too. */
 private const val FULL_ACCOUNT_DIGITS = 8
 

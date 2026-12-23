@@ -137,7 +137,10 @@ fun MessagingEvent.affectsConversationList(): Boolean = when (this) {
 /** Platform host adapter at the seam of [MessagingEventCoordinator]. */
 interface MessagingEventHost {
     fun isConversationMuted(threadId: Long): Boolean
+    fun isConversationLocked(threadId: Long): Boolean
     fun showIncomingAlert(event: MessagingEvent.IncomingMessage)
+    /** The sound of the conversation's notifications, with no notification. */
+    fun playIncomingSound(threadId: Long)
     fun showSendFailureAlert(event: MessagingEvent.SendFailed)
     /** Removes the conversation's message notification. */
     fun cancelConversationNotification(threadId: Long)
@@ -178,6 +181,7 @@ class MessagingEventCoordinator(
 
         when (decision) {
             is AttentionDecision.ShowIncomingAlert -> host.showIncomingAlert(decision.event)
+            is AttentionDecision.PlayIncomingSound -> host.playIncomingSound(decision.threadId)
             is AttentionDecision.ShowSendFailureAlert -> host.showSendFailureAlert(decision.event)
             is AttentionDecision.ShowInThreadFailureReason -> inThreadFailuresFlow.tryEmit(decision.event)
             is AttentionDecision.ClearIncomingAlert -> host.cancelConversationNotification(decision.threadId)
@@ -211,15 +215,22 @@ class MessagingEventCoordinator(
     }
 
     /** The user is now viewing [threadId]: none of its notifications has anything to tell them. */
-    fun conversationEntered(threadId: Long) {
+    fun conversationEntered(threadId: Long) = clearNotifications(threadId)
+
+    /** Removes everything the tray shows of [threadId], as when it goes behind the chat lock. */
+    fun clearNotifications(threadId: Long) {
         host.cancelConversationNotification(threadId)
         clearSendFailureAlert(threadId)
     }
 
     private fun decide(event: MessagingEvent): AttentionDecision {
         val flags = when (event) {
-            is MessagingEvent.IncomingMessage ->
-                ConversationAttentionFlags(isMuted = host.isConversationMuted(event.threadId))
+            is MessagingEvent.IncomingMessage -> ConversationAttentionFlags(
+                isMuted = host.isConversationMuted(event.threadId),
+                isLocked = host.isConversationLocked(event.threadId),
+            )
+            is MessagingEvent.SendFailed ->
+                ConversationAttentionFlags(isLocked = host.isConversationLocked(event.threadId))
             else -> ConversationAttentionFlags()
         }
         return AttentionPolicy.decide(event, presence.current(), flags)
@@ -297,6 +308,9 @@ object MessagingEvents {
     /** See [MessagingEventCoordinator.clearConversationNotification]. */
     fun clearConversationNotification(threadId: Long) = coordinator.clearConversationNotification(threadId)
 
+    /** See [MessagingEventCoordinator.clearNotifications]. */
+    fun clearNotifications(threadId: Long) = coordinator.clearNotifications(threadId)
+
     fun onConversationActive(token: Any, threadId: Long, isRecycleBin: Boolean) {
         presence.onConversationActive(token, threadId, isRecycleBin)
     }
@@ -312,7 +326,9 @@ object MessagingEvents {
     private fun createUnboundCoordinator(): MessagingEventCoordinator {
         val noOpHost = object : MessagingEventHost {
             override fun isConversationMuted(threadId: Long) = false
+            override fun isConversationLocked(threadId: Long) = false
             override fun showIncomingAlert(event: MessagingEvent.IncomingMessage) = Unit
+            override fun playIncomingSound(threadId: Long) = Unit
             override fun showSendFailureAlert(event: MessagingEvent.SendFailed) = Unit
             override fun cancelConversationNotification(threadId: Long) = Unit
             override fun cancelSendFailureNotification(threadId: Long) = Unit
@@ -375,6 +391,14 @@ object MessagingEvents {
         override fun isConversationMuted(threadId: Long): Boolean =
             context.config.isConversationMuted(threadId)
 
+        override fun isConversationLocked(threadId: Long): Boolean = ChatLock.from(context).isLocked(threadId)
+
+        override fun playIncomingSound(threadId: Long) {
+            tray.execute { context.playMessageSound(threadId) }
+            // The inbox follows Room by itself; the other pages would show the dot only once they are opened again.
+            NavBadges.refresh(context)
+        }
+
         override fun showIncomingAlert(event: MessagingEvent.IncomingMessage) {
             tray.execute {
                 val posted = context.notificationHelper.showMessageNotification(
@@ -397,7 +421,6 @@ object MessagingEvents {
             sim = ParticipantResolver.from(context).simLabels[event.subscriptionId],
             warning = ScamCheck.sign(event.body, event.address, savedContact = event.senderName != event.address)
                 ?.let { context.getString(R.string.scam_notification) },
-            hidden = ChatLock.from(context).isLocked(event.threadId),
         )
 
         override fun showSendFailureAlert(event: MessagingEvent.SendFailed) {

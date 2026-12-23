@@ -37,8 +37,6 @@ data class MessageSource(
     val sim: String? = null,
     /** What to be careful about in this message, in a few words. */
     val warning: String? = null,
-    /** The chat is locked: say only that there is a message. */
-    val hidden: Boolean = false,
 )
 
 class NotificationHelper(private val context: Context) {
@@ -72,20 +70,10 @@ class NotificationHelper(private val context: Context) {
     ): Boolean {
         val sender = source.sender
         val warning = source.warning
-        val hidden = source.hidden
-        val hasCustomNotifications =
-            context.config.customNotifications.contains(threadId.toString())
-        val notificationChannelId =
-            if (hasCustomNotifications) threadId.toString() else NOTIFICATION_CHANNEL_ID
-        if (!hasCustomNotifications) {
-            createDefaultChannel()
-        }
+        val notificationChannelId = context.messageChannelId(threadId)
 
-        val shortcut = if (hidden) {
-            null
-        } else {
-            context.shortcutHelper.getShortcut(threadId) ?: context.shortcutHelper.createOrUpdateShortcut(threadId)
-        }
+        val shortcut = context.shortcutHelper.getShortcut(threadId)
+            ?: context.shortcutHelper.createOrUpdateShortcut(threadId)
 
         val notificationId = threadId.hashCode()
         // The thread's message notification as it shows now; the thread's "not sent" one has a tag.
@@ -97,7 +85,7 @@ class NotificationHelper(private val context: Context) {
         // Android's default lock screen shows a notification's own content: only its "hide sensitive
         // content" option shows the public version, and an app cannot ask for that on a channel that
         // already exists. So when the lock-screen setting hides the message, the notification leaves it out.
-        val lockScreenVisibility = if (hidden) LOCK_SCREEN_NOTHING else context.config.lockScreenVisibilitySetting
+        val lockScreenVisibility = context.config.lockScreenVisibilitySetting
         val showsMessage = lockScreenShowsMessage(lockScreenVisibility)
         // Android's conversation layout has no other line for these.
         val senderLine = listOfNotNull(
@@ -152,7 +140,7 @@ class NotificationHelper(private val context: Context) {
 
         var replyAction: NotificationCompat.Action? = null
         val isNoReplySms = isShortCodeWithLetters(address)
-        if (!isNoReplySms && !hidden) {
+        if (!isNoReplySms) {
             val replyLabel = context.getString(R.string.reply)
             val remoteInput = RemoteInput.Builder(REPLY)
                 .setLabel(replyLabel)
@@ -216,7 +204,7 @@ class NotificationHelper(private val context: Context) {
             builder.addAction(replyAction)
         }
 
-        body.extractOtpCode()?.takeUnless { hidden }?.let { code ->
+        body.extractOtpCode()?.let { code ->
             val copyOtpIntent = Intent(context, CopyOtpReceiver::class.java).apply {
                 putExtra(OTP_CODE, code)
                 putExtra(THREAD_ID, threadId)
@@ -254,7 +242,7 @@ class NotificationHelper(private val context: Context) {
         }
 
         notificationManager.notify(notificationId, builder.build())
-        if (!hidden) context.shortcutHelper.reportReceiveMessageUsage(threadId)
+        context.shortcutHelper.reportReceiveMessageUsage(threadId)
         return true
     }
 
@@ -264,13 +252,7 @@ class NotificationHelper(private val context: Context) {
      */
     @SuppressLint("NewApi")
     fun showSendingFailedNotification(recipientName: String, threadId: Long) {
-        val hasCustomNotifications =
-            context.config.customNotifications.contains(threadId.toString())
-        val notificationChannelId =
-            if (hasCustomNotifications) threadId.toString() else NOTIFICATION_CHANNEL_ID
-        if (!hasCustomNotifications) {
-            createDefaultChannel()
-        }
+        val notificationChannelId = context.messageChannelId(threadId)
 
         val notificationId = threadId.hashCode()
         val intent = Intent(context, ThreadActivity::class.java).apply {

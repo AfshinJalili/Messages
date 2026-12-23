@@ -41,6 +41,8 @@ data class InboxUiState(
     val importProgress: ImportProgress? = null,
     val selected: Set<Long> = emptySet(),
     val unreadSpam: Int = 0,
+    /** Some locked chat has something unread. */
+    val lockedUnread: Boolean = false,
     val inboxCountShown: Boolean = false,
     val archiveAvailable: Boolean = true,
     val recycleBinAvailable: Boolean = true,
@@ -51,7 +53,7 @@ data class InboxUiState(
     val folder: Long? = null,
 ) {
     val selecting get() = selected.isNotEmpty()
-    val navCounts get() = navCounts(unreadSpam, unreadMessages, inboxCountShown)
+    val navCounts get() = navCounts(unreadSpam, unreadMessages, inboxCountShown, lockedUnread)
     val selectedRows get() = rows.filter { it.threadId in selected }
 }
 

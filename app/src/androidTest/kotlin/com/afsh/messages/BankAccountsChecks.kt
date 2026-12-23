@@ -15,6 +15,7 @@ import com.afsh.messages.helpers.BankEntry
 import com.afsh.messages.helpers.ConversationRepository
 import com.afsh.messages.helpers.bankAccounts
 import com.afsh.messages.helpers.parseBankSms
+import com.afsh.messages.helpers.transactionsInMonthOf
 import com.afsh.messages.models.CONVERSATION_SEARCH_RESULT_ID
 import com.afsh.messages.models.SearchMatch
 import com.afsh.messages.models.SearchResult
@@ -25,6 +26,8 @@ import com.afsh.messages.ui.library.BankAccountsUiState
 import com.afsh.messages.ui.library.LockedChatsScreen
 import com.afsh.messages.ui.library.LockedChatsUiState
 import com.afsh.messages.ui.search.SearchUiState
+import java.util.Calendar
+import java.util.GregorianCalendar
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -61,6 +64,20 @@ class BankAccountsChecks {
         }
     }
 
+    /** 1 Dey 1404 is 22 December 2025 and 1 Bahman is 21 January 2026, so neither end is a Gregorian month's. */
+    @Test
+    fun theMonthsTotalsFollowTheJalaliMonth() {
+        fun day(year: Int, month: Int, day: Int) = GregorianCalendar(year, month, day, 12, 0).timeInMillis
+        val deposit = checkNotNull(parseBankSms(KESHAVARZI))
+        val days = listOf(day(2025, Calendar.DECEMBER, 21), day(2025, Calendar.DECEMBER, 22), day(2026, Calendar.JANUARY, 20))
+        val account = bankAccounts(days.mapIndexed { index, millis -> BankEntry(millis, deposit.copy(amount = index + 1L), 1, "Bank", null) }).single()
+
+        fun amounts(now: Long) = account.transactionsInMonthOf(now).map { it.amount }.sorted()
+        check(amounts(day(2025, Calendar.DECEMBER, 21)) == listOf(1L)) { "Azar: ${amounts(day(2025, Calendar.DECEMBER, 21))}" }
+        check(amounts(day(2026, Calendar.JANUARY, 5)) == listOf(2L, 3L)) { "Dey: ${amounts(day(2026, Calendar.JANUARY, 5))}" }
+        check(amounts(day(2026, Calendar.JANUARY, 21)).isEmpty()) { "Bahman: ${amounts(day(2026, Calendar.JANUARY, 21))}" }
+    }
+
     @Test
     fun aTransactionOpensItsSms() {
         val opened = mutableListOf<BankEntry>()
@@ -84,16 +101,21 @@ class BankAccountsChecks {
             )
             SearchMatch(result)
         }
+        val unread = father.mapIndexed { index, row ->
+            row.copy(conversation = row.conversation.copy(read = index > 0, unreadCount = if (index > 0) 0 else 3), pinned = index > 0)
+        }.sortedByDescending { it.pinned }
         val captures = VariantCapture(compose)
         captures.show { page ->
             when (page) {
                 0 -> BankAccountsScreen(accounts, navigation = null, onBack = {}, onOpen = {})
                 1 -> TestInbox(InboxUiState(rows = father))
                 2 -> TestInbox(InboxUiState(), search = SearchUiState(open = true, query = "پدر", matches = found))
-                3 -> LockedChatsScreen(LockedChatsUiState(open = true, rows = father), onEvent = {})
+                3 -> LockedChatsScreen(LockedChatsUiState(open = true, rows = unread), onEvent = {})
+                4 -> TestInbox(InboxUiState(rows = father, lockedUnread = true))
+                5 -> LockedChatsScreen(LockedChatsUiState(open = true, rows = unread, selected = setOf(1L)), onEvent = {})
             }
         }
-        captures.captureEach(listOf("bank-accounts", "inbox-two-numbers", "search-two-numbers", "locked-chats-list"))
+        captures.captureEach(listOf("bank-accounts", "inbox-two-numbers", "search-two-numbers", "locked-chats-list", "inbox-locked-dot", "locked-chats-selecting"))
     }
 
     private val accounts: BankAccountsUiState by lazy {

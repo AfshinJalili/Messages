@@ -2,6 +2,7 @@ package com.afsh.messages.ui.library
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
@@ -13,6 +14,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -41,10 +43,18 @@ import com.afsh.messages.ui.components.ConversationRow
 import com.afsh.messages.ui.components.EmptyState
 import com.afsh.messages.ui.components.PageContentPadding
 import com.afsh.messages.ui.components.PageScaffold
+import com.afsh.messages.ui.components.PageSelection
 import com.afsh.messages.ui.components.TextAction
 import com.afsh.messages.ui.components.afshFieldColors
 import com.afsh.messages.ui.components.fieldMinHeight
+import com.afsh.messages.ui.inbox.InboxAction
 import com.afsh.messages.ui.inbox.InboxRow
+import com.afsh.messages.ui.inbox.SectionHeader
+import com.afsh.messages.ui.inbox.availableActions
+import com.afsh.messages.ui.inbox.section
+import com.afsh.messages.ui.inbox.splitForBar
+import com.afsh.messages.ui.inbox.toBarAction
+import java.util.Calendar
 
 private val LockIconSize = 48.dp
 
@@ -54,7 +64,11 @@ data class LockedChatsUiState(
     val loading: Boolean = false,
     val wrongCode: Boolean = false,
     val rows: List<InboxRow> = emptyList(),
-)
+    val selected: Set<Long> = emptySet(),
+) {
+    val selecting get() = selected.isNotEmpty()
+    val selectedRows get() = rows.filter { it.threadId in selected }
+}
 
 sealed interface LockedChatsEvent {
     data object Back : LockedChatsEvent
@@ -62,15 +76,38 @@ sealed interface LockedChatsEvent {
     data object Forgot : LockedChatsEvent
     data object ChangeCode : LockedChatsEvent
     data class Open(val row: InboxRow) : LockedChatsEvent
+    data class ToggleSelection(val row: InboxRow) : LockedChatsEvent
+    data object SelectAll : LockedChatsEvent
+    data object ClearSelection : LockedChatsEvent
+    /** One of [LockedChatActions], on the selected rows. */
+    data class Act(val action: InboxAction) : LockedChatsEvent
 }
 
-/** The locked conversations, behind their code. */
+/** What the inbox does with selected rows and a locked chat allows: the rest would name it outside the lock. */
+private val LockedChatActions = setOf(
+    InboxAction.MARK_UNREAD,
+    InboxAction.MARK_READ,
+    InboxAction.MUTE,
+    InboxAction.UNMUTE,
+    InboxAction.PIN,
+    InboxAction.UNPIN,
+    InboxAction.DELETE,
+)
+
+/** The locked conversations, behind their code: a list like the inbox's, with its sections, counts and selection. */
 @Composable
-fun LockedChatsScreen(state: LockedChatsUiState, onEvent: (LockedChatsEvent) -> Unit, modifier: Modifier = Modifier) {
+fun LockedChatsScreen(
+    state: LockedChatsUiState,
+    onEvent: (LockedChatsEvent) -> Unit,
+    modifier: Modifier = Modifier,
+    snackbarHostState: SnackbarHostState? = null,
+) {
     PageScaffold(
         title = stringResource(R.string.locked_chats),
         onBack = { onEvent(LockedChatsEvent.Back) },
         modifier = modifier,
+        snackbarHostState = snackbarHostState,
+        selection = if (state.selecting) lockedSelection(state, onEvent) else null,
         actions = {
             if (state.open) {
                 TextAction(
@@ -89,11 +126,46 @@ fun LockedChatsScreen(state: LockedChatsUiState, onEvent: (LockedChatsEvent) -> 
                 text = stringResource(R.string.locked_chats_empty_text),
                 modifier = Modifier.padding(PageContentPadding),
             )
-            else -> LazyColumn {
-                items(state.rows, key = { it.threadId }) { row ->
-                    val open = { onEvent(LockedChatsEvent.Open(row)) }
-                    ConversationRow(row, selected = false, selecting = false, onClick = open, onLongClick = open)
-                }
+            else -> LockedList(state, onEvent)
+        }
+    }
+}
+
+@Composable
+private fun lockedSelection(state: LockedChatsUiState, onEvent: (LockedChatsEvent) -> Unit): PageSelection {
+    val (bar, overflow) = availableActions(state.selectedRows, archiveAvailable = false)
+        .filter { it in LockedChatActions }
+        .splitForBar()
+    val act = { action: InboxAction -> onEvent(LockedChatsEvent.Act(action)) }
+    return PageSelection(
+        count = state.selected.size,
+        onClear = { onEvent(LockedChatsEvent.ClearSelection) },
+        actions = bar.map { it.toBarAction(act) },
+        overflow = overflow.map { it.toBarAction(act) },
+        onSelectAll = { onEvent(LockedChatsEvent.SelectAll) },
+    )
+}
+
+@Composable
+private fun LockedList(state: LockedChatsUiState, onEvent: (LockedChatsEvent) -> Unit) {
+    val sections = remember(state.rows) {
+        val now = Calendar.getInstance()
+        state.rows.groupBy { it.section(now) }
+    }
+    LazyColumn(contentPadding = PaddingValues(bottom = Afsh.spacing.xxl)) {
+        sections.forEach { (section, rows) ->
+            item(key = "section-${section.name}", contentType = "section") {
+                SectionHeader(section, Modifier.fillMaxWidth())
+            }
+            items(rows, key = { it.threadId }, contentType = { "row" }) { row ->
+                val toggle = { onEvent(LockedChatsEvent.ToggleSelection(row)) }
+                ConversationRow(
+                    row = row,
+                    selected = row.threadId in state.selected,
+                    selecting = state.selecting,
+                    onClick = { if (state.selecting) toggle() else onEvent(LockedChatsEvent.Open(row)) },
+                    onLongClick = toggle,
+                )
             }
         }
     }
