@@ -16,8 +16,9 @@ private const val ROUNDS = 20_000
 const val CHAT_CODE_MIN_LENGTH = 4
 
 /**
- * Conversations hidden behind a code of their own: gone from the inbox, search, the archive and starred messages,
- * and announced only as "New message". Writing the code in the inbox's search opens them.
+ * Conversations hidden behind a code of their own: gone from the inbox, search, the archive and starred messages.
+ * They post no notification; a new message is only heard, and one dot on the navigation says that some locked chat
+ * has something unread ([lockedChatsUnread]). Writing the code in the inbox's search opens them.
  */
 class ChatLock(private val config: Config) {
 
@@ -28,9 +29,9 @@ class ChatLock(private val config: Config) {
     /** False until a code is chosen, which locking the first conversation asks for. */
     val hasCode: Boolean get() = config.chatLockHash.isNotEmpty()
 
-    fun lock(threadId: Long) = config.storeList(LOCKED_CHATS, Long.serializer(), (threads + threadId).toList())
+    fun lock(chats: Set<Long>) = config.storeList(LOCKED_CHATS, Long.serializer(), (threads + chats).toList())
 
-    fun unlock(threadId: Long) = config.storeList(LOCKED_CHATS, Long.serializer(), (threads - threadId).toList())
+    fun unlock(chats: Set<Long>) = config.storeList(LOCKED_CHATS, Long.serializer(), (threads - chats).toList())
 
     fun setCode(code: String) {
         val salt = ByteArray(SALT_BYTES).also { SecureRandom().nextBytes(it) }

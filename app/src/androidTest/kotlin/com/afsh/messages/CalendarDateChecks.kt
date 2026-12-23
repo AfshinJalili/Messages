@@ -7,13 +7,13 @@ import com.afsh.messages.helpers.CalendarSystem
 import com.afsh.messages.helpers.CalendarSystem.GREGORIAN
 import com.afsh.messages.helpers.CalendarSystem.PERSIAN
 import com.afsh.messages.helpers.ThreadDates
-import com.afsh.messages.helpers.bestDatePattern
 import com.afsh.messages.helpers.calendarDate
 import com.afsh.messages.helpers.calendarMonthGrid
 import com.afsh.messages.helpers.calendarWeekdays
 import com.afsh.messages.helpers.firstDayOfWeek
 import com.afsh.messages.helpers.formatCalendarHeadline
 import com.afsh.messages.helpers.formatDate
+import com.afsh.messages.helpers.listDatePattern
 import com.afsh.messages.helpers.sameYear
 import com.afsh.messages.helpers.withCalendarDate
 import org.junit.Assert.assertEquals
@@ -36,7 +36,7 @@ class CalendarDateChecks {
 
     private fun millis(year: Int, month: Int, day: Int) = GregorianCalendar(year, month, day, 12, 0).timeInMillis
     private fun list(millis: Long, locale: Locale, calendar: CalendarSystem) =
-        formatDate(bestDatePattern(if (sameYear(millis, now, calendar)) "MMMd" else "yyMd", calendar, locale), millis, calendar, locale)
+        formatDate(listDatePattern(sameYear(millis, now, calendar), calendar, locale), millis, calendar, locale)
 
     @Test fun gregorianListDatesKeepTheirLanguage() {
         assertEquals("Sep 21", list(earlierThisYear, english, GREGORIAN))
@@ -47,10 +47,9 @@ class CalendarDateChecks {
 
     @Test fun jalaliListDatesInEitherLanguage() {
         assertEquals("۳۰ شهریور", list(earlierThisYear, persian, PERSIAN))
-        assertEquals("۰۲/۹/۲۷", list(priorYear, persian, PERSIAN))
-        assertEquals("Shahrivar 30", list(earlierThisYear, english, PERSIAN))
-        // English names the era of a non-Gregorian year, as ICU does.
-        assertEquals("9/27/02 AP", list(priorYear, english, PERSIAN))
+        assertEquals("۱۴۰۲/۹/۲۷", list(priorYear, persian, PERSIAN))
+        assertEquals("30 Shahrivar", list(earlierThisYear, english, PERSIAN))
+        assertEquals("1402/9/27", list(priorYear, english, PERSIAN))
     }
 
     @Test fun dayPillsInEitherCalendar() {

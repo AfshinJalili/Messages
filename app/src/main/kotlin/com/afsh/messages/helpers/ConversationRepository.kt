@@ -634,6 +634,7 @@ private class AndroidConversationEffects(private val app: Context) : Conversatio
     }
 
     override fun updateShortcut(conversation: Conversation) {
+        if (ChatLock.from(app).isLocked(conversation.threadId)) return
         ensureBackgroundThread { app.shortcutHelper.createOrUpdateShortcut(conversation) }
     }
 

@@ -1,7 +1,6 @@
 package com.afsh.messages.helpers
 
 import android.content.Context
-import com.afsh.messages.ui.inbox.titleWithNumber
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
@@ -58,8 +57,8 @@ class SearchRepository(
         val labels = ContactNumbers(book).labelsToTellApart(
             conversations.getAll().filterNot { it.isGroupConversation }.associate { it.threadId to it.phoneNumber },
         )
-        val ranker = if (browsePhotos) null else Ranker(wanted, opened, book, labels)
-        val people = ranker?.people().orEmpty().filterNot { it.match.result.threadId in locked }
+        val ranker = if (browsePhotos) null else Ranker(wanted, opened, book, labels, locked)
+        val people = ranker?.people().orEmpty()
         ensureActive()
         if (!includeMessageResults) {
             return@withContext SearchResults(orderSearchResults(people, emptyList(), SEARCH_PAGE))
@@ -86,16 +85,19 @@ class SearchRepository(
         private val opened: Map<Long, Int>,
         private val book: List<ContactNumber>,
         private val labels: Map<Long, String>,
+        locked: Set<Long>,
     ) {
         private val now = System.currentTimeMillis()
-        private val all = conversations.getSearchablePeople().map { it.toConversation() }
+        private val all = conversations.getSearchablePeople()
+            .map { it.toConversation() }
+            .filterNot { it.threadId in locked }
         private val byThread = all.associateBy { it.threadId }
         private val sent = conversations.getSentCounts().associate { it.threadId to it.sentCount }
         private val pinnedThreads = pinned()
 
         fun people(): List<RankedMatch> {
-            if (query.isBlank) return all.map(::person)
-            val found = all.filter { it.isFoundBy(query) }
+            if (query.isBlank) return all.newestPerNumber().map(::person)
+            val found = all.filter { it.isFoundBy(query) }.newestPerNumber()
             val shown = found.filterNot { it.isGroupConversation }.map { it.phoneNumber }
             return found.map(::person) + contactsWithoutConversation(book, shown, query).map(::contact)
         }
@@ -141,11 +143,12 @@ class SearchRepository(
     private fun conversationMatch(conversation: Conversation, numberLabel: String?) = SearchMatch(
         SearchResult(
             messageId = CONVERSATION_SEARCH_RESULT_ID,
-            title = titleWithNumber(conversation.title, numberLabel),
+            title = conversation.title,
             snippet = conversation.phoneNumber,
             date = conversationListTimestamp(context, conversation.date * 1000L),
             threadId = conversation.threadId,
             photoUri = conversation.photoUri,
+            numberLabel = numberLabel,
         )
     )
 
@@ -168,7 +171,7 @@ class SearchRepository(
         val snippet = if (bodyMatches && message.body.isNotBlank()) message.body else filename.orEmpty()
         return SearchMatch(
             result = context.messageSearchResult(message).let {
-                it.copy(title = titleWithNumber(it.title, numberLabel), snippet = snippet)
+                it.copy(numberLabel = numberLabel, snippet = snippet)
             },
             media = attachments.isNotEmpty(),
             photo = attachments.any { it.isPhoto() },

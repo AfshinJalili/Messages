@@ -12,13 +12,15 @@ import androidx.compose.runtime.setValue
 import androidx.lifecycle.lifecycleScope
 import com.afsh.commons.extensions.toast
 import com.afsh.commons.helpers.ensureBackgroundThread
+import com.afsh.messages.App
 import com.afsh.messages.R
-import com.afsh.messages.extensions.conversationsDB
 import com.afsh.messages.helpers.ChatLock
 import com.afsh.messages.helpers.THREAD_ID
 import com.afsh.messages.helpers.THREAD_TITLE
 import com.afsh.messages.helpers.affectsConversationList
-import com.afsh.messages.ui.inbox.InboxRow
+import com.afsh.messages.helpers.deleteConversation
+import com.afsh.messages.models.Conversation
+import com.afsh.messages.ui.components.confirm
 import com.afsh.messages.ui.library.LockedChatsEvent
 import com.afsh.messages.ui.library.LockedChatsScreen
 import com.afsh.messages.ui.library.LockedChatsUiState
@@ -28,10 +30,13 @@ import kotlinx.coroutines.withContext
 
 /**
  * The conversations behind the chat lock's code. The code is asked for first, unless it was just given in the
- * inbox's search. Also stands in front of a locked conversation opened from elsewhere, such as a notification.
+ * inbox's search. Also stands in front of a locked conversation opened from elsewhere, such as a notification: then it
+ * only asks for the code ([unlockIntent]).
  */
 class LockedChatsActivity : ComposePageActivity() {
     private val chatLock by lazy { ChatLock.from(this) }
+    private val onlyAsks by lazy { intent.getBooleanExtra(ONLY_ASKS, false) }
+    private val actions = LockedChatActions(this, onChanged = ::changed, onDelete = ::confirmDelete)
     private var state by mutableStateOf(LockedChatsUiState(open = ChatLock.open, loading = true))
 
     /** The phone's own lock stands in for a forgotten code. */
@@ -52,11 +57,11 @@ class LockedChatsActivity : ComposePageActivity() {
     override fun onDestroy() {
         super.onDestroy()
         // Going back to the inbox locks them again.
-        if (isFinishing) ChatLock.open = false
+        if (isFinishing && !onlyAsks) ChatLock.open = false
     }
 
     @Composable
-    override fun Page() = LockedChatsScreen(state, ::onEvent)
+    override fun Page() = LockedChatsScreen(state, ::onEvent, snackbarHostState = snackbarHost)
 
     private fun onEvent(event: LockedChatsEvent) {
         when (event) {
@@ -70,24 +75,47 @@ class LockedChatsActivity : ComposePageActivity() {
             }
             LockedChatsEvent.Forgot -> forgot()
             LockedChatsEvent.ChangeCode -> askNewCode(this, chatLock) { toast(R.string.chat_code_changed) }
-            is LockedChatsEvent.Open -> open(event.row.threadId, event.row.conversation.title)
+            is LockedChatsEvent.Open -> startActivity(
+                Intent(this, ThreadActivity::class.java)
+                    .putExtra(THREAD_ID, event.row.threadId)
+                    .putExtra(THREAD_TITLE, event.row.conversation.title)
+                    .putExtra(ThreadActivity.FROM_LOCKED_CHATS, true),
+            )
+            is LockedChatsEvent.ToggleSelection -> {
+                val id = event.row.threadId
+                state = state.copy(selected = if (id in state.selected) state.selected - id else state.selected + id)
+            }
+            LockedChatsEvent.SelectAll -> state = state.copy(selected = state.rows.mapTo(HashSet()) { it.threadId })
+            LockedChatsEvent.ClearSelection -> state = state.copy(selected = emptySet())
+            is LockedChatsEvent.Act -> actions.run(event.action, state.selectedRows.map { it.conversation })
         }
+    }
+
+    private fun changed() {
+        state = state.copy(selected = emptySet())
+        reload()
+    }
+
+    /** For good: the Recycle Bin would show what was locked. */
+    private fun confirmDelete(chats: List<Conversation>) = confirm(
+        title = resources.getQuantityString(R.plurals.delete_conversations_title, chats.size, chats.size),
+        explanation = resources.getQuantityString(R.plurals.delete_conversations_forever_text, chats.size),
+        confirmLabel = getString(R.string.delete_forever),
+        destructive = true,
+    ) {
+        state = state.copy(selected = emptySet())
+        deleteConversationsWithUndo(chats.map { it.threadId }) { deleteConversation(it, toRecycleBin = false) }
     }
 
     private fun opened() {
         ChatLock.open = true
-        val wanted = intent.getLongExtra(THREAD_ID, 0)
-        intent.removeExtra(THREAD_ID)
-        if (wanted != 0L) open(wanted, title = null)
-        reload()
-    }
-
-    private fun open(threadId: Long, title: String?) {
-        startActivity(
-            Intent(this, ThreadActivity::class.java)
-                .putExtra(THREAD_ID, threadId)
-                .putExtra(THREAD_TITLE, title.orEmpty()),
-        )
+        if (onlyAsks) {
+            setResult(RESULT_OK)
+            finish()
+        } else {
+            (application as App).hidePreviewInRecents(this)
+            reload()
+        }
     }
 
     @Suppress("DEPRECATION")
@@ -102,20 +130,25 @@ class LockedChatsActivity : ComposePageActivity() {
 
     override fun reload() {
         if (!ChatLock.open) {
-            state = state.copy(open = false, rows = emptyList())
+            state = state.copy(open = false, rows = emptyList(), selected = emptySet())
             return
         }
         ensureBackgroundThread {
-            val locked = chatLock.threads
-            val rows = conversationsDB.getAll().filter { it.threadId in locked }.sortedByDescending { it.date }
-                .map { InboxRow(it, draft = null, pinned = false, muted = false) }
-            runOnUiThread { state = LockedChatsUiState(open = true, rows = rows) }
+            val rows = lockedChatRows()
+            val ids = rows.mapTo(HashSet()) { it.threadId }
+            runOnUiThread {
+                state = LockedChatsUiState(open = true, rows = rows, selected = state.selected intersect ids)
+            }
         }
     }
 
     companion object {
-        /** The locked list; [threadId] opens that conversation once the code is given. */
-        fun intent(context: Context, threadId: Long = 0): Intent =
-            Intent(context, LockedChatsActivity::class.java).putExtra(THREAD_ID, threadId)
+        private const val ONLY_ASKS = "only_asks"
+
+        /** The locked list, behind its code. */
+        fun intent(context: Context): Intent = Intent(context, LockedChatsActivity::class.java)
+
+        /** Only asks for the code, for the conversation underneath: RESULT_OK once it is given. */
+        fun unlockIntent(context: Context): Intent = intent(context).putExtra(ONLY_ASKS, true)
     }
 }

@@ -10,4 +10,6 @@ data class SearchResult(
     val isMms: Boolean = false,
     /** Set for a contact without a conversation among the results: the number to open one with. */
     val contactNumber: String? = null,
+    /** The last digits of the number, when the contact has a conversation on another one too. */
+    val numberLabel: String? = null,
 )

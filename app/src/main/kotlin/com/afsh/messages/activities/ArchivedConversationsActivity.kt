@@ -26,7 +26,6 @@ import com.afsh.messages.helpers.sortedForInbox
 import com.afsh.messages.models.Conversation
 import com.afsh.messages.ui.components.ConfirmationDialog
 import com.afsh.messages.ui.components.TopDestination
-import com.afsh.messages.ui.inbox.InboxRow
 import com.afsh.messages.ui.library.ArchiveEvent
 import com.afsh.messages.ui.library.ArchiveScreen
 import com.afsh.messages.ui.library.ArchiveUiState
@@ -96,14 +95,7 @@ class ArchivedConversationsActivity : ComposePageActivity() {
     private fun publish() {
         val hidden = UndoDeletion.threads + unarchiving + ChatLock.from(this).threads
         val pinned = config.pinnedConversations
-        val rows = ArrayList(archived.filter { it.threadId !in hidden }).sortedForInbox(pinned).map {
-            InboxRow(
-                conversation = it,
-                draft = null,
-                pinned = it.threadId.toString() in pinned,
-                muted = config.isConversationMuted(it.threadId),
-            )
-        }
+        val rows = archived.filter { it.threadId !in hidden }.sortedForInbox(pinned).map { it.toInboxRow(config) }
         val visible = rows.map { it.threadId }.toSet()
         state = ArchiveUiState(loading = false, rows = rows, selected = state.selected intersect visible)
     }

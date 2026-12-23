@@ -33,10 +33,19 @@ object NavBadges {
                     unreadMessages = app.conversationsDB.getNonArchived()
                         .filterNot { ChatLock.from(app).isLocked(it.threadId) }.unreadMessageCount(),
                     inboxCountShown = app.config.showInboxUnreadCount,
+                    lockedUnread = app.lockedChatsUnread(),
                 )
             }.onSuccess(::publish)
         }
     }
+}
+
+/** Blocking. Whether any locked chat, archived or not, has something unread; spam does not count. */
+fun Context.lockedChatsUnread(): Boolean {
+    val locked = ChatLock.from(this).threads
+    if (locked.isEmpty()) return false
+    return (conversationsDB.getNonArchived() + conversationsDB.getAllArchived())
+        .any { it.threadId in locked && !it.read }
 }
 
 /** Unread messages across [this]; a conversation marked unread counts as one. */

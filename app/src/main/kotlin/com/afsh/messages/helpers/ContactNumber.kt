@@ -13,6 +13,7 @@ import com.afsh.commons.extensions.trimToComparableNumber
 import com.afsh.commons.helpers.MyContactsContentProvider
 import com.afsh.commons.helpers.PERMISSION_READ_CONTACTS
 import com.afsh.messages.extensions.conversationsDB
+import com.afsh.messages.models.Conversation
 
 /** One number of someone in the address book. */
 data class ContactNumber(
@@ -54,15 +55,27 @@ class ContactNumbers(numbers: List<ContactNumber>) {
         }
     }
 
+    /** The last digits of [number], enough of them to tell it from its contact's others; null when it has none. */
+    private fun ending(number: String): String? {
+        val siblings = ofSameContact(number).map { it.number }
+        val own = siblings.firstOrNull { it.isSameNumber(number) } ?: return null
+        val digits = (TAIL_DIGITS..own.length).firstOrNull { count ->
+            siblings.count { it.takeLast(count) == own.takeLast(count) } == 1
+        }
+        return own.takeLast(digits ?: own.length)
+    }
+
     /**
-     * Labels for the conversations in [numbers] (their number by thread) that share their contact with another one
-     * there. A contact with one conversation reads as it always did.
+     * The last digits of each number in [numbers] (by thread) whose contact has a conversation on another number
+     * there too: short in every language, unlike the number's kind. A contact with one reads as it always did.
      */
     fun <K> labelsToTellApart(numbers: Map<K, String>): Map<K, String> = numbers.entries
         .groupBy { find(it.value)?.contactId }
-        .filter { (contact, threads) -> contact != null && threads.size > 1 }
+        .filter { (contact, threads) ->
+            contact != null && threads.distinctBy { it.value.trimToComparableNumber() }.size > 1
+        }
         .values.flatten()
-        .mapNotNull { (thread, number) -> label(number)?.let { thread to it } }
+        .mapNotNull { (thread, number) -> ending(number)?.let { thread to it } }
         .toMap()
 
     companion object {
@@ -73,6 +86,30 @@ class ContactNumbers(numbers: List<ContactNumber>) {
             ?: ContactNumbers(context.applicationContext.readContactNumbers())
                 .also { MessagingCache.contactNumbers = it }
     }
+}
+
+/**
+ * One conversation per number, the newest. Android can keep several threads for one number, written "98912…" in an
+ * old one and "+98912…" in a new one, and in a list of people those read as the same person again and again.
+ */
+fun List<Conversation>.newestPerNumber(): List<Conversation> {
+    val kept = HashMap<String, MutableList<Conversation>>()
+    val newest = sortedByDescending { it.date }.filter { conversation ->
+        // Without a number there is nothing to be the same.
+        if (conversation.isGroupConversation || conversation.phoneNumber.isBlank()) return@filter true
+        val sameKey = kept.getOrPut(conversation.phoneNumber.trimToComparableNumber()) { ArrayList() }
+        sameKey.none { it.phoneNumber.isSameNumber(conversation.phoneNumber) }.also { if (it) sameKey += conversation }
+    }.mapTo(HashSet()) { it.threadId }
+    return filter { it.threadId in newest }
+}
+
+/** Blocking. [threadId] and every other thread Android keeps for the same number (see [newestPerNumber]). */
+fun Context.threadsOfSameNumber(threadId: Long): Set<Long> = conversationsDB.getAll().threadsOfSameNumber(threadId)
+
+internal fun List<Conversation>.threadsOfSameNumber(threadId: Long): Set<Long> {
+    val people = filterNot { it.isGroupConversation || it.phoneNumber.isBlank() }
+    val own = people.firstOrNull { it.threadId == threadId } ?: return setOf(threadId)
+    return people.filter { it.phoneNumber.isSameNumber(own.phoneNumber) }.mapTo(hashSetOf(threadId)) { it.threadId }
 }
 
 /** Blocking. The label that tells thread [threadId] with [number] from another chat with the same contact, or null. */

@@ -1,18 +1,22 @@
 package com.afsh.messages.ui.components
 
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material3.Badge
 import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarDefaults
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.NavigationRail
@@ -20,14 +24,18 @@ import androidx.compose.material3.NavigationRailItem
 import androidx.compose.material3.NavigationRailItemDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.afsh.messages.R
 import com.afsh.messages.ui.Afsh
 
 /**
@@ -38,6 +46,7 @@ import com.afsh.messages.ui.Afsh
 val BottomBarHeight: Dp = 80.dp
 
 private val NavIconSize = 24.dp
+private val LockedDotSize = 8.dp
 private const val MAX_BADGE = 99
 private val BadgeTextSize = 11.sp
 private val BadgeLineHeight = 14.sp
@@ -54,7 +63,8 @@ private val RailInsets
 
 /**
  * Component / primary navigation: Material 3's navigation bar at the bottom, or its navigation rail on
- * wide and short windows. Items are tabs, and each carries its [NavCounts] badge whichever is selected.
+ * wide and short windows. Items are tabs, and each carries its [NavCounts] badge whichever is selected. A dot in the
+ * window's bottom corner, on no tab, says that a locked chat has something unread.
  */
 @Composable
 fun PrimaryNavigation(
@@ -64,10 +74,29 @@ fun PrimaryNavigation(
     counts: NavCounts = NavCounts(),
     vertical: Boolean = false,
 ) {
+    Box(modifier) {
+        NavigationItems(selected, onSelect, counts, vertical)
+        if (counts.lockedUnread) {
+            LockedDot(
+                Modifier
+                    .align(if (vertical) Alignment.BottomStart else Alignment.BottomEnd)
+                    .windowInsetsPadding(if (vertical) RailInsets else NavigationBarDefaults.windowInsets),
+            )
+        }
+    }
+}
+
+@Composable
+private fun NavigationItems(
+    selected: TopDestination,
+    onSelect: (TopDestination) -> Unit,
+    counts: NavCounts,
+    vertical: Boolean,
+) {
     fun badge(destination: TopDestination) = counts.of(destination)
     val colors = MaterialTheme.colorScheme
     if (vertical) {
-        NavigationRail(modifier, containerColor = colors.surfaceContainer, windowInsets = RailInsets) {
+        NavigationRail(containerColor = colors.surfaceContainer, windowInsets = RailInsets) {
             CenteredItems {
                 TopDestination.entries.forEach { destination ->
                     val isSelected = destination == selected
@@ -82,7 +111,7 @@ fun PrimaryNavigation(
             }
         }
     } else {
-        NavigationBar(modifier, containerColor = colors.surfaceContainer) {
+        NavigationBar(containerColor = colors.surfaceContainer) {
             TopDestination.entries.forEach { destination ->
                 val isSelected = destination == selected
                 NavigationBarItem(
@@ -95,6 +124,16 @@ fun PrimaryNavigation(
             }
         }
     }
+}
+
+/** Tertiary, so that it never reads as one of the count badges, which are primary. */
+@Composable
+private fun LockedDot(modifier: Modifier = Modifier) {
+    val label = stringResource(R.string.locked_chats_unread)
+    Badge(
+        modifier.padding(Afsh.spacing.xs).size(LockedDotSize).semantics { contentDescription = label },
+        containerColor = MaterialTheme.colorScheme.tertiary,
+    )
 }
 
 // The selected item is primary on a secondaryContainer pill; the rest are onSurfaceVariant. Bar and rail agree.

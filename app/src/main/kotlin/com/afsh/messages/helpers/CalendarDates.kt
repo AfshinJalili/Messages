@@ -118,12 +118,19 @@ private fun Calendar.sameYear(a: Long, b: Long): Boolean {
 fun sameYear(a: Long, b: Long, calendar: CalendarSystem): Boolean = yearCalendar(calendar).sameYear(a, b)
 
 /**
- * Thread-safe per-thread ICU formatter for inbox/search list dates: compact month+day in the same year
- * (skeleton `MMMd`), numeric date in earlier years (`yyMd`), both following [calendar] and [locale].
+ * The pattern of an inbox or search list date: month and day this year ([sameYear]), else a numeric date. Jalali
+ * dates are written one way in either language, as the rest of the app does ("1 Dey", "1402/6/24"): what ICU picks
+ * for them changes with the Android version, and puts the month first ("دی ۱") on Android 13.
  */
+fun listDatePattern(sameYear: Boolean, calendar: CalendarSystem, locale: Locale): String = when (calendar) {
+    CalendarSystem.PERSIAN -> if (sameYear) "d MMM" else "yyyy/M/d"
+    CalendarSystem.GREGORIAN -> bestDatePattern(if (sameYear) "MMMd" else "yyMd", calendar, locale)
+}
+
+/** Thread-safe per-thread ICU formatter for inbox/search list dates; see [listDatePattern]. */
 class CalendarListFormatter(calendar: CalendarSystem, locale: Locale) {
-    private val sameYearPattern = bestDatePattern("MMMd", calendar, locale)
-    private val priorYearPattern = bestDatePattern("yyMd", calendar, locale)
+    private val sameYearPattern = listDatePattern(sameYear = true, calendar, locale)
+    private val priorYearPattern = listDatePattern(sameYear = false, calendar, locale)
     private val perThread = object : ThreadLocal<State>() {
         override fun initialValue() = State(
             yearCal = yearCalendar(calendar),

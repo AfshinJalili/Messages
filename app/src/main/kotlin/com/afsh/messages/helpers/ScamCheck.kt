@@ -8,9 +8,9 @@ import com.afsh.messages.R
 enum class ScamSign(@StringRes val reason: Int) {
     /** A link that installs an app: how SMS malware spreads, from friends' phones too. */
     APP_FILE(R.string.scam_app_file),
-    /** A court or police notice from a personal number, or with a link: the real ones come from ADLIRAN without one. */
+    /** A court or police notice from a personal number, or with a strange link: the real ones come from ADLIRAN. */
     COURT(R.string.scam_court),
-    /** A subsidy, parcel, fine or blocked account with a link to somewhere no such organisation owns. */
+    /** A subsidy, parcel, fine or blocked account with a link, from a personal number or to an odd address. */
     OFFICIAL(R.string.scam_official),
 }
 
@@ -21,11 +21,13 @@ private val LINK = Regex(
 private val APP_LINK = Regex("""\.apk(?:\W|$)""", RegexOption.IGNORE_CASE)
 /** Words of a court notice addressed to the reader, which ordinary talk about courts does not use. */
 private val COURT_NOTICE = Regex("ابلاغیه|احضاریه|شکوائیه|سامانه\\s*(?:ی\\s*)?ثنا|شکایت\\S*\\s+علیه\\s+شما")
-private val COURT_TOPIC = Regex("ثنا|شکایت|دادگستری|دادسرا|قضایی")
+private val COURT_TOPIC = Regex("(?<!\\p{L})ثنا(?!\\p{L})|شکایت|دادگستری|دادسرا|قضایی")
 private val OFFICIAL = Regex(
     "سهام\\s*عدالت|یارانه|کالابرگ|سبد\\s*معیشت|مرسوله|بسته\\s*(?:ی|‌ی)?\\s*پستی|" +
         "پلیس|جریمه|حساب\\s*شما|کارت\\s*شما|مسدود|وام\\s*فوری",
 )
+/** Services write from shorter numbers that begin the same way: "+98 9000 0601". */
+private val IRANIAN_MOBILE = Regex("(?:\\+98|0)9\\d{9}")
 private val INSTALL = Regex("نصب|دانلود\\s*(?:برنامه|اپلیکیشن|نرم)")
 
 /**
@@ -34,11 +36,13 @@ private val INSTALL = Regex("نصب|دانلود\\s*(?:برنامه|اپلیکی
 private val TRUSTED = listOf(
     "gov.ir", "adliran.ir", "post.ir", "ac.ir", "police.ir", "mcls.ir", "sahamedalat.ir", "shaparak.ir", "bmi.ir",
     "bankmellat.ir",
+    // Shops and carriers that remind of a late payment or a parcel, some from numbers that look personal.
+    "tapsi.ir", "tapsi.cab", "tapsi.link", "snapp.ir", "snpy.ir", "snpshp.ir", "digikala.com", "irancell.ir", "mci.ir",
 )
 
 /** Endings and shorteners that hide where a link goes. */
 private val ODD_ENDINGS = setOf(
-    "xyz", "top", "click", "buzz", "cyou", "icu", "sbs", "cfd", "rest", "monster", "tk", "ml", "ga", "cf", "gq",
+    "xyz", "top", "click", "buzz", "cyou", "icu", "sbs", "cfd", "rest", "monster", "tk", "ml", "ga", "cf", "gq", "site",
 )
 private val SHORTENERS = setOf(
     "bit.ly", "tinyurl.com", "t.ly", "is.gd", "cutt.ly", "b2n.ir", "yun.ir", "rb.gy", "shorturl.at",
@@ -49,18 +53,24 @@ object ScamCheck {
     /** Why [body] from [sender] looks like a scam, or null. Someone in contacts is only doubted over an app file. */
     fun sign(body: String, sender: String, savedContact: Boolean): ScamSign? {
         val links = LINK.findAll(body).toList()
-        if (links.any { APP_LINK.containsMatchIn(it.value) }) return ScamSign.APP_FILE
+        if (links.any { APP_LINK.containsMatchIn(it.value) && !isTrusted(it.groupValues[1]) }) return ScamSign.APP_FILE
         if (savedContact) return null
-        val strange = links.any { !isTrusted(it.groupValues[1]) }
-        return when {
-            COURT_NOTICE.containsMatchIn(body) && (strange || isPersonalNumber(sender)) -> ScamSign.COURT
-            strange && COURT_TOPIC.containsMatchIn(body) -> ScamSign.COURT
-            !strange -> null
-            INSTALL.containsMatchIn(body) && isPersonalNumber(sender) -> ScamSign.APP_FILE
+        val strange = links.filterNot { isTrusted(it.groupValues[1]) }
+        val personal = isPersonalNumber(sender)
+        // Shops, insurers and carriers write about fines and parcels all the time, with links of their own: an
+        // unknown link alone is nearly always a false alarm.
+        val suspicious = strange.isNotEmpty() && (personal || strange.any { isOddLink(it.value) })
+        if (COURT_NOTICE.containsMatchIn(body) && (strange.isNotEmpty() || personal)) return ScamSign.COURT
+        return if (suspicious) topicSign(body, personal) else null
+    }
+
+    private fun topicSign(body: String, personal: Boolean): ScamSign? =
+        when {
+            COURT_TOPIC.containsMatchIn(body) -> ScamSign.COURT
+            INSTALL.containsMatchIn(body) && personal -> ScamSign.APP_FILE
             OFFICIAL.containsMatchIn(body) -> ScamSign.OFFICIAL
             else -> null
         }
-    }
 
     /** Whether [url] should be asked about before it opens: its address is odd, hidden, or an app file. */
     fun isOddLink(url: String): Boolean {
@@ -83,6 +93,6 @@ object ScamCheck {
     private fun isPersonalNumber(sender: String): Boolean {
         val number = sender.canonicalNumber() ?: return false
         val foreign = number.startsWith("+") && !number.startsWith("+98")
-        return foreign || number.startsWith("+989") || number.startsWith("09")
+        return foreign || IRANIAN_MOBILE.matches(number)
     }
 }

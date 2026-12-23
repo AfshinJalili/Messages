@@ -65,6 +65,7 @@ import com.afsh.messages.models.SearchResult
 import com.afsh.messages.ui.components.ContentDirection
 import com.afsh.messages.ui.components.ContentText
 import com.afsh.messages.ui.components.ImportNotice
+import com.afsh.messages.ui.components.NumberBadge
 import com.afsh.messages.ui.components.SearchField
 import com.afsh.messages.ui.AfshTheme
 import com.afsh.messages.ui.withLabelDirection
@@ -248,7 +249,14 @@ internal fun SearchResultRow(result: SearchResult, query: String, onOpen: (Searc
         verticalArrangement = Arrangement.spacedBy(Afsh.spacing.xs),
     ) {
         Row(horizontalArrangement = Arrangement.spacedBy(Afsh.spacing.md), verticalAlignment = Alignment.CenterVertically) {
-            HighlightedText(result.title, query, Modifier.weight(1f), title = true)
+            Row(
+                Modifier.weight(1f),
+                horizontalArrangement = Arrangement.spacedBy(Afsh.spacing.sm),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                HighlightedText(result.title, query, Modifier.weight(1f, fill = false), title = true)
+                result.numberLabel?.let { NumberBadge(it) }
+            }
             Text(
                 result.date,
                 style = MaterialTheme.typography.bodySmall.withLabelDirection(result.date, LocalLayoutDirection.current),

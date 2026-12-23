@@ -19,7 +19,7 @@ data class InboxRow(
     val draft: String?,
     val pinned: Boolean,
     val muted: Boolean,
-    /** Tells this chat from another with the same contact: "Work". Null when there is only one. */
+    /** The last digits of the number, to tell this chat from another with the same contact. Null for the only one. */
     val numberLabel: String? = null,
     /** Muted for a time: alerts come back by themselves. */
     val snoozed: Boolean = false,
@@ -28,7 +28,7 @@ data class InboxRow(
     val title get() = titleWithNumber(conversation.title, numberLabel)
 }
 
-/** "Ali · Work" for a contact with a chat on each number, else the bare [title]. */
+/** "Ali · 4567" for a contact with a chat on each number, else the bare [title]. */
 fun titleWithNumber(title: String, numberLabel: String?) = if (numberLabel == null) title else "$title · $numberLabel"
 
 @Immutable
@@ -41,6 +41,8 @@ data class InboxUiState(
     val importProgress: ImportProgress? = null,
     val selected: Set<Long> = emptySet(),
     val unreadSpam: Int = 0,
+    /** Some locked chat has something unread. */
+    val lockedUnread: Boolean = false,
     val inboxCountShown: Boolean = false,
     val archiveAvailable: Boolean = true,
     val recycleBinAvailable: Boolean = true,
@@ -51,7 +53,7 @@ data class InboxUiState(
     val folder: Long? = null,
 ) {
     val selecting get() = selected.isNotEmpty()
-    val navCounts get() = navCounts(unreadSpam, unreadMessages, inboxCountShown)
+    val navCounts get() = navCounts(unreadSpam, unreadMessages, inboxCountShown, lockedUnread)
     val selectedRows get() = rows.filter { it.threadId in selected }
 }
 

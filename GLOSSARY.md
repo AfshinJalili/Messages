@@ -15,5 +15,5 @@ Where the user's attention currently is — backgrounded, locked, viewing a spec
 _Avoid_: App state, foreground flag, visible screen
 
 **Attention Policy**:
-The rule that decides how a Messaging Event interrupts or cues the user given current App Presence and conversation state (such as spam or muted).
+The rule that decides how a Messaging Event interrupts or cues the user given current App Presence and conversation state (such as spam, muted or locked).
 _Avoid_: Notification guard, suppression logic

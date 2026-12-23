@@ -24,6 +24,7 @@ import com.bumptech.glide.Glide
 import com.bumptech.glide.load.engine.DiskCacheStrategy
 import com.bumptech.glide.request.RequestOptions
 import com.afsh.commons.extensions.areDigitsOnly
+import com.afsh.commons.extensions.canonicalNumber
 import com.afsh.commons.extensions.getBlockedNumbers
 import com.afsh.commons.extensions.getMyContactsCursor
 import com.afsh.commons.extensions.getStringValue
@@ -161,7 +162,7 @@ fun Context.getThreadContactNames(
 ): ArrayList<String> {
     val names = ArrayList<String>()
     phoneNumbers.forEach { number ->
-        val name = SimpleContactsHelper(this).getNameFromPhoneNumber(number)
+        val name = getNameAndPhotoFromPhoneNumber(number).name
         if (name != number) {
             names.add(name)
         } else {
@@ -257,29 +258,32 @@ fun Context.getNameAndPhotoFromPhoneNumber(number: String): NamePhoto {
         return NamePhoto(number, null)
     }
 
-    val uri = Uri.withAppendedPath(PhoneLookup.CONTENT_FILTER_URI, Uri.encode(number))
-    val projection = arrayOf(
-        PhoneLookup.DISPLAY_NAME,
-        PhoneLookup.PHOTO_URI
-    )
-
-    val result = try {
-        val cursor = contentResolver.query(uri, projection, null, null, null)
-        cursor.use {
-            if (cursor?.moveToFirst() == true) {
-                val name = cursor.getStringValue(PhoneLookup.DISPLAY_NAME)
-                val photoUri = cursor.getStringValue(PhoneLookup.PHOTO_URI)
-                NamePhoto(name, photoUri)
-            } else {
-                NamePhoto(number, null)
-            }
-        }
-    } catch (_: Exception) {
-        NamePhoto(number, null)
-    }
-
+    val result = lookUpContact(number) ?: number.withMissingPlus()?.let(::lookUpContact) ?: NamePhoto(number, null)
     MessagingCache.namePhoto.put(number, result)
     return result
+}
+
+/** "989121234567" as "+989121234567": carriers leave the plus out, and Android's contact lookup then finds nobody. */
+internal fun String.withMissingPlus(): String? = canonicalNumber()
+    ?.takeIf { it.length in SHORTEST_FULL_NUMBER..LONGEST_FULL_NUMBER && it.all(Char::isDigit) && !it.startsWith('0') }
+    ?.let { "+$it" }
+
+/** How many digits a number has with its country code. */
+private const val SHORTEST_FULL_NUMBER = 11
+private const val LONGEST_FULL_NUMBER = 15
+
+private fun Context.lookUpContact(number: String): NamePhoto? = try {
+    val uri = Uri.withAppendedPath(PhoneLookup.CONTENT_FILTER_URI, Uri.encode(number))
+    val projection = arrayOf(PhoneLookup.DISPLAY_NAME, PhoneLookup.PHOTO_URI)
+    contentResolver.query(uri, projection, null, null, null)?.use { cursor ->
+        if (cursor.moveToFirst()) {
+            NamePhoto(cursor.getStringValue(PhoneLookup.DISPLAY_NAME), cursor.getStringValue(PhoneLookup.PHOTO_URI))
+        } else {
+            null
+        }
+    }
+} catch (_: Exception) {
+    null
 }
 
 fun Context.insertNewSMS(

@@ -145,6 +145,7 @@ class ShortcutHelper(private val context: Context) {
      * Report the usage of a thread. create shortcut if it doesn't exist
      */
     fun reportSendMessageUsage(threadId: Long) {
+        if (ChatLock.from(context).isLocked(threadId)) return
         val shortcut = buildShortcut(threadId, listOf("actions.intent.SEND_MESSAGE"))
         ShortcutManagerCompat.pushDynamicShortcut(context, shortcut)
     }
@@ -155,8 +156,8 @@ class ShortcutHelper(private val context: Context) {
     }
 
     fun removeShortcutForThread(threadId: Long) {
-        val shortcut = getShortcut(threadId) ?: return
-        ShortcutManagerCompat.removeDynamicShortcuts(context, mutableListOf(shortcut.id))
+        // The share sheet keeps long-lived shortcuts after they leave the launcher.
+        ShortcutManagerCompat.removeLongLivedShortcuts(context, listOf(threadId.toString()))
     }
 
     fun shouldPresentShortcut(conv: Conversation): Boolean {

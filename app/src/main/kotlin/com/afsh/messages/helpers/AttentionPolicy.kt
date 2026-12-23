@@ -7,6 +7,8 @@ package com.afsh.messages.helpers
  */
 sealed interface AttentionDecision {
     data class ShowIncomingAlert(val event: MessagingEvent.IncomingMessage) : AttentionDecision
+    /** A locked chat's message is only heard: nothing about it is posted. */
+    data class PlayIncomingSound(val threadId: Long) : AttentionDecision
     data class ShowSendFailureAlert(val event: MessagingEvent.SendFailed) : AttentionDecision
     data class ShowInThreadFailureReason(val event: MessagingEvent.SendFailed) : AttentionDecision
     /** The conversation was read, so its message notification has nothing new to show. */
@@ -18,6 +20,8 @@ sealed interface AttentionDecision {
 
 data class ConversationAttentionFlags(
     val isMuted: Boolean = false,
+    /** Behind the chat lock ([ChatLock]), so no notification may tell of it. */
+    val isLocked: Boolean = false,
 )
 
 /**
@@ -33,14 +37,17 @@ object AttentionPolicy {
         is MessagingEvent.IncomingMessage -> when {
             event.isSpam -> AttentionDecision.Suppress
             flags.isMuted -> AttentionDecision.Suppress
-            presence is AppPresence.ViewingConversation && presence.threadId == event.threadId ->
+            presence.isViewing(event.threadId) ->
                 AttentionDecision.Suppress
+            flags.isLocked -> AttentionDecision.PlayIncomingSound(event.threadId)
             else -> AttentionDecision.ShowIncomingAlert(event)
         }
 
         is MessagingEvent.SendFailed -> when {
-            presence is AppPresence.ViewingConversation && presence.threadId == event.threadId ->
+            presence.isViewing(event.threadId) ->
                 AttentionDecision.ShowInThreadFailureReason(event)
+            // The message itself says so once its chat is opened.
+            flags.isLocked -> AttentionDecision.Suppress
             else -> AttentionDecision.ShowSendFailureAlert(event)
         }
 
@@ -55,4 +62,7 @@ object AttentionPolicy {
         is MessagingEvent.ScheduledMessageSent,
         is MessagingEvent.ConversationsChanged -> AttentionDecision.Suppress
     }
+
+    private fun AppPresence.isViewing(threadId: Long) =
+        this is AppPresence.ViewingConversation && this.threadId == threadId
 }

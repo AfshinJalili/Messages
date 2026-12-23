@@ -11,6 +11,8 @@ import org.junit.Test
 
 private class FakeMessagingEventHost : MessagingEventHost {
     val mutedThreads = mutableSetOf<Long>()
+    val lockedThreads = mutableSetOf<Long>()
+    val sounds = mutableListOf<Long>()
     val incomingAlerts = mutableListOf<MessagingEvent.IncomingMessage>()
     val sendFailureAlerts = mutableListOf<MessagingEvent.SendFailed>()
     val cancelledNotifications = mutableListOf<Long>()
@@ -18,6 +20,12 @@ private class FakeMessagingEventHost : MessagingEventHost {
     var inboxRefreshes = 0
 
     override fun isConversationMuted(threadId: Long): Boolean = threadId in mutedThreads
+
+    override fun isConversationLocked(threadId: Long): Boolean = threadId in lockedThreads
+
+    override fun playIncomingSound(threadId: Long) {
+        sounds += threadId
+    }
 
     override fun showIncomingAlert(event: MessagingEvent.IncomingMessage) {
         incomingAlerts += event
@@ -77,6 +85,50 @@ class MessagingEventsCoordinatorTest {
         recipientName = "Mina",
         reason = reason,
     )
+
+    // --- Chats behind the chat lock ---
+
+    @Test
+    fun `a locked chat is only heard`() {
+        host.lockedThreads += 10L
+
+        val event = incoming(threadId = 10L)
+        assertEquals(AttentionDecision.PlayIncomingSound(10L), coordinator.publish(event))
+        assertEquals(listOf(10L), host.sounds)
+        assertTrue(host.incomingAlerts.isEmpty())
+        // Locked between the alert's decision and its post: it must not post any more.
+        assertFalse(coordinator.stillAlerts(event))
+    }
+
+    @Test
+    fun `a locked chat is silent when it is muted, spam or on screen`() {
+        host.lockedThreads += listOf(10L, 20L)
+        host.mutedThreads += 20L
+        assertEquals(AttentionDecision.Suppress, coordinator.publish(incoming(threadId = 20L)))
+        assertEquals(AttentionDecision.Suppress, coordinator.publish(incoming(threadId = 10L, isSpam = true)))
+
+        presence.onConversationActive(Any(), threadId = 10L, isRecycleBin = false)
+        assertEquals(AttentionDecision.Suppress, coordinator.publish(incoming(threadId = 10L)))
+        assertTrue(host.sounds.isEmpty())
+    }
+
+    @Test
+    fun `an unsent message of a locked chat is told only inside it`() {
+        host.lockedThreads += 10L
+        val event = sendFailed(threadId = 10L)
+        assertEquals(AttentionDecision.Suppress, coordinator.publish(event))
+        assertTrue(host.sendFailureAlerts.isEmpty())
+
+        presence.onConversationActive(Any(), threadId = 10L, isRecycleBin = false)
+        assertEquals(AttentionDecision.ShowInThreadFailureReason(event), coordinator.publish(event))
+    }
+
+    @Test
+    fun `locking a chat clears both of its notifications`() {
+        coordinator.clearNotifications(10L)
+        assertEquals(listOf(10L), host.cancelledNotifications)
+        assertEquals(listOf(10L), host.cancelledSendFailures)
+    }
 
     // --- Incoming messages across App Presence states ---
 

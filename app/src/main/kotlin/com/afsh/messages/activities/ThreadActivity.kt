@@ -5,13 +5,16 @@ import android.os.Bundle
 import androidx.activity.OnBackPressedCallback
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.VisibleForTesting
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Surface
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.lifecycle.lifecycleScope
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.ComposeView
 import androidx.core.net.toUri
 import com.afsh.commons.extensions.toast
@@ -60,6 +63,15 @@ class ThreadActivity : SimpleActivity(), UndoDeletion.UndoHost {
     /** Whether the last in-place switch came from pulling up into the next unread conversation. */
     private var switchRises = false
 
+    /** A locked conversation whose code has not been given: nothing of it shows. */
+    private var covered by mutableStateOf(false)
+    private var askingForCode = false
+    private var unlockedHere = false
+    private val askForCode = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
+        askingForCode = false
+        if (result.resultCode == RESULT_OK) unlockedHere = true else finish()
+    }
+
     private var darkTheme by mutableStateOf(false)
     private var palette by mutableStateOf(AppPalette.BLUE)
     private var textScale by mutableFloatStateOf(1f)
@@ -105,7 +117,6 @@ class ThreadActivity : SimpleActivity(), UndoDeletion.UndoHost {
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
-        if (askForCode(intent)) return
         val incomingThreadId = intent.getLongExtra(THREAD_ID, 0L)
         val incomingRecycleBin = intent.getBooleanExtra(IS_RECYCLE_BIN, false)
         if (incomingThreadId == visit.threadId && incomingRecycleBin == visit.isRecycleBin) {
@@ -154,14 +165,12 @@ class ThreadActivity : SimpleActivity(), UndoDeletion.UndoHost {
 
         val next = ThreadVisit(this)
         currentVisit = next
+        covered = needsCode()
         backCallback.isEnabled = next.holder.handlesBack
         newIntent.getStringExtra(THREAD_TITLE)?.let { next.holder.showTitle(it) }
         next.startObserving()
         next.showFacts()
-        if (wasVisible) {
-            next.publish()
-            next.resume()
-        }
+        if (wasVisible) showVisit()
         handlePermission(PERMISSION_READ_PHONE_STATE) { granted ->
             if (granted) open(savedInstanceState = null) else finish()
         }
@@ -204,15 +213,13 @@ class ThreadActivity : SimpleActivity(), UndoDeletion.UndoHost {
                         ThreadRoute(shown.holder, snackbarHost, sendOnEnter = config.sendOnEnter)
                     }
                 }
+                if (covered) Surface(Modifier.fillMaxSize()) {}
             }
         }
         // Keeps the side padding for display cutouts; the composer pads itself for the keyboard and navigation bar.
         setupEdgeToEdge()
 
-        if (askForCode(intent)) {
-            finish()
-            return
-        }
+        covered = needsCode()
         if (intent.extras == null) {
             toast(com.afsh.commons.R.string.unknown_error_occurred)
             finish()
@@ -227,12 +234,17 @@ class ThreadActivity : SimpleActivity(), UndoDeletion.UndoHost {
         visit.showFacts()
     }
 
-    /** A locked conversation opens only after its code: that page takes over, and opens it. */
-    private fun askForCode(intent: Intent): Boolean {
-        val threadId = intent.getLongExtra(THREAD_ID, 0L)
-        if (ChatLock.open || !ChatLock.from(this).isLocked(threadId)) return false
-        startActivity(LockedChatsActivity.intent(this, threadId))
-        return true
+    private fun needsCode() = !ChatLock.open && ChatLock.from(this).isLocked(visit.threadId)
+
+    /** The visit comes on screen; a locked conversation only after its code, which a page in front asks for. */
+    private fun showVisit() {
+        if (!covered) {
+            visit.publish()
+            visit.resume()
+        } else if (!askingForCode && !isFinishing) {
+            askingForCode = true
+            askForCode.launch(LockedChatsActivity.unlockIntent(this))
+        }
     }
 
     /** Text and attachments from before a recreation win over the intent extras. */
@@ -262,6 +274,7 @@ class ThreadActivity : SimpleActivity(), UndoDeletion.UndoHost {
 
     override fun onStart() {
         super.onStart()
+        covered = needsCode()
         visit.loader.started()
     }
 
@@ -270,8 +283,7 @@ class ThreadActivity : SimpleActivity(), UndoDeletion.UndoHost {
         refreshAfshTheme()
         // mute and starring can change on other screens
         visit.showFacts()
-        visit.publish()
-        visit.resume()
+        showVisit()
     }
 
     override fun onWindowFocusChanged(hasFocus: Boolean) {
@@ -281,17 +293,20 @@ class ThreadActivity : SimpleActivity(), UndoDeletion.UndoHost {
 
     override fun onPause() {
         super.onPause()
-        visit.pause()
+        // Behind the code page the visit never came on screen: it has nothing read and no draft to save.
+        if (visit.isVisible) visit.pause()
     }
 
     override fun onStop() {
         super.onStop()
-        visit.composer.saveDraft()
+        if (!covered) visit.composer.saveDraft()
     }
 
     override fun onDestroy() {
         super.onDestroy()
         visit.destroy()
+        // The list of locked chats underneath stays open; any other way in locks them again.
+        if (isFinishing && unlockedHere && !intent.getBooleanExtra(FROM_LOCKED_CHATS, false)) ChatLock.open = false
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
@@ -318,12 +333,15 @@ class ThreadActivity : SimpleActivity(), UndoDeletion.UndoHost {
         textScale = afshTextScale()
     }
 
-    private companion object {
+    companion object {
+        /** Opened from the list of locked chats, which asked for the code. */
+        const val FROM_LOCKED_CHATS = "from_locked_chats"
+
         /** Enough for a cached first page on a slow phone; past it the next conversation rises anyway. */
-        const val FIRST_PAGE_WAIT_MS = 300L
-        const val SAVED_COMPOSER_TEXT = "composer_text"
-        const val SAVED_NEW_ON_OPEN = "new_on_open"
-        const val SAVED_COMPOSER_ATTACHMENTS = "composer_attachments"
-        const val SAVED_CAPTURED_IMAGE = "captured_image"
+        private const val FIRST_PAGE_WAIT_MS = 300L
+        private const val SAVED_COMPOSER_TEXT = "composer_text"
+        private const val SAVED_NEW_ON_OPEN = "new_on_open"
+        private const val SAVED_COMPOSER_ATTACHMENTS = "composer_attachments"
+        private const val SAVED_CAPTURED_IMAGE = "captured_image"
     }
 }

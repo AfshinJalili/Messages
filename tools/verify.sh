@@ -97,6 +97,7 @@ adb install -r -g app/build/outputs/apk/androidTest/debug/*.apk >/dev/null
 if [ "$sdk" -ge 29 ]; then adb shell cmd role add-role-holder android.app.role.SMS $APP 0
 else adb shell settings put secure sms_default_application $APP; adb shell appops set $APP WRITE_SMS allow; fi
 adb shell run-as $APP rm -rf files/screenshots
+adb shell rm -rf /data/local/tmp/recordings
 
 classes=()
 for c in "$@"; do classes+=("com.afsh.messages.$c"); done
@@ -114,6 +115,8 @@ adb shell am instrument --user 0 -w -r "${args[@]}" $RUNNER | tee "$out/instrume
   | grep --line-buffered -E "^(OK|FAILURES|Tests run)|INSTRUMENTATION_STATUS: test=" \
   | awk '$0 != last { print; fflush() } { last = $0 }' || true
 adb exec-out "run-as $APP sh -c 'cd files/screenshots && tar cf - .'" | tar xf - -C "$out/screenshots" 2>/dev/null || true
+# Videos of flows, from the checks that make them (ScreenRecording.kt).
+adb pull /data/local/tmp/recordings "$out/" >/dev/null 2>&1 || true
 adb logcat -d > "$out/logcat.txt"
 
 echo "== results in $out ($(ls "$out/screenshots" | wc -l) screenshots)"
