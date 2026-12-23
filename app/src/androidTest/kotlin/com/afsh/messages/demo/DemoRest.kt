@@ -67,13 +67,17 @@ class DemoSpam : DemoPart() {
         tab(R.string.inbox_nav_library)
         tapRes(R.string.spam_folder)
         pause(1500)
-        hold("وام فوری")
-        pause(900)
-        tapRes(R.string.not_spam_short)
-        // It moves once the Undo offer is over.
-        pause(8500)
-        tab(R.string.inbox_nav_inbox)
+        tap("وام فوری")
         pause(2500)
+        hold("وام فوری")
+        pause(1500)
+        tapRes(R.string.not_spam_short)
+        pause(2500)
+        device.pressBack()
+        pause(1200)
+        tab(R.string.inbox_nav_inbox)
+        find("+9850004411", 15_000)
+        pause(3000)
     }
 
     @Test fun g3_phrases() = record("g3_blocked_phrases") {

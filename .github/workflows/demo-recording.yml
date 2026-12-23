@@ -19,7 +19,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        part: ["Look#l1_app_lock", "Spam#g2_not_spam,com.afsh.messages.demo.DemoSpam#g4_sender"]
+        part: ["Spam#g2_not_spam"]
     steps:
       - uses: actions/checkout@v7
       - name: Start fetching the emulator
