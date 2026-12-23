@@ -131,7 +131,7 @@ private fun NavigationItems(
 private fun LockedDot(modifier: Modifier = Modifier) {
     val label = stringResource(R.string.locked_chats_unread)
     Badge(
-        modifier.padding(Afsh.spacing.sm).size(LockedDotSize).semantics { contentDescription = label },
+        modifier.padding(Afsh.spacing.xs).size(LockedDotSize).semantics { contentDescription = label },
         containerColor = MaterialTheme.colorScheme.tertiary,
     )
 }

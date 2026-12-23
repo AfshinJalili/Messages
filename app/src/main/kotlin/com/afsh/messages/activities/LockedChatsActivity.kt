@@ -14,20 +14,13 @@ import com.afsh.commons.extensions.toast
 import com.afsh.commons.helpers.ensureBackgroundThread
 import com.afsh.messages.App
 import com.afsh.messages.R
-import com.afsh.messages.extensions.config
-import com.afsh.messages.extensions.conversationsDB
 import com.afsh.messages.helpers.ChatLock
-import com.afsh.messages.helpers.DraftsRepository
 import com.afsh.messages.helpers.THREAD_ID
 import com.afsh.messages.helpers.THREAD_TITLE
-import com.afsh.messages.helpers.UndoDeletion
 import com.afsh.messages.helpers.affectsConversationList
 import com.afsh.messages.helpers.deleteConversation
-import com.afsh.messages.helpers.numberLabel
-import com.afsh.messages.helpers.sortedForInbox
 import com.afsh.messages.models.Conversation
 import com.afsh.messages.ui.components.confirm
-import com.afsh.messages.ui.inbox.InboxRow
 import com.afsh.messages.ui.library.LockedChatsEvent
 import com.afsh.messages.ui.library.LockedChatsScreen
 import com.afsh.messages.ui.library.LockedChatsUiState
@@ -141,28 +134,12 @@ class LockedChatsActivity : ComposePageActivity() {
             return
         }
         ensureBackgroundThread {
-            val rows = lockedRows()
+            val rows = lockedChatRows()
             val ids = rows.mapTo(HashSet()) { it.threadId }
             runOnUiThread {
                 state = LockedChatsUiState(open = true, rows = rows, selected = state.selected intersect ids)
             }
         }
-    }
-
-    /** The locked chats as the inbox would list them, with its previews; those with only spam have none. */
-    private fun lockedRows(): List<InboxRow> {
-        val shown = chatLock.threads - UndoDeletion.threads
-        val previewed = (conversationsDB.getNonArchived() + conversationsDB.getAllArchived())
-            .associateBy { it.threadId }
-        val drafts = DraftsRepository.from(this).getAll()
-        return conversationsDB.getAll()
-            .filter { it.threadId in shown }
-            .map { previewed[it.threadId] ?: it }
-            .sortedForInbox(config.pinnedConversations)
-            .map { chat ->
-                val label = if (chat.isGroupConversation) null else numberLabel(chat.threadId, chat.phoneNumber)
-                chat.toInboxRow(config, drafts[chat.threadId], label)
-            }
     }
 
     companion object {

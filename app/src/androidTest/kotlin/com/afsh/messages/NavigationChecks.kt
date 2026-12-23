@@ -117,8 +117,11 @@ class NavigationChecks {
             val gap = if (atLeft) dot.left - bar.left else bar.right - dot.right
             check(gap.value < 60f) { "The dot is not in the corner ($where): $dot in $bar" }
             for (destination in TopDestination.entries) {
-                val text = compose.onNodeWithText(compose.activity.getString(destination.label), useUnmergedTree = true).getUnclippedBoundsInRoot()
-                val apart = dot.left >= text.right || dot.right <= text.left || dot.top >= text.bottom || dot.bottom <= text.top
+                val node = compose.onNodeWithText(compose.activity.getString(destination.label), useUnmergedTree = true)
+                val text = node.getUnclippedBoundsInRoot()
+                // The letters end at the baseline; the line's leading below it is empty.
+                val baseline = text.top + with(compose.density) { node.textLayout().firstBaseline.toDp() }
+                val apart = dot.left >= text.right || dot.right <= text.left || dot.top >= baseline || dot.bottom <= text.top
                 check(apart) { "The dot covers ${destination.name} ($where): $dot on $text" }
             }
         }
