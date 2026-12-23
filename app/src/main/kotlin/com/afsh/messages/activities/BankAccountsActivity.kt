@@ -9,6 +9,7 @@ import com.afsh.commons.helpers.ensureBackgroundThread
 import com.afsh.messages.extensions.config
 import com.afsh.messages.extensions.conversationsDB
 import com.afsh.messages.extensions.messagesDB
+import com.afsh.messages.helpers.Bank
 import com.afsh.messages.helpers.BankAccount
 import com.afsh.messages.helpers.BankEntry
 import com.afsh.messages.helpers.BankMove
@@ -45,9 +46,10 @@ class BankAccountsActivity : ComposePageActivity() {
                 .filter { it.threadId !in locked && it.category() != InboxFilter.PERSONAL }
                 .associate { it.threadId to it.title }
             val entries = messagesDB.getBankTexts(MESSAGE_LIMIT).mapNotNull { message ->
-                val bank = senders[message.threadId] ?: return@mapNotNull null
+                val sender = senders[message.threadId] ?: return@mapNotNull null
                 val transaction = parseBankSms(message.body) ?: return@mapNotNull null
-                Triple(message.threadId, bank, BankEntry(message.millis(), transaction, message.id))
+                val bank = Bank.of(sender, message.body)
+                BankEntry(message.millis(), transaction, message.threadId, sender, bank, message.id)
             }
             val accounts = bankAccounts(entries).map(::summary)
             runOnUiThread { state = BankAccountsUiState(loading = false, accounts = accounts) }
@@ -64,10 +66,10 @@ class BankAccountsActivity : ComposePageActivity() {
         return BankAccountSummary(account, deposits = total(BankMove.DEPOSIT), withdrawals = total(BankMove.WITHDRAWAL))
     }
 
-    private fun open(account: BankAccount, entry: BankEntry) = startActivity(
+    private fun open(entry: BankEntry) = startActivity(
         Intent(this, ThreadActivity::class.java)
-            .putExtra(THREAD_ID, account.threadId)
-            .putExtra(THREAD_TITLE, account.bank)
+            .putExtra(THREAD_ID, entry.threadId)
+            .putExtra(THREAD_TITLE, entry.sender)
             .putExtra(SEARCHED_MESSAGE_ID, entry.messageId),
     )
 

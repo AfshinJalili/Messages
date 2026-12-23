@@ -80,8 +80,8 @@ class App : AfshApp() {
 
         override fun onActivityStopped(activity: Activity) {
             started--
-            // Out of sight, the locked chats ask for their code again.
-            if (started == 0) ChatLock.open = false
+            // Out of sight, the locked chats ask for their code again. A rotation is not out of sight.
+            if (started == 0 && !activity.isChangingConfigurations) ChatLock.open = false
         }
 
         override fun onActivityPaused(activity: Activity) {}

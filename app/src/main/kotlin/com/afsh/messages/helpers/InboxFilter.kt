@@ -32,7 +32,8 @@ fun Conversation.category(): InboxFilter {
     val isShortCode = phoneNumber.count { it.isDigit() } in 1..SHORT_CODE_MAX_DIGITS
     return when {
         isSavedContact && !hasLetterSender -> InboxFilter.PERSONAL
-        hasLetterSender || isShortCode || snippet.extractOtpCode() != null -> InboxFilter.BUSINESS
+        hasLetterSender || isShortCode || snippet.extractOtpCode() != null || parseBankSms(snippet) != null ->
+            InboxFilter.BUSINESS
         else -> InboxFilter.UNKNOWN
     }
 }

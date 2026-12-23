@@ -28,10 +28,12 @@ import kotlinx.coroutines.withContext
 
 /**
  * The conversations behind the chat lock's code. The code is asked for first, unless it was just given in the
- * inbox's search. Also stands in front of a locked conversation opened from elsewhere, such as a notification.
+ * inbox's search. Also stands in front of a locked conversation opened from elsewhere, such as a notification: then it
+ * only asks for the code ([unlockIntent]).
  */
 class LockedChatsActivity : ComposePageActivity() {
     private val chatLock by lazy { ChatLock.from(this) }
+    private val onlyAsks by lazy { intent.getBooleanExtra(ONLY_ASKS, false) }
     private var state by mutableStateOf(LockedChatsUiState(open = ChatLock.open, loading = true))
 
     /** The phone's own lock stands in for a forgotten code. */
@@ -52,7 +54,7 @@ class LockedChatsActivity : ComposePageActivity() {
     override fun onDestroy() {
         super.onDestroy()
         // Going back to the inbox locks them again.
-        if (isFinishing) ChatLock.open = false
+        if (isFinishing && !onlyAsks) ChatLock.open = false
     }
 
     @Composable
@@ -70,24 +72,23 @@ class LockedChatsActivity : ComposePageActivity() {
             }
             LockedChatsEvent.Forgot -> forgot()
             LockedChatsEvent.ChangeCode -> askNewCode(this, chatLock) { toast(R.string.chat_code_changed) }
-            is LockedChatsEvent.Open -> open(event.row.threadId, event.row.conversation.title)
+            is LockedChatsEvent.Open -> startActivity(
+                Intent(this, ThreadActivity::class.java)
+                    .putExtra(THREAD_ID, event.row.threadId)
+                    .putExtra(THREAD_TITLE, event.row.conversation.title)
+                    .putExtra(ThreadActivity.FROM_LOCKED_CHATS, true),
+            )
         }
     }
 
     private fun opened() {
         ChatLock.open = true
-        val wanted = intent.getLongExtra(THREAD_ID, 0)
-        intent.removeExtra(THREAD_ID)
-        if (wanted != 0L) open(wanted, title = null)
-        reload()
-    }
-
-    private fun open(threadId: Long, title: String?) {
-        startActivity(
-            Intent(this, ThreadActivity::class.java)
-                .putExtra(THREAD_ID, threadId)
-                .putExtra(THREAD_TITLE, title.orEmpty()),
-        )
+        if (onlyAsks) {
+            setResult(RESULT_OK)
+            finish()
+        } else {
+            reload()
+        }
     }
 
     @Suppress("DEPRECATION")
@@ -114,8 +115,12 @@ class LockedChatsActivity : ComposePageActivity() {
     }
 
     companion object {
-        /** The locked list; [threadId] opens that conversation once the code is given. */
-        fun intent(context: Context, threadId: Long = 0): Intent =
-            Intent(context, LockedChatsActivity::class.java).putExtra(THREAD_ID, threadId)
+        private const val ONLY_ASKS = "only_asks"
+
+        /** The locked list, behind its code. */
+        fun intent(context: Context): Intent = Intent(context, LockedChatsActivity::class.java)
+
+        /** Only asks for the code, for the conversation underneath: RESULT_OK once it is given. */
+        fun unlockIntent(context: Context): Intent = intent(context).putExtra(ONLY_ASKS, true)
     }
 }

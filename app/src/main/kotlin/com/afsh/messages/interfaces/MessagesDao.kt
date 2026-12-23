@@ -154,8 +154,11 @@ interface MessagesDao {
     fun getSearchableRefs(): List<MessageRef>
 
     /** Every message a search inside [threadId] may show: its spam too, which the conversation shows. */
-    /** The newest received SMS with a word bank transactions use; the caller reads which of them are one. */
-    @Query("SELECT messages.* FROM messages $JOIN_RECYCLE_BIN WHERE recycle_bin_messages.id IS NULL AND type = 1 AND messages.is_mms = 0 AND (body LIKE '%مانده%' OR body LIKE '%موجودی%' OR body LIKE '%حساب%' OR body LIKE '%کارت%') ORDER BY date DESC LIMIT :limit")
+    /**
+     * The newest received SMS with a word bank transactions use, in Persian or Arabic letters; the caller reads which
+     * of them are one.
+     */
+    @Query("SELECT messages.* FROM messages $JOIN_RECYCLE_BIN WHERE recycle_bin_messages.id IS NULL AND type = 1 AND messages.is_mms = 0 AND (body LIKE '%مانده%' OR body LIKE '%موجود%' OR body LIKE '%حساب%' OR body LIKE '%سپرده%' OR body LIKE '%کارت%' OR body LIKE '%كارت%') ORDER BY date DESC LIMIT :limit")
     fun getBankTexts(limit: Int): List<Message>
 
     /** Received SMS from before [before] (seconds) that are not in the recycle bin. */

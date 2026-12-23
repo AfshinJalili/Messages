@@ -35,6 +35,11 @@ class MessageLinkifierTest {
     }
 
     @Test
+    fun `a day or a count is not a link`() {
+        assertEquals(listOf("1405"), numbers("تا 7 دی 1405، فقط 12 روز"))
+    }
+
+    @Test
     fun `a spaced phone number is one link`() {
         assertEquals(listOf("+98 912 345 6789"), numbers("call +98 912 345 6789 now"))
     }
@@ -73,8 +78,8 @@ class MessageLinkifierTest {
 
     @Test
     fun `numbers inside a url belong to the url`() {
-        val links = detectLinks("visit https://example.com/123?q=45 or 99", urls)
-        assertEquals(listOf("https://example.com/123?q=45" to true, "99" to false), links.map { it.value to it.isUrl })
+        val links = detectLinks("visit https://example.com/123?q=45 or 990", urls)
+        assertEquals(listOf("https://example.com/123?q=45" to true, "990" to false), links.map { it.value to it.isUrl })
     }
 
     @Test

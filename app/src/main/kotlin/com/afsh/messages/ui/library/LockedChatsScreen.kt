@@ -71,6 +71,14 @@ fun LockedChatsScreen(state: LockedChatsUiState, onEvent: (LockedChatsEvent) -> 
         title = stringResource(R.string.locked_chats),
         onBack = { onEvent(LockedChatsEvent.Back) },
         modifier = modifier,
+        actions = {
+            if (state.open) {
+                TextAction(
+                    label = stringResource(R.string.chat_code_change),
+                    onClick = { onEvent(LockedChatsEvent.ChangeCode) },
+                )
+            }
+        },
     ) {
         when {
             !state.open -> CodeEntry(state.wrongCode, onEvent)
@@ -85,13 +93,6 @@ fun LockedChatsScreen(state: LockedChatsUiState, onEvent: (LockedChatsEvent) -> 
                 items(state.rows, key = { it.threadId }) { row ->
                     val open = { onEvent(LockedChatsEvent.Open(row)) }
                     ConversationRow(row, selected = false, selecting = false, onClick = open, onLongClick = open)
-                }
-                item(key = "code") {
-                    TextAction(
-                        stringResource(R.string.chat_code_change),
-                        onClick = { onEvent(LockedChatsEvent.ChangeCode) },
-                        modifier = Modifier.padding(PageContentPadding),
-                    )
                 }
             }
         }

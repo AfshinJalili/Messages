@@ -10,95 +10,121 @@ data class BankTransaction(
     val amount: Long,
     /** What was left, when the bank says. */
     val balance: Long?,
-    /** The last digits of the account or card it names, or empty. */
+    /** The digits it writes of the account or card, all or the last few, or empty. */
     val account: String,
-)
+) {
+    /** What people know an account by. */
+    val accountEnding: String get() = account.takeLast(ACCOUNT_TAIL)
+}
 
-private const val RIALS_PER_TOMAN = 10L
+internal const val RIALS_PER_TOMAN = 10L
 private const val ACCOUNT_TAIL = 4
 
 /** At least four digits, grouped or not: an amount, never a day or a branch code. */
-private const val AMOUNT = "\\d{1,3}(?:[,٬،]\\d{3})+|\\d{4,12}"
-private const val SIGNED_AMOUNT = "[+-]?\\s*(?:$AMOUNT)\\s*[+-]?"
+private const val AMOUNT = "(?<!\\d)(?:\\d{1,3}(?:[,٬،]\\d{3})+|\\d{4,12})(?!\\d)"
+private const val REFUND = "برگشت\\s+(?:برداشت|خرید)"
 private const val OUT = "برداشت|خرید|کارمزد|انتقال\\s+از|پرداخت|کسر"
-private const val IN = "واریز|انتقال\\s+به|سود|نشست"
+private const val IN = "$REFUND|واریز|انتقال\\s+به|سود|نشست"
 private const val UNIT = "ریال|تومان"
 
-private val BALANCE = Regex("(?:مانده|موجودی)[^\\d\\n]{0,24}($AMOUNT)\\s*($UNIT)?")
-private val WORD_THEN_AMOUNT = Regex("($OUT|$IN)[^\\d\\n+-]{0,30}($SIGNED_AMOUNT)\\s*($UNIT)?")
-private val AMOUNT_THEN_WORD = Regex("($AMOUNT)\\s*($UNIT)[^\\d\\n]{0,40}?($OUT|$IN)")
-private val SIGNED_LINE = Regex("(?m)^\\s*([+-]\\s*(?:$AMOUNT)|(?:$AMOUNT)\\s*[+-])\\s*($UNIT)?\\s*$")
-private val ACCOUNT = Regex(
-    "(?:حساب|سپرده|کارت|(?:^|\\n)\\s*(?:از|به))\\s*(?:شماره)?\\s*[:：]?\\s*([\\d*.\\-xX]*\\d{4,})",
+/** "باقی مانده" is what is left of a plan or a deadline, not of an account. */
+private val BALANCE = Regex(
+    "(?<!باقی[ \u200C]?)(?:مانده|موجودی)" +
+        "(?:[^\\d\\n]{0,24}($AMOUNT)|\\s*:?\\s*(\\d{1,3})(?=\\s*(?:$UNIT|\\n|$)))\\s*($UNIT)?",
 )
-private val WITHDRAWAL_WORD = Regex(OUT)
+
+/** "برداشت:500,000-", "+7,000,000": the sign says which way it went, whatever the words before it. */
+private val SIGNED_LINE = Regex("(?m)^[^\\d\\n+-]{0,40}([+-]\\s*$AMOUNT|$AMOUNT\\s*[+-])\\s*($UNIT)?\\s*$")
+
+/** "120,000 ریال از حساب شما ...": from the account or into it, whatever verb the bank likes. */
+private val SENTENCE = Regex("($AMOUNT)\\s*($UNIT)[^\\d\\n]{0,80}?(از|به)\\s+حساب")
+
+/** "برداشت از: <account>", then the amount on a line of its own. */
+private val LABELLED_AMOUNT = Regex("مبلغ\\s*:?\\s*($AMOUNT)\\s*($UNIT)?")
+private val WORD_THEN_AMOUNT = Regex("($IN|$OUT)[^\\d\\n+-]{0,40}($AMOUNT)\\s*($UNIT)?")
+private val AMOUNT_THEN_WORD = Regex("($AMOUNT)\\s*($UNIT)[^\\d\\n]{0,40}?($IN|$OUT)")
+
+private val ACCOUNT = Regex(
+    "(?:(?<!صورت[ \u200C]?)حساب|سپرده|کارت|برداشت\\s+از|" +
+        "واریز[^\\n:]{0,20}\\s*(?:\\d+/\\d+\\s+)?به|(?:^|\\n)\\s*(?:از|به))" +
+        "\\s*(?:شماره)?\\s*[:：]?\\s*([\\d*.\\-xX]*\\d{4,}(?:\\.\\d+)*)(?![\\d/])",
+)
+
+/** An account number alone on its line, with nothing to say what it is; "1404.12.03" is a date. */
+private val BARE_ACCOUNT = Regex("(?m)^\\s*(?!\\d{4}\\.\\d{1,2}\\.\\d{1,2}\\s*$)(\\d[\\d.]{7,24}\\d)\\s*$")
+
+/** Accounts in euros and dollars: their amounts are not rials. */
+private val FOREIGN_CURRENCY = Regex("ارز\\s*:")
+private val OWN_ACCOUNT = Regex("(?:از|به)\\s+حساب")
+private val PLAIN_MOVE = Regex("برداشت|واریز")
+private val ANY_MOVE = Regex("$IN|$OUT")
+private val DEPOSIT_WORD = Regex(IN)
 
 /**
  * Reads a bank's transaction SMS, or returns null for anything else. It counts as one only with a balance or an
  * account in it, so "خرید ۵۰۰٬۰۰۰ تومان تخفیف" is not a purchase; a one-time password is not one either.
  */
 fun parseBankSms(body: String): BankTransaction? {
-    val text = body.latinDigits()
+    val text = body.foldForRules()
     val balance = BALANCE.find(text)
-    val account = ACCOUNT.find(text)?.groupValues?.get(1)?.filter { it.isDigit() }.orEmpty().takeLast(ACCOUNT_TAIL)
-    if (balance == null && account.isEmpty()) return null
-    if (body.extractOtpCode() != null) return null
-    // The balance's own number must not read as the amount.
-    val rest = if (balance == null) text else text.removeRange(balance.range)
-    val (move, amount) = readMove(rest) ?: return null
-    return BankTransaction(move, amount, balance?.let { rials(it.groupValues[1], it.groupValues[2]) }, account)
+    val account = ACCOUNT.find(text) ?: BARE_ACCOUNT.find(text).takeIf { balance != null }
+    if (account == null && (balance == null || !namesAnAccount(text))) return null
+    if (FOREIGN_CURRENCY.containsMatchIn(text) || body.extractOtpCode() != null) return null
+    // The balance's and the account's own numbers must not read as the amount.
+    val spoken = listOfNotNull(balance?.range, account?.groups?.get(1)?.range).sortedByDescending { it.first }
+    val rest = spoken.fold(text) { left, range -> left.replaceRange(range, " ") }
+    val (move, amount) = readMove(rest, hasBalance = balance != null) ?: return null
+    return BankTransaction(
+        move = move,
+        amount = amount,
+        balance = balance?.let {
+            val (amount, small, unit) = it.destructured
+            rials(amount.ifEmpty { small }, unit)
+        },
+        account = account?.groupValues?.get(1)?.filter { it.isDigit() }.orEmpty(),
+    )
 }
 
-private fun readMove(text: String): Pair<BankMove, Long>? {
-    WORD_THEN_AMOUNT.find(text)?.let {
-        val (word, amount, unit) = it.destructured
-        return moveOf(word) to rials(amount, unit)
-    }
-    AMOUNT_THEN_WORD.find(text)?.let {
-        val (amount, unit, word) = it.destructured
-        return moveOf(word) to rials(amount, unit)
-    }
-    val (amount, unit) = SIGNED_LINE.find(text)?.destructured ?: return null
-    return (if ('-' in amount) BankMove.WITHDRAWAL else BankMove.DEPOSIT) to rials(amount, unit)
+/** A carrier's or a shop's wallet has a balance too. */
+private fun namesAnAccount(text: String) = OWN_ACCOUNT.containsMatchIn(text) || Bank.of(sender = "", text) != null
+
+private fun readMove(text: String, hasBalance: Boolean): Pair<BankMove, Long>? =
+    signedMove(text)
+        ?: sentenceMove(text)
+        // Banks name the amount before a payment too, when asking for its password; a balance comes only after one.
+        ?: (if (hasBalance) labelledMove(text) else null)
+        ?: wordFirstMove(text, hasBalance)
+        ?: amountFirstMove(text)
+
+private fun signedMove(text: String) = SIGNED_LINE.find(text)?.let {
+    val (amount, unit) = it.destructured
+    (if ('-' in amount) BankMove.WITHDRAWAL else BankMove.DEPOSIT) to rials(amount, unit)
 }
 
-private fun moveOf(word: String) = if (WITHDRAWAL_WORD.matches(word)) BankMove.WITHDRAWAL else BankMove.DEPOSIT
+private fun sentenceMove(text: String) = SENTENCE.find(text)?.let {
+    val (amount, unit, way) = it.destructured
+    (if (way == "از") BankMove.WITHDRAWAL else BankMove.DEPOSIT) to rials(amount, unit)
+}
+
+private fun labelledMove(text: String): Pair<BankMove, Long>? {
+    val word = (PLAIN_MOVE.find(text) ?: ANY_MOVE.find(text))?.value ?: return null
+    val (amount, unit) = LABELLED_AMOUNT.find(text)?.destructured ?: return null
+    return moveOf(word) to rials(amount, unit)
+}
+
+/** With no balance to vouch for it, a bare run of digits may be a bill's or a card's number. */
+private fun wordFirstMove(text: String, hasBalance: Boolean) = WORD_THEN_AMOUNT.find(text)?.let {
+    val (word, amount, unit) = it.destructured
+    val isMoney = hasBalance || unit.isNotEmpty() || !amount.all(Char::isDigit)
+    if (isMoney) moveOf(word) to rials(amount, unit) else null
+}
+
+private fun amountFirstMove(text: String) = AMOUNT_THEN_WORD.find(text)?.let {
+    val (amount, unit, word) = it.destructured
+    moveOf(word) to rials(amount, unit)
+}
+
+private fun moveOf(word: String) = if (DEPOSIT_WORD.matches(word)) BankMove.DEPOSIT else BankMove.WITHDRAWAL
 
 private fun rials(amount: String, unit: String): Long =
     amount.filter { it.isDigit() }.toLong() * (if (unit == "تومان") RIALS_PER_TOMAN else 1)
-
-/** Rials as people say them: whole tomans. */
-fun rialsToToman(rials: Long): Long = rials / RIALS_PER_TOMAN
-
-/** Persian and Arabic digits as 0-9; the rest stays, at the same place. */
-internal fun String.latinDigits(): String = buildString(length) {
-    for (c in this@latinDigits) append(if (c.isDigit()) '0' + Character.digit(c, DECIMAL) else c)
-}
-
-private const val DECIMAL = 10
-
-/** One account as its SMS tell it: the newest known balance and what moved, newest first. */
-data class BankAccount(
-    val threadId: Long,
-    val bank: String,
-    val account: String,
-    val balance: Long?,
-    val entries: List<BankEntry>,
-)
-
-data class BankEntry(val millis: Long, val transaction: BankTransaction, val messageId: Long = 0)
-
-/** Groups dated transactions ([Triple]s of thread, bank name and entry) into accounts, the most recently used first. */
-fun bankAccounts(entries: List<Triple<Long, String, BankEntry>>): List<BankAccount> = entries
-    .groupBy { (thread, _, entry) -> thread to entry.transaction.account }
-    .map { (key, group) ->
-        val newest = group.map { it.third }.sortedByDescending { it.millis }
-        BankAccount(
-            threadId = key.first,
-            bank = group.first().second,
-            account = key.second,
-            balance = newest.firstNotNullOfOrNull { it.transaction.balance },
-            entries = newest,
-        )
-    }
-    .sortedByDescending { it.entries.first().millis }

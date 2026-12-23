@@ -187,6 +187,20 @@ private fun foldLetter(c: Char): Char = when (c) {
     else -> c.uppercaseChar().lowercaseChar()
 }
 
+/**
+ * This text as rules read it: Persian letters whichever keyboard wrote them (`خريد` is `خرید`), 0-9 digits, and no
+ * tatweel, vowel or direction marks. Lines stay.
+ */
+internal fun String.foldForRules(): String = buildString(length) {
+    for (c in this@foldForRules) {
+        when {
+            c.isIgnoredBySearch() -> Unit
+            c.isDigit() -> append('0' + Character.digit(c, DECIMAL))
+            else -> append(foldLetter(c))
+        }
+    }
+}
+
 /** Accents, Arabic vowel marks, emoji variation selectors, tatweel and invisible formatting. */
 private fun Char.isIgnoredBySearch() = when (this) {
     in '\u0300'..'\u036F', in '\u0610'..'\u061A', in '\u064B'..'\u065F', '\u0670' -> true
@@ -196,3 +210,8 @@ private fun Char.isIgnoredBySearch() = when (this) {
 }
 
 private const val DECIMAL = 10
+
+/** Persian and Arabic digits as 0-9; the rest stays, at the same place. */
+internal fun String.latinDigits(): String = buildString(length) {
+    for (c in this@latinDigits) append(if (c.isDigit()) '0' + Character.digit(c, DECIMAL) else c)
+}

@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
@@ -44,6 +45,8 @@ import com.afsh.messages.R
 import com.afsh.messages.ui.Afsh
 import com.afsh.messages.ui.Avatar
 import com.afsh.messages.ui.inbox.InboxRow
+import com.afsh.messages.ui.ltr
+import com.afsh.messages.ui.tabular
 import com.afsh.messages.ui.withLabelDirection
 
 private const val TWO_LINE_TITLE_SCALE = 1.3f
@@ -94,15 +97,21 @@ fun ConversationRow(
         // clearAndSetSemantics must wrap Text, not sit on it — otherwise the title vanishes from the
         // unmerged tree (StateNoticeChecks / TalkBack parts).
         headlineContent = {
-            Box(Modifier.clearAndSetSemantics { }) {
+            Row(
+                Modifier.clearAndSetSemantics { },
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(Afsh.spacing.sm),
+            ) {
                 ContentText(
-                    row.title,
+                    conversation.title,
                     style = MaterialTheme.typography.titleMedium,
                     color = colors.onSurface,
                     maxLines = titleMaxLines,
                     softWrap = titleMaxLines > 1,
                     overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f, fill = false),
                 )
+                row.numberLabel?.let { NumberBadge(it) }
             }
         },
         supportingContent = {
@@ -215,7 +224,7 @@ internal fun SnippetText(row: InboxRow, unread: Boolean) {
 
         else -> {
             ContentText(
-                conversation.snippet,
+                remember(conversation.snippet) { conversation.snippet.onOneLine() },
                 style = MaterialTheme.typography.bodyMedium,
                 color = if (unread) colors.onSurface else colors.onSurfaceVariant,
                 textAlign = TextAlign.Start,
@@ -225,6 +234,29 @@ internal fun SnippetText(row: InboxRow, unread: Boolean) {
                 direction = ContentDirection.Text,
             )
         }
+    }
+}
+
+/** A bank's SMS is all short lines: cut at the first one, the row would say little more than "Withdrawal…". */
+private fun String.onOneLine() = replace(LINE_BREAKS, " ")
+
+private val LINE_BREAKS = Regex("\\s*\\n\\s*")
+
+/** The last digits of the number, beside the name of someone with a conversation on each of their numbers. */
+@Composable
+internal fun NumberBadge(digits: String, modifier: Modifier = Modifier) {
+    Surface(
+        modifier,
+        shape = MaterialTheme.shapes.extraSmall,
+        color = MaterialTheme.colorScheme.tertiaryContainer,
+        contentColor = MaterialTheme.colorScheme.onTertiaryContainer,
+    ) {
+        Text(
+            ltr(digits),
+            style = MaterialTheme.typography.labelMedium.tabular(),
+            maxLines = 1,
+            modifier = Modifier.padding(horizontal = Afsh.spacing.xs),
+        )
     }
 }
 

@@ -55,7 +55,7 @@ fun BankAccountsScreen(
     state: BankAccountsUiState,
     navigation: PageNavigation?,
     onBack: () -> Unit,
-    onOpen: (BankAccount, BankEntry) -> Unit,
+    onOpen: (BankEntry) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     PageScaffold(
@@ -77,14 +77,17 @@ fun BankAccountsScreen(
         }
         LazyColumn(contentPadding = PageContentPadding, verticalArrangement = Arrangement.spacedBy(Afsh.spacing.xl)) {
             state.accounts.forEach { summary ->
-                item(key = "${summary.account.threadId}:${summary.account.account}") { AccountGroup(summary, onOpen) }
+                val account = summary.account
+                item(key = "${account.bank ?: account.entries.first().threadId}:${account.account}") {
+                    AccountGroup(summary, onOpen)
+                }
             }
         }
     }
 }
 
 @Composable
-private fun AccountGroup(summary: BankAccountSummary, onOpen: (BankAccount, BankEntry) -> Unit) {
+private fun AccountGroup(summary: BankAccountSummary, onOpen: (BankEntry) -> Unit) {
     val account = summary.account
     var all by rememberSaveable { mutableStateOf(false) }
     val entries = if (all) account.entries else account.entries.take(SHOWN_ENTRIES)
@@ -93,7 +96,7 @@ private fun AccountGroup(summary: BankAccountSummary, onOpen: (BankAccount, Bank
     Column {
         GroupedItem(GroupPosition.of(0, count)) { AccountHeader(summary) }
         entries.forEachIndexed { index, entry ->
-            GroupedItem(GroupPosition.of(index + 1, count)) { EntryRow(entry) { onOpen(account, entry) } }
+            GroupedItem(GroupPosition.of(index + 1, count)) { EntryRow(entry) { onOpen(entry) } }
         }
         if (more) {
             GroupedItem(GroupPosition.LAST) {
@@ -116,7 +119,8 @@ private fun AccountHeader(summary: BankAccountSummary) {
             Modifier.semantics(mergeDescendants = true) { heading() },
             verticalArrangement = Arrangement.spacedBy(Afsh.spacing.xxs),
         ) {
-            ContentText(account.bank, style = MaterialTheme.typography.titleMedium, color = colors.onSurface)
+            val name = account.bank?.let { stringResource(it.label) } ?: account.sender
+            ContentText(name, style = MaterialTheme.typography.titleMedium, color = colors.onSurface)
             if (account.account.isNotEmpty()) {
                 Text(
                     stringResource(R.string.bank_account_ending, ltr(account.account)),

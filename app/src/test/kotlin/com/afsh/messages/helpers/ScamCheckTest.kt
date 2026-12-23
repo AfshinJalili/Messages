@@ -19,6 +19,7 @@ class ScamCheckTest {
         assertEquals(ScamSign.COURT, sign("شکایتی علیه شما ثبت شده، فورا تماس بگیرید"))
         assertEquals(ScamSign.COURT, sign("ابلاغیه الکترونیک: https://sana-ir.top", sender = "SANA"))
         assertNull(sign("سلام ثنا جون، فردا میای؟"))
+        assertNull(sign("فرصت استثنایی برای خرید: example.ir/sim"))
         assertNull(sign("باید برم دادگستری، شکایتم رو پیگیری کنم"))
         assertNull(sign("ابلاغیه شماره 1405 برای شما صادر شد. سامانه ثنا", sender = "ADLIRAN"))
     }
@@ -30,6 +31,23 @@ class ScamCheckTest {
         assertNull(sign("کالابرگ شما شارژ شد. my.gov.ir", sender = "HEMAYAT"))
         assertNull(sign("مرسوله شما تحویل شد. رهگیری: tracking.post.ir", sender = "POST"))
         assertNull(sign("یارانه این ماه واریز شد"))
+    }
+
+    @Test
+    fun `services remind of fines and parcels with links of their own`() {
+        listOf(
+            "تپسی: یادآوری تسویه اعتبار\nتسویه بدون جریمه تا 7 دی\n" +
+                "پرداخت:\nhttps://app.tapsi.cab/products/bnpl" to "98200096993",
+            "برای جلوگیری از جریمه‌ی دیرکرد، حسابتان را تسویه کنید: l.snpy.ir/abc" to "+989980000000",
+            "عوارض آزادراه را پیش از جریمه پرداخت کنید: https://itoll.com/x" to "50004175",
+            "برای جلوگیری از جریمه دیرکرد، کیف پول را شارژ کنید: shop.example.ir" to "+9890000601",
+            "نسل جدید ایرانسل من: https://cdn-ngmy.irancell.ir/app/MyIrancell.apk" to "MyIrancell",
+            "مرسوله شما تحویل پست شد. رهگیری: https://mahex.com/t/1" to "+9810009696",
+            "برای پیگیری شکایت خود به app.ozone.ir بروید" to "985000392",
+        ).forEach { (body, sender) -> assertNull(body, sign(body, sender)) }
+        // The same words are still doubted from a person's number, or with a hidden address.
+        assertEquals(ScamSign.OFFICIAL, sign("جریمه خود را پرداخت کنید: rahvar-pay.ir"))
+        assertEquals(ScamSign.OFFICIAL, sign("مرسوله شما برگشت خورد: https://bit.ly/3x", sender = "2000123"))
     }
 
     @Test

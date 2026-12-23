@@ -28,9 +28,9 @@ class ChatLock(private val config: Config) {
     /** False until a code is chosen, which locking the first conversation asks for. */
     val hasCode: Boolean get() = config.chatLockHash.isNotEmpty()
 
-    fun lock(threadId: Long) = config.storeList(LOCKED_CHATS, Long.serializer(), (threads + threadId).toList())
+    fun lock(chats: Set<Long>) = config.storeList(LOCKED_CHATS, Long.serializer(), (threads + chats).toList())
 
-    fun unlock(threadId: Long) = config.storeList(LOCKED_CHATS, Long.serializer(), (threads - threadId).toList())
+    fun unlock(chats: Set<Long>) = config.storeList(LOCKED_CHATS, Long.serializer(), (threads - chats).toList())
 
     fun setCode(code: String) {
         val salt = ByteArray(SALT_BYTES).also { SecureRandom().nextBytes(it) }

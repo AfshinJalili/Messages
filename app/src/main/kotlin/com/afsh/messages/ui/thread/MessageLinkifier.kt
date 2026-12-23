@@ -47,6 +47,7 @@ internal fun detectLinks(body: String, findUrls: (String) -> List<DetectedLink>)
     val urls = if (hasUrlHint) findUrls(body) else emptyList()
     val numbers = if (hasDigit) {
         NUMBER.findAll(body)
+            .filter { match -> match.value.count { it.isDigit() } >= SHORTEST_COPIED_NUMBER }
             .filter { match -> urls.none { match.range.first < it.end && match.range.last >= it.start } }
             .map { DetectedLink(it.range.first, it.range.last + 1, it.value, isUrl = false) }
             .toList()
@@ -59,6 +60,9 @@ internal fun detectLinks(body: String, findUrls: (String) -> List<DetectedLink>)
         else -> (urls + numbers).sortedBy { it.start }
     }
 }
+
+/** "7 Dey" and "2 days" read as text; from three digits on, a number may be a code or an amount to copy. */
+private const val SHORTEST_COPIED_NUMBER = 3
 
 private fun platformUrls(body: String): List<DetectedLink> {
     val spannable = SpannableString(body)

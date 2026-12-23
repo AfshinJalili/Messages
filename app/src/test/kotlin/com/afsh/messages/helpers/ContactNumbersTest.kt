@@ -1,5 +1,6 @@
 package com.afsh.messages.helpers
 
+import com.afsh.messages.models.Conversation
 import com.afsh.messages.ui.thread.isPhoneNumber
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -38,11 +39,49 @@ class ContactNumbersTest {
     @Test
     fun `chats are told apart only when the contact has more than one`() {
         assertEquals(
-            mapOf(10L to "موبایل", 11L to "کار"),
+            mapOf(10L to "1111", 11L to "2222"),
             contacts.labelsToTellApart(
                 mapOf(10L to "09121111111", 11L to "+982122222222", 12L to "+989124444444", 13L to "Snapp"),
             ),
         )
+    }
+
+    @Test
+    fun `two threads of one number are not two numbers`() {
+        assertEquals(
+            emptyMap<Long, String>(),
+            contacts.labelsToTellApart(mapOf(10L to "989121111111", 11L to "+989121111111")),
+        )
+    }
+
+    @Test
+    fun `numbers with the same ending show one digit more`() {
+        val twins = ContactNumbers(
+            listOf(
+                ContactNumber("سارا", "+989121114444", "", contactId = 1),
+                ContactNumber("سارا", "+989122224444", "", contactId = 1),
+            ),
+        )
+        assertEquals(
+            mapOf(1L to "14444", 2L to "24444"),
+            twins.labelsToTellApart(mapOf(1L to "+989121114444", 2L to "+989122224444")),
+        )
+    }
+
+    @Test
+    fun `a number shows once in a list of people, with its newest thread`() {
+        fun chat(id: Long, number: String, date: Int, group: Boolean = false) = Conversation(
+            threadId = id, snippet = "", date = date, read = true, title = "پدر", photoUri = "",
+            isGroupConversation = group, phoneNumber = number,
+        )
+        val chats = listOf(
+            chat(1, "989121111111", date = 10),
+            chat(2, "+989121111111", date = 30),
+            chat(3, "+989122222222", date = 20),
+            chat(4, "+989121111111", date = 5, group = true),
+            chat(5, "Snapp", date = 4),
+        )
+        assertEquals(listOf(2L, 3L, 4L, 5L), chats.newestPerNumber().map { it.threadId })
     }
 
     @Test
