@@ -98,6 +98,12 @@ class LockedChatChecks {
         awaitShown(secret)
     }
 
+    private fun leaveAndComeBack() {
+        device.pressHome()
+        compose.waitUntil(TIMEOUT_MS) { !ChatLock.open }
+        tasks.first { it.taskInfo?.topActivity?.className == ThreadActivity::class.java.name }.moveToFront()
+    }
+
     @Test
     fun aLockedChatAsksAgainAfterLeavingTheApp() = ScreenRecording.of("locked-chat-leaving-the-app") {
         val intent = Intent(context, ThreadActivity::class.java).putExtra(THREAD_ID, sms.threadId)
@@ -108,17 +114,13 @@ class LockedChatChecks {
             compose.onNode(hasContentDescription(text(R.string.chat_code))).performTextClearance()
             opensAfterItsCode()
 
-            device.pressHome()
-            compose.waitUntil(TIMEOUT_MS) { !ChatLock.open }
-            tasks.first { it.taskInfo.topActivity?.className == ThreadActivity::class.java.name }.moveToFront()
+            leaveAndComeBack()
             awaitShown(codePage)
             Screenshots.capture("locked-chat-code")
             opensAfterItsCode()
 
             // Going back from the code leaves the chat too, instead of showing it.
-            device.pressHome()
-            compose.waitUntil(TIMEOUT_MS) { !ChatLock.open }
-            tasks.first { it.taskInfo.topActivity?.className == ThreadActivity::class.java.name }.moveToFront()
+            leaveAndComeBack()
             awaitShown(codePage)
             // The first press may only close the keyboard.
             compose.waitUntil(TIMEOUT_MS) { !shows(codePage) || (device.pressBack() && !shows(codePage)) }
