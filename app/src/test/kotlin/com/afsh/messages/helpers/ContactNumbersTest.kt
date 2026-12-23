@@ -22,6 +22,11 @@ class ContactNumbersTest {
         ),
     )
 
+    private fun chat(id: Long, number: String, date: Int, group: Boolean = false) = Conversation(
+        threadId = id, snippet = "", date = date, read = true, title = "پدر", photoUri = "",
+        isGroupConversation = group, phoneNumber = number,
+    )
+
     @Test
     fun `a number is labelled only when its contact has another`() {
         assertEquals("موبایل", contacts.label("09121111111"))
@@ -71,10 +76,6 @@ class ContactNumbersTest {
 
     @Test
     fun `a number shows once in a list of people, with its newest thread`() {
-        fun chat(id: Long, number: String, date: Int, group: Boolean = false) = Conversation(
-            threadId = id, snippet = "", date = date, read = true, title = "پدر", photoUri = "",
-            isGroupConversation = group, phoneNumber = number,
-        )
         val chats = listOf(
             chat(1, "989121111111", date = 10),
             chat(2, "+989121111111", date = 30),
