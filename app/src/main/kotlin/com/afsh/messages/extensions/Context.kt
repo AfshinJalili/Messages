@@ -265,15 +265,17 @@ fun Context.getNameAndPhotoFromPhoneNumber(number: String): NamePhoto {
 
 /** "989121234567" as "+989121234567": carriers leave the plus out, and Android's contact lookup then finds nobody. */
 internal fun String.withMissingPlus(): String? = canonicalNumber()
-    ?.takeIf { it.length in FULL_NUMBER_DIGITS && it.all(Char::isDigit) && !it.startsWith('0') }
+    ?.takeIf { it.length in SHORTEST_FULL_NUMBER..LONGEST_FULL_NUMBER && it.all(Char::isDigit) && !it.startsWith('0') }
     ?.let { "+$it" }
 
-/** The digits of a number with its country code, up to the longest there is. */
-private val FULL_NUMBER_DIGITS = 11..15
+/** How many digits a number has with its country code. */
+private const val SHORTEST_FULL_NUMBER = 11
+private const val LONGEST_FULL_NUMBER = 15
 
 private fun Context.lookUpContact(number: String): NamePhoto? = try {
     val uri = Uri.withAppendedPath(PhoneLookup.CONTENT_FILTER_URI, Uri.encode(number))
-    contentResolver.query(uri, arrayOf(PhoneLookup.DISPLAY_NAME, PhoneLookup.PHOTO_URI), null, null, null)?.use { cursor ->
+    val projection = arrayOf(PhoneLookup.DISPLAY_NAME, PhoneLookup.PHOTO_URI)
+    contentResolver.query(uri, projection, null, null, null)?.use { cursor ->
         if (cursor.moveToFirst()) {
             NamePhoto(cursor.getStringValue(PhoneLookup.DISPLAY_NAME), cursor.getStringValue(PhoneLookup.PHOTO_URI))
         } else {
