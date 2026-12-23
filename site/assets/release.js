@@ -41,6 +41,11 @@
         if (el.dataset.needs !== "sha256" || release.apk.sha256) el.hidden = false;
       });
     }
+    // Marks for what only the nightly has go away once a stable release newer than data-after is out.
+    const stable = data.stable && parts(data.stable.version);
+    if (stable) document.querySelectorAll("[data-after]").forEach((el) => {
+      if (compare(stable, parts(el.dataset.after)) > 0) el.remove();
+    });
     showUpdateStatus(data);
   }
 
