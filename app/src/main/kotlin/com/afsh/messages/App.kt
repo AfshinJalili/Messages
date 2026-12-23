@@ -37,14 +37,13 @@ class App : AfshApp() {
 
     override fun themeId(activity: Activity) = activity.afshXmlTheme()
 
-    override fun avatarFills(dark: Boolean) = afshColorScheme(dark).avatarFills().map { it.toArgb() }
-
     companion object {
         private const val TAG = "AfshApp"
         private const val CONTACTS_CACHE_DEBOUNCE_MS = 750L
     }
 
     override fun onCreate() {
+        avatarFills = { context, dark -> context.afshColorScheme(dark).avatarFills().map { it.toArgb() } }
         super.onCreate()
         InboxRepository.init(this)
         MessagingEvents.init(this)

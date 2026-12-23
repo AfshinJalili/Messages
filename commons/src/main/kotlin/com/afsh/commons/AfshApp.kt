@@ -2,6 +2,7 @@ package com.afsh.commons
 
 import android.app.Activity
 import android.app.Application
+import android.content.Context
 import androidx.lifecycle.ProcessLifecycleOwner
 import com.afsh.commons.extensions.appLockManager
 import com.afsh.commons.extensions.checkUseEnglish
@@ -13,8 +14,13 @@ open class AfshApp : Application() {
     /** The app's own theme for Commons screens such as app lock, or null for Commons' palette themes. */
     open fun themeId(activity: Activity): Int? = null
 
-    /** Fills of the letter avatars Commons draws for notifications and shortcuts, from the app's theme. */
-    open fun avatarFills(dark: Boolean): List<Int> = emptyList()
+    companion object {
+        /**
+         * Fills of the letter avatars Commons draws for notifications and shortcuts, in the theme of the given
+         * context, light or dark. The app sets it when it starts.
+         */
+        lateinit var avatarFills: (Context, Boolean) -> List<Int>
+    }
 
     override fun onCreate() {
         super.onCreate()

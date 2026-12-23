@@ -343,9 +343,7 @@ class SimpleContactsHelper(val context: Context) {
     }
 
     /** Same trio as in-app `AfshColors.avatars`; the app answers, because its colors follow the launcher icon. */
-    private fun avatarLetterFills(): List<Int> =
-        (context.applicationContext as AfshApp).avatarFills(avatarDark())
-            .ifEmpty { error("AfshApp.avatarFills must return the theme's avatar colors") }
+    private fun avatarLetterFills(): List<Int> = AfshApp.avatarFills(context, avatarDark())
 
     private fun avatarLetterContent(): Int =
         appColor(if (avatarDark()) "m3_on_surface_dark" else "m3_on_surface")
