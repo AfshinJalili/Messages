@@ -1,5 +1,6 @@
 package com.afsh.messages.helpers
 
+import com.afsh.messages.extensions.withMissingPlus
 import com.afsh.messages.models.Conversation
 import com.afsh.messages.ui.thread.isPhoneNumber
 import org.junit.Assert.assertEquals
@@ -82,6 +83,20 @@ class ContactNumbersTest {
             chat(5, "Snapp", date = 4),
         )
         assertEquals(listOf(2L, 3L, 4L, 5L), chats.newestPerNumber().map { it.threadId })
+        assertEquals(setOf(1L, 2L), chats.threadsOfSameNumber(1))
+    }
+
+    @Test
+    fun `chats without a number are not one another's`() {
+        val chats = listOf(chat(1, "", date = 10), chat(2, "", date = 30))
+        assertEquals(listOf(1L, 2L), chats.newestPerNumber().map { it.threadId })
+        assertEquals(setOf(1L), chats.threadsOfSameNumber(1))
+    }
+
+    @Test
+    fun `a full number without its plus is looked up with it`() {
+        assertEquals("+989121111111", "989121111111".withMissingPlus())
+        listOf("+989121111111", "09121111111", "50004175", "Snapp", "").forEach { assertNull(it, it.withMissingPlus()) }
     }
 
     @Test

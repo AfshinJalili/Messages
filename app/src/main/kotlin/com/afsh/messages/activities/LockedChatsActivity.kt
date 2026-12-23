@@ -12,6 +12,7 @@ import androidx.compose.runtime.setValue
 import androidx.lifecycle.lifecycleScope
 import com.afsh.commons.extensions.toast
 import com.afsh.commons.helpers.ensureBackgroundThread
+import com.afsh.messages.App
 import com.afsh.messages.R
 import com.afsh.messages.extensions.conversationsDB
 import com.afsh.messages.helpers.ChatLock
@@ -87,6 +88,7 @@ class LockedChatsActivity : ComposePageActivity() {
             setResult(RESULT_OK)
             finish()
         } else {
+            (application as App).hidePreviewInRecents(this)
             reload()
         }
     }

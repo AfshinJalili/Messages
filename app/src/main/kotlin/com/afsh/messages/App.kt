@@ -64,7 +64,7 @@ class App : AfshApp() {
 
     private val appLockCallbacks = object : Application.ActivityLifecycleCallbacks {
         override fun onActivityResumed(activity: Activity) {
-            activity.hidePreviewInRecents(config.isAppPasswordProtectionOn)
+            hidePreviewInRecents(activity)
             // Launch lock screen if locked, but not if we're already on the lock screen
             if (activity !is AppLockActivity && appLockManager.isLocked()) {
                 AppLockActivity.launch(activity, REQUEST_APP_UNLOCK)
@@ -90,16 +90,18 @@ class App : AfshApp() {
     }
 
     /**
-     * With the app lock on, the recent apps screen shows no messages. Before Android 13 only FLAG_SECURE does that,
-     * and it blocks screenshots too.
+     * With the app lock on or the locked chats open, the recent apps screen shows no messages. Android also shows that
+     * picture for a moment when the app comes back, before the code is asked for. Before Android 13 only FLAG_SECURE
+     * leaves it out, and it blocks screenshots too.
      */
-    private fun Activity.hidePreviewInRecents(hidden: Boolean) {
+    fun hidePreviewInRecents(activity: Activity) {
+        val hidden = config.isAppPasswordProtectionOn || ChatLock.open
         if (isTiramisuPlus()) {
-            setRecentsScreenshotEnabled(!hidden)
+            activity.setRecentsScreenshotEnabled(!hidden)
         } else if (hidden) {
-            window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
+            activity.window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
         } else {
-            window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
+            activity.window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
         }
     }
 

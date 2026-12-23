@@ -95,7 +95,8 @@ class ContactNumbers(numbers: List<ContactNumber>) {
 fun List<Conversation>.newestPerNumber(): List<Conversation> {
     val kept = HashMap<String, MutableList<Conversation>>()
     val newest = sortedByDescending { it.date }.filter { conversation ->
-        if (conversation.isGroupConversation) return@filter true
+        // Without a number there is nothing to be the same.
+        if (conversation.isGroupConversation || conversation.phoneNumber.isBlank()) return@filter true
         val sameKey = kept.getOrPut(conversation.phoneNumber.trimToComparableNumber()) { ArrayList() }
         sameKey.none { it.phoneNumber.isSameNumber(conversation.phoneNumber) }.also { if (it) sameKey += conversation }
     }.mapTo(HashSet()) { it.threadId }
@@ -103,10 +104,12 @@ fun List<Conversation>.newestPerNumber(): List<Conversation> {
 }
 
 /** Blocking. [threadId] and every other thread Android keeps for the same number (see [newestPerNumber]). */
-fun Context.threadsOfSameNumber(threadId: Long): Set<Long> {
-    val all = conversationsDB.getAll().filterNot { it.isGroupConversation }
-    val own = all.firstOrNull { it.threadId == threadId } ?: return setOf(threadId)
-    return all.filter { it.phoneNumber.isSameNumber(own.phoneNumber) }.mapTo(hashSetOf(threadId)) { it.threadId }
+fun Context.threadsOfSameNumber(threadId: Long): Set<Long> = conversationsDB.getAll().threadsOfSameNumber(threadId)
+
+internal fun List<Conversation>.threadsOfSameNumber(threadId: Long): Set<Long> {
+    val people = filterNot { it.isGroupConversation || it.phoneNumber.isBlank() }
+    val own = people.firstOrNull { it.threadId == threadId } ?: return setOf(threadId)
+    return people.filter { it.phoneNumber.isSameNumber(own.phoneNumber) }.mapTo(hashSetOf(threadId)) { it.threadId }
 }
 
 /** Blocking. The label that tells thread [threadId] with [number] from another chat with the same contact, or null. */

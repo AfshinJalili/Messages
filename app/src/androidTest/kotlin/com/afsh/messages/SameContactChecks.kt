@@ -57,6 +57,7 @@ class SameContactChecks {
             ).first().uri
         }
         MessagingCache.contactNumbers = null
+        MessagingCache.namePhoto.evictAll()
         val repository = ConversationRepository.from(context)
         listOf("98912000$FIRST", "+98912000$FIRST", "98912000$SECOND", "+98912000$SECOND").forEachIndexed { index, number ->
             messages += ProviderSms(context, number, "Fixture note $index", read = true, date = System.currentTimeMillis() + index)
@@ -73,6 +74,7 @@ class SameContactChecks {
         }
         withContactsAccess { contact?.let { context.contentResolver.delete(it, null, null) } }
         MessagingCache.contactNumbers = null
+        MessagingCache.namePhoto.evictAll()
     }
 
     private fun data(type: String, column: String, value: String) = ContentProviderOperation.newInsert(ContactsContract.Data.CONTENT_URI)
@@ -92,19 +94,23 @@ class SameContactChecks {
     private fun count(matcher: SemanticsMatcher) = compose.onAllNodes(matcher, useUnmergedTree = true)
         .fetchSemanticsNodes(atLeastOneRootRequired = false).size
 
+    /** Two rows with the name, one for each number. The search field holds the name as well. */
+    private fun namesEachNumberOnce() = count(hasText(NAME, substring = true) and !hasSetTextAction()) == 2 &&
+        listOf(FIRST, SECOND).all { count(hasText(it, substring = true)) > 0 }
+
     @Test
     fun aSearchListsEachNumberOnce() = ScreenRecording.of("search-one-row-per-number") {
         val hint = context.getString(R.string.inbox_search_hint)
+        // The filter chip has this word too; the results add a heading.
+        val heading = context.getString(R.string.search_people)
         val entry = hasText(hint) or hasContentDescription(hint)
         ActivityScenario.launch(MainActivity::class.java).use {
-            compose.waitUntil(TIMEOUT_MS) { count(entry) > 0 && count(hasText(FIRST, substring = true)) > 0 }
+            compose.waitUntil(TIMEOUT_MS) { count(entry) > 0 && namesEachNumberOnce() }
             Screenshots.capture("inbox-one-contact-two-numbers")
             compose.onAllNodes(entry, useUnmergedTree = true).onFirst().performClick()
             compose.waitUntil(TIMEOUT_MS) { count(hasSetTextAction()) > 0 }
             compose.onAllNodes(hasSetTextAction()).onFirst().performTextInput(NAME)
-            compose.waitUntil(TIMEOUT_MS) {
-                count(hasText(FIRST, substring = true)) == 1 && count(hasText(SECOND, substring = true)) == 1
-            }
+            compose.waitUntil(TIMEOUT_MS) { count(hasText(heading, ignoreCase = true)) > 1 && namesEachNumberOnce() }
             Screenshots.capture("search-one-contact-two-numbers")
         }
     }
