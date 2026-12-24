@@ -11,7 +11,6 @@ import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.coerceAtMost
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.afsh.messages.helpers.SwipeAction
@@ -59,15 +58,16 @@ class SwipeRowChecks {
     private fun left(): Dp = dadRow.getUnclippedBoundsInRoot().left
     private fun shown() = compose.onAllNodes(hasContentDescription("Dad", substring = true)).fetchSemanticsNodes().isNotEmpty()
 
-    /** The whole row's width: inside a gesture `width` is only what still shows of a row on its way out. */
-    private fun rowWidth() = dadRow.fetchSemanticsNode().size.width
-
     /** Pulls the row [share] of its width, a step a frame, and leaves the finger on it. */
     private fun pull(share: Float, step: () -> Unit = compose.mainClock::advanceTimeByFrame) {
-        val stepLength = rowWidth() * share / PULL_STEPS
-        dadRow.performTouchInput { down(Offset(if (share > 0) width * EDGE else width * (1 - EDGE), centerY)) }
+        var rowWidth = 0f
+        dadRow.performTouchInput {
+            rowWidth = width.toFloat()
+            down(Offset(if (share > 0) rowWidth * EDGE else rowWidth * (1 - EDGE), centerY))
+        }
+        val delta = Offset(rowWidth * share / PULL_STEPS, 0f)
         repeat(PULL_STEPS) {
-            dadRow.performTouchInput { moveBy(Offset(stepLength, 0f)) }
+            dadRow.performTouchInput { moveBy(delta) }
             step()
         }
     }
@@ -79,13 +79,11 @@ class SwipeRowChecks {
         pull(ARCHIVE_PULL)
         dadRow.performTouchInput { up() }
         check(swiped.isEmpty()) { "Archived before the row was out: $swiped" }
-        val out = with(compose.density) { rowWidth().toDp() }
         var furthest = left()
         var frames = 0
         while (shown()) {
-            val now = left().coerceAtMost(out)
-            check(now >= furthest) { "The row went back from $furthest to $now" }
-            furthest = now
+            check(left() >= furthest) { "The row went back from $furthest to ${left()}" }
+            furthest = left()
             check(frames++ < MOST_FRAMES) { "The row is still there at $furthest" }
             compose.mainClock.advanceTimeByFrame()
         }

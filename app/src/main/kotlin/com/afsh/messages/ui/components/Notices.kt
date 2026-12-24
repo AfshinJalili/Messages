@@ -18,7 +18,7 @@ object Notices {
     }
 
     /** Long enough for a closing screen to give way to the one behind it. */
-    private const val SCREEN_WAIT_MS = 1000L
+    private const val SCREEN_WAIT_MS = 3000L
 
     private val handler = Handler(Looper.getMainLooper())
     private val latest = MutableStateFlow<Notice?>(null)
