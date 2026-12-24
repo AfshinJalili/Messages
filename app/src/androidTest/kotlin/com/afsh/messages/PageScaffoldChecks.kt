@@ -21,6 +21,7 @@ import androidx.compose.ui.test.swipeUp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.afsh.commons.extensions.toast
 import com.afsh.messages.ui.components.BarAction
 import com.afsh.messages.ui.components.PageScaffold
 import com.afsh.messages.ui.components.PageSelection
@@ -86,6 +87,24 @@ class PageScaffoldChecks {
         compose.onNodeWithContentDescription("Unarchive").assertExists()
     }
 
+    /** Android puts the app's icon on a toast, so inside the app a message is a snackbar. */
+    @Test
+    fun aToastIsSaidInThePage() {
+        page()
+        compose.waitForIdle()
+        compose.runOnUiThread { compose.activity.toast(MESSAGE) }
+        compose.waitUntil(TIMEOUT_MS) {
+            compose.onAllNodes(hasText(MESSAGE)).fetchSemanticsNodes().isNotEmpty()
+        }
+        compose.onNodeWithText(MESSAGE).assertIsDisplayed()
+    }
+
+    @Test
+    fun aBadgeIsPartOfTheHeading() {
+        compose.setContent { TestTheme { PageScaffold(title = "Archive", badge = "Experimental") {} } }
+        compose.onNode(hasText("Archive") and hasText("Experimental") and isHeading()).assertIsDisplayed()
+    }
+
     @Test
     fun systemBackClearsSelection() {
         var clears = 0
@@ -113,5 +132,10 @@ class PageScaffoldChecks {
         val up = compose.onNodeWithContentDescription(back).getUnclippedBoundsInRoot()
         val title = heading("Archive").getUnclippedBoundsInRoot()
         check(up.left > title.right) { "In RTL Back sits right of the title: back=$up title=$title" }
+    }
+
+    private companion object {
+        const val MESSAGE = "Saved to the phone"
+        const val TIMEOUT_MS = 5_000L
     }
 }

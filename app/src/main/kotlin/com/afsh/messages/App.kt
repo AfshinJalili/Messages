@@ -11,6 +11,7 @@ import android.os.Handler
 import android.os.Looper
 import android.provider.ContactsContract
 import android.view.WindowManager
+import android.widget.Toast
 import androidx.compose.ui.graphics.toArgb
 import com.afsh.commons.AfshApp
 import com.afsh.commons.extensions.appLockManager
@@ -31,11 +32,15 @@ import com.afsh.messages.helpers.ListDetail
 import com.afsh.messages.helpers.MessagingCache
 import com.afsh.messages.ui.afshColorScheme
 import com.afsh.messages.ui.avatarFills
+import com.afsh.messages.ui.components.Notices
 
 class App : AfshApp() {
     override val isAppLockFeatureAvailable = true
 
     override fun themeId(activity: Activity) = activity.afshXmlTheme()
+
+    override fun say(message: String, length: Int) =
+        Notices.say(message, long = length == Toast.LENGTH_LONG) { super.say(message, length) }
 
     companion object {
         private const val TAG = "AfshApp"

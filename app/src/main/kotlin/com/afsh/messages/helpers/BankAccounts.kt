@@ -14,6 +14,8 @@ data class BankAccount(
     val entries: List<BankEntry>,
     /** Tells it from every other account. */
     val key: String,
+    /** Another account of the bank ends in the same digits, so only the whole number tells them apart. */
+    val endsLikeAnother: Boolean = false,
 ) {
     /** What people know an account by, or empty. */
     val ending: String get() = number.takeLast(BANK_NUMBER_TAIL)
@@ -36,8 +38,14 @@ fun bankAccounts(entries: List<BankEntry>): List<BankAccount> {
     val bankOf = bankNames(entries)
     return entries
         .groupBy { entry -> bankOf(entry).let { bank -> bank to entry.threadId.takeIf { bank == null } } }
-        .flatMap { (holder, theirs) -> joinBankNumbers(theirs).map { bankAccount(holder.first, it) } }
+        .flatMap { (holder, theirs) -> joinBankNumbers(theirs).map { bankAccount(holder.first, it) }.markAlike() }
         .sortedByDescending { it.entries.first().millis }
+}
+
+/** One bank's accounts, those whose endings do not tell them apart marked. */
+private fun List<BankAccount>.markAlike(): List<BankAccount> {
+    val endings = filter { it.number.isNotEmpty() }.groupingBy { it.ending }.eachCount()
+    return map { it.copy(endsLikeAnother = (endings[it.ending] ?: 0) > 1) }
 }
 
 /**

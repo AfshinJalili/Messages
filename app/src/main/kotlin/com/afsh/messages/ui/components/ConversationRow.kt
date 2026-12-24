@@ -244,7 +244,11 @@ private val LINE_BREAKS = Regex("\\s*\\n\\s*")
 
 /** The last digits of the number, beside the name of someone with a conversation on each of their numbers. */
 @Composable
-internal fun NumberBadge(digits: String, modifier: Modifier = Modifier) {
+internal fun NumberBadge(digits: String, modifier: Modifier = Modifier) = TextBadge(ltr(digits), modifier)
+
+/** A word or a few digits on a small tinted tile, beside the name or title it qualifies. */
+@Composable
+internal fun TextBadge(text: String, modifier: Modifier = Modifier) {
     Surface(
         modifier,
         shape = MaterialTheme.shapes.extraSmall,
@@ -252,7 +256,7 @@ internal fun NumberBadge(digits: String, modifier: Modifier = Modifier) {
         contentColor = MaterialTheme.colorScheme.onTertiaryContainer,
     ) {
         Text(
-            ltr(digits),
+            text,
             style = MaterialTheme.typography.labelMedium.tabular(),
             maxLines = 1,
             modifier = Modifier.padding(horizontal = Afsh.spacing.xs),

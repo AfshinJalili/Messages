@@ -4,6 +4,8 @@ import androidx.annotation.StringRes
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
@@ -16,7 +18,6 @@ import androidx.compose.material3.SwipeToDismissBox
 import androidx.compose.material3.SwipeToDismissBoxState
 import androidx.compose.material3.SwipeToDismissBoxValue
 import androidx.compose.material3.Text
-import androidx.compose.material3.rememberSwipeToDismissBoxState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
@@ -24,30 +25,44 @@ import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.input.pointer.AwaitPointerEventScope
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.LayoutDirection
 import com.afsh.messages.ui.Afsh
-import kotlinx.coroutines.launch
 import kotlin.math.abs
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 
 // A deliberate half-row drag commits. Flicks do not: the default fling velocity made a short flick
 // delete or archive a conversation.
 private const val SWIPE_COMMIT_FRACTION = 0.5f
 private const val ARMED_ICON_SCALE = 1.25f
 
+/** A swiped-off row that is still in the list after this long was not taken out of it, so it comes back. */
+private const val LEAVE_WAIT_MS = 600L
+
 /** How a swipe panel is tinted: errorContainer for destructive, quiet grey, or the swipe-action role. */
 enum class SwipeTone { PRIMARY, QUIET, DESTRUCTIVE }
 
-/** What a swipe in one direction does, as the row's panel shows it. */
+/** What a swipe in one direction does, as the row's panel shows it; [removesRow] when it takes the row off the list. */
 @Immutable
-data class SwipeGesture(@StringRes val label: Int, val icon: AfshIcon, val tone: SwipeTone)
+data class SwipeGesture(
+    @StringRes val label: Int,
+    val icon: AfshIcon,
+    val tone: SwipeTone,
+    val removesRow: Boolean,
+)
 
 /** Whether releasing a drag at [offset] commits the action on a row [width] wide. */
 internal fun swipeCommits(offset: Float, width: Float): Boolean = width > 0f && abs(offset) >= width * SWIPE_COMMIT_FRACTION
@@ -64,8 +79,9 @@ internal fun SwipeToDismissBoxValue.towardsRight(rtl: Boolean): Boolean? = when 
 
 /**
  * The Material 3 swipe-to-dismiss box with physical [left] and [right] gestures. [onSwipe] reports
- * whether the finger moved towards the right; the row then settles back, so an action that removes
- * it (and is undone) brings it back in place.
+ * whether the finger moved towards the right. A row the gesture removes slides off and [onSwipe] runs once it is
+ * out, so the list closes the gap; a row that stays gets [onSwipe] the moment the finger lets go and slides back
+ * already changed.
  *
  * When swipe is disabled or both gestures are absent, the Material state machine is skipped so
  * selection mode and empty-gesture rows do not pay for AnchoredDraggable.
@@ -84,10 +100,15 @@ fun SwipeableRow(
         return
     }
     val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
+    fun gesture(value: SwipeToDismissBoxValue) = when (value.towardsRight(rtl)) {
+        true -> right
+        false -> left
+        null -> null
+    }
     val width = remember { floatArrayOf(0f) }
-    val state = rememberHalfRowSwipeState { width[0] }
+    val state = rememberHalfRowSwipeState({ width[0] }) { gesture(it)?.removesRow == true }
     // Avoid calling requireOffset() on settled rows before layout/drag, which throws+catches every scroll frame.
-    val armed by remember {
+    val armed by remember(state) {
         derivedStateOf {
             state.dismissDirection != SwipeToDismissBoxValue.Settled &&
                 swipeCommits(state.offsetOrZero(), width[0])
@@ -98,46 +119,76 @@ fun SwipeableRow(
         if (armed) haptics.performHapticFeedback(HapticFeedbackType.GestureThresholdActivate)
     }
     val scope = rememberCoroutineScope()
-    fun gesture(value: SwipeToDismissBoxValue) = when (value.towardsRight(rtl)) {
-        true -> right
-        false -> left
-        null -> null
+    val act by rememberUpdatedState<(SwipeToDismissBoxValue) -> Unit>({ it.towardsRight(rtl)?.let(onSwipe) })
+    // One instance for the row's life: the box reports the same dismissal again to a new one.
+    val onDismiss: (SwipeToDismissBoxValue) -> Unit = remember(state) {
+        { value ->
+            act(value)
+            scope.launch {
+                delay(LEAVE_WAIT_MS)
+                state.reset()
+            }
+        }
     }
+    val onLifted by rememberUpdatedState<() -> Unit>({
+        if (armed && gesture(state.dismissDirection)?.removesRow == false) act(state.dismissDirection)
+    })
     SwipeToDismissBox(
         state = state,
-        modifier = modifier.onSizeChanged { width[0] = it.width.toFloat() },
+        modifier = modifier
+            .onSizeChanged { width[0] = it.width.toFloat() }
+            .onLift { onLifted() },
         enableDismissFromStartToEnd = gesture(SwipeToDismissBoxValue.StartToEnd) != null,
         enableDismissFromEndToStart = gesture(SwipeToDismissBoxValue.EndToStart) != null,
-        onDismiss = { value ->
-            // Reset state before calling onSwipe, so if the row leaves composition and returns
-            // (e.g. archive/undo), it starts Settled instead of firing onDismiss again.
-            scope.launch {
-                state.reset()
-                value.towardsRight(rtl)?.let(onSwipe)
-            }
-        },
+        onDismiss = onDismiss,
         backgroundContent = {
             val direction = state.dismissDirection
-            gesture(direction)?.let { SwipeBackground(it, armed, alignStart = direction == SwipeToDismissBoxValue.StartToEnd) }
+            // The panel keeps saying what it promised while the row slides back, though the action has already run.
+            val shown = remember(direction) { gesture(direction) }
+            shown?.let { SwipeBackground(it, armed, alignStart = direction == SwipeToDismissBoxValue.StartToEnd) }
         },
         content = content,
     )
 }
 
+/** Runs [act] as the finger leaves the row, before the row itself hears of it. A cancelled gesture is no lift. */
+private fun Modifier.onLift(act: () -> Unit) = pointerInput(Unit) { awaitEachGesture { if (awaitLift()) act() } }
+
+/** Waits for the finger to come and go, taking nothing from the drag itself; false when the gesture was cancelled. */
+private suspend fun AwaitPointerEventScope.awaitLift(): Boolean {
+    awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+    while (true) {
+        val changes = awaitPointerEvent(PointerEventPass.Initial).changes
+        // A cancelled gesture ends in an up that is already consumed.
+        if (changes.none { it.pressed }) return changes.none { it.isConsumed }
+    }
+}
+
 /**
- * Stock state with one veto: a fling released short of half the row settles back instead of
- * committing. The deprecated overload is the only one that can veto a dismiss.
+ * Stock state with one veto: only a direction that [removes] the row dismisses it, and only past half the row, so
+ * any other release settles back. The deprecated constructor is the only one that can veto a dismiss. Not saved: a
+ * row that was swiped off and brought back by Undo must start in its place, not where it left.
  */
 @Composable
-private fun rememberHalfRowSwipeState(width: () -> Float): SwipeToDismissBoxState {
+private fun rememberHalfRowSwipeState(
+    width: () -> Float,
+    removes: (SwipeToDismissBoxValue) -> Boolean,
+): SwipeToDismissBoxState {
     val self = remember { arrayOfNulls<SwipeToDismissBoxState>(1) }
-    @Suppress("DEPRECATION")
-    return rememberSwipeToDismissBoxState(
-        confirmValueChange = { value ->
-            value == SwipeToDismissBoxValue.Settled || swipeCommits(self[0]?.offsetOrZero() ?: 0f, width())
-        },
-        positionalThreshold = { it * SWIPE_COMMIT_FRACTION },
-    ).also { self[0] = it }
+    val density = LocalDensity.current
+    val dismisses by rememberUpdatedState(removes)
+    return remember(density) {
+        @Suppress("DEPRECATION")
+        SwipeToDismissBoxState(
+            initialValue = SwipeToDismissBoxValue.Settled,
+            density = density,
+            confirmValueChange = { value ->
+                value == SwipeToDismissBoxValue.Settled ||
+                    (dismisses(value) && swipeCommits(self[0]?.offsetOrZero() ?: 0f, width()))
+            },
+            positionalThreshold = { it * SWIPE_COMMIT_FRACTION },
+        )
+    }.also { self[0] = it }
 }
 
 private fun SwipeToDismissBoxState.offsetOrZero() = runCatching { requireOffset() }.getOrDefault(0f)

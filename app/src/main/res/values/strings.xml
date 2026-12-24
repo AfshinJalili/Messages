@@ -124,7 +124,10 @@
     <string name="speak_message">Dictate message</string>
     <!-- Inbox swipe actions -->
     <string name="swipe_action_none">Off</string>
-    <string name="conversation_archived">Conversation archived</string>
+    <plurals name="conversations_archived">
+        <item quantity="one">Conversation archived</item>
+        <item quantity="other">%d conversations archived</item>
+    </plurals>
     <!-- Inbox filters -->
     <string name="inbox_personal">People</string>
     <string name="inbox_business">Services</string>
@@ -574,14 +577,9 @@
     <string name="cancel_scheduled_message">Cancel scheduled message</string>
     <string name="cancel_scheduled_message_title">Cancel this message?</string>
     <string name="cancel_scheduled_message_text">It won’t be sent, and its text is not kept.</string>
-    <string name="archive_conversations_text">They leave the inbox. A new message brings a conversation back.</string>
     <plurals name="people_count">
         <item quantity="one">%d person</item>
         <item quantity="other">%d people</item>
-    </plurals>
-    <plurals name="archive_conversations_title">
-        <item quantity="one">Archive %d conversation?</item>
-        <item quantity="other">Archive %d conversations?</item>
     </plurals>
     <plurals name="delete_conversations_title">
         <item quantity="one">Delete %d conversation?</item>
@@ -773,6 +771,7 @@
     <string name="muted_until">Muted until %s</string>
     <string name="add_to_folder">Add to folder</string>
     <string name="new_folder">New folder</string>
+    <string name="create_folder">Create</string>
     <string name="folder_name">Folder name</string>
     <string name="folder_name_text">Conversations stay in the inbox too</string>
     <string name="delete_folder">Delete folder</string>
@@ -875,9 +874,12 @@
     <string name="bank_name_hekmat">Hekmat Iranian Bank</string>
     <string name="bank_name_mehr_eghtesad">Mehr Eghtesad Bank</string>
     <string name="bank_accounts">Bank accounts</string>
+    <!-- A small badge beside a page title: the feature is new and may still get things wrong -->
+    <string name="experimental">Experimental</string>
     <string name="library_bank_description">Balances and transactions, read from bank SMS on this phone</string>
     <string name="bank_accounts_empty">No bank transactions yet</string>
     <string name="bank_accounts_empty_text">When your bank texts you, the balance shows here</string>
+    <string name="bank_account_number">Account %s</string>
     <string name="bank_account_ending">Account ending %s</string>
     <string name="bank_card_ending">Card ending %s</string>
     <string name="bank_month_in">In this month</string>

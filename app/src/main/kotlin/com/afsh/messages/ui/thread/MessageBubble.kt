@@ -47,6 +47,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.afsh.commons.extensions.formatTime
 import com.afsh.messages.R
+import com.afsh.messages.helpers.Bank
 import com.afsh.messages.helpers.BankTransaction
 import com.afsh.messages.helpers.ScamCheck
 import com.afsh.messages.helpers.ScamSign
@@ -172,26 +173,35 @@ internal fun rememberBubbleStrings(): BubbleStrings {
 @Immutable
 internal data class BubbleExtras(
     val scam: ScamSign? = null,
-    val bank: BankTransaction? = null,
+    val bank: BankNote? = null,
     val repeat: ScheduleRepeat = ScheduleRepeat.NEVER,
     /** The only selected message: a second long press selects words in it, to copy a part. */
     val selectWords: Boolean = false,
 )
 
-private val bankCache = LruCache<String, Optional<BankTransaction>>(BANK_CACHE_SIZE)
+/** What a bank's SMS says, and the bank when it is known. */
+@Immutable
+internal data class BankNote(val transaction: BankTransaction, val bank: Bank?)
+
+private val bankCache = LruCache<String, Optional<BankNote>>(BANK_CACHE_SIZE)
 
 internal fun ThreadUiState.bubbleExtras(message: Message): BubbleExtras {
     val received = message.isReceivedMessage()
     return BubbleExtras(
         scam = if (received) ScamCheck.sign(message.body, message.senderPhoneNumber, extras.savedContact) else null,
-        bank = if (received && !extras.savedContact) bankTransaction(message.body) else null,
+        bank = if (received && !extras.savedContact) bankNote(message) else null,
         repeat = extras.repeats[message.id]?.takeIf { message.isScheduled } ?: ScheduleRepeat.NEVER,
         selectWords = selected.size == 1 && message.getStableId() in selected,
     )
 }
 
-private fun bankTransaction(body: String): BankTransaction? =
-    (bankCache.get(body) ?: Optional.ofNullable(parseBankSms(body)).also { bankCache.put(body, it) }).orElse(null)
+private fun bankNote(message: Message): BankNote? {
+    val sms = "${message.senderPhoneNumber}\n${message.body}"
+    val read = bankCache.get(sms) ?: Optional.ofNullable(
+        parseBankSms(message.body)?.let { BankNote(it, Bank.of(message.senderPhoneNumber, message.body)) },
+    ).also { bankCache.put(sms, it) }
+    return read.orElse(null)
+}
 
 internal fun groupedWith(message: Message, other: ThreadItem?) = other is Message &&
     other.isReceivedMessage() == message.isReceivedMessage() &&

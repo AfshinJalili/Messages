@@ -166,7 +166,7 @@ class MainActivity : SimpleActivity(), UndoDeletion.UndoHost {
     }
     private var drafts: Map<Long, String> = emptyMap()
     private var numberLabels: Map<Long, String> = emptyMap()
-    private val pendingSwipes = mutableListOf<PendingSwipe>()
+    private val pendingArchives = mutableListOf<PendingArchive>()
     // Committed archives stay hidden until Room stops listing them, or a refresh would bring them back.
     private val archiving = mutableSetOf<Long>()
     private var undoJob: Job? = null
@@ -326,11 +326,11 @@ class MainActivity : SimpleActivity(), UndoDeletion.UndoHost {
 
     override fun onStop() {
         super.onStop()
-        // Leaving the inbox is the point of no return: commit rather than silently drop the swipe. The
+        // Leaving the inbox is the point of no return: commit rather than silently drop the archive. The
         // snackbar goes too, so a later Undo tap cannot claim to reverse a write that already ran.
         undoJob?.cancel()
         undoSettle = null
-        pendingSwipes.toList().forEach { commitSwipe(it) }
+        pendingArchives.toList().forEach { commitArchive(it) }
     }
 
     override fun onDestroy() {
@@ -530,7 +530,7 @@ class MainActivity : SimpleActivity(), UndoDeletion.UndoHost {
     /** Rebuilds the screen state from the Room snapshot plus everything only this activity knows. */
     private fun publish() {
         val locked = ChatLock.from(this).threads
-        val hidden = pendingSwipes.map { it.conversation.threadId }.toSet() + UndoDeletion.threads + archiving + locked
+        val hidden = pendingArchives.flatMap { it.threads }.toSet() + UndoDeletion.threads + archiving + locked
         val present = inboxConversations.filter { it.threadId !in hidden }
         val pinned = config.pinnedConversations
         val allFolders = config.folders
@@ -644,7 +644,7 @@ class MainActivity : SimpleActivity(), UndoDeletion.UndoHost {
         when (action) {
             SwipeAction.NONE -> Unit
             SwipeAction.MUTE -> toggleMute(conversation, muted = !row.muted)
-            SwipeAction.ARCHIVE -> deferArchive(conversation)
+            SwipeAction.ARCHIVE -> archiveWithUndo(listOf(conversation))
             SwipeAction.DELETE -> deleteWithUndo(listOf(conversation))
         }
     }
@@ -678,15 +678,17 @@ class MainActivity : SimpleActivity(), UndoDeletion.UndoHost {
      * Archiving is deferred until the undo snackbar goes away, because the provider write cannot be
      * reversed once it has run.
      */
-    private fun deferArchive(conversation: Conversation) {
-        val pending = PendingSwipe(conversation, SwipeAction.ARCHIVE)
-        pendingSwipes.add(pending)
+    private fun archiveWithUndo(conversations: List<Conversation>) {
+        val pending = PendingArchive(conversations.map { it.threadId })
+        pendingArchives.add(pending)
+        clearSelection()
         publish()
-        showUndo(R.string.conversation_archived, onUndo = { undoSwipe(pending) }, onTimeout = { commitSwipe(pending) })
-    }
-
-    private fun showUndo(message: Int, onUndo: () -> Unit, onTimeout: () -> Unit = {}) {
-        showUndo(getString(message), onUndo, onTimeout)
+        val count = pending.threads.size
+        showUndo(
+            resources.getQuantityString(R.plurals.conversations_archived, count, count),
+            onUndo = { undoArchive(pending) },
+            onTimeout = { commitArchive(pending) },
+        )
     }
 
     private fun showUndo(message: String, onUndo: () -> Unit, onTimeout: () -> Unit = {}) {
@@ -719,6 +721,7 @@ class MainActivity : SimpleActivity(), UndoDeletion.UndoHost {
         undoSettle?.invoke()
         undoSettle = onTimeout
         return lifecycleScope.launch {
+            snackbarHost.currentSnackbarData?.dismiss()
             val result = withTimeoutOrNull(durationMs) {
                 snackbarHost.showSnackbar(
                     message = message,
@@ -743,30 +746,25 @@ class MainActivity : SimpleActivity(), UndoDeletion.UndoHost {
             ?: base.toLong()
     }
 
-    private fun undoSwipe(pending: PendingSwipe) {
-        if (pendingSwipes.remove(pending)) {
+    private fun undoArchive(pending: PendingArchive) {
+        if (pendingArchives.remove(pending)) {
             publish()
         }
     }
 
-    private fun commitSwipe(pending: PendingSwipe) {
-        if (!pendingSwipes.remove(pending)) {
+    private fun commitArchive(pending: PendingArchive) {
+        if (!pendingArchives.remove(pending)) {
             return
         }
 
-        val threadId = pending.conversation.threadId
-        archiving += threadId
+        archiving += pending.threads
         publish()
-        MessagingEvents.clearConversationNotification(threadId)
-        ensureBackgroundThread {
-            if (pending.action == SwipeAction.ARCHIVE) {
-                conversationRepository.setArchived(threadId, true)
-            }
-        }
+        pending.threads.forEach { MessagingEvents.clearConversationNotification(it) }
+        ensureBackgroundThread { pending.threads.forEach { conversationRepository.setArchived(it, true) } }
     }
 
-    /** Identity-based on purpose, so each swipe is committed or undone exactly once. */
-    private class PendingSwipe(val conversation: Conversation, val action: SwipeAction)
+    /** Identity-based on purpose, so each archive is committed or undone exactly once. */
+    private class PendingArchive(val threads: List<Long>)
 
     @VisibleForTesting
     internal fun deleteWithUndo(conversations: List<Conversation>) {
@@ -802,12 +800,7 @@ class MainActivity : SimpleActivity(), UndoDeletion.UndoHost {
         val selected = inbox.selectedRows.map { it.conversation }
         val first = selected.firstOrNull() ?: return
         when (action) {
-            InboxAction.ARCHIVE -> confirm(
-                title = resources.getQuantityString(R.plurals.archive_conversations_title, selected.size, selected.size),
-                explanation = getString(R.string.archive_conversations_text),
-                confirmLabel = getString(R.string.archive),
-            ) { archive(selected) }
-
+            InboxAction.ARCHIVE -> archiveWithUndo(selected)
             InboxAction.DELETE -> confirmDelete(selected)
 
             InboxAction.FOLDER -> folders.choose(selected.mapTo(HashSet()) { it.threadId })
@@ -880,13 +873,6 @@ class MainActivity : SimpleActivity(), UndoDeletion.UndoHost {
             confirmLabel = getString(if (toRecycleBin) com.afsh.commons.R.string.delete else R.string.delete_forever),
             destructive = !toRecycleBin,
         ) { deleteWithUndo(conversations) }
-    }
-
-    private fun archive(conversations: List<Conversation>) = updateInBackground {
-        conversations.forEach {
-            conversationRepository.setArchived(it.threadId, true)
-            MessagingEvents.clearConversationNotification(it.threadId)
-        }
     }
 
     private fun updateInBackground(work: () -> Unit) {

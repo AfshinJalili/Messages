@@ -2,10 +2,13 @@ package com.afsh.messages
 
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.test.assert
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasScrollToNodeAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollToNode
 import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.afsh.messages.activities.BankAccountsActivity
@@ -26,6 +29,7 @@ import com.afsh.messages.ui.library.BankAccountsScreen
 import com.afsh.messages.ui.library.BankAccountsUiState
 import com.afsh.messages.ui.library.LockedChatsScreen
 import com.afsh.messages.ui.library.LockedChatsUiState
+import com.afsh.messages.ui.ltr
 import com.afsh.messages.ui.search.SearchUiState
 import java.util.Calendar
 import java.util.GregorianCalendar
@@ -91,6 +95,21 @@ class BankAccountsChecks {
         compose.onNodeWithText("200,000", substring = true, useUnmergedTree = true).assertExists()
     }
 
+    /** "Account ending 3451" twice over would say nothing, so both are written whole; the others keep their ending. */
+    @Test
+    fun accountsThatEndAlikeAreWrittenWhole() {
+        compose.setContent {
+            TestTheme { BankAccountsScreen(accounts, navigation = null, onBack = {}, onOpen = {}) }
+        }
+        listOf("1234567890123451", "987654321003451").forEach { number ->
+            compose.onNode(hasScrollToNodeAction()).performScrollToNode(hasText(number, substring = true))
+            compose.onNode(hasText(number, substring = true)).assertIsDisplayed()
+        }
+        val short = compose.activity.getString(R.string.bank_account_ending, ltr("6789"))
+        compose.onNode(hasScrollToNodeAction()).performScrollToNode(hasText(short, substring = true))
+        compose.onNode(hasText(short, substring = true)).assertIsDisplayed()
+    }
+
     @Test
     fun aTransactionOpensItsSms() {
         val opened = mutableListOf<BankEntry>()
@@ -132,7 +151,7 @@ class BankAccountsChecks {
     }
 
     private val accounts: BankAccountsUiState by lazy {
-        val texts = listOf(KESHAVARZI, KESHAVARZI_ACCOUNT, PASARGAD, BLU, MELLAT, UNKNOWN)
+        val texts = listOf(KESHAVARZI, KESHAVARZI_ACCOUNT, PASARGAD, PASARGAD_TOO, BLU, MELLAT, UNKNOWN)
         val entries = texts.mapIndexed { index, body ->
             BankEntry(
                 millis = localTime(12, daysAgo = index),
@@ -155,6 +174,8 @@ class BankAccountsChecks {
         const val UNKNOWN = "برداشت:2,500,000\nحساب:0123456789\nمانده:18,250,000"
         const val PASARGAD =
             "*بانك پاسارگاد*\nكارت\nبرداشت از: 1234.567.89012345.1\nمبلغ: 80,000 ريال\nموجودي: 4,000 ريال"
+        const val PASARGAD_TOO =
+            "*بانك پاسارگاد*\nكارت\nبرداشت از: 9876.543.2100345.1\nمبلغ: 90,000 ريال\nموجودي: 7,000 ريال"
         const val BLU = "بلو\nبرداشت پول\nسارا عزیز، 150,000 ریال از حساب شما پرید.\nموجودی: 850,000 ریال"
     }
 }

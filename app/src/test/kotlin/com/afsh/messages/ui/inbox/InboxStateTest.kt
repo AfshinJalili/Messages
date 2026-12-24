@@ -99,6 +99,21 @@ class InboxStateTest {
     }
 
     @Test
+    fun `the bar starts with pin, and mute stands in where archive is not offered`() {
+        fun bar(archive: Boolean, vararg rows: InboxRow) = availableActions(rows.toList(), archive).splitForBar().first
+        val dad = row(1, group = true, read = false)
+        assertEquals(
+            listOf(InboxAction.PIN, InboxAction.ARCHIVE, InboxAction.MARK_READ, InboxAction.DELETE),
+            bar(true, dad),
+        )
+        assertEquals(
+            listOf(InboxAction.UNPIN, InboxAction.MARK_UNREAD, InboxAction.MUTE, InboxAction.DELETE),
+            bar(false, row(2, group = true, pinned = true)),
+        )
+        assertTrue("Some are unread", InboxAction.MARK_READ in bar(true, dad, row(2)))
+    }
+
+    @Test
     fun `nothing selected offers nothing`() {
         assertTrue(availableActions(emptyList(), archiveAvailable = true).isEmpty())
     }

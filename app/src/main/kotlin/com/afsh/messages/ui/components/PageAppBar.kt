@@ -1,7 +1,9 @@
 package com.afsh.messages.ui.components
 
 import androidx.annotation.StringRes
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
@@ -17,6 +19,7 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.TopAppBarScrollBehavior
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalLayoutDirection
@@ -39,8 +42,8 @@ private val SubtitledBarHeight = 88.dp
 
 /**
  * Component / page app bar: the header band that opens every secondary page, drawn by the stock Material 3
- * [TopAppBar]. [onBack] adds the leading target, drawn as [upAction]; [actions] sit after the title. Pass the page's
- * [scrollBehavior] (as [PageScaffold] does) so the bar follows the page's scroll.
+ * [TopAppBar]. [onBack] adds the leading target, drawn as [upAction]; [badge] sits right beside the title, [actions]
+ * after it. Pass the page's [scrollBehavior] (as [PageScaffold] does) so the bar follows the page's scroll.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -48,6 +51,7 @@ fun PageAppBar(
     title: String,
     modifier: Modifier = Modifier,
     subtitle: String? = null,
+    badge: String? = null,
     onBack: (() -> Unit)? = null,
     upAction: UpAction = UpAction.BACK,
     scrollBehavior: TopAppBarScrollBehavior? = null,
@@ -59,13 +63,20 @@ fun PageAppBar(
     TopAppBar(
         title = {
             Column {
-                Text(
-                    title,
-                    style = MaterialTheme.typography.headlineMedium.withLabelDirection(title, LocalLayoutDirection.current),
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.semantics { heading() },
-                )
+                Row(
+                    Modifier.semantics(mergeDescendants = true) { heading() },
+                    horizontalArrangement = Arrangement.spacedBy(Afsh.spacing.sm),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        title,
+                        Modifier.weight(1f, fill = false),
+                        style = MaterialTheme.typography.headlineMedium.withLabelDirection(title, LocalLayoutDirection.current),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    badge?.let { TextBadge(it) }
+                }
                 if (subtitle != null) {
                     Text(
                         subtitle,

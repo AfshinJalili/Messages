@@ -83,7 +83,7 @@ class MenuAlignmentChecks {
     @Test
     fun selectionBarOverflowListsItsActions() {
         val clicked = mutableListOf<String>()
-        val overflow = listOf(R.string.pin_conversation, R.string.filter_rules, R.string.conversation_details).map { id ->
+        val overflow = listOf(R.string.mute_conversation, R.string.filter_rules, R.string.conversation_details).map { id ->
             BarAction(text(id), AfshIcon.Check) { clicked += text(id) }
         }
         compose.setContent {

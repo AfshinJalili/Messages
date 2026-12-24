@@ -181,6 +181,7 @@ abstract class ComposePageActivity : SimpleActivity(), UndoDeletion.UndoHost {
         undoSettle = onTimeout
         undoIsDeletion = deletion
         return lifecycleScope.launch {
+            snackbarHost.currentSnackbarData?.dismiss()
             val result = withTimeoutOrNull(durationMs) {
                 snackbarHost.showSnackbar(
                     message = message,

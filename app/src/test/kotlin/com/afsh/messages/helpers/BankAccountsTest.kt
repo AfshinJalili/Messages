@@ -122,6 +122,14 @@ class BankAccountsTest {
     }
 
     @Test
+    fun `accounts of one bank that end alike are marked`() {
+        val alike = listOf(sms("1234567890006789", 1, 5), sms(ACCOUNT, 1, 900), sms(OTHER_ACCOUNT, 1, 70))
+        val elsewhere = sms("5556789", 1, 3, thread = 2, bank = Bank.MELLAT)
+        val marked = bankAccounts(alike + elsewhere).filter { it.endsLikeAnother }.map { it.number }
+        assertEquals(setOf("1234567890006789", ACCOUNT), marked.toSet())
+    }
+
+    @Test
     fun `an SMS without a number joins by its balance, or when it has none`() {
         val base = sms(ACCOUNT, 1_000, 1_912_345)
         assertEquals(1, bankAccounts(listOf(base, sms("", -12_345, 1_900_000))).size)
