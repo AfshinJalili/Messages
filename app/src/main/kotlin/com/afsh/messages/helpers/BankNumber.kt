@@ -26,7 +26,10 @@ private val LABELLED = Regex(
         "\\s*(?:شماره)?\\s*[:：]?\\s*((?:[\\d*xX][\\d*.\\-xX]*)?\\d{4,}(?:[.\\-]\\d+)*)(?![\\d/,])",
 )
 
-/** Alone on its line, or after "برداشت:" when its dashes tell it from an amount; dotted, dashed or whole, not a date. */
+/**
+ * Alone on its line, or after "برداشت:" when its dashes tell it from an amount;
+ * dotted, dashed or whole, not a date.
+ */
 private val BARE = Regex(
     "(?m)^\\s*(?:(?:برداشت|واریز)\\s*:\\s*(?=\\d+-\\d))?(?!\\d{2,4}[.-]\\d{1,2}[.-]\\d{1,2}\\s*$)" +
         "(\\d[\\d.]{7,24}\\d|\\d{2,}(?:-\\d+){2,}|\\d{3}/\\d{6,})\\s*$",
