@@ -26,7 +26,8 @@ object Notices {
     /** Says [text] on the screen in front, or on the next one to come within a moment; failing both, runs [toast]. */
     fun say(text: String, long: Boolean, toast: () -> Unit) {
         val notice = Notice(text, long)
-        latest.value = notice
+        // Posted, so a caller that goes on to close its screen has done so before any screen is asked.
+        handler.post { latest.value = notice }
         handler.postDelayed({
             if (!notice.taken) {
                 notice.taken = true
