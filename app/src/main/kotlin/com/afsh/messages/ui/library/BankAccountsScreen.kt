@@ -1,13 +1,11 @@
 package com.afsh.messages.ui.library
 
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -19,21 +17,19 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.unit.dp
 import com.afsh.messages.R
-import com.afsh.messages.helpers.Bank
 import com.afsh.messages.helpers.BankAccount
 import com.afsh.messages.helpers.BankEntry
 import com.afsh.messages.helpers.BankMove
 import com.afsh.messages.ui.Afsh
 import com.afsh.messages.ui.components.AfshIcon
 import com.afsh.messages.ui.components.AfshListRow
+import com.afsh.messages.ui.components.BankLogo
+import com.afsh.messages.ui.components.BankLogoSize
 import com.afsh.messages.ui.components.ContentText
 import com.afsh.messages.ui.components.EmptyState
 import com.afsh.messages.ui.components.GroupPosition
@@ -49,7 +45,6 @@ import com.afsh.messages.ui.thread.bankMoveText
 import com.afsh.messages.ui.thread.tomanText
 
 private const val SHOWN_ENTRIES = 4
-private val LOGO_SIZE = 40.dp
 
 /** An account with this month's totals, in rials. */
 data class BankAccountSummary(val account: BankAccount, val deposits: Long, val withdrawals: Long)
@@ -67,6 +62,7 @@ fun BankAccountsScreen(
 ) {
     PageScaffold(
         title = stringResource(R.string.bank_accounts),
+        badge = stringResource(R.string.experimental),
         onBack = onBack,
         navigation = navigation,
         canvas = PageCanvas.GROUPED,
@@ -124,7 +120,7 @@ private fun AccountHeader(summary: BankAccountSummary) {
             horizontalArrangement = Arrangement.spacedBy(Afsh.spacing.md),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            BankLogo(account.bank)
+            BankLogo(account.bank, BankLogoSize)
             Column(verticalArrangement = Arrangement.spacedBy(Afsh.spacing.xxs)) {
                 val name = account.bank?.let { stringResource(it.label) } ?: account.sender
                 ContentText(name, style = MaterialTheme.typography.titleMedium, color = colors.onSurface)
@@ -143,29 +139,14 @@ private fun AccountHeader(summary: BankAccountSummary) {
     }
 }
 
-/** The name beside it says which bank it is. A sender whose bank is not known gets the plain bank icon. */
-@Composable
-private fun BankLogo(bank: Bank?) {
-    if (bank == null) {
-        Icon(
-            AfshIcon.Bank.painter(),
-            contentDescription = null,
-            modifier = Modifier.size(LOGO_SIZE),
-            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-    } else {
-        Image(
-            painterResource(bank.logo),
-            contentDescription = null,
-            modifier = Modifier.size(LOGO_SIZE).clip(MaterialTheme.shapes.small),
-        )
-    }
-}
-
-/** The account's own number, then each card on it; null when the bank writes neither. */
+/** The account's own number, whole where its ending is not its own, then each card on it; null without either. */
 @Composable
 private fun numbersText(account: BankAccount): String? {
-    val number = account.ending.ifEmpty { null }?.let { stringResource(R.string.bank_account_ending, ltr(it)) }
+    val number = when {
+        account.number.isEmpty() -> null
+        account.endsLikeAnother -> stringResource(R.string.bank_account_number, ltr(account.number))
+        else -> stringResource(R.string.bank_account_ending, ltr(account.ending))
+    }
     val cards = account.cards.map { stringResource(R.string.bank_card_ending, ltr(it)) }
     return (listOfNotNull(number) + cards).joinToString(" · ").ifEmpty { null }
 }

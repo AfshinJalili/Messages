@@ -36,11 +36,6 @@ class DeletionChecks {
         testUndoDurationMs = null
     }
 
-    // TODO: Add archiveUndoRestoresConversation test with real swipe gesture
-    // The fix is correct (reset state before calling onSwipe in SwipeableRow),
-    // but writing a proper test that combines ActivityScenario with performTouchInput
-    // is complex. Manual QA should verify: swipe to archive, tap Undo, conversation reappears.
-
     /**
      * Reaches the commit point of whatever the task still has pending. Offers merge into one batch per task, so a
      * probe offer joins any deletion left pending, and committing it now runs every action in order; the probe's

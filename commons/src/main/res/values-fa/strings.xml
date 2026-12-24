@@ -10,7 +10,7 @@
     <string name="invalid_file_format">قالب پروندهٔ نامعتبر</string>
     <string name="no_app_found">برنامهٔ معتبری پیدا نشد</string>
     <string name="copy_number_to_clipboard">کپی شماره</string>
-    <string name="dial_number">شماره گردان</string>
+    <string name="dial_number">تماس</string>
     <string name="unknown">ناشناس</string>
     <string name="notes">یادداشت‌ها</string>
     <string name="email">ایمیل</string>
@@ -40,8 +40,8 @@
     <string name="remove">برداشتن</string>
     <string name="share">اشتراک گذاری</string>
     <string name="share_via">اشتراک گذاری به وسیلهٔ</string>
-    <string name="select_all">گزینش همه</string>
-    <string name="select_text">گزینش متن</string>
+    <string name="select_all">انتخاب همه</string>
+    <string name="select_text">انتخاب متن</string>
     <string name="maximum_share_reached">شما نمی‌توانید همه این مخاطبین را یکباره به اشتراک بگذارید</string>
     <string name="undo">برگرداندن</string>
     <string name="add_number_to_contact">اضافه کردن به مخاطب</string>

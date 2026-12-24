@@ -55,6 +55,7 @@ import androidx.core.os.bundleOf
 import androidx.core.text.BidiFormatter
 import androidx.loader.content.CursorLoader
 import com.github.ajalt.reprint.core.Reprint
+import com.afsh.commons.AfshApp
 import com.afsh.commons.R
 import com.afsh.commons.helpers.AppLockManager
 import com.afsh.commons.helpers.BaseConfig
@@ -153,13 +154,9 @@ fun Context.toast(msg: String, length: Int = Toast.LENGTH_SHORT) {
 }
 
 private fun doToast(context: Context, message: String, length: Int) {
-    if (context is Activity) {
-        if (!context.isFinishing && !context.isDestroyed) {
-            Toast.makeText(context, message, length).show()
-        }
-    } else {
-        Toast.makeText(context, message, length).show()
-    }
+    if (context is Activity && (context.isFinishing || context.isDestroyed)) return
+    val app = context.applicationContext as? AfshApp
+    if (app != null) app.say(message, length) else Toast.makeText(context, message, length).show()
 }
 
 fun Context.showErrorToast(msg: String, length: Int = Toast.LENGTH_LONG) {

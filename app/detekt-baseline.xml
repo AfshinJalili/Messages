@@ -30,7 +30,6 @@
     <ID>CyclomaticComplexMethod:MessageText.kt$fun Context.messageFacts(message: Message, simLabels: Map&lt;Int, String&gt;): MessageFacts</ID>
     <ID>CyclomaticComplexMethod:NewMessageScreen.kt$@Composable fun NewMessageScreen(state: NewMessageUiState, onEvent: (NewMessageEvent) -&gt; Unit, modifier: Modifier = Modifier)</ID>
     <ID>CyclomaticComplexMethod:NotificationHelper.kt$NotificationHelper$@SuppressLint("NewApi") fun showMessageNotification( messageId: Long, isMms: Boolean, address: String, body: String, threadId: Long, bitmap: Bitmap?, source: MessageSource, continuing: Boolean, stillAlerts: () -&gt; Boolean, ): Boolean</ID>
-    <ID>CyclomaticComplexMethod:PageScaffold.kt$@OptIn(ExperimentalMaterial3Api::class) @Composable fun PageScaffold( title: String, modifier: Modifier = Modifier, subtitle: String? = null, onBack: (() -&gt; Unit)? = null, upAction: UpAction = UpAction.BACK, canvas: PageCanvas = PageCanvas.SURFACE, navigation: PageNavigation? = null, snackbarHostState: SnackbarHostState? = null, selection: PageSelection? = null, actions: @Composable RowScope.() -&gt; Unit = {}, bottomBar: (@Composable () -&gt; Unit)? = null, /** When set, replaces the default inset rule (use zero insets when a parent scaffold already cleared the nav bar). */ contentWindowInsets: WindowInsets? = null, content: @Composable () -&gt; Unit, )</ID>
     <ID>CyclomaticComplexMethod:PatternInput.kt$@Composable fun PatternInput( onPatternComplete: (hash: String) -&gt; Unit, state: PatternState, enabled: Boolean, modifier: Modifier = Modifier, )</ID>
     <ID>CyclomaticComplexMethod:SettingsController.kt$SettingsController$private fun onEvent(event: SettingsEvent)</ID>
     <ID>CyclomaticComplexMethod:ThreadEvents.kt$ThreadEvents$override fun onEvent(event: ThreadEvent)</ID>
@@ -290,7 +289,6 @@
     <ID>MaxLineLength:MainActivity.kt$MainActivity$if (action == InboxAction.PIN) config.addPinnedConversations(selected) else config.removePinnedConversations(selected)</ID>
     <ID>MaxLineLength:MainActivity.kt$MainActivity$if (toRecycleBin) R.plurals.delete_conversations_to_bin_text else R.plurals.delete_conversations_forever_text</ID>
     <ID>MaxLineLength:MainActivity.kt$MainActivity$inbox = inbox.copy(selected = if (row.threadId in selected) selected - row.threadId else selected + row.threadId)</ID>
-    <ID>MaxLineLength:MainActivity.kt$MainActivity$title = resources.getQuantityString(R.plurals.archive_conversations_title, selected.size, selected.size)</ID>
     <ID>MaxLineLength:MainActivity.kt$MainActivity$val job = launchUndo(getString(message), durationMs.toLong(), onUndo, onTimeout = { UndoDeletion.commitNow(this) })</ID>
     <ID>MaxLineLength:ManagePeople.kt$Text(stringResource(R.string.people), style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface)</ID>
     <ID>MaxLineLength:ManagePeople.kt$contentPadding = PaddingValues(start = Afsh.spacing.xl, top = Afsh.spacing.sm, end = Afsh.spacing.xl, bottom = Afsh.spacing.xxl)</ID>
@@ -423,7 +421,6 @@
     <ID>MaxLineLength:OtpCodeTest.kt$OtpCodeTest$listOf("See you at 2030", "Your order 12345678901 has shipped", "Balance is 4500").forEach { assertEquals(it, null, code(it)) }</ID>
     <ID>MaxLineLength:PageAppBar.kt$Icon(upAction.icon.painter(), contentDescription = stringResource(upAction.label), modifier = Modifier.size(24.dp))</ID>
     <ID>MaxLineLength:PageAppBar.kt$style = MaterialTheme.typography.headlineMedium.withLabelDirection(title, LocalLayoutDirection.current)</ID>
-    <ID>MaxLineLength:PageScaffold.kt$*</ID>
     <ID>MaxLineLength:PageScaffold.kt$/** When set, replaces the default inset rule (use zero insets when a parent scaffold already cleared the nav bar). */</ID>
     <ID>MaxLineLength:PageScaffold.kt$@Composable get() = PaddingValues(start = Afsh.spacing.xl, top = Afsh.spacing.xl, end = Afsh.spacing.xl, bottom = Afsh.spacing.xxl)</ID>
     <ID>MaxLineLength:PageScaffold.kt$PageAppBarAction(AfshIcon.CheckAll, stringResource(com.afsh.commons.R.string.select_all), onClick = selectAll)</ID>
@@ -569,7 +566,6 @@
     <ID>MaxLineLength:SpamScreen.kt$private</ID>
     <ID>MaxLineLength:SpamScreen.kt${ shift -&gt; SenderLabel(line.message.sender, MaterialTheme.colorScheme.primary, shift.padding(bottom = Afsh.spacing.md)) }</ID>
     <ID>MaxLineLength:String.kt$"""(?&lt;![\p{L}\p{N}_])(?:otp|code|pin|passcode|password|verification|verify|auth|token|رمز|کد|تایید|تأیید)(?![\p{L}\p{N}_])"""</ID>
-    <ID>MaxLineLength:SwipeableRow.kt$gesture(direction)?.let { SwipeBackground(it, armed, alignStart = direction == SwipeToDismissBoxValue.StartToEnd) }</ID>
     <ID>MaxLineLength:SwipeableRow.kt$horizontalArrangement = Arrangement.spacedBy(Afsh.spacing.md, if (alignStart) Alignment.Start else Alignment.End)</ID>
     <ID>MaxLineLength:SwipeableRow.kt$internal</ID>
     <ID>MaxLineLength:TelephonyReader.kt$TelephonyReader$context</ID>

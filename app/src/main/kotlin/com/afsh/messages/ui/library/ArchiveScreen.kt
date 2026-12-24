@@ -60,7 +60,7 @@ fun ArchiveScreen(
     onEvent: (ArchiveEvent) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val unarchive = SwipeGesture(R.string.unarchive, AfshIcon.Inbox, SwipeTone.PRIMARY)
+    val unarchive = SwipeGesture(R.string.unarchive, AfshIcon.Inbox, SwipeTone.PRIMARY, removesRow = true)
     PageScaffold(
         title = stringResource(R.string.archived_conversations),
         modifier = modifier,

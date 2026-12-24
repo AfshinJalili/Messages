@@ -113,6 +113,7 @@ import com.afsh.messages.ui.components.AfshSnackbarHost
 import com.afsh.messages.ui.components.EmptyState
 import com.afsh.messages.ui.components.fieldMinHeight
 import com.afsh.messages.ui.components.BarAction
+import com.afsh.messages.ui.components.SELECTION_EXIT_MS
 import com.afsh.messages.ui.components.SelectionBar
 import com.afsh.messages.ui.components.selectionTitle
 import com.afsh.messages.ui.components.keptWhileLeaving
@@ -268,13 +269,12 @@ private fun InboxList(
         val now = Calendar.getInstance()
         state.rows.groupBy { it.section(now) }
     }
-    val swipeLeft = remember(state.swipeLeft) { state.swipeLeft.gesture() }
-    val swipeRight = remember(state.swipeRight) { state.swipeRight.gesture() }
     val archiveLabel = stringResource(R.string.archive)
     val deleteLabel = stringResource(com.afsh.commons.R.string.delete)
     val muteLabel = stringResource(R.string.mute_conversation)
     val unmuteLabel = stringResource(R.string.unmute_conversation)
-    // First paint skips placement animation; later inserts/removals still animate (no fades).
+    // First paint skips placement animation; later inserts/removals still animate. Nothing fades in; what leaves fades
+    // under the rows that close its gap, or the panel of a swiped-off row would blink out.
     var animateListChanges by remember { mutableStateOf(false) }
     LaunchedEffect(state.rows.isNotEmpty()) {
         if (state.rows.isNotEmpty() && !animateListChanges) {
@@ -282,8 +282,11 @@ private fun InboxList(
             animateListChanges = true
         }
     }
-    fun LazyItemScope.listItem(): Modifier =
-        if (animateListChanges) Modifier.animateItem(fadeInSpec = null, fadeOutSpec = null) else Modifier
+    fun LazyItemScope.listItem(): Modifier = if (animateListChanges) {
+        Modifier.animateItem(fadeInSpec = null, fadeOutSpec = tween(SELECTION_EXIT_MS))
+    } else {
+        Modifier
+    }
     // Clears the extended FAB so the last row stays reachable.
     LazyColumn(
         modifier = modifier,
@@ -348,8 +351,8 @@ private fun InboxList(
                         }
                     }
                     SwipeableRow(
-                        left = swipeLeft,
-                        right = swipeRight,
+                        left = remember(state.swipeLeft, row.muted) { state.swipeLeft.gesture(row.muted) },
+                        right = remember(state.swipeRight, row.muted) { state.swipeRight.gesture(row.muted) },
                         enabled = !state.selecting,
                         onSwipe = { towardsRight -> onSwipe(row, if (towardsRight) state.swipeRight else state.swipeLeft) },
                         modifier = Modifier.widthIn(max = ConversationRowMaxWidth).fillMaxWidth().then(listItem()),
@@ -653,12 +656,15 @@ internal fun SectionHeader(section: InboxSection, modifier: Modifier = Modifier)
     )
 }
 
-/** The panel a configured swipe reveals; [SwipeAction.NONE] reveals nothing. */
-private fun SwipeAction.gesture(): SwipeGesture? = when (this) {
+/** The panel a configured swipe reveals, saying what it does to this row; [SwipeAction.NONE] reveals nothing. */
+private fun SwipeAction.gesture(muted: Boolean): SwipeGesture? = when (this) {
     SwipeAction.NONE -> null
-    SwipeAction.DELETE -> SwipeGesture(label, AfshIcon.Delete, SwipeTone.DESTRUCTIVE)
-    SwipeAction.MUTE -> SwipeGesture(label, AfshIcon.NotificationsOff, SwipeTone.QUIET)
-    SwipeAction.ARCHIVE -> SwipeGesture(label, AfshIcon.Archive, SwipeTone.PRIMARY)
+    SwipeAction.DELETE -> SwipeGesture(label, AfshIcon.Delete, SwipeTone.DESTRUCTIVE, removesRow = true)
+    SwipeAction.MUTE -> {
+        val change = if (muted) InboxAction.UNMUTE else InboxAction.MUTE
+        SwipeGesture(change.label, change.icon, SwipeTone.QUIET, removesRow = false)
+    }
+    SwipeAction.ARCHIVE -> SwipeGesture(label, AfshIcon.Archive, SwipeTone.PRIMARY, removesRow = true)
 }
 
 /** TalkBack equivalents of the swipe actions, available whatever the swipe settings are. */

@@ -94,13 +94,13 @@ private fun Calendar.sameDayAs(other: Calendar) =
     get(Calendar.YEAR) == other.get(Calendar.YEAR) && get(Calendar.DAY_OF_YEAR) == other.get(Calendar.DAY_OF_YEAR)
 
 enum class InboxAction(@StringRes val label: Int, val icon: AfshIcon) {
+    PIN(R.string.pin_conversation, AfshIcon.Pin),
+    UNPIN(R.string.unpin_conversation, AfshIcon.Unpin),
     ARCHIVE(R.string.archive, AfshIcon.Archive),
     MARK_UNREAD(R.string.mark_as_unread, AfshIcon.Mail),
     MARK_READ(R.string.mark_as_read, AfshIcon.MailOpen),
     MUTE(R.string.mute_conversation, AfshIcon.NotificationsOff),
     UNMUTE(R.string.unmute_conversation, AfshIcon.Notifications),
-    PIN(R.string.pin_conversation, AfshIcon.Pin),
-    UNPIN(R.string.unpin_conversation, AfshIcon.Unpin),
     DELETE(com.afsh.commons.R.string.delete, AfshIcon.Delete),
     FOLDER(R.string.add_to_folder, AfshIcon.Folder),
     DIAL(com.afsh.commons.R.string.dial_number, AfshIcon.Call),
@@ -141,12 +141,17 @@ fun availableActions(
 
 const val PRIMARY_ACTION_COUNT = 3
 
-/** Delete always sits in the bar; everything past the first few safe actions goes to the overflow menu. */
+/**
+ * The bar holds pin, archive and read, then Delete; the rest goes to the overflow menu. Mute stands in where one of
+ * the first three is not offered. With both read and unread selected, the bar marks them read.
+ */
 fun List<InboxAction>.splitForBar(): Pair<List<InboxAction>, List<InboxAction>> {
+    fun either(first: InboxAction, second: InboxAction) = first.takeIf { it in this } ?: second.takeIf { it in this }
     val candidates = listOfNotNull(
+        either(InboxAction.PIN, InboxAction.UNPIN),
         InboxAction.ARCHIVE.takeIf { it in this },
-        firstOrNull { it == InboxAction.MARK_READ || it == InboxAction.MARK_UNREAD },
-        firstOrNull { it == InboxAction.MUTE || it == InboxAction.UNMUTE },
+        either(InboxAction.MARK_READ, InboxAction.MARK_UNREAD),
+        either(InboxAction.MUTE, InboxAction.UNMUTE),
     )
     val bar = candidates.take(PRIMARY_ACTION_COUNT) + listOfNotNull(InboxAction.DELETE.takeIf { it in this })
     return bar to (this - bar.toSet())

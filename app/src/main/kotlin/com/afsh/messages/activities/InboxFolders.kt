@@ -25,7 +25,7 @@ internal class InboxFolders(
     private val config get() = activity.config
 
     /** Asks for a name and makes a folder with [threads] in it. */
-    fun create(threads: Set<Long> = emptySet()) = askName(current = "", R.string.new_folder) { name ->
+    fun create(threads: Set<Long> = emptySet()) = askName("", R.string.new_folder, R.string.create_folder) { name ->
         config.folders = config.folders.withNew(name, threads)
     }
 
@@ -48,7 +48,7 @@ internal class InboxFolders(
         }
     }
 
-    fun rename(folder: InboxFolder) = askName(folder.name, R.string.rename_folder) {
+    fun rename(folder: InboxFolder) = askName(folder.name, R.string.rename_folder, R.string.save_name) {
         config.folders = config.folders.renamed(folder.id, it)
     }
 
@@ -69,13 +69,18 @@ internal class InboxFolders(
         onChanged()
     }
 
-    private fun askName(current: String, title: Int, save: (String) -> Unit) = activity.showAfshDialog { dismiss ->
+    private fun askName(
+        current: String,
+        title: Int,
+        confirm: Int,
+        save: (String) -> Unit,
+    ) = activity.showAfshDialog { dismiss ->
         RenameDialog(
             title = activity.getString(title),
             current = current,
             placeholder = activity.getString(R.string.folder_name),
             explanation = activity.getString(R.string.folder_name_text),
-            confirmLabel = activity.getString(R.string.save_name),
+            confirmLabel = activity.getString(confirm),
             dismissLabel = activity.getString(com.afsh.commons.R.string.cancel),
             onRename = {
                 dismiss()

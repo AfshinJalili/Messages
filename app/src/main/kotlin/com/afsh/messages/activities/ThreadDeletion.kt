@@ -36,6 +36,7 @@ internal class ThreadDeletion(private val visit: ThreadVisit) {
     /** Undo for any action in the thread, in the same snackbar host; [onUndo] runs only when tapped. */
     fun showUndo(message: String, durationMs: Int, onUndo: () -> Unit): () -> Unit {
         val job = activity.lifecycleScope.launch {
+            activity.snackbarHost.currentSnackbarData?.dismiss()
             val result = withTimeoutOrNull(durationMs.toLong()) {
                 activity.snackbarHost.showSnackbar(
                     message = message,

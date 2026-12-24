@@ -3,6 +3,7 @@ package com.afsh.messages.ui.settings
 import com.afsh.messages.helpers.formatDate
 import com.afsh.messages.helpers.CalendarSystem
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.border
@@ -38,6 +39,7 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.afsh.messages.ui.Afsh
 import com.afsh.messages.ui.components.AfshIcon
@@ -77,7 +79,6 @@ import com.afsh.messages.ui.components.SectionHeading
 import com.afsh.messages.ui.components.SettingItem
 import com.afsh.messages.ui.components.SwitchSetting
 
-private val ThemeCardHeight = 98.dp
 private val PreviewLineWidth = 62.dp
 private val PreviewLineHeight = 8.dp
 private val SwatchHeight = 28.dp
@@ -115,8 +116,9 @@ internal fun AppearancePage(state: SettingsUiState, onEvent: (SettingsEvent) -> 
     Row(
         Modifier
             .fillMaxWidth()
+            .height(IntrinsicSize.Min)
             .selectableGroup(),
-        horizontalArrangement = Arrangement.spacedBy(Afsh.spacing.sm),
+        horizontalArrangement = Arrangement.spacedBy(Afsh.spacing.xs),
     ) {
         ThemeChoice.entries.forEach { theme ->
             ThemeCard(theme, selected = theme == state.theme, onClick = { onEvent(SettingsEvent.SetTheme(theme)) }, Modifier.weight(1f))
@@ -220,28 +222,28 @@ private fun fontSizeLabel(size: Int) = when (size) {
     else -> com.afsh.commons.R.string.medium
 }
 
-/** A theme card: its name over a line in the colour it leads with; the chosen one uses secondaryContainer. */
+/** A theme card: its name over a line in the colour it leads with. The chosen one is marked as in [AppIconPicker]. */
 @Composable
 private fun ThemeCard(theme: ThemeChoice, selected: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
     val colors = MaterialTheme.colorScheme
     Column(
         modifier
-            .heightIn(min = ThemeCardHeight)
+            .fillMaxHeight()
             .clip(MaterialTheme.shapes.medium)
             .background(if (selected) colors.secondaryContainer else colors.surface)
             .selectable(selected = selected, role = Role.RadioButton, onClick = onClick)
-            .padding(Afsh.spacing.md),
+            .padding(vertical = Afsh.spacing.md, horizontal = Afsh.spacing.xs),
         verticalArrangement = Arrangement.spacedBy(Afsh.spacing.sm),
+        horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Text(
             stringResource(theme.label),
-            style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold),
+            style = MaterialTheme.typography.bodyMedium,
+            fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal,
             color = if (selected) colors.onSecondaryContainer else colors.onSurface,
+            textAlign = TextAlign.Center,
         )
         ThemeSwatch(theme)
-        if (selected) {
-            Icon(AfshIcon.Check.painter(), contentDescription = null, tint = colors.primary)
-        }
     }
 }
 

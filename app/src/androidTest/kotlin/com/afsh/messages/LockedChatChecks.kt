@@ -5,10 +5,14 @@ import android.app.NotificationManager
 import android.content.Intent
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextClearance
 import androidx.compose.ui.test.performTextInput
@@ -29,6 +33,7 @@ import com.afsh.messages.helpers.ConversationRepository
 import com.afsh.messages.helpers.MessagingEvent
 import com.afsh.messages.helpers.MessagingEvents
 import com.afsh.messages.helpers.THREAD_ID
+import com.afsh.messages.ui.thread.THREAD_LIST_TAG
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -171,6 +176,23 @@ class LockedChatChecks {
             device.pressBack()
             repository.markThreadRead(sms.threadId)
             compose.waitUntil(TIMEOUT_MS) { shows(hasText(text(R.string.messages))) && !shows(dot) }
+        }
+    }
+
+    /** The chat closes as it is locked, so the inbox behind it is what says so, in its own snackbar. */
+    @Test
+    fun lockingAChatIsSaidInTheInbox() = ScreenRecording.of("locking-a-chat") {
+        lock.unlock(setOf(sms.threadId))
+        ActivityScenario.launch(MainActivity::class.java).use { inbox ->
+            awaitShown(hasText(text(R.string.messages)))
+            inbox.onActivity { it.startActivity(Intent(it, ThreadActivity::class.java).putExtra(THREAD_ID, sms.threadId)) }
+            awaitShown(secret and hasAnyAncestor(hasTestTag(THREAD_LIST_TAG)))
+            compose.onNodeWithContentDescription(text(com.afsh.commons.R.string.more_options)).performClick()
+            awaitShown(hasText(text(R.string.lock_chat)))
+            compose.onNodeWithText(text(R.string.lock_chat)).performClick()
+            awaitShown(hasText(text(R.string.chat_locked)))
+            Screenshots.capture("locking-a-chat")
+            assertTrue(lock.isLocked(sms.threadId))
         }
     }
 

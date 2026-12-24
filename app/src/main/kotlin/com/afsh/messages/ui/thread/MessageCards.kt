@@ -25,7 +25,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import com.afsh.messages.R
 import com.afsh.messages.helpers.BankMove
-import com.afsh.messages.helpers.BankTransaction
 import com.afsh.messages.helpers.PinnedMessage
 import com.afsh.messages.helpers.ScamSign
 import com.afsh.messages.helpers.rialsToToman
@@ -33,7 +32,9 @@ import com.afsh.messages.ui.Afsh
 import com.afsh.messages.ui.components.AfshIcon
 import com.afsh.messages.ui.components.AfshSheet
 import com.afsh.messages.ui.components.AfshSheetItem
+import com.afsh.messages.ui.components.BankLogo
 import com.afsh.messages.ui.components.ContentText
+import com.afsh.messages.ui.components.SmallBankLogoSize
 import com.afsh.messages.ui.components.TextAction
 import com.afsh.messages.ui.components.dayAndTime
 
@@ -51,7 +52,8 @@ fun bankMoveText(move: BankMove): String =
 
 /** Over a bank's SMS: what moved and what is left, readable before the SMS itself, which stays below. */
 @Composable
-internal fun BankSummary(transaction: BankTransaction) {
+internal fun BankSummary(note: BankNote) {
+    val transaction = note.transaction
     val colors = MaterialTheme.colorScheme
     Surface(
         Modifier.fillMaxWidth(),
@@ -64,7 +66,7 @@ internal fun BankSummary(transaction: BankTransaction) {
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(Afsh.spacing.md),
         ) {
-            Icon(AfshIcon.Bank.painter(), contentDescription = null, tint = colors.primary)
+            BankLogo(note.bank, SmallBankLogoSize)
             Column(verticalArrangement = Arrangement.spacedBy(Afsh.spacing.xxs)) {
                 Text(
                     bankMoveText(transaction.move),

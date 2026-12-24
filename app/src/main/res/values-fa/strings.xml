@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<resources>
+<resources xmlns:tools="http://schemas.android.com/tools">
     <string name="unarchive">درآوردن از بایگانی</string>
     <string name="archive">بایگانی کردن</string>
     <string name="empty_archive">حذف همه‌ی بایگانی‌ها</string>
@@ -103,7 +103,11 @@
     <string name="copy_otp_code_hidden">رونوشت کد</string>
     <string name="speak_message">پیام گفتاری</string>
     <string name="swipe_action_none">خاموش</string>
-    <string name="conversation_archived">گفت‌وگو بایگانی شد</string>
+    <!-- Never said of zero, the other number this form covers -->
+    <plurals name="conversations_archived" tools:ignore="ImpliedQuantity">
+        <item quantity="one">گفت‌وگو بایگانی شد</item>
+        <item quantity="other">%d گفت‌وگو بایگانی شد</item>
+    </plurals>
     <string name="inbox_personal">افراد</string>
     <string name="inbox_business">خدمات</string>
     <string name="inbox_unknown">ناشناس</string>
@@ -544,14 +548,9 @@
     <string name="cancel_scheduled_message">لغو پیام زمان‌بندی‌شده</string>
     <string name="cancel_scheduled_message_title">این پیام لغو شود؟</string>
     <string name="cancel_scheduled_message_text">ارسال نمی‌شود و متنش نگه داشته نمی‌شود.</string>
-    <string name="archive_conversations_text">از صندوق بیرون می‌روند. پیام تازه گفت‌وگو را برمی‌گرداند.</string>
     <plurals name="people_count">
         <item quantity="one">%d نفر</item>
         <item quantity="other">%d نفر</item>
-    </plurals>
-    <plurals name="archive_conversations_title">
-        <item quantity="one">%d گفت‌وگو بایگانی شود؟</item>
-        <item quantity="other">%d گفت‌وگو بایگانی شوند؟</item>
     </plurals>
     <plurals name="delete_conversations_title">
         <item quantity="one">%d گفت‌وگو حذف شود؟</item>
@@ -743,6 +742,7 @@
     <string name="muted_until">ساکت تا %s</string>
     <string name="add_to_folder">افزودن به پوشه</string>
     <string name="new_folder">پوشه‌ی تازه</string>
+    <string name="create_folder">ساختن</string>
     <string name="folder_name">نام پوشه</string>
     <string name="folder_name_text">گفت‌وگوها در صندوق هم می‌مانند</string>
     <string name="delete_folder">حذف پوشه</string>
@@ -845,9 +845,11 @@
     <string name="bank_name_hekmat">بانک حکمت ایرانیان</string>
     <string name="bank_name_mehr_eghtesad">بانک مهر اقتصاد</string>
     <string name="bank_accounts">حساب‌های بانکی</string>
+    <string name="experimental">آزمایشی</string>
     <string name="library_bank_description">مانده و تراکنش‌ها، از روی پیامک‌های بانک در همین گوشی</string>
     <string name="bank_accounts_empty">هنوز تراکنش بانکی نیست</string>
     <string name="bank_accounts_empty_text">وقتی بانک پیامک بفرستد، مانده این‌جا می‌آید</string>
+    <string name="bank_account_number">حساب %s</string>
     <string name="bank_account_ending">حساب منتهی به %s</string>
     <string name="bank_card_ending">کارت منتهی به %s</string>
     <string name="bank_month_in">واریز این ماه</string>
