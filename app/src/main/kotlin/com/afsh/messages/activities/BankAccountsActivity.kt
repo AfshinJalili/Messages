@@ -40,15 +40,16 @@ class BankAccountsActivity : ComposePageActivity() {
     override fun reload() {
         ensureBackgroundThread {
             val locked = ChatLock.from(this).threads
-            // A friend writing "حساب ... مانده" is not a bank.
-            val senders = conversationsDB.getAll()
-                .filter { it.threadId !in locked && it.category() != InboxFilter.PERSONAL }
-                .associate { it.threadId to it.title }
+            // A friend writing "حساب ... مانده" is not a bank; a bank's number saved as a contact still is one.
+            val senders = conversationsDB.getAll().filter { it.threadId !in locked }
+                .map { it to (Bank.ofSender(it.phoneNumber) ?: Bank.ofSender(it.title)) }
+                .filter { (chat, bank) -> bank != null || chat.category() != InboxFilter.PERSONAL }
+                .associateBy { (chat, _) -> chat.threadId }
             val entries = messagesDB.getBankTexts(MESSAGE_LIMIT).mapNotNull { message ->
-                val sender = senders[message.threadId] ?: return@mapNotNull null
+                val (chat, itsBank) = senders[message.threadId] ?: return@mapNotNull null
                 val transaction = parseBankSms(message.body) ?: return@mapNotNull null
-                val bank = Bank.of(sender, message.body)
-                BankEntry(message.millis(), transaction, message.threadId, sender, bank, message.id)
+                val bank = itsBank ?: Bank.of(message.senderPhoneNumber, message.body)
+                BankEntry(message.millis(), transaction, message.threadId, chat.title, bank, message.id)
             }
             val accounts = bankAccounts(entries).map(::summary)
             runOnUiThread { state = BankAccountsUiState(loading = false, accounts = accounts) }

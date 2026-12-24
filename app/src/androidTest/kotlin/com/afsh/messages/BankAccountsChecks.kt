@@ -1,6 +1,7 @@
 package com.afsh.messages
 
 import androidx.activity.ComponentActivity
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
@@ -78,6 +79,18 @@ class BankAccountsChecks {
         check(amounts(day(2026, Calendar.JANUARY, 21)).isEmpty()) { "Bahman: ${amounts(day(2026, Calendar.JANUARY, 21))}" }
     }
 
+    /** Keshavarzi writes the card of a purchase and the account of a transfer; the balances say they are one. */
+    @Test
+    fun aCardAndItsAccountAreOneGroup() {
+        compose.setContent {
+            TestTheme { BankAccountsScreen(accounts, navigation = null, onBack = {}, onOpen = {}) }
+        }
+        val keshavarzi = compose.activity.getString(R.string.bank_name_keshavarzi)
+        val both = hasText("6789", substring = true) and hasText("1234", substring = true)
+        compose.onNode(hasText(keshavarzi)).assert(both)
+        compose.onNodeWithText("200,000", substring = true, useUnmergedTree = true).assertExists()
+    }
+
     @Test
     fun aTransactionOpensItsSms() {
         val opened = mutableListOf<BankEntry>()
@@ -119,7 +132,7 @@ class BankAccountsChecks {
     }
 
     private val accounts: BankAccountsUiState by lazy {
-        val texts = listOf(KESHAVARZI, PASARGAD, BLU)
+        val texts = listOf(KESHAVARZI, KESHAVARZI_ACCOUNT, PASARGAD, BLU, MELLAT, UNKNOWN)
         val entries = texts.mapIndexed { index, body ->
             BankEntry(
                 millis = localTime(12, daysAgo = index),
@@ -137,6 +150,9 @@ class BankAccountsChecks {
     private companion object {
         const val TIMEOUT_MS = 15_000L
         const val KESHAVARZI = "خريد1,250,000 \nمانده9,750,000 \n1003-12:30 \nکارت1234* \nbki. ir"
+        const val KESHAVARZI_ACCOUNT = "واريز پل2,000,000\nمانده11,000,000\n1002-12:30\n123456789\nbki. ir"
+        const val MELLAT = "ملت\n\nحساب1234567\nبرداشت7,350,000\nمانده1,402,566,310"
+        const val UNKNOWN = "برداشت:2,500,000\nحساب:0123456789\nمانده:18,250,000"
         const val PASARGAD =
             "*بانك پاسارگاد*\nكارت\nبرداشت از: 1234.567.89012345.1\nمبلغ: 80,000 ريال\nموجودي: 4,000 ريال"
         const val BLU = "بلو\nبرداشت پول\nسارا عزیز، 150,000 ریال از حساب شما پرید.\nموجودی: 850,000 ریال"

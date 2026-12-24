@@ -6,11 +6,18 @@ data class BankAccount(
     val bank: Bank?,
     /** The newest SMS's conversation, as the inbox names it. */
     val sender: String,
-    /** The account's last digits, or empty. */
-    val account: String,
+    /** The account's own number, as much of it as the bank writes, or empty. */
+    val number: String,
+    /** The last digits of the cards on it, the most recently used first. */
+    val cards: List<String>,
     val balance: Long?,
     val entries: List<BankEntry>,
-)
+    /** Tells it from every other account. */
+    val key: String,
+) {
+    /** What people know an account by, or empty. */
+    val ending: String get() = number.takeLast(BANK_NUMBER_TAIL)
+}
 
 data class BankEntry(
     val millis: Long,
@@ -22,29 +29,47 @@ data class BankEntry(
 )
 
 /**
- * Groups transactions into accounts, the most recently used first. A bank texts about one account from several
- * numbers, not all of which name it, so what one SMS says of an account number holds for the others.
+ * Groups transactions into accounts, the most recently used first. A bank writes one account now by its number, now by
+ * its card, and texts about it from several senders: [joinBankNumbers] says which of them are one.
  */
 fun bankAccounts(entries: List<BankEntry>): List<BankAccount> {
-    val bankByNumber = entries.filter { it.bank != null && it.transaction.account.length >= FULL_ACCOUNT_DIGITS }
-        .associate { it.transaction.account to it.bank }
-    val bankByThread = entries.filter { it.bank != null }.associate { it.threadId to it.bank }
+    val bankOf = bankNames(entries)
     return entries
-        .groupBy { entry ->
-            val bank = entry.bank ?: bankByNumber[entry.transaction.account] ?: bankByThread[entry.threadId]
-            Triple(bank, entry.threadId.takeIf { bank == null }, entry.transaction.accountEnding)
-        }
-        .map { (key, group) ->
-            val newest = group.sortedByDescending { it.millis }
-            BankAccount(
-                bank = key.first,
-                sender = newest.first().sender,
-                account = key.third,
-                balance = newest.firstNotNullOfOrNull { it.transaction.balance },
-                entries = newest,
-            )
-        }
+        .groupBy { entry -> bankOf(entry).let { bank -> bank to entry.threadId.takeIf { bank == null } } }
+        .flatMap { (holder, theirs) -> joinBankNumbers(theirs).map { bankAccount(holder.first, it) } }
         .sortedByDescending { it.entries.first().millis }
+}
+
+/**
+ * The bank of an entry: not every sender names it, so what the SMS say of an account number, or a conversation that
+ * is one bank's alone, holds for the rest. A number has one bank, whichever of its brands the SMS came from.
+ */
+private fun bankNames(entries: List<BankEntry>): (BankEntry) -> Bank? {
+    val named = entries.filter { it.bank != null }
+    val byNumber = named.filter { it.transaction.account.length >= FULL_ACCOUNT_DIGITS }
+        .groupBy({ it.transaction.account }, { it.bank })
+        .mapValues { (_, banks) -> banks.groupingBy { it }.eachCount().maxBy { it.value }.key }
+    val byThread = named.groupBy({ it.threadId }, { it.bank })
+        .mapValues { (_, banks) -> banks.distinct().singleOrNull() }
+    return { byNumber[it.transaction.account] ?: it.bank ?: byThread[it.threadId] }
+}
+
+private fun bankAccount(bank: Bank?, texts: List<BankEntry>): BankAccount {
+    val newest = texts.sortedWith(compareByDescending<BankEntry> { it.millis }.thenByDescending { it.messageId })
+    val (onCard, onAccount) = newest.map { it.transaction }.partition { it.isCard }
+    val number = onAccount.map { it.account }.maxByOrNull { it.length }.orEmpty()
+    return BankAccount(
+        bank = bank,
+        sender = newest.first().sender,
+        number = number,
+        cards = onCard.map { it.accountEnding }.distinct() - number.takeLast(BANK_NUMBER_TAIL),
+        balance = newest.firstNotNullOfOrNull { it.transaction.balance },
+        entries = newest.filterIndexed { index, entry ->
+            index == 0 || !entry.transaction.repeats(newest[index - 1].transaction)
+        },
+        // No other account of the bank has any of its numbers, so one of them is enough.
+        key = "${bank ?: newest.first().threadId}:${newest.minOf { it.transaction.account }}",
+    )
 }
 
 /**

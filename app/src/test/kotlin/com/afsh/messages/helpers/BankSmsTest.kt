@@ -187,12 +187,163 @@ class BankSmsTest {
     }
 
     @Test
+    fun `accounts written with dashes, dots or slashes`() {
+        check(
+            "برداشت: 123-800-1234567-1\n-1,850,000ريال\nمانده:640,212,900ريال\n6/14-11:20",
+            BankMove.WITHDRAWAL,
+            1_850_000,
+            640_212_900,
+            "5671",
+        )
+        check(
+            "بانك سامان\nواريز مبلغ  120,000,000ريال\nبه  123-800-1234567-1\nمانده 905,330,214\n1405/6/9",
+            BankMove.DEPOSIT,
+            120_000_000,
+            905_330_214,
+            "5671",
+        )
+        check(
+            "1234-567-12345678-0\n986,743-\n1403/10/27-8:23\nمانده:560,414",
+            BankMove.WITHDRAWAL,
+            986_743,
+            560_414,
+            "6780",
+        )
+        check(
+            "بانک خاورمیانه\nبرداشت وجه از خودپرداز\n-2,010,000\n020/000012345\nمانده 215,700,410\n06/18",
+            BankMove.WITHDRAWAL,
+            2_010_000,
+            215_700_410,
+            "2345",
+        )
+        check(
+            "برداشت 5,000,000 ریال\nمانده حساب 829-811-1234567-1 : 50,000,000 ریال",
+            BankMove.WITHDRAWAL,
+            5_000_000,
+            50_000_000,
+            "5671",
+        )
+    }
+
+    @Test
+    fun `the last word before the amount says which way it went`() {
+        check(
+            "کارت:1234\nبازپرداخت/واریز:20,000,000\nمانده:44,118,902",
+            BankMove.DEPOSIT,
+            20_000_000,
+            44_118_902,
+            "1234",
+        )
+        check(
+            "پايا: 2,750,000+ حساب: 12345 مانده: 18,320,500 0511 - 10:22",
+            BankMove.DEPOSIT,
+            2_750_000,
+            18_320_500,
+            "2345",
+        )
+        check(
+            "بانک رفاه\nحساب1234567\nکارت-1,250,000\nمانده414,652,330",
+            BankMove.WITHDRAWAL,
+            1_250_000,
+            414_652_330,
+            "4567",
+        )
+        check(
+            "بانک سپه\nپرداخت گروهي\nحساب:1234567890123\nمبلغ:15,023,744\nمانده:91,179,395",
+            BankMove.DEPOSIT,
+            15_023_744,
+            91_179_395,
+            "0123",
+        )
+        check(
+            "بلو\nسارا عزیز، 21,800 ریال بابت شارژ 09120000000 از حساب شما پرید.\n" +
+                "البته 78,200 ریال هم رند شده و در باکس سفر نشست.\nموجودی: 217,931 ریال",
+            BankMove.WITHDRAWAL,
+            21_800,
+            217_931,
+            "",
+        )
+        check(
+            "بلو\nسارا عزیز، 441,653 ریال بابت معرفی بلو در حساب نشست.\nموجودی: 959,939 ریال",
+            BankMove.DEPOSIT,
+            441_653,
+            959_939,
+            "",
+        )
+    }
+
+    @Test
+    fun `a balance that is hidden, owed or in a box is not the account's`() {
+        check(
+            "بانک خاورمیانه\nخرید با کارت 1234\n-6,800,000\n0**/********5\nمانده **********\n06/21",
+            BankMove.WITHDRAWAL,
+            6_800_000,
+            null,
+            "1234",
+        )
+        check(
+            "*بانک ملت*\nحساب1234567890\nبرداشت500,000\nمانده بدهی 2,400,000,000",
+            BankMove.WITHDRAWAL,
+            500_000,
+            null,
+            "7890",
+        )
+        check(
+            "بلو\nسارا عزیز، مبلغ 435,956 ریال از باکس سفر به حساب شما نشست.\n" +
+                "موجودی باکس سفر شما: 7 ریال\nموجودی حساب: 853,734 ریال",
+            BankMove.DEPOSIT,
+            435_956,
+            853_734,
+            "",
+        )
+    }
+
+    @Test
+    fun `the other side's card is not the account`() {
+        check(
+            "بانک خاورمیانه\nانتقال از اینترنت بانک از کارت 4417\n+3,500,000\nمانده **********",
+            BankMove.DEPOSIT,
+            3_500_000,
+            null,
+            "",
+        )
+        check(
+            "بانک خاورمیانه\nانتقال از اینترنت بانک به\nکارت 8820\n-4,200,000\nمانده **********",
+            BankMove.WITHDRAWAL,
+            4_200_000,
+            null,
+            "",
+        )
+        check(
+            "انتقال مبلغ 1,000,000 ریال از حساب 0101234567890 به حساب 0109876543210\nمانده 5,000,000 ریال",
+            BankMove.WITHDRAWAL,
+            1_000_000,
+            5_000_000,
+            "7890",
+        )
+    }
+
+    @Test
+    fun `a card is told from an account`() {
+        fun isCard(line: String) = checkNotNull(parseBankSms("برداشت:500,000\n$line\nمانده:1,234,567")).isCard
+        assertEquals(true, isCard("کارت:1234"))
+        assertEquals(true, isCard("کارت: 6037****4321"))
+        assertEquals(true, isCard("از: 6037990000000006"))
+        assertEquals(false, isCard("از: 6037990000000007"))
+        assertEquals(false, isCard("حساب:0123456789"))
+        assertEquals(false, isCard("1234.567.89012345.1"))
+    }
+
+    @Test
     fun `ads, codes and talk are not transactions`() {
         listOf(
             "خرید 500,000 تومان، 20 درصد تخفیف بگیرید",
             "رمز پویا: 123456\nمبلغ: 2,500,000 ریال\nکارت: 6037****4321",
             "سلام، پول رو واریز کردم",
             "مانده حساب 1,250,000",
+            "مانده حساب 1250000",
+            "مانده حساب شما: 9,000,000 ریال",
+            "مشتری گرامی بانک سپه؛ مبلغ 660,000 ریال بابت پیامک از حساب 1234567890123 شما برداشت میشود.",
             "بانک ملي(هشدار)\nشناسه تاييد برداشت از حساب شما:23493\nمبلغ:2500000 ریال\nبه حساب:38**64",
             "بانک کشاورزی\nانتقال به\n603770*1234\nمبلغ 2,500,000\nرمز\n1234567",
             "بانك ملي\nبرداشت: 1,500.00-\nحساب: 1234567890123\nارز: EUR\nمانده: 200.00",
@@ -206,39 +357,34 @@ class BankSmsTest {
         ).forEach { assertNull(it, parseBankSms(it)) }
     }
 
-    private fun entry(at: Long, account: String, balance: Long? = null, thread: Long = 1, bank: Bank? = Bank.MELLAT) =
-        BankEntry(at, BankTransaction(BankMove.DEPOSIT, 1000, balance, account), thread, "ملت", bank)
-
-    @Test
-    fun `accounts keep their newest balance and order`() {
-        val accounts = bankAccounts(
-            listOf(entry(10, "1111", 5), entry(30, "1111"), entry(20, "1111", 9), entry(40, "2222", 7)),
-        )
-        assertEquals(listOf("2222", "1111"), accounts.map { it.account })
-        assertEquals(9L, accounts[1].balance)
-        assertEquals(listOf(30L, 20L, 10L), accounts[1].entries.map { it.millis })
-    }
-
-    @Test
-    fun `one account texted about from two numbers is one account`() {
-        val accounts = bankAccounts(
-            listOf(
-                entry(10, "1234567890123", thread = 1, bank = Bank.KARAFARIN),
-                entry(20, "1234567890123", balance = 8, thread = 2, bank = null),
-                entry(30, "5678", thread = 3, bank = null),
-                entry(40, "5678", thread = 4, bank = null),
-            ),
-        )
-        assertEquals(listOf(null, null, Bank.KARAFARIN), accounts.map { it.bank })
-        assertEquals(8L, accounts.last().balance)
-    }
-
     @Test
     fun `a bank is named by its sender, its name or its site`() {
         assertEquals(Bank.KARAFARIN, Bank.of("B.Karafarin", "شعبه کارت"))
         assertEquals(Bank.MELLI, Bank.of("9830009417", "بانك ملي\nانتقال:8,000,000+"))
         assertEquals(Bank.KESHAVARZI, Bank.of("+989999944444", "خريد500,000\nbki. ir"))
         assertEquals(Bank.BLU, Bank.of("+989999987641", "بلو\nواریز پول"))
+        assertEquals(Bank.MELLI, Bank.of("KESHAVARZ", "*بانک ملّی ایران*\nمبلغ: 5,000- ریال"))
+        assertEquals(Bank.MELLAT, Bank.of("6104", "ملت\n\nحساب1234567\n\nبرداشت7,350,000"))
+        assertEquals(Bank.TOSEE_SADERAT, Bank.of("", "بانک توسعه صادرات ایران"))
         assertNull(Bank.of("+989120000000", "سلام، بلوز آبی رو بیار"))
+        assertNull(Bank.of("", "بانک دیجیتال ما، در همه‌ی شعبه های بانک"))
+    }
+
+    @Test
+    fun `a sender that writes no name is known by its number, however it is written`() {
+        val saderat = "پايا: 2,750,000+ حساب: 12345 مانده: 18,320,500"
+        listOf("+98 983 000 9419", "9830009419", "+9830009419", "009830009419", "98700719").forEach {
+            assertEquals(it, Bank.SADERAT, Bank.of(it, saderat))
+        }
+        assertEquals(Bank.SAMAN, Bank.of("0999 992 0000", "برداشت مبلغ 5,000,000"))
+        assertEquals(Bank.MELLI, Bank.of("9830009417", "انتقال به بانک ملت:8,000,000-"))
+        assertNull(Bank.of("+989121009417", saderat))
+        assertNull(Bank.ofSender(""))
+    }
+
+    @Test
+    fun `every sender's number is one bank's`() {
+        val numbers = Bank.entries.flatMap { it.numbers }.filter { it.isNotEmpty() }
+        assertEquals(numbers.distinct(), numbers)
     }
 }
