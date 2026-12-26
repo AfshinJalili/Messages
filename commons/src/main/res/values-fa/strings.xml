@@ -38,8 +38,8 @@
     <string name="custom">سفارشی</string>
     <string name="delete">حذف</string>
     <string name="remove">برداشتن</string>
-    <string name="share">اشتراک گذاری</string>
-    <string name="share_via">اشتراک گذاری به وسیلهٔ</string>
+    <string name="share">اشتراک‌گذاری</string>
+    <string name="share_via">اشتراک‌گذاری به وسیلهٔ</string>
     <string name="select_all">انتخاب همه</string>
     <string name="select_text">انتخاب متن</string>
     <string name="maximum_share_reached">شما نمی‌توانید همه این مخاطبین را یکباره به اشتراک بگذارید</string>

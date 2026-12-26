@@ -163,6 +163,7 @@ fun InboxScreen(
     onSearchBack: () -> Unit = {},
     onSearchRetry: () -> Unit = {},
     onSearchMore: () -> Unit = {},
+    onSearchRemoveRecent: (String) -> Unit = {},
     onRetryRefresh: () -> Unit = {},
     onFolder: (FolderEvent) -> Unit = {},
 ) {
@@ -177,33 +178,21 @@ fun InboxScreen(
     // Derived, so the screen recomposes when the FAB should change, not on every scrolled pixel.
     val headerCollapsed by remember(header) { derivedStateOf { header.state.collapsedFraction > HEADER_HALF } }
     val collapsed = forcedCollapsed || headerCollapsed
-    val showRail = (compactHeight || configuration.screenWidthDp >= EXPANDED_WIDTH_DP || LocalListPane.current) && !state.selecting
+    val showRail = shouldShowRail(compactHeight, configuration.screenWidthDp, LocalListPane.current, state.selecting)
+    val bottomBar = inboxBottomBar(state.selecting, search.open, selectedTab, showRail)
+    val showFab = shouldShowInboxFab(state.selecting, selectedTab, search.open)
     Scaffold(
-        modifier = modifier.imePadding(),
+        modifier = modifier,
         containerColor = MaterialTheme.colorScheme.surface,
         // With no bottom bar, the FAB, snackbar and list tail must clear the navigation bar themselves.
-        contentWindowInsets = if (showRail) WindowInsets.navigationBars else WindowInsets(0),
+        contentWindowInsets = if (bottomBar == InboxBottomBar.NONE) WindowInsets.navigationBars else WindowInsets(0),
         snackbarHost = { AfshSnackbarHost(snackbarHostState) },
         floatingActionButton = {
-            if (!state.selecting && selectedTab == TopDestination.INBOX && !search.open) {
-                NewMessageButton(expanded = !collapsed, onClick = onNewMessage)
-            }
+            if (showFab) NewMessageButton(expanded = !collapsed, onClick = onNewMessage)
         },
         bottomBar = {
-            // The selection bar rises over the navigation instead of snapping in.
-            val bar = when {
-                state.selecting -> InboxBottomBar.SELECTION
-                !showRail -> InboxBottomBar.NAVIGATION
-                else -> InboxBottomBar.NONE
-            }
-            BottomBarSwitch(bar) {
-                when (it) {
-                    InboxBottomBar.SELECTION -> InboxSelectionBar(state, onAction)
-                    InboxBottomBar.NAVIGATION ->
-                        PrimaryNavigation(selectedTab, onSelectTab, counts = state.navCounts)
-                    InboxBottomBar.NONE -> Unit
-                }
-            }
+            // Selection rises over navigation; search hides the bottom bar so it never rides over the keyboard.
+            InboxBottomBarContent(bottomBar, state, selectedTab, onSelectTab, onAction)
         },
     ) { padding ->
         Row(
@@ -220,33 +209,113 @@ fun InboxScreen(
                 )
             }
             // All three top-level destinations share one tab motion.
-            TabSwitch(selectedTab, tabIndex = selectedTab.ordinal, Modifier.weight(1f)) { tab ->
-                when (tab) {
-                    TopDestination.LIBRARY -> LibraryScreen(
-                        destinations = LibraryDestination.entries.filter { it.isAvailable(state) },
-                        unreadSpam = state.unreadSpam,
-                        onOpen = onLibrary,
-                        modifier = Modifier.fillMaxSize(),
+            InboxTabContent(
+                selectedTab = selectedTab,
+                state = state,
+                listState = listState,
+                compactHeight = compactHeight,
+                forcedCollapsed = forcedCollapsed,
+                header = header,
+                search = search,
+                settingsContent = settingsContent,
+                onOpen = onOpen,
+                onToggleSelection = onToggleSelection,
+                onSelectAll = onSelectAll,
+                onClearSelection = onClearSelection,
+                onSwipe = onSwipe,
+                onFilter = onFilter,
+                onFolder = onFolder,
+                onSearch = onSearch,
+                onLibrary = onLibrary,
+                onSearchQuery = onSearchQuery,
+                onSearchFilter = onSearchFilter,
+                onSearchResult = onSearchResult,
+                onSearchBack = onSearchBack,
+                onSearchRetry = onSearchRetry,
+                onSearchMore = onSearchMore,
+                onSearchRemoveRecent = onSearchRemoveRecent,
+                onRetryRefresh = onRetryRefresh,
+                modifier = Modifier.weight(1f),
+            )
+        }
+    }
+}
+
+@Composable
+private fun InboxBottomBarContent(
+    bottomBar: InboxBottomBar,
+    state: InboxUiState,
+    selectedTab: TopDestination,
+    onSelectTab: (TopDestination) -> Unit,
+    onAction: (InboxAction) -> Unit,
+) {
+    BottomBarSwitch(bottomBar) {
+        when (it) {
+            InboxBottomBar.SELECTION -> InboxSelectionBar(state, onAction)
+            InboxBottomBar.NAVIGATION ->
+                PrimaryNavigation(selectedTab, onSelectTab, counts = state.navCounts)
+            InboxBottomBar.NONE -> Unit
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun InboxTabContent(
+    selectedTab: TopDestination,
+    state: InboxUiState,
+    listState: LazyListState,
+    compactHeight: Boolean,
+    forcedCollapsed: Boolean,
+    header: TopAppBarScrollBehavior,
+    search: SearchUiState,
+    settingsContent: @Composable () -> Unit,
+    onOpen: (InboxRow) -> Unit,
+    onToggleSelection: (InboxRow) -> Unit,
+    onSelectAll: () -> Unit,
+    onClearSelection: () -> Unit,
+    onSwipe: (InboxRow, SwipeAction) -> Unit,
+    onFilter: (InboxFilter) -> Unit,
+    onFolder: (FolderEvent) -> Unit,
+    onSearch: () -> Unit,
+    onLibrary: (LibraryDestination) -> Unit,
+    onSearchQuery: (String) -> Unit,
+    onSearchFilter: (SearchFilter) -> Unit,
+    onSearchResult: (SearchResult) -> Unit,
+    onSearchBack: () -> Unit,
+    onSearchRetry: () -> Unit,
+    onSearchMore: () -> Unit,
+    onSearchRemoveRecent: (String) -> Unit,
+    onRetryRefresh: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    TabSwitch(selectedTab, tabIndex = selectedTab.ordinal, modifier) { tab ->
+        when (tab) {
+            TopDestination.LIBRARY -> LibraryScreen(
+                destinations = LibraryDestination.entries.filter { it.isAvailable(state) },
+                unreadSpam = state.unreadSpam,
+                onOpen = onLibrary,
+                modifier = Modifier.fillMaxSize(),
+            )
+            TopDestination.SETTINGS -> settingsContent()
+            TopDestination.INBOX -> Column(Modifier.fillMaxSize().nestedScroll(header.nestedScrollConnection)) {
+                IdentityBand(
+                    state, compactHeight, forcedCollapsed, header, onSearch, onSelectAll, onClearSelection,
+                    search, onSearchQuery, onSearchBack,
+                )
+                if (search.open) {
+                    SearchContent(
+                        search, onSearchQuery, onSearchFilter, onSearchResult, onSearchRetry,
+                        modifier = Modifier.weight(1f).imePadding(),
+                        onMore = onSearchMore,
+                        onRemoveRecent = onSearchRemoveRecent,
                     )
-                    TopDestination.SETTINGS -> settingsContent()
-                    TopDestination.INBOX -> Column(Modifier.fillMaxSize().nestedScroll(header.nestedScrollConnection)) {
-                        IdentityBand(
-                            state, compactHeight, forcedCollapsed, header, onSearch, onSelectAll, onClearSelection,
-                            search, onSearchQuery, onSearchBack,
-                        )
-                        if (search.open) {
-                            SearchContent(
-                                search, onSearchQuery, onSearchFilter, onSearchResult, onSearchRetry,
-                                onMore = onSearchMore,
-                            )
-                        } else {
-                            InboxList(
-                                state, listState, onOpen, onToggleSelection, onSwipe,
-                                onFilter, onFolder, onRetryRefresh,
-                                modifier = Modifier.weight(1f),
-                            )
-                        }
-                    }
+                } else {
+                    InboxList(
+                        state, listState, onOpen, onToggleSelection, onSwipe,
+                        onFilter, onFolder, onRetryRefresh,
+                        modifier = Modifier.weight(1f),
+                    )
                 }
             }
         }
@@ -758,6 +827,31 @@ internal fun InboxAction.toBarAction(onAction: (InboxAction) -> Unit) =
     ) { onAction(this) }
 
 private enum class InboxBottomBar { SELECTION, NAVIGATION, NONE }
+
+private fun shouldShowRail(
+    compactHeight: Boolean,
+    screenWidthDp: Int,
+    listPane: Boolean,
+    selecting: Boolean,
+): Boolean = (compactHeight || screenWidthDp >= EXPANDED_WIDTH_DP || listPane) && !selecting
+
+private fun shouldShowInboxFab(
+    selecting: Boolean,
+    selectedTab: TopDestination,
+    searchOpen: Boolean,
+): Boolean = !selecting && selectedTab == TopDestination.INBOX && !searchOpen
+
+private fun inboxBottomBar(
+    selecting: Boolean,
+    searchOpen: Boolean,
+    selectedTab: TopDestination,
+    showRail: Boolean,
+): InboxBottomBar = when {
+    selecting -> InboxBottomBar.SELECTION
+    searchOpen && selectedTab == TopDestination.INBOX -> InboxBottomBar.NONE
+    !showRail -> InboxBottomBar.NAVIGATION
+    else -> InboxBottomBar.NONE
+}
 
 private fun previewRow(id: Long, title: String, snippet: String, minutesAgo: Int, read: Boolean, draft: String? = null, pinned: Boolean = false, muted: Boolean = false) =
     InboxRow(

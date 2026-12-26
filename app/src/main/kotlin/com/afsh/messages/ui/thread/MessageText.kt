@@ -56,7 +56,7 @@ fun Context.messageFacts(message: Message, simLabels: Map<Int, String>): Message
         sent -> DeliveryMark.SENT
         else -> DeliveryMark.NONE
     }
-    return MessageFacts(message.body, message.millis().formatTime(this), mark, rows)
+    return MessageFacts(message.body, message.millis().formatTime(this), mark, rows, incoming = received)
 }
 
 /**

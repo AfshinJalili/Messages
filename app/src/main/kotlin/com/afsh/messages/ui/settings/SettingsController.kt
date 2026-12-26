@@ -242,7 +242,7 @@ class SettingsController(
         deleteOldCodes = activity.config.deleteOldCodes,
         weeklyBackup = activity.config.weeklyBackupFolder.isNotEmpty(),
         lastBackup = activity.config.lastWeeklyBackup.takeIf { it > 0 }?.let { dayAndTime(activity, it) }.orEmpty(),
-        version = activity.getString(R.string.app_version_value, BuildConfig.VERSION_NAME, BuildConfig.VERSION_CODE),
+        version = String.format(Locale.US, "%s (%d)", BuildConfig.VERSION_NAME, BuildConfig.VERSION_CODE),
     )
 
     private fun onEvent(event: SettingsEvent) {

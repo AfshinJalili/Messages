@@ -38,4 +38,11 @@ class AfshSheetPhysicsTest {
         assertTrue(SheetPositionalThreshold > 56.dp)
         assertTrue(SheetVelocityThresholdPerSec > 125.dp)
     }
+
+    @Test
+    fun `two-detent sheet caps expanded height below full screen`() {
+        assertTrue(TWO_DETENT_SHEET_MAX_HEIGHT_FRACTION in 0.70f..0.80f)
+        assertTrue(DEFAULT_SHEET_MAX_HEIGHT_FRACTION < 1f)
+        assertTrue(TWO_DETENT_SHEET_MAX_HEIGHT_FRACTION < DEFAULT_SHEET_MAX_HEIGHT_FRACTION)
+    }
 }

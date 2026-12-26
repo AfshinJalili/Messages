@@ -11,6 +11,7 @@ import com.afsh.messages.ui.components.afshFieldColors
 import com.afsh.messages.ui.components.fieldMinHeight
 import com.afsh.messages.ui.components.AfshSheet
 import com.afsh.messages.ui.components.AfshSheetItem
+import com.afsh.messages.ui.components.TWO_DETENT_SHEET_MAX_HEIGHT_FRACTION
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.material3.Surface
 import androidx.compose.material3.OutlinedTextField
@@ -680,8 +681,9 @@ private fun AttachSheet(onDismiss: () -> Unit, onPick: (AttachOption) -> Unit) {
     AfshSheet(
         title = stringResource(R.string.attach_title),
         onDismiss = onDismiss,
-        // 8 tall tiles: open to the partial detent instead of jumping straight to full screen.
+        // 8 tall tiles: two detents (partial peek + 78% capped expanded), neither full screen.
         skipPartiallyExpanded = false,
+        maxHeightFraction = TWO_DETENT_SHEET_MAX_HEIGHT_FRACTION,
     ) {
         AttachOption.entries.forEach { option ->
             AfshSheetItem(

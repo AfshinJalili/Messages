@@ -477,6 +477,12 @@ class Config(context: Context) : BaseConfig(context) {
             .take(MAX_RECENT_SEARCHES)
     }
 
+    fun removeRecentSearch(query: String) {
+        val key = SearchQuery(query).key
+        recentSearches = recentSearches.filterNot { it.equals(query, ignoreCase = true) }
+        openedSearchResults = openedSearchResults.filterNot { it.substringAfter(' ', "") == key }
+    }
+
     /** What was opened from search, newest first, one "threadId query" for each time. Never leaves the phone. */
     private var openedSearchResults: List<String>
         get() = prefs.getString(OPENED_SEARCH_RESULTS, "")!!.split('\n').filter { it.isNotBlank() }

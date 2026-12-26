@@ -6,12 +6,14 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
@@ -31,6 +33,7 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -54,6 +57,14 @@ import kotlinx.coroutines.launch
  */
 internal val SheetPositionalThreshold = 112.dp
 internal val SheetVelocityThresholdPerSec = 400.dp
+
+/**
+ * Maximum viewport height fraction a bottom sheet may occupy so sheets keep their rounded top edge
+ * and never collide with the status bar. Two-detent sheets (such as the composer attach sheet) use
+ * [TwoDetentSheetMaxHeightFraction] (~78%) so neither detent goes full screen.
+ */
+internal const val DEFAULT_SHEET_MAX_HEIGHT_FRACTION = 0.85f
+internal const val TWO_DETENT_SHEET_MAX_HEIGHT_FRACTION = 0.78f
 
 private val DragHandleWidth = 32.dp
 private val DragHandleHeight = 4.dp
@@ -164,12 +175,15 @@ fun AfshSheet(
     showTitle: Boolean = true,
     dimBehind: Boolean = true,
     skipPartiallyExpanded: Boolean = true,
+    maxHeightFraction: Float = DEFAULT_SHEET_MAX_HEIGHT_FRACTION,
     onLeavingChange: ((Boolean) -> Unit)? = null,
     content: @Composable AfshSheetScope.() -> Unit,
 ) {
     val colors = MaterialTheme.colorScheme
     val spacing = Afsh.spacing
+    val maxSheetHeight = LocalConfiguration.current.screenHeightDp.dp * maxHeightFraction.coerceIn(0.4f, 0.9f)
     val state = rememberAfshSheetState(skipPartiallyExpanded = skipPartiallyExpanded)
+    val scrollState = rememberScrollState()
     if (onLeavingChange != null) {
         val leavingChange by rememberUpdatedState(onLeavingChange)
         LaunchedEffect(state) {
@@ -198,6 +212,7 @@ fun AfshSheet(
         Column(
             Modifier
                 .fillMaxWidth()
+                .heightIn(max = maxSheetHeight)
                 // On the content, not the sheet: the stock sheet names its own surface "Bottom sheet".
                 .semantics { paneTitle = title },
         ) {
@@ -220,22 +235,26 @@ fun AfshSheet(
                     }
                 },
             )
+            if (showTitle) {
+                Text(
+                    title,
+                    style = MaterialTheme.typography.titleLarge,
+                    color = colors.onSurface,
+                    modifier = Modifier
+                        .padding(horizontal = spacing.xxl, vertical = spacing.sm)
+                        .semantics { heading() },
+                )
+            }
+            if (scrollState.canScrollBackward) {
+                HorizontalDivider(color = colors.outlineVariant)
+            }
             Column(
                 Modifier
                     .fillMaxWidth()
-                    .verticalScroll(rememberScrollState())
+                    .weight(1f, fill = false)
+                    .verticalScroll(scrollState)
                     .padding(bottom = spacing.lg),
             ) {
-                if (showTitle) {
-                    Text(
-                        title,
-                        style = MaterialTheme.typography.titleLarge,
-                        color = colors.onSurface,
-                        modifier = Modifier
-                            .padding(horizontal = spacing.xxl, vertical = spacing.sm)
-                            .semantics { heading() },
-                    )
-                }
                 val sheetScope = remember(dismissController, this) {
                     AfshSheetScope(dismissController, this)
                 }

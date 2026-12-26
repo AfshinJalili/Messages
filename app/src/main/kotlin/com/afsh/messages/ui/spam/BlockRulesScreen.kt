@@ -14,8 +14,10 @@ import com.afsh.messages.R
 import com.afsh.messages.ui.Afsh
 import com.afsh.messages.ui.components.AfshIcon
 import com.afsh.messages.ui.components.InfoPanel
+import com.afsh.messages.ui.components.ListGroup
 import com.afsh.messages.ui.components.NavigationSetting
 import com.afsh.messages.ui.components.PageAppBarAction
+import com.afsh.messages.ui.components.PageCanvas
 import com.afsh.messages.ui.components.PageContentPadding
 import com.afsh.messages.ui.components.PageNavigation
 import com.afsh.messages.ui.components.PageScaffold
@@ -64,6 +66,7 @@ fun BlockRulesScreen(
         title = stringResource(R.string.spam_rules),
         modifier = modifier,
         onBack = { onEvent(BlockRulesEvent.Back) },
+        canvas = PageCanvas.GROUPED,
         navigation = navigation.takeUnless { embedded },
         contentWindowInsets = if (embedded) WindowInsets(0) else null,
         actions = {
@@ -76,37 +79,38 @@ fun BlockRulesScreen(
             Modifier
                 .verticalScroll(rememberScrollState())
                 .padding(PageContentPadding),
-            verticalArrangement = Arrangement.spacedBy(Afsh.spacing.xs),
+            verticalArrangement = Arrangement.spacedBy(Afsh.spacing.lg),
         ) {
-            InfoPanel(
-                stringResource(R.string.spam_feature_summary),
-                Modifier.padding(bottom = Afsh.spacing.sm),
-            )
-            SwitchSetting(
-                stringResource(R.string.filter_obvious_spam),
-                checked = state.filterEnabled,
-                onCheckedChange = { onEvent(BlockRulesEvent.SetFilter(it)) },
-                value = stringResource(R.string.filter_obvious_spam_summary),
-            )
-            SwitchSetting(
-                stringResource(R.string.unknown_numbers),
-                checked = state.unknownNumbers,
-                onCheckedChange = { onEvent(BlockRulesEvent.SetUnknownNumbers(it)) },
-                value = stringResource(R.string.unknown_numbers_summary),
-            )
-            NavigationSetting(
-                stringResource(R.string.filter_senders),
-                onClick = { onEvent(BlockRulesEvent.OpenNumbers) },
-            )
-            NavigationSetting(
-                stringResource(R.string.blocked_phrases),
-                onClick = { onEvent(BlockRulesEvent.OpenPhrases) },
-            )
-            NavigationSetting(
-                stringResource(R.string.spam_patterns),
-                onClick = { onEvent(BlockRulesEvent.OpenPatterns) },
-                value = stringResource(R.string.spam_patterns_card),
-            )
+            InfoPanel(stringResource(R.string.spam_feature_summary))
+            ListGroup {
+                SwitchSetting(
+                    stringResource(R.string.filter_obvious_spam),
+                    checked = state.filterEnabled,
+                    onCheckedChange = { onEvent(BlockRulesEvent.SetFilter(it)) },
+                    value = stringResource(R.string.filter_obvious_spam_summary),
+                )
+                SwitchSetting(
+                    stringResource(R.string.unknown_numbers),
+                    checked = state.unknownNumbers,
+                    onCheckedChange = { onEvent(BlockRulesEvent.SetUnknownNumbers(it)) },
+                    value = stringResource(R.string.unknown_numbers_summary),
+                )
+            }
+            ListGroup {
+                NavigationSetting(
+                    stringResource(R.string.filter_senders),
+                    onClick = { onEvent(BlockRulesEvent.OpenNumbers) },
+                )
+                NavigationSetting(
+                    stringResource(R.string.blocked_phrases),
+                    onClick = { onEvent(BlockRulesEvent.OpenPhrases) },
+                )
+                NavigationSetting(
+                    stringResource(R.string.spam_patterns),
+                    onClick = { onEvent(BlockRulesEvent.OpenPatterns) },
+                    value = stringResource(R.string.spam_patterns_card),
+                )
+            }
         }
     }
 }

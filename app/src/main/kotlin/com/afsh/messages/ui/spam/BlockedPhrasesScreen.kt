@@ -63,6 +63,7 @@ import com.afsh.messages.ui.components.SearchField
 import com.afsh.messages.ui.components.SectionHeading
 import com.afsh.messages.ui.components.SettingsCard
 import com.afsh.messages.ui.components.SendButton
+import com.afsh.messages.ui.components.TextAction
 import com.afsh.messages.ui.components.TextFieldSlab
 import com.afsh.messages.ui.components.fadingScrollEdges
 import com.afsh.messages.ui.components.fieldMinHeight
@@ -186,10 +187,9 @@ private fun SuggestedPhrases(featured: List<String>, onAdd: (String) -> Unit, on
         ) {
             featured.forEach { phrase -> SuggestionChip(phrase) { onAdd(phrase) } }
         }
-        AfshButton(
+        TextAction(
             stringResource(R.string.more_phrase_suggestions),
             onClick = onMore,
-            kind = ButtonKind.QUIET,
             modifier = Modifier.padding(bottom = Afsh.spacing.xs),
         )
     }

@@ -121,6 +121,7 @@ fun SearchContent(
     onRetry: () -> Unit,
     modifier: Modifier = Modifier,
     onMore: () -> Unit = {},
+    onRemoveRecent: (String) -> Unit = {},
 ) {
     val matches = remember(state.matches, state.filter, state.entry) { state.visibleMatches }
     val listState = rememberLazyListState()
@@ -141,7 +142,7 @@ fun SearchContent(
             state.showingHistory -> {
                 item(key = "recent-heading") { SearchHeading(stringResource(R.string.recent_searches)) }
                 items(state.recent, key = { "recent:$it" }) { query ->
-                    RecentSearchRow(query, onQuery)
+                    RecentSearchRow(query, onQuery, onRemoveRecent)
                 }
                 item(key = "help") {
                     Text(
@@ -309,7 +310,11 @@ private fun HighlightedText(
 }
 
 @Composable
-private fun RecentSearchRow(query: String, onQuery: (String) -> Unit) {
+private fun RecentSearchRow(
+    query: String,
+    onQuery: (String) -> Unit,
+    onRemove: (String) -> Unit,
+) {
     Row(
         Modifier.widthIn(max = SearchContentWidth).fillMaxWidth().heightIn(min = ControlHeight)
             .clickable(role = Role.Button) { onQuery(query) },
@@ -321,7 +326,21 @@ private fun RecentSearchRow(query: String, onQuery: (String) -> Unit) {
             contentDescription = null,
             tint = MaterialTheme.colorScheme.primary,
         )
-        ContentText(query, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurface)
+        ContentText(
+            query,
+            style = MaterialTheme.typography.bodyLarge,
+            color = MaterialTheme.colorScheme.onSurface,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f),
+        )
+        IconButton(onClick = { onRemove(query) }) {
+            Icon(
+                AfshIcon.Close.painter(),
+                contentDescription = stringResource(R.string.remove_recent_search, query),
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
     }
 }
 

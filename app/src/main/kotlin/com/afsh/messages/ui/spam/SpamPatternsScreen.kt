@@ -47,6 +47,7 @@ import com.afsh.messages.helpers.SpamPatternGroup
 import com.afsh.messages.helpers.SpamPatterns
 import com.afsh.messages.helpers.plainFilterLabels
 import com.afsh.messages.ui.Afsh
+import com.afsh.messages.ui.isolate
 import com.afsh.messages.ui.components.AfshButton
 import com.afsh.messages.ui.components.AfshIcon
 import com.afsh.messages.ui.components.AttentionNotice
@@ -228,7 +229,7 @@ private fun GroupRow(group: SpamPatternGroup, patterns: List<String>, onClick: (
         } else {
             {
                 ContentText(
-                    examples.joinToString(" · "),
+                    examples.joinToString(" · ") { isolate(it) },
                     style = MaterialTheme.typography.bodySmall,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,

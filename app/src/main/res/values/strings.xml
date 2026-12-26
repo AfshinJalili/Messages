@@ -134,6 +134,7 @@
     <string name="inbox_unknown">Unknown</string>
     <string name="no_filtered_conversations">No conversations here</string>
     <string name="recent_searches">Recent searches</string>
+    <string name="remove_recent_search">Remove %s from recent searches</string>
     <!-- Mute -->
     <string name="mute_conversation">Mute</string>
     <string name="unmute_conversation">Unmute</string>

@@ -279,6 +279,7 @@ class MainActivity : SimpleActivity(), UndoDeletion.UndoHost {
                         onSearchBack = ::closeSearch,
                         onSearchRetry = ::loadSearchResults,
                         onSearchMore = ::loadMoreSearchResults,
+                        onSearchRemoveRecent = ::removeRecentSearch,
                         onRetryRefresh = { InboxRepository.retry(this) },
                         onFolder = ::onFolder,
                     )
@@ -941,6 +942,11 @@ class MainActivity : SimpleActivity(), UndoDeletion.UndoHost {
 
     private fun openSearch() {
         search = SearchUiState(open = true, recent = config.recentSearches, importProgress = importProgress)
+    }
+
+    private fun removeRecentSearch(query: String) {
+        config.removeRecentSearch(query)
+        search = search.copy(recent = config.recentSearches)
     }
 
     private fun closeSearch() {

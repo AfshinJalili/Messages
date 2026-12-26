@@ -87,12 +87,12 @@ fun <T> SegmentedSetting(
                     options.forEach { (value, optionLabel) ->
                         val isSelected = value == selected
                         val bgColor by animateColorAsState(
-                            targetValue = if (isSelected) colors.primary else Afsh.colors.transparent,
+                            targetValue = if (isSelected) Afsh.colors.selected.container else Afsh.colors.transparent,
                             animationSpec = tween(durationMillis = SEGMENT_COLOR_DURATION_MS),
                             label = "segment_bg",
                         )
                         val fgColor by animateColorAsState(
-                            targetValue = if (isSelected) colors.onPrimary else colors.onSurfaceVariant,
+                            targetValue = if (isSelected) Afsh.colors.selected.content else colors.onSurfaceVariant,
                             animationSpec = tween(durationMillis = SEGMENT_COLOR_DURATION_MS),
                             label = "segment_fg",
                         )
@@ -100,6 +100,11 @@ fun <T> SegmentedSetting(
                             color = bgColor,
                             contentColor = fgColor,
                             shape = AfshCorners.Segment,
+                            border = if (isSelected) {
+                                BorderStroke(SegmentBorderWidth, Afsh.colors.optionSelectedBorder)
+                            } else {
+                                null
+                            },
                             modifier = Modifier
                                 .weight(1f)
                                 .heightIn(min = ListRowTokens.MinHeight)
