@@ -3,12 +3,14 @@ package com.afsh.messages.ui.settings
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -16,21 +18,22 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextAlign
 import com.afsh.messages.R
 import com.afsh.messages.helpers.SwipeAction
 import com.afsh.messages.ui.Afsh
 import com.afsh.messages.ui.components.AfshIcon
-import com.afsh.messages.ui.components.Choice
-import com.afsh.messages.ui.components.ChoiceDialog
+import com.afsh.messages.ui.components.ListGroup
 import com.afsh.messages.ui.components.MessageDialog
 import com.afsh.messages.ui.components.NavigationSetting
-import com.afsh.messages.ui.components.ListGroup
 import com.afsh.messages.ui.components.PageCanvas
 import com.afsh.messages.ui.components.PageContentPadding
 import com.afsh.messages.ui.components.PageNavigation
 import com.afsh.messages.ui.components.PageScaffold
+import com.afsh.messages.ui.components.PickerOption
 import com.afsh.messages.ui.components.SectionHeading
-import com.afsh.messages.ui.components.SettingItem
+import com.afsh.messages.ui.components.SettingIconTone
+import com.afsh.messages.ui.components.SettingsBottomSheetPicker
 import com.afsh.messages.ui.components.SwitchSetting
 import com.afsh.messages.ui.ltr
 
@@ -70,7 +73,7 @@ fun SettingsScreen(
             verticalArrangement = Arrangement.spacedBy(Afsh.spacing.xs),
         ) {
             when (page) {
-                SettingsPage.OVERVIEW -> Overview(onEvent)
+                SettingsPage.OVERVIEW -> Overview(state, onEvent)
                 SettingsPage.APPEARANCE -> AppearancePage(state, onEvent)
                 SettingsPage.WRITING -> WritingPage(state, onEvent)
                 SettingsPage.NOTIFICATIONS -> NotificationsPage(state, onEvent)
@@ -87,35 +90,64 @@ fun SettingsScreen(
     }
 }
 
-/** 24 · Settings / overview. */
+/** 24 · Settings / overview, ordered by daily frequency with tinted icons and live summaries. */
 @Composable
-private fun ColumnScope.Overview(onEvent: (SettingsEvent) -> Unit) {
+private fun ColumnScope.Overview(state: SettingsUiState, onEvent: (SettingsEvent) -> Unit) {
     fun open(page: SettingsPage) = onEvent(SettingsEvent.Open(page))
+    val appearanceSummary = stringResource(
+        R.string.detail_pair,
+        stringResource(state.theme.label),
+        stringResource(fontSizeLabel(state.fontSize)),
+    )
+    val notificationsSummary = stringResource(
+        R.string.detail_pair,
+        stringResource(if (state.alertsEnabled) R.string.setting_on else R.string.setting_off),
+        stringResource(lockScreenLabel(state.lockScreen)),
+    )
+    val interactionsSummary = if (state.swipeRight != SwipeAction.NONE || state.swipeLeft != SwipeAction.NONE) {
+        stringResource(
+            R.string.detail_pair,
+            stringResource(state.swipeRight.label),
+            stringResource(state.swipeLeft.label),
+        )
+    } else {
+        stringResource(R.string.settings_interactions_summary)
+    }
+    val backupSummary = if (state.weeklyBackup && state.lastBackup.isNotEmpty()) {
+        stringResource(R.string.last_backup, state.lastBackup)
+    } else {
+        stringResource(R.string.settings_backup_summary)
+    }
+
     SectionHeading(stringResource(R.string.settings_your_experience))
     ListGroup {
         NavigationSetting(
             stringResource(R.string.settings_appearance),
             onClick = { open(SettingsPage.APPEARANCE) },
             icon = AfshIcon.Language,
-            value = stringResource(R.string.settings_appearance_summary),
+            iconTone = SettingIconTone.Accent,
+            value = appearanceSummary,
         )
         NavigationSetting(
             stringResource(com.afsh.commons.R.string.notifications),
             onClick = { open(SettingsPage.NOTIFICATIONS) },
             icon = AfshIcon.Notifications,
-            value = stringResource(R.string.settings_notifications_summary),
+            iconTone = SettingIconTone.Accent,
+            value = notificationsSummary,
         )
         NavigationSetting(
             stringResource(R.string.settings_writing),
             onClick = { open(SettingsPage.WRITING) },
             icon = AfshIcon.Send,
+            iconTone = SettingIconTone.Accent,
             value = stringResource(R.string.settings_writing_summary),
         )
         NavigationSetting(
             stringResource(R.string.settings_interactions),
             onClick = { open(SettingsPage.INTERACTIONS) },
             icon = AfshIcon.Swipe,
-            value = stringResource(R.string.settings_interactions_summary),
+            iconTone = SettingIconTone.Accent,
+            value = interactionsSummary,
         )
     }
     SectionHeading(stringResource(R.string.settings_control))
@@ -124,27 +156,48 @@ private fun ColumnScope.Overview(onEvent: (SettingsEvent) -> Unit) {
             stringResource(R.string.spam_rules),
             onClick = { open(SettingsPage.FILTER_RULES) },
             icon = AfshIcon.SpamShield,
+            iconTone = SettingIconTone.Accent,
             value = stringResource(R.string.settings_filter_rules_summary),
         )
         NavigationSetting(
             stringResource(R.string.settings_privacy),
             onClick = { open(SettingsPage.PRIVACY) },
             icon = AfshIcon.Lock,
+            iconTone = SettingIconTone.Accent,
             value = stringResource(R.string.settings_privacy_summary),
         )
         NavigationSetting(
             stringResource(R.string.settings_backup),
             onClick = { open(SettingsPage.BACKUP) },
             icon = AfshIcon.Backup,
-            value = stringResource(R.string.settings_backup_summary),
+            iconTone = SettingIconTone.Subtle,
+            value = backupSummary,
         )
         NavigationSetting(
             stringResource(R.string.about_app),
             onClick = { open(SettingsPage.ABOUT) },
             icon = AfshIcon.Info,
+            iconTone = SettingIconTone.Subtle,
             value = stringResource(R.string.about_summary),
         )
     }
+    if (state.version.isNotEmpty()) {
+        SettingsVersionFooter(state.version)
+    }
+}
+
+/** Minimal centered version caption at the bottom of Settings overview and About. */
+@Composable
+private fun SettingsVersionFooter(version: String) {
+    Text(
+        text = stringResource(R.string.settings_footer, stringResource(R.string.messages), ltr(version)),
+        style = MaterialTheme.typography.bodySmall,
+        color = Afsh.colors.mutedText,
+        textAlign = TextAlign.Center,
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(top = Afsh.spacing.lg, bottom = Afsh.spacing.sm),
+    )
 }
 
 /** 49 · Settings / gestures and dates ("Interactions"). Swipe directions are physical, not mirrored. */
@@ -179,18 +232,27 @@ private fun InteractionsPage(state: SettingsUiState, onEvent: (SettingsEvent) ->
         val actions = (SwipeAction.entries - SwipeAction.NONE)
             .filter { it != SwipeAction.ARCHIVE || state.archiveAvailable } +
             SwipeAction.NONE
-        ChoiceDialog(
+        SettingsBottomSheetPicker(
             title = stringResource(if (towardsRight) R.string.swipe_right else R.string.swipe_left),
-            choices = actions.map { Choice(it, stringResource(it.label)) },
-            selected = current,
-            dismissLabel = stringResource(com.afsh.commons.R.string.cancel),
-            onChoose = {
-                choosing = null
-                onEvent(SettingsEvent.SetSwipe(towardsRight, it))
+            options = actions.map { action ->
+                PickerOption(
+                    value = action,
+                    title = stringResource(action.label),
+                    subtitle = stringResource(swipeActionDescription(action)),
+                )
             },
+            selected = current,
+            onSelect = { onEvent(SettingsEvent.SetSwipe(towardsRight, it)) },
             onDismiss = { choosing = null },
         )
     }
+}
+
+private fun swipeActionDescription(action: SwipeAction) = when (action) {
+    SwipeAction.ARCHIVE -> R.string.swipe_action_archive_desc
+    SwipeAction.DELETE -> R.string.swipe_action_delete_desc
+    SwipeAction.MUTE -> R.string.swipe_action_mute_desc
+    SwipeAction.NONE -> R.string.swipe_action_none_desc
 }
 
 /** 48 · About / app information. */
@@ -211,10 +273,6 @@ private fun AboutPage(state: SettingsUiState, onEvent: (SettingsEvent) -> Unit) 
             stringResource(R.string.open_source_licenses),
             onClick = { licensesOpen = true },
         )
-    }
-    SectionHeading(stringResource(R.string.about_updates))
-    ListGroup {
-        SettingItem(stringResource(com.afsh.commons.R.string.app_version), value = ltr(state.version), enabled = false)
         // The app stays offline (#214): the browser fetches the release and Android installs it.
         NavigationSetting(
             stringResource(R.string.check_for_updates),
@@ -222,6 +280,9 @@ private fun AboutPage(state: SettingsUiState, onEvent: (SettingsEvent) -> Unit) 
             value = stringResource(R.string.check_for_updates_summary),
             disclosureIcon = AfshIcon.OpenExternal,
         )
+    }
+    if (state.version.isNotEmpty()) {
+        SettingsVersionFooter(state.version)
     }
     if (privacyOpen) {
         MessageDialog(

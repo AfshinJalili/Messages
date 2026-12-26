@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Android 12+ system splash themes: set android:windowSplashScreenAnimatedIcon directly so
+         splashScreen.setSplashScreenTheme(...) always renders the chosen AppIcon on cold start. -->
+    <style name="Theme.Afsh.Splash" parent="Theme.SplashScreen">
+        <item name="windowSplashScreenBackground">@color/m3_surface</item>
+        <item name="windowSplashScreenAnimatedIcon">@mipmap/ic_launcher</item>
+        <item name="android:windowSplashScreenBackground">@color/m3_surface</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@mipmap/ic_launcher</item>
+        <item name="postSplashScreenTheme">@style/AppTheme.Afsh.Root.Light</item>
+    </style>
+
+    <style name="Theme.Afsh.Splash.Red" parent="Theme.Afsh.Splash">
+        <item name="windowSplashScreenAnimatedIcon">@mipmap/ic_launcher_red</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@mipmap/ic_launcher_red</item>
+    </style>
+
+    <style name="Theme.Afsh.Splash.Single" parent="Theme.Afsh.Splash">
+        <item name="windowSplashScreenAnimatedIcon">@mipmap/ic_launcher_single</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@mipmap/ic_launcher_single</item>
+    </style>
+
+    <style name="Theme.Afsh.Splash.White" parent="Theme.Afsh.Splash">
+        <item name="windowSplashScreenAnimatedIcon">@mipmap/ic_launcher_white</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@mipmap/ic_launcher_white</item>
+    </style>
+</resources>

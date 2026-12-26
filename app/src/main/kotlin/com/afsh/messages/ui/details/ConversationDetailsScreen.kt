@@ -34,8 +34,6 @@ import com.afsh.messages.ui.Afsh
 import com.afsh.messages.ui.Avatar
 import com.afsh.messages.ui.components.ActionPill
 import com.afsh.messages.ui.components.AfshIcon
-import com.afsh.messages.ui.components.Choice
-import com.afsh.messages.ui.components.ChoiceDialog
 import com.afsh.messages.ui.components.ContentText
 import com.afsh.messages.ui.components.GroupPosition
 import com.afsh.messages.ui.components.GroupedItem
@@ -44,7 +42,9 @@ import com.afsh.messages.ui.components.NavigationSetting
 import com.afsh.messages.ui.components.PageCanvas
 import com.afsh.messages.ui.components.PageContentPadding
 import com.afsh.messages.ui.components.PageScaffold
+import com.afsh.messages.ui.components.PickerOption
 import com.afsh.messages.ui.components.SectionHeading
+import com.afsh.messages.ui.components.SettingsBottomSheetPicker
 import com.afsh.messages.ui.components.SwitchSetting
 import com.afsh.messages.ui.ltr
 import com.afsh.messages.ui.spam.label
@@ -201,30 +201,23 @@ fun ConversationDetailsScreen(
         }
     }
     if (choosingSim) {
-        ChoiceDialog(
+        SettingsBottomSheetPicker(
             title = stringResource(R.string.sim),
-            choices = listOf(Choice(0, stringResource(R.string.sim_default))) + state.sims.map { Choice(it.subscriptionId, it.label) },
+            options = listOf(PickerOption(0, stringResource(R.string.sim_default))) +
+                state.sims.map { PickerOption(it.subscriptionId, it.label) },
             selected = state.sim,
-            dismissLabel = stringResource(com.afsh.commons.R.string.cancel),
-            onChoose = {
-                choosingSim = false
-                onEvent(DetailsEvent.SetSim(it))
-            },
+            onSelect = { onEvent(DetailsEvent.SetSim(it)) },
             onDismiss = { choosingSim = false },
         )
     }
     if (choosingNumber) {
         // Only where a new message goes: this conversation stays on its own number.
-        ChoiceDialog(
+        SettingsBottomSheetPicker(
             title = stringResource(R.string.default_number),
-            choices = listOf(Choice<String?>(null, stringResource(R.string.no_default_number))) +
-                state.numbers.map { Choice(it.number, it.label, ltr(it.number)) },
+            options = listOf(PickerOption<String?>(null, stringResource(R.string.no_default_number))) +
+                state.numbers.map { PickerOption(it.number, it.label, ltr(it.number)) },
             selected = state.defaultNumber,
-            dismissLabel = stringResource(com.afsh.commons.R.string.cancel),
-            onChoose = {
-                choosingNumber = false
-                onEvent(DetailsEvent.SetDefaultNumber(it))
-            },
+            onSelect = { onEvent(DetailsEvent.SetDefaultNumber(it)) },
             onDismiss = { choosingNumber = false },
         )
     }

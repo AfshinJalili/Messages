@@ -113,16 +113,16 @@
         <item name="postSplashScreenTheme">@style/AppTheme.Afsh.Root.Light</item>
     </style>
 
-    <!-- The same splash with the chosen icon, set by applyAppIcon (Android 12+); older versions keep the default icon. -->
-    <style name="Theme.Afsh.Splash.Red">
+    <!-- The same splash with the chosen icon, set by AppIcon (Android 12+); older versions keep the default icon. -->
+    <style name="Theme.Afsh.Splash.Red" parent="Theme.Afsh.Splash">
         <item name="windowSplashScreenAnimatedIcon">@mipmap/ic_launcher_red</item>
     </style>
 
-    <style name="Theme.Afsh.Splash.Single">
+    <style name="Theme.Afsh.Splash.Single" parent="Theme.Afsh.Splash">
         <item name="windowSplashScreenAnimatedIcon">@mipmap/ic_launcher_single</item>
     </style>
 
-    <style name="Theme.Afsh.Splash.White">
+    <style name="Theme.Afsh.Splash.White" parent="Theme.Afsh.Splash">
         <item name="windowSplashScreenAnimatedIcon">@mipmap/ic_launcher_white</item>
     </style>
 

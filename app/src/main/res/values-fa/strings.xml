@@ -394,8 +394,6 @@
     <string name="settings_your_experience">تجربهٔ شما</string>
     <string name="settings_control">کنترل</string>
     <string name="settings_appearance">نمایش و زبان</string>
-    <string name="settings_appearance_summary">نمای برنامه، اندازهٔ نوشته، زبان، تاریخ</string>
-    <string name="settings_notifications_summary">اعلان‌ها و صفحهٔ قفل</string>
     <string name="settings_writing">نوشتن و ارسال</string>
     <string name="settings_writing_summary">نوار نوشتن، MMS و تحویل</string>
     <string name="settings_interactions">تعامل‌ها</string>
@@ -408,7 +406,6 @@
     <string name="about_app">درباره</string>
     <string name="about_summary">اطلاعات برنامه و راهنما</string>
     <string name="help_and_support">راهنما و پشتیبانی</string>
-    <string name="about_updates">به‌روزرسانی</string>
     <string name="check_for_updates">بررسی به‌روزرسانی</string>
     <string name="check_for_updates_summary">صفحهٔ دریافت برنامه باز می‌شود</string>
     <string name="privacy_information">اطلاعات حریم خصوصی</string>
@@ -418,6 +415,10 @@
     <string name="swipe_in_the_inbox">کشیدن در صندوق</string>
     <string name="swipe_right">کشیدن به راست</string>
     <string name="swipe_left">کشیدن به چپ</string>
+    <string name="swipe_action_archive_desc">جابه‌جایی از صندوق بدون پاک کردن</string>
+    <string name="swipe_action_delete_desc">انتقال به سطل زباله یا پاک کردن</string>
+    <string name="swipe_action_mute_desc">بی‌صدا کردن اعلان‌های گفت‌وگو</string>
+    <string name="swipe_action_none_desc">بدون عمل هنگام کشیدن</string>
     <string name="archive_behavior">رفتار بایگانی</string>
     <string name="keep_archived_on">روشن · پیام‌های تازه تا وقتی جابه‌جایشان نکنید در بایگانی می‌مانند.</string>
     <string name="keep_archived_off">خاموش · پیام تازه گفت‌وگو را به صندوق برمی‌گرداند.</string>
@@ -434,6 +435,14 @@
     <string name="settings_reading">خواندن</string>
     <string name="text_size">اندازهٔ نوشته</string>
     <string name="text_size_value">%s · همراه با اندازهٔ نوشتهٔ گوشی</string>
+    <string name="text_size_small_desc">فشرده — نمایش پیام‌های بیشتر در صفحه</string>
+    <string name="text_size_medium_desc">اندازهٔ استاندارد و خوانا</string>
+    <string name="text_size_large_desc">خوانایی راحت‌تر در یک نگاه</string>
+    <string name="text_size_extra_large_desc">بیشترین خوانایی</string>
+    <string name="undo_send_off_desc">پیام‌ها بلافاصله ارسال می‌شوند</string>
+    <string name="undo_send_delay_desc">مکث کوتاه پیش از ارسال برای امکان لغو</string>
+    <string name="mms_limit_none_desc">ارسال عکس‌ها با اندازهٔ اصلی</string>
+    <string name="mms_limit_resize_desc">فشرده‌سازی عکس‌های بزرگ‌تر متناسب با محدودیت اپراتور</string>
     <string name="calendar">تقویم</string>
     <string name="calendar_gregorian">میلادی</string>
     <string name="calendar_persian">شمسی (جلالی)</string>

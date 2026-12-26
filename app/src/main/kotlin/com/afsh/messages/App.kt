@@ -24,6 +24,7 @@ import com.afsh.messages.activities.AppLockActivity
 import com.afsh.messages.extensions.rescheduleAllScheduledMessages
 import com.afsh.messages.extensions.config
 import com.afsh.messages.extensions.notificationHelper
+import com.afsh.messages.helpers.AppIcon
 import com.afsh.messages.helpers.ChatLock
 import com.afsh.messages.helpers.InboxRepository
 import com.afsh.messages.helpers.MessagingEvents
@@ -69,6 +70,7 @@ class App : AfshApp() {
 
     private val appLockCallbacks = object : Application.ActivityLifecycleCallbacks {
         override fun onActivityResumed(activity: Activity) {
+            AppIcon.current(activity).applyTaskDescription(activity)
             hidePreviewInRecents(activity)
             // Launch lock screen if locked, but not if we're already on the lock screen
             if (activity !is AppLockActivity && appLockManager.isLocked()) {
@@ -76,7 +78,9 @@ class App : AfshApp() {
             }
         }
 
-        override fun onActivityCreated(activity: Activity, savedInstanceState: Bundle?) {}
+        override fun onActivityCreated(activity: Activity, savedInstanceState: Bundle?) {
+            AppIcon.current(activity).applyTaskDescription(activity)
+        }
         private var started = 0
 
         override fun onActivityStarted(activity: Activity) {

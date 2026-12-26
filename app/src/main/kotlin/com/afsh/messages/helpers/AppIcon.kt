@@ -1,6 +1,7 @@
 package com.afsh.messages.helpers
 
 import android.app.Activity
+import android.app.ActivityManager
 import android.content.ComponentName
 import android.content.Context
 import android.content.pm.PackageManager
@@ -10,15 +11,24 @@ import android.os.Build
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import androidx.annotation.StyleRes
+import androidx.appcompat.content.res.AppCompatResources
+import androidx.core.graphics.ColorUtils
+import androidx.core.graphics.drawable.toBitmap
 import com.afsh.messages.R
+import com.afsh.messages.extensions.config
+
+private const val OPAQUE_ALPHA = 255
 
 /** The app's two sets of colors and drawings; the launcher icon picks between them. */
 enum class AppPalette { BLUE, CORAL }
 
 /**
- * The launcher icons to choose from in Settings → Appearance, in the order shown there. Each is an
- * `activity-alias` of MainActivity in AndroidManifest.xml ([alias]); exactly one is enabled, and that
- * is the icon the home screen shows. The icon also decides the [palette], so the app matches it.
+ * Single source of truth for the app's launcher icon and its coupled visual surfaces (home screen
+ * `activity-alias`, Android 12+ splash screen, Recents / App Switcher `TaskDescription`, dynamic
+ * shortcuts, and [palette]).
+ *
+ * Each entry maps 1:1 to an `activity-alias` of `MainActivity` in `AndroidManifest.xml` ([alias]);
+ * exactly one is enabled at any time.
  *
  * Names are stored in preferences: do not rename an entry.
  */
@@ -57,17 +67,57 @@ enum class AppIcon(
     fun component(context: Context) = ComponentName(context.packageName, "$ALIAS_PACKAGE.$alias")
 
     /**
-     * Puts this icon on the home screen and on the splash. The new alias is enabled before the others go,
-     * so the app never lacks a launcher entry, and the app keeps running.
+     * Applies this icon everywhere Android allows at runtime: persists the choice, switches the
+     * launcher alias, re-binds dynamic shortcuts, updates the Android 12+ splash screen theme, and
+     * updates the Recents / App Switcher task icon immediately.
      */
     fun show(activity: Activity) {
+        activity.config.appIcon = this
+        activity.config.syncAccentWithTheme()
         fun turn(icon: AppIcon, on: Boolean) = activity.packageManager
             .setComponentEnabledSetting(icon.component(activity), icon.state(on), PackageManager.DONT_KILL_APP)
         turn(this, on = true)
         moveShortcuts(activity)
         (entries - this).forEach { turn(it, on = false) }
-        // The system draws the splash before the app runs, and remembers this choice across updates.
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) activity.splashScreen.setSplashScreenTheme(splashTheme)
+        applySplash(activity)
+        applyTaskDescription(activity)
+    }
+
+    /** Keeps Android 12+'s system splash screen synced with this icon (survives updates/restarts). */
+    fun applySplash(activity: Activity) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            activity.splashScreen.setSplashScreenTheme(splashTheme)
+        }
+    }
+
+    /**
+     * Keeps Recents / App Switcher / Split-screen / Pop-up headers showing this icon instead of
+     * falling back to the manifest's static `<application android:icon>` (e.g. the nightly icon).
+     */
+    fun applyTaskDescription(activity: Activity) {
+        val title = activity.getString(R.string.app_launcher_name)
+        val color = ColorUtils.setAlphaComponent(activity.primaryRoleColor(), OPAQUE_ALPHA)
+        val description = when {
+            Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU -> {
+                ActivityManager.TaskDescription.Builder()
+                    .setLabel(title)
+                    .setIcon(image)
+                    .setPrimaryColor(color)
+                    .build()
+            }
+
+            Build.VERSION.SDK_INT >= Build.VERSION_CODES.P -> {
+                @Suppress("DEPRECATION")
+                ActivityManager.TaskDescription(title, image, color)
+            }
+
+            else -> {
+                val bitmap = AppCompatResources.getDrawable(activity, image)?.toBitmap()
+                @Suppress("DEPRECATION")
+                ActivityManager.TaskDescription(title, bitmap, color)
+            }
+        }
+        activity.setTaskDescription(description)
     }
 
     /** Android disables a shortcut whose launcher entry is gone, so conversations move to this one first. */
@@ -85,6 +135,9 @@ enum class AppIcon(
         val DEFAULT = BLUE
 
         private const val ALIAS_PACKAGE = "com.afsh.messages.activities"
+
+        /** Single source of truth for the currently selected app icon. */
+        fun current(context: Context): AppIcon = context.config.appIcon
 
         /** The icon the home screen shows now. It outlives the app's data: clearing data does not reset it. */
         fun shown(context: Context): AppIcon = entries.firstOrNull {

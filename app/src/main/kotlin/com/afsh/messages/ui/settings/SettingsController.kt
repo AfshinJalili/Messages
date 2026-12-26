@@ -373,12 +373,9 @@ class SettingsController(
 
     /** The icon on the home screen, and with it the app's colors and drawings. */
     private fun setAppIcon(icon: AppIcon) {
-        if (icon == activity.config.appIcon) return
-        update {
-            activity.config.appIcon = icon
-            activity.config.syncAccentWithTheme()
-        }
+        if (icon == AppIcon.current(activity)) return
         icon.show(activity)
+        state = readSettings()
         onThemeChanged()
     }
 

@@ -4,7 +4,7 @@
     android:duration="@integer/motion_open_ms"
     android:fromXDelta="0"
     android:interpolator="@interpolator/emphasized_decelerate"
-    android:toXDelta="-25%p"
+    android:toXDelta="-24%p"
     android:fillEnabled="true"
     android:fillAfter="true"
     android:zAdjustment="bottom" />

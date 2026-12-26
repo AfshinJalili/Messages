@@ -1,6 +1,7 @@
 package com.afsh.messages.ui.components
 
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -28,7 +29,40 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.afsh.messages.ui.Afsh
+import com.afsh.messages.ui.AfshCorners
 import com.afsh.messages.ui.withLabelDirection
+
+private val SettingIconSize = 34.dp
+private val SettingIconGlyphSize = 18.dp
+
+/** Tinted badge tone for Settings leading icons. */
+enum class SettingIconTone { Accent, Subtle, Danger }
+
+/** Tinted rounded-square leading icon badge (34dp, 10dp radius) used on Settings rows. */
+@Composable
+fun SettingRowIcon(
+    icon: AfshIcon,
+    tone: SettingIconTone = SettingIconTone.Accent,
+    enabled: Boolean = true,
+    modifier: Modifier = Modifier,
+) {
+    val role = when {
+        !enabled -> Afsh.colors.iconSubtle
+        tone == SettingIconTone.Accent -> Afsh.colors.iconAccent
+        tone == SettingIconTone.Danger -> Afsh.colors.iconDanger
+        else -> Afsh.colors.iconSubtle
+    }
+    Surface(
+        modifier = modifier.size(SettingIconSize),
+        shape = AfshCorners.SettingIcon,
+        color = role.container,
+        contentColor = role.content,
+    ) {
+        Box(contentAlignment = Alignment.Center) {
+            Icon(icon.painter(), contentDescription = null, modifier = Modifier.size(SettingIconGlyphSize))
+        }
+    }
+}
 
 /** Component / section heading: an uppercase meta label above a group of settings. */
 @Composable
@@ -97,6 +131,7 @@ fun SettingItem(
     label: String,
     modifier: Modifier = Modifier,
     icon: AfshIcon? = null,
+    iconTone: SettingIconTone = SettingIconTone.Accent,
     value: String? = null,
     enabled: Boolean = true,
     destructive: Boolean = false,
@@ -111,6 +146,7 @@ fun SettingItem(
         destructive -> colors.error
         else -> colors.onSurface
     }
+    val effectiveTone = if (destructive) SettingIconTone.Danger else iconTone
     val row: @Composable (Modifier) -> Unit = { rowModifier ->
         AfshListRow(
             headline = { Text(label) },
@@ -119,7 +155,7 @@ fun SettingItem(
                 { Text(it, style = MaterialTheme.typography.bodySmall.withLabelDirection(it, LocalLayoutDirection.current)) }
             },
             leading = icon?.let {
-                { Icon(it.painter(), contentDescription = null, modifier = Modifier.size(ListRowTokens.IconSize)) }
+                { SettingRowIcon(icon = it, tone = effectiveTone, enabled = enabled) }
             },
             trailing = trailing,
             headlineColor = labelColor,
@@ -157,13 +193,14 @@ private fun Modifier.bleed(horizontal: Dp) = layout { measurable, constraints ->
 @Composable
 private fun rowShape() = if (LocalListGroup.current) MaterialTheme.shapes.extraSmall else MaterialTheme.shapes.small
 
-/** A setting that opens a page or dialog. */
+/** A setting that opens a page or sheet. */
 @Composable
 fun NavigationSetting(
     label: String,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     icon: AfshIcon? = null,
+    iconTone: SettingIconTone = SettingIconTone.Accent,
     value: String? = null,
     disclosure: Boolean = true,
     destructive: Boolean = false,
@@ -177,6 +214,7 @@ fun NavigationSetting(
             .clip(rowShape())
             .clickable(enabled = enabled, role = Role.Button, onClick = onClick),
         icon = icon,
+        iconTone = iconTone,
         value = value,
         supporting = supporting,
         enabled = enabled,
@@ -197,6 +235,7 @@ fun SwitchSetting(
     onCheckedChange: (Boolean) -> Unit,
     modifier: Modifier = Modifier,
     icon: AfshIcon? = null,
+    iconTone: SettingIconTone = SettingIconTone.Accent,
     value: String? = null,
     enabled: Boolean = true,
 ) {
@@ -206,6 +245,7 @@ fun SwitchSetting(
             .clip(rowShape())
             .toggleable(value = checked, enabled = enabled, role = Role.Switch, onValueChange = onCheckedChange),
         icon = icon,
+        iconTone = iconTone,
         value = value,
         enabled = enabled,
     ) {

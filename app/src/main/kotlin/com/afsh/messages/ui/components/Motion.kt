@@ -1,5 +1,7 @@
 package com.afsh.messages.ui.components
 
+import android.content.Context
+import android.provider.Settings
 import androidx.activity.compose.PredictiveBackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedContentTransitionScope
@@ -30,11 +32,18 @@ import com.afsh.messages.R
 import kotlin.math.roundToInt
 import kotlinx.coroutines.CancellationException
 
+private const val DECELERATE_CONTROL_X1 = 0.2f
+
 /**
- * Material 3 emphasized decelerate. Keep in sync with
+ * Snappy Telegram-style decelerate curve. Keep in sync with
  * `res/interpolator/emphasized_decelerate.xml`.
  */
-internal val EmphasizedDecelerate = CubicBezierEasing(0.05f, 0.7f, 0.1f, 1f)
+internal val EmphasizedDecelerate = CubicBezierEasing(DECELERATE_CONTROL_X1, 0f, 0f, 1f)
+
+/** True when the user disabled system animations (Reduce Motion / animator scale 0). */
+internal fun Context.isReduceMotionEnabled(): Boolean = runCatching {
+    Settings.Global.getFloat(contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f
+}.getOrDefault(false)
 
 @Immutable
 private data class StackEntry<T>(val depth: Int, val screen: T)
@@ -69,11 +78,11 @@ private fun rememberNavigationMotionTokens(): NavigationMotionTokens {
 private fun <T> openSpec(ms: Int) = tween<T>(ms, easing = EmphasizedDecelerate)
 
 /**
- * Opening: the new screen slides in from the end over the old one, which shifts toward the start
- * by [NavigationMotionTokens.parallax]. No alpha.
+ * Opening: the new screen slides in from the end over the old one (`zIndex = 1f`), which shifts
+ * toward the start by [NavigationMotionTokens.parallax]. No alpha.
  */
-private fun AnimatedContentTransitionScope<*>.screenOpen(tokens: NavigationMotionTokens): ContentTransform =
-    (
+private fun AnimatedContentTransitionScope<*>.screenOpen(tokens: NavigationMotionTokens): ContentTransform {
+    val transform = (
         slideIntoContainer(SlideDirection.Start, openSpec(tokens.openMs)) togetherWith
             slideOutOfContainer(
                 SlideDirection.Start,
@@ -81,6 +90,9 @@ private fun AnimatedContentTransitionScope<*>.screenOpen(tokens: NavigationMotio
                 targetOffset = { fullWidth -> (fullWidth * tokens.parallax).roundToInt() },
             )
         ) using SizeTransform(clip = false) { _, _ -> snap() }
+    transform.targetContentZIndex = 1f
+    return transform
+}
 
 /**
  * Back: the top screen slides out toward the end while the one underneath settles from its
@@ -156,13 +168,19 @@ fun <T : Any> ConversationSwitch(
     modifier: Modifier = Modifier,
     content: @Composable (T) -> Unit,
 ) {
+    val context = LocalContext.current
     val tokens = rememberNavigationMotionTokens()
+    val reduceMotion = remember(context) { context.isReduceMotionEnabled() }
     val surface = MaterialTheme.colorScheme.surface
     AnimatedContent(
         targetState = conversation,
         modifier = modifier.clipToBounds(),
         transitionSpec = {
-            if (rises) conversationRise(tokens) else ContentTransform(EnterTransition.None, ExitTransition.None)
+            if (rises && !reduceMotion) {
+                conversationRise(tokens)
+            } else {
+                ContentTransform(EnterTransition.None, ExitTransition.None)
+            }
         },
         label = "conversation switch",
     ) { shown ->
@@ -186,14 +204,16 @@ fun <T : Any> ScreenStack(
     onPop: (() -> Unit)? = null,
     content: @Composable (T) -> Unit,
 ) {
+    val context = LocalContext.current
     val tokens = rememberNavigationMotionTokens()
+    val reduceMotion = remember(context) { context.isReduceMotionEnabled() }
     val target = StackEntry(depth, screen)
     val transitionState = remember { SeekableTransitionState(target) }
     val underneath = previous?.let { StackEntry(depth - 1, it) }
 
     LaunchedEffect(target) {
         if (transitionState.currentState != target || transitionState.targetState != target) {
-            transitionState.animateTo(target)
+            if (reduceMotion) transitionState.snapTo(target) else transitionState.animateTo(target)
         }
     }
 
@@ -217,7 +237,11 @@ fun <T : Any> ScreenStack(
     transition.AnimatedContent(
         modifier = modifier.clipToBounds(),
         transitionSpec = {
-            if (targetState.depth >= initialState.depth) screenOpen(tokens) else screenClose(tokens)
+            when {
+                reduceMotion -> ContentTransform(EnterTransition.None, ExitTransition.None)
+                targetState.depth >= initialState.depth -> screenOpen(tokens)
+                else -> screenClose(tokens)
+            }
         },
     ) { entry -> content(entry.screen) }
 }
@@ -234,14 +258,20 @@ fun <T> TabSwitch(
     modifier: Modifier = Modifier,
     content: @Composable (T) -> Unit,
 ) {
+    val context = LocalContext.current
     val tokens = rememberNavigationMotionTokens()
+    val reduceMotion = remember(context) { context.isReduceMotionEnabled() }
     val holder = rememberSaveableStateHolder()
     val surface = MaterialTheme.colorScheme.surface
     AnimatedContent(
         targetState = TabEntry(tabIndex, tab),
         modifier = modifier.clipToBounds(),
         transitionSpec = {
-            tabSwitch(tokens, forward = targetState.index >= initialState.index)
+            if (reduceMotion) {
+                ContentTransform(EnterTransition.None, ExitTransition.None)
+            } else {
+                tabSwitch(tokens, forward = targetState.index >= initialState.index)
+            }
         },
         label = "tab switch",
     ) { entry ->

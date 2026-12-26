@@ -2,6 +2,7 @@ package com.afsh.messages.ui.spam
 
 import androidx.annotation.StringRes
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.padding
@@ -15,6 +16,7 @@ import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.AssistChip
@@ -62,6 +64,7 @@ import com.afsh.messages.ui.components.SectionHeading
 import com.afsh.messages.ui.components.SettingsCard
 import com.afsh.messages.ui.components.SendButton
 import com.afsh.messages.ui.components.TextFieldSlab
+import com.afsh.messages.ui.components.fadingScrollEdges
 import com.afsh.messages.ui.components.fieldMinHeight
 
 private val PhraseRowHeight = 50.dp
@@ -168,14 +171,16 @@ fun BlockedPhrasesScreen(
     }
 }
 
-/** The short mix above the list: up to five chips and the way to the rest. */
-@OptIn(ExperimentalLayoutApi::class)
+/** Short mix above the list as a fixed-height horizontal rail so tapping never shifts the list. */
 @Composable
 private fun SuggestedPhrases(featured: List<String>, onAdd: (String) -> Unit, onMore: () -> Unit) {
+    val railScroll = rememberScrollState()
     SettingsCard(stringResource(R.string.phrase_suggestions)) {
-        FlowRow(
+        Row(
             Modifier
                 .fillMaxWidth()
+                .fadingScrollEdges(railScroll)
+                .horizontalScroll(railScroll)
                 .padding(horizontal = Afsh.spacing.xs),
             horizontalArrangement = Arrangement.spacedBy(Afsh.spacing.sm),
         ) {

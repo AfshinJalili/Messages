@@ -1,17 +1,18 @@
 package com.afsh.messages.ui.settings
 
-import com.afsh.messages.helpers.formatDate
-import com.afsh.messages.helpers.CalendarSystem
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.IntrinsicSize
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -22,17 +23,17 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
@@ -41,9 +42,6 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import com.afsh.messages.ui.Afsh
-import com.afsh.messages.ui.components.AfshIcon
-import com.afsh.messages.ui.components.appLocale
 import com.afsh.commons.helpers.DATE_FORMAT_EIGHT
 import com.afsh.commons.helpers.DATE_FORMAT_FIVE
 import com.afsh.commons.helpers.DATE_FORMAT_FOUR
@@ -57,6 +55,7 @@ import com.afsh.commons.helpers.FONT_SIZE_LARGE
 import com.afsh.commons.helpers.FONT_SIZE_MEDIUM
 import com.afsh.commons.helpers.FONT_SIZE_SMALL
 import com.afsh.messages.R
+import com.afsh.messages.helpers.CalendarSystem
 import com.afsh.messages.helpers.FILE_SIZE_100_KB
 import com.afsh.messages.helpers.FILE_SIZE_1_MB
 import com.afsh.messages.helpers.FILE_SIZE_200_KB
@@ -67,22 +66,28 @@ import com.afsh.messages.helpers.FILE_SIZE_NONE
 import com.afsh.messages.helpers.LOCK_SCREEN_NOTHING
 import com.afsh.messages.helpers.LOCK_SCREEN_SENDER
 import com.afsh.messages.helpers.LOCK_SCREEN_SENDER_MESSAGE
+import com.afsh.messages.helpers.formatDate
 import com.afsh.messages.helpers.lockScreenShowsMessage
 import com.afsh.messages.helpers.lockScreenShowsSender
-import com.afsh.messages.ui.components.Choice
-import com.afsh.messages.ui.components.ChoiceDialog
-import com.afsh.messages.ui.components.ConfirmationDialog
+import com.afsh.messages.ui.Afsh
+import com.afsh.messages.ui.components.AfshIcon
+import com.afsh.messages.ui.components.ConfirmationSheet
 import com.afsh.messages.ui.components.InfoPanel
 import com.afsh.messages.ui.components.ListGroup
 import com.afsh.messages.ui.components.NavigationSetting
+import com.afsh.messages.ui.components.PickerOption
 import com.afsh.messages.ui.components.SectionHeading
-import com.afsh.messages.ui.components.SettingItem
+import com.afsh.messages.ui.components.SegmentedSetting
+import com.afsh.messages.ui.components.SettingsBottomSheetPicker
 import com.afsh.messages.ui.components.SwitchSetting
+import com.afsh.messages.ui.components.appLocale
 
 private val PreviewLineWidth = 62.dp
 private val PreviewLineHeight = 8.dp
 private val SwatchHeight = 28.dp
 private val LockPreviewIconSize = 20.dp
+private val SelectedCardBorderWidth = 1.5.dp
+private const val CARD_SELECTION_DURATION_MS = 160
 
 /** Inset of the miniature page drawn inside a theme swatch; swatch geometry, not page spacing. */
 private val PreviewPageInset = 6.dp
@@ -96,9 +101,9 @@ private val dateFormats = listOf(
     DATE_FORMAT_FIVE, DATE_FORMAT_SIX, DATE_FORMAT_SEVEN, DATE_FORMAT_EIGHT,
 )
 
-/** Which picker a page has open; saved so it survives rotation. */
+/** Which bottom sheet picker/confirmation a page has open; saved so it survives rotation. */
 private enum class Picker {
-    UNDO_SEND, FONT_SIZE, CALENDAR, DATE_FORMAT, MMS_LIMIT, LOCK_SCREEN, EMPTY_BIN, CLEAR_SEARCHES,
+    UNDO_SEND, FONT_SIZE, DATE_FORMAT, MMS_LIMIT, EMPTY_BIN, CLEAR_SEARCHES,
 }
 
 @Composable
@@ -147,10 +152,11 @@ internal fun AppearancePage(state: SettingsUiState, onEvent: (SettingsEvent) -> 
                 onCheckedChange = { onEvent(SettingsEvent.SetUseEnglish(it)) },
             )
         }
-        NavigationSetting(
-            stringResource(R.string.calendar),
-            onClick = { picker = Picker.CALENDAR },
-            value = stringResource(calendarLabel(state.calendar)),
+        SegmentedSetting(
+            label = stringResource(R.string.calendar),
+            options = CalendarSystem.entries.map { it to stringResource(calendarLabel(it)) },
+            selected = state.calendar,
+            onSelect = { onEvent(SettingsEvent.SetCalendar(it)) },
         )
         NavigationSetting(
             stringResource(R.string.date_and_time),
@@ -169,40 +175,30 @@ internal fun AppearancePage(state: SettingsUiState, onEvent: (SettingsEvent) -> 
         )
     }
     when (picker) {
-        Picker.FONT_SIZE -> ChoiceDialog(
+        Picker.FONT_SIZE -> SettingsBottomSheetPicker(
             title = stringResource(R.string.text_size),
-            choices = listOf(FONT_SIZE_SMALL, FONT_SIZE_MEDIUM, FONT_SIZE_LARGE, FONT_SIZE_EXTRA_LARGE)
-                .map { Choice(it, stringResource(fontSizeLabel(it))) },
+            options = listOf(FONT_SIZE_SMALL, FONT_SIZE_MEDIUM, FONT_SIZE_LARGE, FONT_SIZE_EXTRA_LARGE).map { size ->
+                PickerOption(
+                    value = size,
+                    title = stringResource(fontSizeLabel(size)),
+                    subtitle = stringResource(fontSizeDescription(size)),
+                )
+            },
             selected = state.fontSize,
-            dismissLabel = cancel(),
-            onChoose = {
-                picker = null
-                onEvent(SettingsEvent.SetFontSize(it))
-            },
+            onSelect = { onEvent(SettingsEvent.SetFontSize(it)) },
             onDismiss = { picker = null },
         )
 
-        Picker.CALENDAR -> ChoiceDialog(
-            title = stringResource(R.string.calendar),
-            choices = CalendarSystem.entries.map { Choice(it, stringResource(calendarLabel(it))) },
-            selected = state.calendar,
-            dismissLabel = cancel(),
-            onChoose = {
-                picker = null
-                onEvent(SettingsEvent.SetCalendar(it))
-            },
-            onDismiss = { picker = null },
-        )
-
-        Picker.DATE_FORMAT -> ChoiceDialog(
+        Picker.DATE_FORMAT -> SettingsBottomSheetPicker(
             title = stringResource(R.string.date_and_time),
-            choices = dateFormats.map { Choice(it, formatDate(it, today, state.calendar, locale)) },
-            selected = state.dateFormat,
-            dismissLabel = cancel(),
-            onChoose = {
-                picker = null
-                onEvent(SettingsEvent.SetDateFormat(it))
+            options = dateFormats.map { format ->
+                PickerOption(
+                    value = format,
+                    title = formatDate(format, today, state.calendar, locale),
+                )
             },
+            selected = state.dateFormat,
+            onSelect = { onEvent(SettingsEvent.SetDateFormat(it)) },
             onDismiss = { picker = null },
         )
 
@@ -210,40 +206,43 @@ internal fun AppearancePage(state: SettingsUiState, onEvent: (SettingsEvent) -> 
     }
 }
 
-private fun calendarLabel(calendar: CalendarSystem) = when (calendar) {
-    CalendarSystem.GREGORIAN -> R.string.calendar_gregorian
-    CalendarSystem.PERSIAN -> R.string.calendar_persian
-}
-
-private fun fontSizeLabel(size: Int) = when (size) {
-    FONT_SIZE_SMALL -> com.afsh.commons.R.string.small
-    FONT_SIZE_LARGE -> com.afsh.commons.R.string.large
-    FONT_SIZE_EXTRA_LARGE -> com.afsh.commons.R.string.extra_large
-    else -> com.afsh.commons.R.string.medium
-}
-
 /** A theme card: its name over a line in the colour it leads with. The chosen one is marked as in [AppIconPicker]. */
 @Composable
 private fun ThemeCard(theme: ThemeChoice, selected: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
     val colors = MaterialTheme.colorScheme
-    Column(
-        modifier
+    val container by animateColorAsState(
+        targetValue = if (selected) colors.secondaryContainer else colors.surface,
+        animationSpec = tween(durationMillis = CARD_SELECTION_DURATION_MS),
+        label = "theme_card_bg",
+    )
+    val content by animateColorAsState(
+        targetValue = if (selected) colors.onSecondaryContainer else colors.onSurface,
+        animationSpec = tween(durationMillis = CARD_SELECTION_DURATION_MS),
+        label = "theme_card_fg",
+    )
+    Surface(
+        modifier = modifier
             .fillMaxHeight()
             .clip(MaterialTheme.shapes.medium)
-            .background(if (selected) colors.secondaryContainer else colors.surface)
-            .selectable(selected = selected, role = Role.RadioButton, onClick = onClick)
-            .padding(vertical = Afsh.spacing.md, horizontal = Afsh.spacing.xs),
-        verticalArrangement = Arrangement.spacedBy(Afsh.spacing.sm),
-        horizontalAlignment = Alignment.CenterHorizontally,
+            .selectable(selected = selected, role = Role.RadioButton, onClick = onClick),
+        shape = MaterialTheme.shapes.medium,
+        color = container,
+        contentColor = content,
+        border = if (selected) BorderStroke(SelectedCardBorderWidth, Afsh.colors.optionSelectedBorder) else null,
     ) {
-        Text(
-            stringResource(theme.label),
-            style = MaterialTheme.typography.bodyMedium,
-            fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal,
-            color = if (selected) colors.onSecondaryContainer else colors.onSurface,
-            textAlign = TextAlign.Center,
-        )
-        ThemeSwatch(theme)
+        Column(
+            Modifier.padding(vertical = Afsh.spacing.md, horizontal = Afsh.spacing.xs),
+            verticalArrangement = Arrangement.spacedBy(Afsh.spacing.sm),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            Text(
+                stringResource(theme.label),
+                style = MaterialTheme.typography.bodyMedium,
+                fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal,
+                textAlign = TextAlign.Center,
+            )
+            ThemeSwatch(theme)
+        }
     }
 }
 
@@ -294,6 +293,12 @@ private fun ThemeSwatch(theme: ThemeChoice) {
 @Composable
 internal fun WritingPage(state: SettingsUiState, onEvent: (SettingsEvent) -> Unit) {
     var picker by rememberSaveable { mutableStateOf<Picker?>(null) }
+    val waits = mapOf(
+        0 to stringResource(R.string.setting_off),
+        UNDO_SEND_SHORT to pluralStringResource(R.plurals.seconds, UNDO_SEND_SHORT, UNDO_SEND_SHORT),
+        UNDO_SEND_MEDIUM to pluralStringResource(R.plurals.seconds, UNDO_SEND_MEDIUM, UNDO_SEND_MEDIUM),
+        UNDO_SEND_LONG to pluralStringResource(R.plurals.seconds, UNDO_SEND_LONG, UNDO_SEND_LONG),
+    )
     SectionHeading(stringResource(R.string.settings_composer))
     ListGroup {
         SwitchSetting(
@@ -311,14 +316,6 @@ internal fun WritingPage(state: SettingsUiState, onEvent: (SettingsEvent) -> Uni
             state.simpleCharacters,
             { onEvent(SettingsEvent.SetSimpleCharacters(it)) },
         )
-    }
-    val waits = mapOf(
-        0 to stringResource(R.string.setting_off),
-        UNDO_SEND_SHORT to pluralStringResource(R.plurals.seconds, UNDO_SEND_SHORT, UNDO_SEND_SHORT),
-        UNDO_SEND_MEDIUM to pluralStringResource(R.plurals.seconds, UNDO_SEND_MEDIUM, UNDO_SEND_MEDIUM),
-        UNDO_SEND_LONG to pluralStringResource(R.plurals.seconds, UNDO_SEND_LONG, UNDO_SEND_LONG),
-    )
-    ListGroup(Modifier.padding(top = Afsh.spacing.sm)) {
         NavigationSetting(
             stringResource(R.string.undo_send),
             onClick = { picker = Picker.UNDO_SEND },
@@ -331,15 +328,19 @@ internal fun WritingPage(state: SettingsUiState, onEvent: (SettingsEvent) -> Uni
         )
     }
     if (picker == Picker.UNDO_SEND) {
-        ChoiceDialog(
+        SettingsBottomSheetPicker(
             title = stringResource(R.string.undo_send),
-            choices = waits.map { (seconds, label) -> Choice(seconds, label) },
-            selected = state.undoSendSeconds,
-            dismissLabel = cancel(),
-            onChoose = {
-                picker = null
-                onEvent(SettingsEvent.SetUndoSend(it))
+            options = waits.map { (seconds, label) ->
+                PickerOption(
+                    value = seconds,
+                    title = label,
+                    subtitle = stringResource(
+                        if (seconds == 0) R.string.undo_send_off_desc else R.string.undo_send_delay_desc,
+                    ),
+                )
             },
+            selected = state.undoSendSeconds,
+            onSelect = { onEvent(SettingsEvent.SetUndoSend(it)) },
             onDismiss = { picker = null },
         )
     }
@@ -376,15 +377,19 @@ internal fun WritingPage(state: SettingsUiState, onEvent: (SettingsEvent) -> Uni
         )
     }
     if (picker == Picker.MMS_LIMIT) {
-        ChoiceDialog(
+        SettingsBottomSheetPicker(
             title = stringResource(R.string.mms_file_size_limit),
-            choices = limits.map { Choice(it.first, stringResource(it.second)) },
-            selected = state.mmsLimit,
-            dismissLabel = cancel(),
-            onChoose = {
-                picker = null
-                onEvent(SettingsEvent.SetMmsLimit(it))
+            options = limits.map { (bytes, labelRes) ->
+                PickerOption(
+                    value = bytes,
+                    title = stringResource(labelRes),
+                    subtitle = stringResource(
+                        if (bytes == FILE_SIZE_NONE) R.string.mms_limit_none_desc else R.string.mms_limit_resize_desc,
+                    ),
+                )
             },
+            selected = state.mmsLimit,
+            onSelect = { onEvent(SettingsEvent.SetMmsLimit(it)) },
             onDismiss = { picker = null },
         )
     }
@@ -393,11 +398,10 @@ internal fun WritingPage(state: SettingsUiState, onEvent: (SettingsEvent) -> Uni
 /** 27 · Settings / notifications. Alerts, sound and vibration live in Android's notification settings. */
 @Composable
 internal fun NotificationsPage(state: SettingsUiState, onEvent: (SettingsEvent) -> Unit) {
-    var picker by rememberSaveable { mutableStateOf<Picker?>(null) }
-    val lockLabels = mapOf(
-        LOCK_SCREEN_SENDER_MESSAGE to R.string.sender_and_message,
-        LOCK_SCREEN_SENDER to R.string.sender_only,
-        LOCK_SCREEN_NOTHING to com.afsh.commons.R.string.nothing,
+    val lockOptions = listOf(
+        LOCK_SCREEN_SENDER_MESSAGE to stringResource(R.string.sender_and_message),
+        LOCK_SCREEN_SENDER to stringResource(R.string.sender_only),
+        LOCK_SCREEN_NOTHING to stringResource(com.afsh.commons.R.string.nothing),
     )
     SectionHeading(stringResource(R.string.settings_alerts))
     ListGroup {
@@ -415,30 +419,18 @@ internal fun NotificationsPage(state: SettingsUiState, onEvent: (SettingsEvent) 
     SectionHeading(stringResource(R.string.settings_lock_screen))
     LockScreenPreview(state.lockScreen)
     ListGroup {
-        NavigationSetting(
-            stringResource(R.string.lock_screen_visibility),
-            onClick = { picker = Picker.LOCK_SCREEN },
-            value = stringResource(lockLabels[state.lockScreen] ?: com.afsh.commons.R.string.nothing),
-        )
-        SettingItem(
-            stringResource(R.string.per_conversation_alerts),
-            value = stringResource(R.string.per_conversation_alerts_value),
-            enabled = false,
-        )
-    }
-    if (picker == Picker.LOCK_SCREEN) {
-        ChoiceDialog(
-            title = stringResource(R.string.lock_screen_visibility),
-            choices = lockLabels.map { (value, label) -> Choice(value, stringResource(label)) },
+        SegmentedSetting(
+            label = stringResource(R.string.lock_screen_visibility),
+            options = lockOptions,
             selected = state.lockScreen,
-            dismissLabel = cancel(),
-            onChoose = {
-                picker = null
-                onEvent(SettingsEvent.SetLockScreen(it))
-            },
-            onDismiss = { picker = null },
+            onSelect = { onEvent(SettingsEvent.SetLockScreen(it)) },
         )
     }
+    InfoPanel(
+        title = stringResource(R.string.per_conversation_alerts),
+        body = stringResource(R.string.per_conversation_alerts_value),
+        modifier = Modifier.padding(top = Afsh.spacing.md),
+    )
 }
 
 /** What a locked phone shows for a new message with the current choice. */
@@ -532,7 +524,7 @@ internal fun PrivacyPage(state: SettingsUiState, onEvent: (SettingsEvent) -> Uni
         prominent = true,
     )
     if (state.oldCodes > 0) {
-        ConfirmationDialog(
+        ConfirmationSheet(
             title = stringResource(R.string.delete_old_codes),
             explanation = pluralStringResource(
                 if (state.useRecycleBin) R.plurals.old_codes_to_bin else R.plurals.old_codes_forever,
@@ -546,28 +538,22 @@ internal fun PrivacyPage(state: SettingsUiState, onEvent: (SettingsEvent) -> Uni
         )
     }
     when (picker) {
-        Picker.EMPTY_BIN -> ConfirmationDialog(
+        Picker.EMPTY_BIN -> ConfirmationSheet(
             title = stringResource(R.string.empty_bin_title),
             explanation = stringResource(R.string.empty_recycle_bin_messages_confirmation),
             confirmLabel = stringResource(R.string.recycle_bin_empty),
             dismissLabel = cancel(),
-            onConfirm = {
-                picker = null
-                onEvent(SettingsEvent.EmptyRecycleBin)
-            },
+            onConfirm = { onEvent(SettingsEvent.EmptyRecycleBin) },
             onDismiss = { picker = null },
             destructive = true,
         )
 
-        Picker.CLEAR_SEARCHES -> ConfirmationDialog(
+        Picker.CLEAR_SEARCHES -> ConfirmationSheet(
             title = stringResource(R.string.clear_recent_searches_title),
             explanation = stringResource(R.string.clear_recent_searches_text),
             confirmLabel = stringResource(R.string.clear_recent_searches),
             dismissLabel = cancel(),
-            onConfirm = {
-                picker = null
-                onEvent(SettingsEvent.ClearRecentSearches)
-            },
+            onConfirm = { onEvent(SettingsEvent.ClearRecentSearches) },
             onDismiss = { picker = null },
         )
 

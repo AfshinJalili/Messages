@@ -4,11 +4,10 @@ import android.telephony.PhoneNumberUtils
 import android.util.Patterns
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
@@ -65,25 +64,27 @@ import com.afsh.messages.ui.Afsh
 import com.afsh.messages.ui.Avatar
 import com.afsh.messages.ui.isolate
 import com.afsh.messages.ui.ltr
+import com.afsh.messages.ui.components.AfshButton
 import com.afsh.messages.ui.components.AfshIcon
 import com.afsh.messages.ui.components.AttentionNotice
-import com.afsh.messages.ui.components.Choice
 import com.afsh.messages.ui.components.ContentText
+import com.afsh.messages.ui.components.CountBadge
 import com.afsh.messages.ui.components.DisabledComposer
-import com.afsh.messages.ui.components.ChoiceDialog
 import com.afsh.messages.ui.components.GroupPosition
 import com.afsh.messages.ui.components.GroupedItem
 import com.afsh.messages.ui.components.InfoPanel
-import com.afsh.messages.ui.components.AfshButton
 import com.afsh.messages.ui.components.ListRowTokens
 import com.afsh.messages.ui.components.PageCanvas
 import com.afsh.messages.ui.components.PageContentPadding
 import com.afsh.messages.ui.components.PageScaffold
+import com.afsh.messages.ui.components.PickerOption
 import com.afsh.messages.ui.components.ScreenStack
 import com.afsh.messages.ui.components.SearchField
 import com.afsh.messages.ui.components.SectionHeading
+import com.afsh.messages.ui.components.SettingsBottomSheetPicker
 import com.afsh.messages.ui.components.TextFieldSlab
 import com.afsh.messages.ui.components.UpAction
+import com.afsh.messages.ui.components.fadingScrollEdges
 
 private val RowAvatarSize = 44.dp
 private val ChipRemoveSize = 15.dp
@@ -209,15 +210,11 @@ fun NewMessageScreen(state: NewMessageUiState, onEvent: (NewMessageEvent) -> Uni
         }
     }
     choosingNumber?.let { person ->
-        ChoiceDialog(
+        SettingsBottomSheetPicker(
             title = person.name,
-            choices = person.phones.map { Choice(it.number, it.number, it.label) },
+            options = person.phones.map { PickerOption(it.number, it.number, it.label) },
             selected = null,
-            dismissLabel = stringResource(com.afsh.commons.R.string.cancel),
-            onChoose = { number ->
-                choosingNumber = null
-                pick(Recipient(number, person.name))
-            },
+            onSelect = { number -> pick(Recipient(number, person.name)) },
             onDismiss = { choosingNumber = null },
         )
     }
@@ -273,7 +270,6 @@ private fun PickPage(
     }
 }
 
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun GroupPage(
     state: NewMessageUiState,
@@ -325,7 +321,6 @@ private fun GroupPage(
  * number, and the matching contacts. 16 · New group and the conversation's Manage people both draw it, so the two
  * never drift. [canRemove] keeps a chip without its remove button.
  */
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun PeoplePicker(
     state: NewMessageUiState,
@@ -344,12 +339,27 @@ fun PeoplePicker(
     LazyColumn(modifier, contentPadding = contentPadding) {
         if (chosen.isNotEmpty()) {
             item(key = "chosen") {
-                FlowRow(
-                    Modifier.padding(bottom = Afsh.spacing.md),
+                val railScroll = rememberScrollState()
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(bottom = Afsh.spacing.md),
+                    verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(Afsh.spacing.sm),
-                    verticalArrangement = Arrangement.spacedBy(Afsh.spacing.sm),
                 ) {
-                    chosen.forEach { recipient -> ChosenChip(recipient, if (canRemove(recipient)) ({ onRemove(recipient) }) else null) }
+                    CountBadge(chosen.size)
+                    Row(
+                        modifier = Modifier
+                            .weight(1f)
+                            .fadingScrollEdges(railScroll)
+                            .horizontalScroll(railScroll),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(Afsh.spacing.sm),
+                    ) {
+                        chosen.forEach { recipient ->
+                            ChosenChip(recipient, if (canRemove(recipient)) ({ onRemove(recipient) }) else null)
+                        }
+                    }
                 }
             }
         }
@@ -559,7 +569,12 @@ private fun ChosenChip(recipient: Recipient, onRemove: (() -> Unit)?) {
             .padding(start = Afsh.spacing.md, end = if (onRemove == null) Afsh.spacing.md else 0.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        ContentText(recipient.name, style = MaterialTheme.typography.labelMedium, color = colors.onSecondaryContainer)
+        ContentText(
+            recipient.name,
+            style = MaterialTheme.typography.labelMedium,
+            color = colors.onSecondaryContainer,
+            maxLines = 1,
+        )
         if (onRemove != null) {
             IconButton(onClick = onRemove, modifier = Modifier.semantics { contentDescription = remove }) {
                 Icon(AfshIcon.Close.painter(), contentDescription = null, tint = colors.primary, modifier = Modifier.size(ChipRemoveSize))

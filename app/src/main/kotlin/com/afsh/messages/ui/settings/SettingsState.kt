@@ -3,8 +3,13 @@ package com.afsh.messages.ui.settings
 import com.afsh.messages.helpers.CalendarSystem
 import androidx.annotation.StringRes
 import androidx.compose.runtime.Immutable
+import com.afsh.commons.helpers.FONT_SIZE_EXTRA_LARGE
+import com.afsh.commons.helpers.FONT_SIZE_LARGE
+import com.afsh.commons.helpers.FONT_SIZE_SMALL
 import com.afsh.messages.R
 import com.afsh.messages.helpers.AppIcon
+import com.afsh.messages.helpers.LOCK_SCREEN_SENDER
+import com.afsh.messages.helpers.LOCK_SCREEN_SENDER_MESSAGE
 import com.afsh.messages.helpers.SwipeAction
 
 /** The Settings pages, each reached from the overview (24) by a row of the same name (R5-35). */
@@ -29,6 +34,35 @@ enum class ThemeChoice(@StringRes val label: Int) {
     SYSTEM(R.string.theme_system),
     DARK(R.string.theme_dark),
     LIGHT(R.string.theme_light),
+}
+
+@StringRes
+internal fun fontSizeLabel(size: Int) = when (size) {
+    FONT_SIZE_SMALL -> com.afsh.commons.R.string.small
+    FONT_SIZE_LARGE -> com.afsh.commons.R.string.large
+    FONT_SIZE_EXTRA_LARGE -> com.afsh.commons.R.string.extra_large
+    else -> com.afsh.commons.R.string.medium
+}
+
+@StringRes
+internal fun fontSizeDescription(size: Int) = when (size) {
+    FONT_SIZE_SMALL -> R.string.text_size_small_desc
+    FONT_SIZE_LARGE -> R.string.text_size_large_desc
+    FONT_SIZE_EXTRA_LARGE -> R.string.text_size_extra_large_desc
+    else -> R.string.text_size_medium_desc
+}
+
+@StringRes
+internal fun lockScreenLabel(visibility: Int) = when (visibility) {
+    LOCK_SCREEN_SENDER_MESSAGE -> R.string.sender_and_message
+    LOCK_SCREEN_SENDER -> R.string.sender_only
+    else -> com.afsh.commons.R.string.nothing
+}
+
+@StringRes
+internal fun calendarLabel(calendar: CalendarSystem) = when (calendar) {
+    CalendarSystem.GREGORIAN -> R.string.calendar_gregorian
+    CalendarSystem.PERSIAN -> R.string.calendar_persian
 }
 
 /** A backup opened for 31, before anything is written. */
