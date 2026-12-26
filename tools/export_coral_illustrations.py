@@ -1,18 +1,16 @@
 #!/usr/bin/env python3
-"""Recolor the props of every drawing for the coral theme; the character is never touched.
+"""Recolor blue/mint props of source drawings to coral palette tokens (crimson, blush, amber).
 
-Reads   app/src/main/assets/illustrations/<name>[_dark].webp        (the blue theme's drawings)
-Writes  app/src/main/assets/illustrations/coral/<name>[_dark].webp
+Blue (`app/src/main/assets/illustrations/`) and coral (`.../coral/`) now ship independent character
+sets, so this helper is only for recoloring a source file that already belongs to the coral cast
+(pass `--source-dir <dir>` and explicit file stems). Lightness and alpha are preserved.
 
-The blue theme's props are cobalt, sky and mint. Nothing on the character is: her hair, skin,
-burgundy and charcoal sit at other hues, so a prop is whatever has a blue or mint hue and enough
-chroma to be a color at all. Lightness and alpha are kept, so shading, outlines and glows survive.
-
-  uv run --with pillow --with numpy --with scikit-image tools/export_coral_illustrations.py [name…]
+  uv run --with pillow --with numpy --with scikit-image \\
+      tools/export_coral_illustrations.py --source-dir <dir> <name…>
 """
 from __future__ import annotations
 
-import sys
+import argparse
 from pathlib import Path
 
 import numpy as np
@@ -69,13 +67,19 @@ def coral(image: Image.Image, gold_shield: bool) -> Image.Image:
     return Image.fromarray((np.dstack([rgb, rgba[..., 3]]) * 255).round().astype('uint8'), 'RGBA')
 
 
-def main(names: list[str]) -> None:
+def main(argv: list[str]) -> None:
+    parser = argparse.ArgumentParser(description='Recolor blue/mint props of coral-cast drawings.')
+    parser.add_argument('--source-dir', type=Path, required=True, help='Folder holding blue-propped coral-cast WebPs')
+    parser.add_argument('names', nargs='+', help='File stems (without .webp) to recolor into illustrations/coral/')
+    args = parser.parse_args(argv)
     CORAL.mkdir(exist_ok=True)
-    for name in names or sorted(path.stem for path in ASSETS.glob('*.webp')):
-        drawing = coral(Image.open(ASSETS / f'{name}.webp'), name.removesuffix('_dark') in GOLD_SHIELD)
+    for name in args.names:
+        drawing = coral(Image.open(args.source_dir / f'{name}.webp'), name.removesuffix('_dark') in GOLD_SHIELD)
         drawing.save(CORAL / f'{name}.webp', quality=86, method=6)
         print(f'coral/{name}.webp')
 
 
 if __name__ == '__main__':
+    import sys
+
     main(sys.argv[1:])

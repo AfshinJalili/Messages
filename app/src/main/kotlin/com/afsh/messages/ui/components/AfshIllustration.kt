@@ -76,7 +76,7 @@ enum class AfshIllustration(
     EmptyUnread("empty_unread", 1.14f, 401, AfshIcon.CheckAll),
     ;
 
-    /** The coral drawings are the blue ones with recolored props, made by `tools/export_coral_illustrations.py`. */
+    /** Each palette ships its own character set: blue in `illustrations/`, coral in `illustrations/coral/`. */
     internal fun assetPath(palette: AppPalette, dark: Boolean): String {
         val folder = when (palette) {
             AppPalette.BLUE -> ASSET_DIR
