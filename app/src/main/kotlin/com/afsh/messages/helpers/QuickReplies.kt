@@ -7,7 +7,7 @@ import kotlinx.serialization.builtins.serializer
 
 internal const val QUICK_REPLIES = "quick_replies"
 
-/** Texts ready to send, in the composer's sheet and under a notification. Starts with a few in the app's language. */
+/** Texts ready to send from the composer's quick-replies sheet. Starts with a few in the app's language. */
 var Context.quickReplies: List<String>
     get() = if (config.hasStored(QUICK_REPLIES)) {
         config.storedList(QUICK_REPLIES, String.serializer())

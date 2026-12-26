@@ -7,10 +7,10 @@
 -->
 <resources>
     <integer name="motion_open_ms">220</integer>
-    <integer name="motion_close_ms">220</integer>
+    <integer name="motion_close_ms">195</integer>
     <integer name="motion_tab_ms">120</integer>
     <!-- Underneath screen shifts this fraction of its width toward the start when covered. -->
-    <item name="motion_parallax" type="dimen" format="float">0.25</item>
+    <item name="motion_parallax" type="dimen" format="float">0.24</item>
     <!-- Incoming tab starts this fraction of its width off-screen, then covers the outgoing tab. -->
     <item name="motion_tab_shift" type="dimen" format="float">0.30</item>
 </resources>

@@ -2,7 +2,7 @@
 <!-- Back: screen underneath settles from its parallax offset. -->
 <translate xmlns:android="http://schemas.android.com/apk/res/android"
     android:duration="@integer/motion_close_ms"
-    android:fromXDelta="-25%p"
+    android:fromXDelta="-24%p"
     android:interpolator="@interpolator/emphasized_decelerate"
     android:toXDelta="0"
     android:fillEnabled="true"

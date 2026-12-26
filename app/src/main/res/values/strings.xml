@@ -421,8 +421,6 @@
     <string name="settings_your_experience">Your experience</string>
     <string name="settings_control">Control</string>
     <string name="settings_appearance">Appearance</string>
-    <string name="settings_appearance_summary">Theme, text size, language, dates</string>
-    <string name="settings_notifications_summary">Alerts and lock screen</string>
     <string name="settings_writing">Writing &amp; sending</string>
     <string name="settings_writing_summary">Composer, MMS and delivery</string>
     <string name="settings_interactions">Interactions</string>
@@ -435,10 +433,10 @@
     <string name="about_app">About</string>
     <string name="about_summary">App information and help</string>
     <string name="help_and_support">Help &amp; support</string>
-    <string name="about_updates">Updates</string>
     <string name="check_for_updates">Check for updates</string>
     <string name="check_for_updates_summary">Opens the download page</string>
     <string name="app_version_value" translatable="false">%1$s (%2$d)</string>
+    <string name="settings_footer" translatable="false">%1$s · %2$s</string>
     <string name="privacy_information">Privacy information</string>
     <string name="privacy_information_text">Messages stay on this phone. The app needs no account and sends nothing anywhere but your carrier. Backups are files you create and keep yourself.</string>
     <string name="open_source_licenses">Open-source licenses</string>
@@ -446,6 +444,10 @@
     <string name="swipe_in_the_inbox">Swipe in the inbox</string>
     <string name="swipe_right">Swipe right</string>
     <string name="swipe_left">Swipe left</string>
+    <string name="swipe_action_archive_desc">Move out of the inbox without deleting</string>
+    <string name="swipe_action_delete_desc">Move to Recycle Bin or delete</string>
+    <string name="swipe_action_mute_desc">Silence notifications for the conversation</string>
+    <string name="swipe_action_none_desc">Do nothing on swipe</string>
     <string name="archive_behavior">Archive behavior</string>
     <string name="keep_archived_on">On · New messages stay in Archive until you move them.</string>
     <string name="keep_archived_off">Off · A new message brings the conversation back to the inbox.</string>
@@ -462,6 +464,14 @@
     <string name="settings_reading">Reading</string>
     <string name="text_size">Text size</string>
     <string name="text_size_value">%s · follows system size</string>
+    <string name="text_size_small_desc">Compact — fits more messages on screen</string>
+    <string name="text_size_medium_desc">Default comfortable reading size</string>
+    <string name="text_size_large_desc">Easier to scan at a glance</string>
+    <string name="text_size_extra_large_desc">Maximum readability</string>
+    <string name="undo_send_off_desc">Messages send right away</string>
+    <string name="undo_send_delay_desc">Brief pause so you can cancel before sending</string>
+    <string name="mms_limit_none_desc">Send photos at their original size</string>
+    <string name="mms_limit_resize_desc">Compress larger photos to fit carrier limits</string>
     <string name="calendar">Calendar</string>
     <string name="calendar_gregorian">Gregorian</string>
     <string name="calendar_persian">Jalali (Solar Hijri)</string>

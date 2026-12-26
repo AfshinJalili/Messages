@@ -144,9 +144,6 @@ class NotificationHelper(private val context: Context) {
             val replyLabel = context.getString(R.string.reply)
             val remoteInput = RemoteInput.Builder(REPLY)
                 .setLabel(replyLabel)
-                .setChoices(
-                    if (warning == null) context.quickReplies.take(NOTIFICATION_REPLIES).toTypedArray() else null,
-                )
                 .build()
 
             val replyIntent = Intent(context, DirectReplyReceiver::class.java).apply {
@@ -168,6 +165,7 @@ class NotificationHelper(private val context: Context) {
                 replyPendingIntent
             )
                 .addRemoteInput(remoteInput)
+                .setAllowGeneratedReplies(false)
                 .build()
         }
 
@@ -390,9 +388,6 @@ class NotificationHelper(private val context: Context) {
     private companion object {
         /** Sets a thread's "not sent" notification apart from its message notification, which has the same id. */
         const val SEND_FAILURE_TAG = "send_failure"
-
-        /** Ready replies that fit under a notification. */
-        const val NOTIFICATION_REPLIES = 3
         const val SHOWN_MESSAGE_IDS = "com.afsh.messages.shown_message_ids"
         const val SHOWN_MESSAGES_ARE_MMS = "com.afsh.messages.shown_messages_are_mms"
     }

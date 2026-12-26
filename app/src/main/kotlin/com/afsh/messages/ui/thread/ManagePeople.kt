@@ -27,9 +27,9 @@ import androidx.compose.ui.res.stringResource
 import com.afsh.messages.R
 import com.afsh.messages.ui.Afsh
 import com.afsh.messages.ui.components.AfshIcon
-import com.afsh.messages.ui.components.Choice
-import com.afsh.messages.ui.components.ChoiceDialog
 import com.afsh.messages.ui.components.PageCanvas
+import com.afsh.messages.ui.components.PickerOption
+import com.afsh.messages.ui.components.SettingsBottomSheetPicker
 import com.afsh.messages.ui.newmessage.NewMessageUiState
 import com.afsh.messages.ui.newmessage.PeoplePicker
 import com.afsh.messages.ui.newmessage.Person
@@ -114,15 +114,11 @@ fun ManagePeoplePanel(
         }
     }
     choosingNumber?.let { person ->
-        ChoiceDialog(
+        SettingsBottomSheetPicker(
             title = person.name,
-            choices = person.phones.map { Choice(it.number, it.number, it.label) },
+            options = person.phones.map { PickerOption(it.number, it.number, it.label) },
             selected = null,
-            dismissLabel = stringResource(com.afsh.commons.R.string.cancel),
-            onChoose = { number ->
-                choosingNumber = null
-                add(Recipient(number, person.name))
-            },
+            onSelect = { number -> add(Recipient(number, person.name)) },
             onDismiss = { choosingNumber = null },
         )
     }

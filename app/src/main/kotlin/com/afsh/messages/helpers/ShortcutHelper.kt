@@ -59,6 +59,7 @@ class ShortcutHelper(private val context: Context) {
         }
 
         val shortcut = ShortcutInfoCompat.Builder(context, conv.threadId.toString()).apply {
+            setActivity(AppIcon.current(context).component(context))
             setShortLabel(conv.title)
             setLongLabel(conv.title)
             setIsConversation()

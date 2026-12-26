@@ -163,11 +163,11 @@ Inbox, Library, and Settings are three tabs of `MainActivity` (`TabSwitch` + `Se
 
 | Motion | Behaviour | Duration | Easing |
 | --- | --- | --- | --- |
-| Open screen (Activity theme or in-Activity `ScreenStack`) | New screen slides in from the end edge; the screen underneath shifts toward the start by `motion_parallax` (25% of width) | `motion_open_ms` (220ms) | Emphasized decelerate |
-| Close screen (Back, up, predictive back) | Exact reverse of open | `motion_close_ms` (220ms) | Emphasized decelerate |
-| Switch bottom-nav / rail tabs (`TabSwitch`) | Opaque incoming pane slides in by `motion_tab_shift` (30% of width) over the outgoing pane, which stays put until covered and dropped; saveable state is kept per tab | `motion_tab_ms` (120ms) | Emphasized decelerate |
+| Open screen (Activity theme or in-Activity `ScreenStack`) | New screen slides in from the end edge over the outgoing screen (`zIndex = 1f`); the screen underneath shifts toward the start by `motion_parallax` (24% of width) | `motion_open_ms` (220ms) | Snappy decelerate (`CubicBezierEasing(0.2f, 0f, 0f, 1f)`) |
+| Close screen (Back, up, predictive back) | Outgoing top screen slides out cleanly over the returning underlying screen, which settles from 24% parallax | `motion_close_ms` (195ms) | Snappy decelerate (`CubicBezierEasing(0.2f, 0f, 0f, 1f)`) |
+| Switch bottom-nav / rail tabs (`TabSwitch`) | Opaque incoming pane slides in by `motion_tab_shift` (30% of width) over the outgoing pane, which stays put until covered and dropped; saveable state is kept per tab | `motion_tab_ms` (120ms) | Snappy decelerate (`CubicBezierEasing(0.2f, 0f, 0f, 1f)`) |
 
-RTL mirrors start/end automatically: Compose uses `SlideDirection.Start`/`End`, and Activity XML ships mirrored sets under `anim-ldrtl/`. Predictive back on Android 14+ drives the same close motion for Activities (theme `windowAnimationStyle`) and for in-Activity stacks (`SeekableTransitionState` in `ScreenStack`).
+RTL mirrors start/end automatically: Compose uses `SlideDirection.Start`/`End`, and Activity XML ships mirrored sets under `anim-ldrtl/`. System Reduce Motion (`Settings.Global.ANIMATOR_DURATION_SCALE == 0f`) disables Compose slide animations cleanly. Predictive back on Android 14+ drives the same close motion for Activities (theme `windowAnimationStyle`) and for in-Activity stacks (`SeekableTransitionState` in `ScreenStack`).
 
 Do not invent per-screen transition specs, `Crossfade`, or `fadeIn`/`fadeOut` for navigation, and do not call `overridePendingTransition` / `overrideActivityTransition`. Change tokens in `motion.xml`, the shared specs in `Motion.kt` / `res/anim`, and `AfshWindowAnimation` only. `tests/check_motion.py` fails on navigation fades, ad-hoc screen transition specs outside `Motion.kt`, alpha in `screen_*.xml`, a revived `ScreenMotion` / `SettingsActivity`, or missing theme window animations.
 

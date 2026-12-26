@@ -44,8 +44,10 @@ class NotificationReplyChecks {
             }
             val notification = manager.activeNotifications.first { it.id == threadId.hashCode() }.notification
             check(notification.actions.orEmpty().any { action ->
-                action.remoteInputs.orEmpty().any { it.resultKey == REPLY && it.allowFreeFormInput }
-            }) { "Sender-only notification is missing its quick reply input" }
+                action.remoteInputs.orEmpty().any {
+                    it.resultKey == REPLY && it.allowFreeFormInput && it.choices.isNullOrEmpty()
+                }
+            }) { "Sender-only notification is missing its reply input or still exposes quick-reply chips" }
             // What the setting does: the body is nowhere in the notification's visible text.
             val shown = listOf(Notification.EXTRA_TITLE, Notification.EXTRA_TEXT, Notification.EXTRA_BIG_TEXT, Notification.EXTRA_SUB_TEXT)
                 .mapNotNull { notification.extras.getCharSequence(it)?.toString() }

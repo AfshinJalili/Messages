@@ -28,6 +28,7 @@ import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
+import com.afsh.messages.helpers.AppIcon
 import com.afsh.messages.helpers.AppPalette
 import com.afsh.messages.helpers.afshPalette
 import com.afsh.messages.helpers.primaryRoleColor
@@ -215,6 +216,7 @@ class MainActivity : SimpleActivity(), UndoDeletion.UndoHost {
             }
         }
         super.onCreate(savedInstanceState)
+        AppIcon.current(this).applySplash(this)
         setContentView(root)
         onboardingSpamFilter = config.ruleFilterEnabled
         onboardingCalendar = config.calendarSystem
@@ -928,6 +930,7 @@ class MainActivity : SimpleActivity(), UndoDeletion.UndoHost {
         val intent = Intent(this, NewConversationActivity::class.java)
         intent.action = Intent.ACTION_VIEW
         return ShortcutInfoCompat.Builder(this, "new_conversation")
+            .setActivity(AppIcon.current(this).component(this))
             .setShortLabel(newEvent)
             .setLongLabel(newEvent)
             .setIcon(IconCompat.createWithBitmap(bmp))

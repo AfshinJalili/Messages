@@ -121,6 +121,17 @@ data class AfshColors(
     val searchMatchActive: ColorRole = ColorRole.Unspecified,
     /** The theme picker's pictures of each theme: a page ([ColorRole.container]) and its line. */
     val themePreview: ThemePreview = ThemePreview.Unspecified,
+    /** Tinted rounded-square leading icons in Settings (Accent / Subtle / Danger). */
+    val iconAccent: ColorRole = ColorRole.Unspecified,
+    val iconSubtle: ColorRole = ColorRole.Unspecified,
+    val iconDanger: ColorRole = ColorRole.Unspecified,
+    /** Selected option card fill and outline inside [SettingsBottomSheetPicker]. */
+    val optionSelected: ColorRole = ColorRole.Unspecified,
+    val optionSelectedBorder: Color = Color.Unspecified,
+    /** Hairline border for segmented tracks and unselected picker cards. */
+    val subtleBorder: Color = Color.Unspecified,
+    /** Muted caption text such as the centered version footer in Settings. */
+    val mutedText: Color = Color.Unspecified,
 )
 
 /** How the light and dark themes look in a small picture of each. */
@@ -645,6 +656,12 @@ object AfshCorners {
     /** Top of the bottom sheet that holds the attachment and thread actions. */
     val Sheet: Shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)
 
+    /** Tinted rounded-square leading icon badge on Settings rows (34dp, 10dp radius). */
+    val SettingIcon: Shape = RoundedCornerShape(10.dp)
+
+    /** Active pill inside a segmented control track (9dp radius inside a 12dp small track). */
+    val Segment: Shape = RoundedCornerShape(9.dp)
+
     /** The SIM badge: square-ish with a cut top-right corner, which tells SIM 1 from SIM 2 without colour. */
     val SimTile: Shape = AbsoluteRoundedCornerShape(topLeft = 2.dp, topRight = 5.dp, bottomRight = 2.dp, bottomLeft = 2.dp)
 
@@ -703,6 +720,13 @@ fun AfshTheme(
             light = ColorRole(light.surface, light.primary),
             dark = ColorRole(night.surface, night.primary),
         ),
+        iconAccent = ColorRole(scheme.primary.copy(alpha = 0.14f), scheme.primary),
+        iconSubtle = ColorRole(scheme.onSurfaceVariant.copy(alpha = 0.12f), scheme.onSurfaceVariant),
+        iconDanger = ColorRole(scheme.error.copy(alpha = 0.14f), scheme.error),
+        optionSelected = ColorRole(scheme.primary.copy(alpha = 0.13f), scheme.onSurface),
+        optionSelectedBorder = scheme.primary.copy(alpha = 0.65f),
+        subtleBorder = scheme.outlineVariant.copy(alpha = 0.55f),
+        mutedText = scheme.onSurfaceVariant.copy(alpha = 0.78f),
     )
     MaterialTheme(
         colorScheme = scheme,

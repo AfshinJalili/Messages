@@ -2,6 +2,7 @@ package com.afsh.messages.activities
 
 import com.afsh.commons.activities.BaseSimpleActivity
 import com.afsh.messages.R
+import com.afsh.messages.helpers.AppIcon
 import com.afsh.messages.helpers.afshXmlTheme
 
 open class SimpleActivity : BaseSimpleActivity() {
@@ -23,8 +24,12 @@ open class SimpleActivity : BaseSimpleActivity() {
         super.setTheme(afshXmlTheme(root = isTaskRootTheme))
     }
 
-    // One launcher icon.
-    override fun getAppIconIDs() = arrayListOf(R.mipmap.ic_launcher)
+    // Single source of truth: AppIcon owns the active launcher icon and Recents task description.
+    override fun getAppIconIDs() = arrayListOf(AppIcon.current(this).image)
+
+    override fun updateRecentsAppIcon() {
+        AppIcon.current(this).applyTaskDescription(this)
+    }
 
     override fun getAppLauncherName() = getString(R.string.app_launcher_name)
 

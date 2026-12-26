@@ -31,6 +31,9 @@ import com.afsh.commons.helpers.DATE_FORMAT_ONE
 import com.afsh.commons.helpers.FONT_SIZE_LARGE
 import com.afsh.messages.helpers.AppIcon
 import com.afsh.messages.helpers.CalendarSystem
+import com.afsh.messages.helpers.LOCK_SCREEN_NOTHING
+import com.afsh.messages.helpers.LOCK_SCREEN_SENDER
+import com.afsh.messages.helpers.LOCK_SCREEN_SENDER_MESSAGE
 import com.afsh.messages.helpers.SwipeAction
 import com.afsh.messages.helpers.formatDate
 import com.afsh.messages.ui.AfshTheme
@@ -132,17 +135,44 @@ class SettingsPageChecks {
         check(events == AppIcon.entries.map { SettingsEvent.SetAppIcon(it) }) { "Events $events" }
     }
 
-    /** The calendar is its own choice, beside the language, and the date-format sample is written in it. */
+    /** The calendar is an inline 1-tap segmented choice beside the date-format sample written in it. */
     @Test
     fun appearancePicksTheCalendarAndWritesTheSampleInIt() {
         val events = mutableListOf<SettingsEvent>()
         show(SettingsPage.APPEARANCE, sample.copy(calendar = CalendarSystem.PERSIAN)) { events += it }
         val jalaliDate = formatDate(DATE_FORMAT_ONE, System.currentTimeMillis(), CalendarSystem.PERSIAN)
         compose.onNode(hasText(jalaliDate, substring = true)).performScrollTo().assertExists()
-        link(text(R.string.calendar)).performScrollTo().assertTarget().performClick()
-        choice(text(R.string.calendar_persian)).assertIsSelected()
-        choice(text(R.string.calendar_gregorian)).performClick()
+        choice(text(R.string.calendar_persian)).performScrollTo().assertIsSelected().assertTarget()
+        choice(text(R.string.calendar_gregorian)).performScrollTo().assertTarget().performClick()
         check(events.last() == SettingsEvent.SetCalendar(CalendarSystem.GREGORIAN)) { "Events $events" }
+    }
+
+    @Test
+    fun notificationsLockScreenVisibilitySwitchesInline() {
+        val events = mutableListOf<SettingsEvent>()
+        show(SettingsPage.NOTIFICATIONS, sample.copy(lockScreen = LOCK_SCREEN_SENDER_MESSAGE)) { events += it }
+        choice(text(R.string.sender_and_message)).performScrollTo().assertIsSelected().assertTarget()
+        choice(text(R.string.sender_only)).performScrollTo().assertTarget().performClick()
+        check(events.last() == SettingsEvent.SetLockScreen(LOCK_SCREEN_SENDER)) { "Events $events" }
+        choice(text(com.afsh.commons.R.string.nothing)).performScrollTo().performClick()
+        check(events.last() == SettingsEvent.SetLockScreen(LOCK_SCREEN_NOTHING)) { "Events $events" }
+    }
+
+    @Test
+    fun interactionsSwipeActionOpensBottomSheetPicker() {
+        val events = mutableListOf<SettingsEvent>()
+        show(SettingsPage.INTERACTIONS) { events += it }
+        link(text(R.string.swipe_right)).performScrollTo().assertTarget().performClick()
+        compose.onNode(isSheet(text(R.string.swipe_right))).assertExists()
+        choice(text(SwipeAction.ARCHIVE.label)).assertIsSelected()
+        choice(text(SwipeAction.MUTE.label)).performClick()
+        check(events.last() == SettingsEvent.SetSwipe(towardsRight = true, action = SwipeAction.MUTE)) { "Events $events" }
+    }
+
+    @Test
+    fun overviewShowsVersionFooter() {
+        show(SettingsPage.OVERVIEW) {}
+        compose.onNode(hasText(sample.version, substring = true)).performScrollTo().assertExists()
     }
 
     /** Settings shows the same Library badge as the inbox: pages read the shared counts. */

@@ -2,8 +2,10 @@ package com.afsh.messages.ui.settings
 
 import android.content.Context
 import androidx.appcompat.content.res.AppCompatResources
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -17,6 +19,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -41,6 +44,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
 private val IconSize = 52.dp
+private val IconSelectedBorderWidth = 1.5.dp
+private const val ICON_SELECTION_DURATION_MS = 160
 
 /** The launcher icons side by side; the chosen one also gives the app its colors and drawings. */
 @Composable
@@ -67,24 +72,39 @@ internal fun AppIconPicker(chosen: AppIcon, onChoose: (AppIcon) -> Unit) {
 @Composable
 private fun AppIconCard(icon: AppIcon, selected: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
     val colors = MaterialTheme.colorScheme
-    Column(
-        modifier
+    val container by animateColorAsState(
+        targetValue = if (selected) colors.secondaryContainer else colors.surface,
+        animationSpec = tween(durationMillis = ICON_SELECTION_DURATION_MS),
+        label = "icon_card_bg",
+    )
+    val content by animateColorAsState(
+        targetValue = if (selected) colors.onSecondaryContainer else colors.onSurface,
+        animationSpec = tween(durationMillis = ICON_SELECTION_DURATION_MS),
+        label = "icon_card_fg",
+    )
+    Surface(
+        modifier = modifier
             .fillMaxHeight()
             .clip(MaterialTheme.shapes.medium)
-            .background(if (selected) colors.secondaryContainer else colors.surface)
-            .selectable(selected = selected, role = Role.RadioButton, onClick = onClick)
-            .padding(vertical = Afsh.spacing.md, horizontal = Afsh.spacing.xs),
-        verticalArrangement = Arrangement.spacedBy(Afsh.spacing.sm),
-        horizontalAlignment = Alignment.CenterHorizontally,
+            .selectable(selected = selected, role = Role.RadioButton, onClick = onClick),
+        shape = MaterialTheme.shapes.medium,
+        color = container,
+        contentColor = content,
+        border = if (selected) BorderStroke(IconSelectedBorderWidth, Afsh.colors.optionSelectedBorder) else null,
     ) {
-        LauncherIcon(icon)
-        Text(
-            stringResource(icon.label),
-            style = MaterialTheme.typography.bodyMedium,
-            fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal,
-            color = if (selected) colors.onSecondaryContainer else colors.onSurface,
-            textAlign = TextAlign.Center,
-        )
+        Column(
+            Modifier.padding(vertical = Afsh.spacing.md, horizontal = Afsh.spacing.xs),
+            verticalArrangement = Arrangement.spacedBy(Afsh.spacing.sm),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            LauncherIcon(icon)
+            Text(
+                stringResource(icon.label),
+                style = MaterialTheme.typography.bodyMedium,
+                fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal,
+                textAlign = TextAlign.Center,
+            )
+        }
     }
 }
 

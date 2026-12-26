@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Dark Android 12+ splash base: Theme.Afsh.Splash.Red/Single/White inherit this background. -->
+    <style name="Theme.Afsh.Splash" parent="Theme.SplashScreen">
+        <item name="windowSplashScreenBackground">@color/m3_surface_dark</item>
+        <item name="windowSplashScreenAnimatedIcon">@mipmap/ic_launcher</item>
+        <item name="android:windowSplashScreenBackground">@color/m3_surface_dark</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@mipmap/ic_launcher</item>
+        <item name="postSplashScreenTheme">@style/AppTheme.Afsh.Root.Dark</item>
+    </style>
+</resources>
