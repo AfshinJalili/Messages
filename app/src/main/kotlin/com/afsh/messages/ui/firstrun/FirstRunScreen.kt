@@ -9,8 +9,10 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -76,7 +78,6 @@ import com.afsh.messages.ui.tabular
 import kotlinx.coroutines.launch
 
 private val OnboardingHeadlineMaxWidth = 320.dp
-private val OnboardingHeadlineMinHeight = 56.dp
 private val ActiveDotWidth = 24.dp
 private val InactiveDotWidth = 8.dp
 private val DotHeight = 6.dp
@@ -220,34 +221,19 @@ private fun OnboardingTourPage(
                 .fillMaxWidth(),
         ) { index ->
             val page = OnboardingPages[index]
-            Column(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .verticalScroll(rememberScrollState())
-                    .padding(bottom = Afsh.spacing.xs),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(Afsh.spacing.sm),
+            OnboardingAnchoredStage(
+                illustration = page.illustration,
+                title = stringResource(page.titleRes),
             ) {
-                AfshIllustrationImage(page.illustration, sharedHeight = true)
-                Box(
-                    modifier = Modifier
-                        .widthIn(max = OnboardingHeadlineMaxWidth)
-                        .heightIn(min = OnboardingHeadlineMinHeight),
-                    contentAlignment = Alignment.TopCenter,
-                ) {
-                    Text(
-                        text = stringResource(page.titleRes),
-                        style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.SemiBold),
-                        color = colors.onSurface,
-                        textAlign = TextAlign.Center,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .semantics { heading() },
-                    )
-                }
                 when (page.kind) {
                     OnboardingSlideKind.WELCOME -> WelcomeHighlightsCard()
-                    OnboardingSlideKind.PRIVACY -> Unit
+                    OnboardingSlideKind.PRIVACY -> Text(
+                        text = stringResource(R.string.onboarding_privacy_subtitle),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = colors.onSurfaceVariant,
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier.widthIn(max = OnboardingHeadlineMaxWidth),
+                    )
                     OnboardingSlideKind.SPAM -> SpamFilterToggleCard(
                         enabled = spamFilterEnabled,
                         onToggle = { onEvent(FirstRunEvent.SetSpamFilter(it)) },
@@ -301,6 +287,65 @@ private fun OnboardingTourPage(
             onBecomeDefault = { onEvent(FirstRunEvent.BecomeDefault) },
             onDismiss = { showGuideSheet = false },
         )
+    }
+}
+
+/**
+ * Bottom-anchored onboarding layout: pins the headline and [supportingContent] at a fixed comfortable
+ * gap above the primary button while centering the full-presence [illustration] in the open stage above,
+ * and scrolls safely on short screens or large font scales.
+ */
+@Composable
+private fun OnboardingAnchoredStage(
+    illustration: AfshIllustration,
+    title: String,
+    supportingContent: @Composable () -> Unit,
+) {
+    val colors = MaterialTheme.colorScheme
+    BoxWithConstraints(Modifier.fillMaxSize()) {
+        val viewportHeight = maxHeight
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .verticalScroll(rememberScrollState())
+                .heightIn(min = viewportHeight)
+                .padding(bottom = Afsh.spacing.sm),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.SpaceBetween,
+        ) {
+            Spacer(Modifier)
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(vertical = Afsh.spacing.sm),
+                contentAlignment = Alignment.Center,
+            ) {
+                AfshIllustrationImage(illustration)
+            }
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(top = Afsh.spacing.sm),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(Afsh.spacing.md),
+            ) {
+                Box(
+                    modifier = Modifier.widthIn(max = OnboardingHeadlineMaxWidth),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text(
+                        text = title,
+                        style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.SemiBold),
+                        color = colors.onSurface,
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .semantics { heading() },
+                    )
+                }
+                supportingContent()
+            }
+        }
     }
 }
 
@@ -612,51 +657,37 @@ private fun PermissionsPage(onEvent: (FirstRunEvent) -> Unit) {
             )
         }
 
-        Column(
+        Box(
             modifier = Modifier
                 .weight(1f)
-                .fillMaxWidth()
-                .verticalScroll(rememberScrollState())
-                .padding(vertical = Afsh.spacing.sm),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(Afsh.spacing.md),
+                .fillMaxWidth(),
         ) {
-            AfshIllustrationImage(AfshIllustration.OnboardingPermissions, sharedHeight = true)
-            Box(
-                modifier = Modifier.widthIn(max = OnboardingHeadlineMaxWidth),
-                contentAlignment = Alignment.Center,
+            OnboardingAnchoredStage(
+                illustration = AfshIllustration.OnboardingPermissions,
+                title = stringResource(R.string.onboarding_permissions_title),
             ) {
-                Text(
-                    text = stringResource(R.string.onboarding_permissions_title),
-                    style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.SemiBold),
-                    color = colors.onSurface,
-                    textAlign = TextAlign.Center,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .semantics { heading() },
-                )
-            }
-            Column(
-                modifier = Modifier.fillMaxWidth(),
-                verticalArrangement = Arrangement.spacedBy(Afsh.spacing.xxs),
-            ) {
-                PermissionCard(
-                    AfshIcon.Contact,
-                    stringResource(R.string.contacts),
-                    stringResource(R.string.contacts_permission_text),
-                )
-                PermissionCard(
-                    AfshIcon.Notifications,
-                    stringResource(com.afsh.commons.R.string.notifications),
-                    stringResource(R.string.notifications_permission_text),
-                )
+                Column(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalArrangement = Arrangement.spacedBy(Afsh.spacing.xxs),
+                ) {
+                    PermissionCard(
+                        AfshIcon.Contact,
+                        stringResource(R.string.contacts),
+                        stringResource(R.string.contacts_permission_text),
+                    )
+                    PermissionCard(
+                        AfshIcon.Notifications,
+                        stringResource(com.afsh.commons.R.string.notifications),
+                        stringResource(R.string.notifications_permission_text),
+                    )
+                }
             }
         }
 
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(top = Afsh.spacing.sm),
+                .padding(top = Afsh.spacing.md),
             verticalArrangement = Arrangement.spacedBy(Afsh.spacing.sm),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {

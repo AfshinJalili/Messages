@@ -23,8 +23,9 @@ class IllustrationChecks {
             val path = illustration.assetPath(palette, dark)
             val drawing = assets.open(path).use(BitmapFactory::decodeStream)
             val (width, height) = drawing.drawnSize()
-            check(width / illustration.characterScale <= WIDEST_PIXELS) { "$path is $width px wide" }
-            check(height / illustration.characterScale <= TALLEST_PIXELS) { "$path is $height px tall" }
+            val scale = illustration.characterScale(palette)
+            check(width / scale <= WIDEST_PIXELS) { "$path is $width px wide" }
+            check(height / scale <= TALLEST_PIXELS) { "$path is $height px tall" }
             // The page keeps this much room for it before it loads.
             check(height in illustration.drawnHeight - HEIGHT_SLACK..illustration.drawnHeight) {
                 "$path is $height px tall, not ${illustration.drawnHeight}"

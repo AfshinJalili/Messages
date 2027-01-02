@@ -6,6 +6,7 @@
     <string name="onboarding_highlight_spam">Recoverable spam &amp; phrase rules</string>
     <string name="onboarding_highlight_calendar">Gregorian &amp; Jalali calendar support</string>
     <string name="onboarding_privacy_title">Your messages never leave your phone.</string>
+    <string name="onboarding_privacy_subtitle">No cloud sync, no accounts, no analytics — everything stays local and private on this device.</string>
     <string name="onboarding_spam_title">Keep junk out, stay in control.</string>
     <string name="onboarding_calendar_title">Dates in your preferred calendar.</string>
     <string name="onboarding_calendar_gregorian">Gregorian</string>

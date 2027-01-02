@@ -6,6 +6,7 @@
     <string name="onboarding_highlight_spam">فیلتر هرزنامه و قواعد قابل بازگشت</string>
     <string name="onboarding_highlight_calendar">پشتیبانی از تقویم خورشیدی و میلادی</string>
     <string name="onboarding_privacy_title">پیام‌های شما از گوشی خارج نمی‌شوند.</string>
+    <string name="onboarding_privacy_subtitle">بدون همگام‌سازی ابری، بدون حساب کاربری و بدون ردیابی — همه چیز فقط روی همین گوشی می‌ماند.</string>
     <string name="onboarding_spam_title">هرزنامه‌ها کنار می‌روند، کنترل با شماست.</string>
     <string name="onboarding_calendar_title">تاریخ‌ها با تقویم دلخواه شما.</string>
     <string name="onboarding_calendar_gregorian">میلادی</string>

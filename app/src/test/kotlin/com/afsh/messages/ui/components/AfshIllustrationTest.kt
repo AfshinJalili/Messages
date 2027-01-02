@@ -31,4 +31,13 @@ class AfshIllustrationTest {
     fun `the tallest standing drawing fits a short screen, and every pose shrinks with it`() {
         assertEquals(320f, illustrationDpPerPixel(411f, maxHeightDp = 320f) * TALLEST_PIXELS, 0.01f)
     }
+
+    @Test
+    fun `every drawing defines a positive character scale for both palettes`() {
+        for (illustration in AfshIllustration.entries) {
+            for (palette in AppPalette.entries) {
+                assertTrue(illustration.characterScale(palette) > 0f)
+            }
+        }
+    }
 }
