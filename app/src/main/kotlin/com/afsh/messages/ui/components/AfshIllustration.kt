@@ -39,13 +39,13 @@ private const val ASSET_DIR = "illustrations"
 private const val ALPHA_TRIM_THRESHOLD = 8
 
 /** Every drawing is shown at this size, so the character is equally tall on every screen. */
-private const val DP_PER_PIXEL = 0.76f
+private const val DP_PER_PIXEL = 0.9f
 
 /**
  * Tall portrait poses never take more than this share of the viewport height, scaling all poses alike on short
  * screens.
  */
-private const val MAX_SLOT_HEIGHT_FRACTION = 0.45f
+private const val MAX_SLOT_HEIGHT_FRACTION = 0.53f
 
 /** The widest and the tallest drawing without its margin, in pixels at the common character size. */
 internal const val WIDEST_PIXELS = 366f
@@ -59,29 +59,36 @@ private val FallbackMedallionSize = 96.dp
  * Each entry resolves to one file per [AppPalette] and light or dark theme ([assetPath]), falling back to the light
  * one and finally to a clean Material Symbol [fallbackIcon] when the raster asset is absent.
  *
- * [characterScale] is how large the character is drawn in the file, next to the standing pose of [OnboardingWelcome]:
- * seated and lying poses fill the same square with a bigger figure. Showing each at `1 / characterScale` gives her one
- * body size everywhere. It is measured on her face, which every pose shares; see the guide for how.
+ * [blueScale] and [coralScale] record how large the character is drawn in each palette's file, next to the standing
+ * pose of [OnboardingWelcome]: seated and lying poses fill the same square with a bigger figure, and the two
+ * independent character sets can frame a scene differently. Showing each at `1 / characterScale(palette)` gives her
+ * one body size everywhere. It is measured on her face, which every pose shares; see the guide for how.
  * [drawnHeight] is the height of the drawing in the file's pixels, without its margin, so its place is kept while
  * the file loads.
  */
 enum class AfshIllustration(
     val assetName: String,
-    internal val characterScale: Float,
+    private val blueScale: Float,
+    private val coralScale: Float,
     internal val drawnHeight: Int,
     val fallbackIcon: AfshIcon,
 ) {
-    OnboardingWelcome("onboarding_welcome", 1f, 536, AfshIcon.Conversations),
-    OnboardingPrivacy("onboarding_privacy", 1.20f, 401, AfshIcon.Lock),
-    OnboardingSpam("onboarding_spam", 1.20f, 394, AfshIcon.SpamShield),
-    OnboardingCalendar("onboarding_calendar", 1.19f, 400, AfshIcon.Calendar),
-    OnboardingPermissions("onboarding_permissions_alt", 1f, 536, AfshIcon.Notifications),
-    EmptyInbox("empty_inbox", 1.21f, 348, AfshIcon.Chat),
-    EmptySearch("empty_search_alt", 1f, 536, AfshIcon.Search),
-    EmptyArchive("empty_archive", 1.05f, 536, AfshIcon.Archive),
-    EmptyStarred("empty_starred", 1f, 536, AfshIcon.Star),
-    EmptyUnread("empty_unread", 1.14f, 401, AfshIcon.CheckAll),
+    OnboardingWelcome("onboarding_welcome", 1f, 1f, 536, AfshIcon.Conversations),
+    OnboardingPrivacy("onboarding_privacy", 1.18f, 1.18f, 401, AfshIcon.Lock),
+    OnboardingSpam("onboarding_spam", 1.08f, 1.15f, 394, AfshIcon.SpamShield),
+    OnboardingCalendar("onboarding_calendar", 0.98f, 1.16f, 400, AfshIcon.Calendar),
+    OnboardingPermissions("onboarding_permissions_alt", 1.02f, 1.02f, 536, AfshIcon.Notifications),
+    EmptyInbox("empty_inbox", 1.18f, 1.18f, 348, AfshIcon.Chat),
+    EmptySearch("empty_search_alt", 1f, 1f, 536, AfshIcon.Search),
+    EmptyArchive("empty_archive", 1.02f, 1.12f, 536, AfshIcon.Archive),
+    EmptyStarred("empty_starred", 1f, 1.02f, 536, AfshIcon.Star),
+    EmptyUnread("empty_unread", 1.06f, 1.08f, 401, AfshIcon.CheckAll),
     ;
+
+    internal fun characterScale(palette: AppPalette): Float = when (palette) {
+        AppPalette.BLUE -> blueScale
+        AppPalette.CORAL -> coralScale
+    }
 
     /** Each palette ships its own character set: blue in `illustrations/`, coral in `illustrations/coral/`. */
     internal fun assetPath(palette: AppPalette, dark: Boolean): String {
@@ -152,12 +159,19 @@ private fun decodeIllustration(context: Context, key: IllustrationCacheKey): Ima
  */
 private fun Modifier.illustrationSlot(
     illustration: AfshIllustration,
+    palette: AppPalette,
     drawing: IntSize?,
     sharedHeight: Boolean,
     maxHeightDp: Float,
 ) = layout { measurable, constraints ->
-    val dpPerPixel = illustrationDpPerPixel(constraints.maxWidth.toDp().value, maxHeightDp)
-    fun length(pixels: Int) = (pixels * dpPerPixel / illustration.characterScale).dp.roundToPx()
+    val boundedMaxHeight = if (constraints.hasBoundedHeight) {
+        minOf(maxHeightDp, constraints.maxHeight.toDp().value)
+    } else {
+        maxHeightDp
+    }
+    val dpPerPixel = illustrationDpPerPixel(constraints.maxWidth.toDp().value, boundedMaxHeight)
+    val scale = illustration.characterScale(palette)
+    fun length(pixels: Int) = (pixels * dpPerPixel / scale).dp.roundToPx()
     val height = if (sharedHeight) (TALLEST_PIXELS * dpPerPixel).dp.roundToPx() else length(illustration.drawnHeight)
     val size = drawing?.let { IntSize(length(it.width), length(it.height)) } ?: IntSize(constraints.maxWidth, height)
     val placeable = measurable.measure(Constraints.fixed(size.width, size.height))
@@ -192,7 +206,7 @@ fun AfshIllustrationImage(
     val loaded = bitmap
     val maxHeightDp = LocalConfiguration.current.screenHeightDp * MAX_SLOT_HEIGHT_FRACTION
     val drawingSize = loaded?.let { IntSize(it.width, it.height) }
-    val slot = modifier.illustrationSlot(illustration, drawingSize, sharedHeight, maxHeightDp)
+    val slot = modifier.illustrationSlot(illustration, palette, drawingSize, sharedHeight, maxHeightDp)
     if (loaded != null) {
         Image(
             bitmap = loaded,
