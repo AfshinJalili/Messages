@@ -1,25 +1,24 @@
 package com.afsh.messages.messaging
 
 import android.telephony.SmsManager
+import android.util.Log
 import com.klinker.android.send_message.Settings
+import java.util.concurrent.ConcurrentHashMap
 
-private var smsManagerInstance: SmsManager? = null
-private var associatedSubId: Int = -1
+private const val TAG = "AfshSmsManager"
+private val smsManagers = ConcurrentHashMap<Int, SmsManager>()
 
 @Suppress("DEPRECATION")
 fun getSmsManager(subId: Int): SmsManager {
-    if (smsManagerInstance == null || subId != associatedSubId) {
-        smsManagerInstance = if (subId != Settings.DEFAULT_SUBSCRIPTION_ID) {
-            try {
-                smsManagerInstance = SmsManager.getSmsManagerForSubscriptionId(subId)
-            } catch (e: Exception) {
-                e.printStackTrace()
-            }
-            smsManagerInstance ?: SmsManager.getDefault()
-        } else {
-            SmsManager.getDefault()
-        }
-        associatedSubId = subId
+    if (subId == Settings.DEFAULT_SUBSCRIPTION_ID) {
+        return SmsManager.getDefault()
     }
-    return smsManagerInstance!!
+    smsManagers[subId]?.let { return it }
+    return try {
+        SmsManager.getSmsManagerForSubscriptionId(subId)?.also { smsManagers[subId] = it }
+            ?: SmsManager.getDefault()
+    } catch (e: Exception) {
+        Log.w(TAG, "Falling back to default SmsManager for subId=$subId", e)
+        SmsManager.getDefault()
+    }
 }

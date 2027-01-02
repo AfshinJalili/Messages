@@ -29,20 +29,36 @@ class ChatLock(private val config: Config) {
     /** False until a code is chosen, which locking the first conversation asks for. */
     val hasCode: Boolean get() = config.chatLockHash.isNotEmpty()
 
-    fun lock(chats: Set<Long>) = config.storeList(LOCKED_CHATS, Long.serializer(), (threads + chats).toList())
+    fun lock(chats: Set<Long>) = synchronized(mutationLock) {
+        config.storeList(LOCKED_CHATS, Long.serializer(), (threads + chats).toList())
+    }
 
-    fun unlock(chats: Set<Long>) = config.storeList(LOCKED_CHATS, Long.serializer(), (threads - chats).toList())
+    fun unlock(chats: Set<Long>) = synchronized(mutationLock) {
+        config.storeList(LOCKED_CHATS, Long.serializer(), (threads - chats).toList())
+    }
 
-    fun setCode(code: String) {
+    fun setCode(code: String) = synchronized(mutationLock) {
         val salt = ByteArray(SALT_BYTES).also { SecureRandom().nextBytes(it) }
         config.chatLockHash = "${encode(salt)}:${encode(hash(code, salt))}"
     }
 
     /** Whether [code] is the one chosen. Slow on purpose, so call it off the main thread. */
     fun matches(code: String): Boolean {
-        if (code.length < CHAT_CODE_MIN_LENGTH || !hasCode) return false
-        val (salt, stored) = config.chatLockHash.split(':').map { Base64.decode(it, Base64.NO_WRAP) }
-        return MessageDigest.isEqual(stored, hash(code, salt))
+        val normalized = code.trim().latinDigits()
+        val parts = if (normalized.length >= CHAT_CODE_MIN_LENGTH && hasCode) {
+            config.chatLockHash.split(':')
+        } else {
+            emptyList()
+        }
+        val salt = parts.getOrNull(0)?.takeIf { parts.size == 2 }?.let(::decodeBase64)
+        val stored = parts.getOrNull(1)?.takeIf { salt != null }?.let(::decodeBase64)
+        return salt != null && stored != null && MessageDigest.isEqual(stored, hash(normalized, salt))
+    }
+
+    private fun decodeBase64(value: String): ByteArray? = try {
+        Base64.decode(value, Base64.NO_WRAP)
+    } catch (_: IllegalArgumentException) {
+        null
     }
 
     private fun hash(code: String, salt: ByteArray): ByteArray =
@@ -52,6 +68,8 @@ class ChatLock(private val config: Config) {
     private fun encode(bytes: ByteArray) = Base64.encodeToString(bytes, Base64.NO_WRAP)
 
     companion object {
+        private val mutationLock = Any()
+
         /** The code was given and the app has not left the screen since. */
         @Volatile
         var open = false

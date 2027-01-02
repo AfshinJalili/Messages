@@ -19,9 +19,12 @@ import com.afsh.messages.extensions.isPlainTextMimeType
 import com.afsh.messages.extensions.smsSender
 import com.afsh.messages.helpers.TelephonyReader
 import com.afsh.messages.messaging.SmsException.Companion.ERROR_PERSISTING_MESSAGE
+import com.afsh.messages.messaging.SmsException.Companion.ERROR_SENDING_MESSAGE
 import com.afsh.messages.models.Attachment
 import com.afsh.messages.receivers.MmsSentReceiver
 import com.afsh.messages.receivers.SendStatusReceiver
+import java.io.ByteArrayOutputStream
+import java.io.IOException
 
 class MessagingUtils(val context: Context) {
 
@@ -97,33 +100,38 @@ class MessagingUtils(val context: Context) {
         // Reusing the failed row only works for one recipient. With several, every insert below
         // overwrote that same row, so the message ended up readdressed to the last recipient.
         val resentMessageId = messageId.takeIf { addresses.size == 1 }
-        if (addresses.size > 1) {
-            // insert a dummy message for this thread if it is a group message
-            val broadCastThreadId = context.getThreadId(addresses.toSet())
-            val mergedAddresses = addresses.joinToString(ADDRESS_SEPARATOR)
-            insertSmsMessage(
-                subId = subId, dest = mergedAddresses, text = text,
-                timestamp = System.currentTimeMillis(), threadId = broadCastThreadId,
-                status = Sms.Sent.STATUS_COMPLETE, type = Sms.Sent.MESSAGE_TYPE_SENT
-            )
-        }
-
-        addresses.forEachIndexed { index, address ->
-            val threadId = context.getThreadId(address)
-            val messageUri = insertSmsMessage(
-                subId = subId, dest = address, text = text,
-                timestamp = System.currentTimeMillis(), threadId = threadId,
-                messageId = resentMessageId
-            )
-            try {
-                context.smsSender.sendMessage(
-                    subId = subId, destination = address, body = text, serviceCenter = null,
-                    requireDeliveryReport = requireDeliveryReport, messageUri = messageUri
+        val broadcastTimestamp = System.currentTimeMillis()
+        var anySent = false
+        try {
+            addresses.forEachIndexed { index, address ->
+                val threadId = context.getThreadId(address)
+                val messageUri = insertSmsMessage(
+                    subId = subId, dest = address, text = text,
+                    timestamp = System.currentTimeMillis(), threadId = threadId,
+                    messageId = resentMessageId
                 )
-            } catch (e: Exception) {
-                updateSmsMessageSendingStatus(messageUri, Sms.Outbox.MESSAGE_TYPE_FAILED)
-                // The recipients after this one get no copy, so only the last one leaves the whole message in Telephony.
-                throw if (index == addresses.size - 1) StoredSendException(e) else e
+                try {
+                    context.smsSender.sendMessage(
+                        subId = subId, destination = address, body = text, serviceCenter = null,
+                        requireDeliveryReport = requireDeliveryReport, messageUri = messageUri
+                    )
+                    anySent = true
+                } catch (e: Exception) {
+                    updateSmsMessageSendingStatus(messageUri, Sms.Outbox.MESSAGE_TYPE_FAILED)
+                    // The recipients after this one get no copy, so only the last one leaves the whole message in Telephony.
+                    throw if (index == addresses.size - 1) StoredSendException(e) else e
+                }
+            }
+        } finally {
+            if (addresses.size > 1 && anySent) {
+                // insert a dummy message for this thread if it is a group message
+                val broadCastThreadId = context.getThreadId(addresses.toSet())
+                val mergedAddresses = addresses.joinToString(ADDRESS_SEPARATOR)
+                insertSmsMessage(
+                    subId = subId, dest = mergedAddresses, text = text,
+                    timestamp = broadcastTimestamp, threadId = broadCastThreadId,
+                    status = Sms.Sent.STATUS_COMPLETE, type = Sms.Sent.MESSAGE_TYPE_SENT
+                )
             }
         }
     }
@@ -140,14 +148,22 @@ class MessagingUtils(val context: Context) {
             } else {
                 // mark latest sms as sent, need to check if this is still necessary (or reliable)
                 // as this was taken from android-smsmms. The messageUri shouldn't be null anyway
-                val cursor = resolver.query(Sms.Outbox.CONTENT_URI, null, null, null, null)
+                val cursor = resolver.query(
+                    Sms.Outbox.CONTENT_URI,
+                    arrayOf(Sms.Outbox._ID),
+                    null,
+                    null,
+                    "${Sms.Outbox.DATE} DESC",
+                )
                 cursor?.use {
                     if (cursor.moveToFirst()) {
-                        @SuppressLint("Range")
-                        val id = cursor.getString(cursor.getColumnIndex(Sms.Outbox._ID))
-                        val selection = "${Sms._ID} = ?"
-                        val selectionArgs = arrayOf(id.toString())
-                        resolver.update(Sms.Outbox.CONTENT_URI, values, selection, selectionArgs)
+                        val idIndex = cursor.getColumnIndex(Sms.Outbox._ID)
+                        val id = if (idIndex >= 0 && !cursor.isNull(idIndex)) cursor.getString(idIndex) else null
+                        if (id != null) {
+                            val selection = "${Sms._ID} = ?"
+                            val selectionArgs = arrayOf(id)
+                            resolver.update(Sms.Outbox.CONTENT_URI, values, selection, selectionArgs)
+                        }
                     }
                 }
             }
@@ -183,31 +199,50 @@ class MessagingUtils(val context: Context) {
         val message = Message(text, addresses.toTypedArray())
 
         if (attachment != null) {
-            try {
-                val uri = attachment.getUri()
-                context.contentResolver.openInputStream(uri)?.use {
-                    val bytes = it.readBytes()
-                    val mimeType = if (attachment.mimetype.isPlainTextMimeType()) {
-                        "application/txt"
-                    } else {
-                        attachment.mimetype
-                    }
-                    val name = attachment.filename
-                    message.addMedia(bytes, mimeType, name, name)
-                }
-            } catch (e: Exception) {
-                context.showErrorToast(e)
-            } catch (e: Error) {
-                context.showErrorToast(e.localizedMessage ?: context.getString(com.afsh.commons.R.string.unknown_error_occurred))
+            val bytes = readAttachmentBytes(attachment.getUri())
+            val mimeType = if (attachment.mimetype.isPlainTextMimeType()) {
+                "application/txt"
+            } else {
+                attachment.mimetype
             }
+            val name = attachment.filename
+            message.addMedia(bytes, mimeType, name, name)
         }
 
         val mmsSentIntent = Intent(context, MmsSentReceiver::class.java)
-        mmsSentIntent.putExtra(MmsSentReceiver.EXTRA_ORIGINAL_RESENT_MESSAGE_ID, messageId)
+        if (messageId != null) {
+            mmsSentIntent.putExtra(MmsSentReceiver.EXTRA_ORIGINAL_RESENT_MESSAGE_ID, messageId)
+        }
         transaction.setExplicitBroadcastForSentMms(mmsSentIntent)
 
         // Throws when the MMS did not go, so a caller knows; it may be in Telephony's outbox all the same.
         transaction.sendNewMessage(message)
+    }
+
+    private fun readAttachmentBytes(uri: Uri): ByteArray = try {
+        val stream = context.contentResolver.openInputStream(uri)
+            ?: throw SmsException(ERROR_SENDING_MESSAGE, IOException("Attachment stream is null"))
+        stream.use(::copyBoundedBytes)
+    } catch (e: SmsException) {
+        throw e
+    } catch (e: Exception) {
+        throw SmsException(ERROR_SENDING_MESSAGE, e)
+    }
+
+    private fun copyBoundedBytes(input: java.io.InputStream): ByteArray {
+        val out = ByteArrayOutputStream()
+        val buffer = ByteArray(ATTACHMENT_BUFFER_BYTES)
+        var total = 0
+        var read = input.read(buffer)
+        while (read >= 0) {
+            total += read
+            if (total > MAX_MMS_ATTACHMENT_BYTES) {
+                throw SmsException(ERROR_SENDING_MESSAGE, IOException("Attachment exceeds limit"))
+            }
+            out.write(buffer, 0, read)
+            read = input.read(buffer)
+        }
+        return out.toByteArray()
     }
 
     /** Returns a short localized send-failure reason, or null when [resultCode] is [Activity.RESULT_OK]. */
@@ -227,6 +262,8 @@ class MessagingUtils(val context: Context) {
 
     companion object {
         const val ADDRESS_SEPARATOR = "|"
+        private const val ATTACHMENT_BUFFER_BYTES = 8 * 1024
+        private const val MAX_MMS_ATTACHMENT_BYTES = 10 * 1024 * 1024
     }
 }
 

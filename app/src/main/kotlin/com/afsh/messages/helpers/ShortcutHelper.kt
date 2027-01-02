@@ -36,9 +36,10 @@ class ShortcutHelper(private val context: Context) {
         capabilities: List<String> = emptyList(),
     ): ShortcutInfoCompat {
         val contactsMap: HashMap<Int, SimpleContact>? = if (!isOnMainThread()) {
-            val privateCursor =
-                context.getMyContactsCursor(favoritesOnly = false, withPhoneNumbersOnly = true)
-            val contacts = MyContactsContentProvider.getSimpleContacts(context, privateCursor)
+            val contacts = context.getMyContactsCursor(favoritesOnly = false, withPhoneNumbersOnly = true)
+                .use { privateCursor ->
+                    MyContactsContentProvider.getSimpleContacts(context, privateCursor)
+                }
             HashMap(contacts.associateBy { it.rawId })
         } else {
             null
@@ -58,10 +59,11 @@ class ShortcutHelper(private val context: Context) {
             addCategory(Intent.CATEGORY_BROWSABLE)
         }
 
+        val label = conv.title.ifBlank { conv.phoneNumber.ifBlank { conv.threadId.toString() } }
         val shortcut = ShortcutInfoCompat.Builder(context, conv.threadId.toString()).apply {
             setActivity(AppIcon.current(context).component(context))
-            setShortLabel(conv.title)
-            setLongLabel(conv.title)
+            setShortLabel(label)
+            setLongLabel(label)
             setIsConversation()
             setLongLived(true)
             setPersons(persons)
@@ -72,11 +74,11 @@ class ShortcutHelper(private val context: Context) {
             } else {
                 val icon = if (conv.isGroupConversation) {
                     IconCompat.createWithAdaptiveBitmap(
-                        contactsHelper.getColoredGroupIcon(conv.title).toBitmap()
+                        contactsHelper.getColoredGroupIcon(label).toBitmap()
                     )
                 } else {
                     IconCompat.createWithAdaptiveBitmap(
-                        contactsHelper.getContactLetterIcon(conv.title)
+                        contactsHelper.getContactLetterIcon(label)
                     )
                 }
                 setIcon(icon)
@@ -124,18 +126,20 @@ class ShortcutHelper(private val context: Context) {
 
     fun createOrUpdateShortcut(conv: Conversation): ShortcutInfoCompat {
         val shortcut = buildShortcut(conv)
-        createOrUpdateShortcut(shortcut)
+        if (!ChatLock.from(context).isLocked(conv.threadId)) createOrUpdateShortcut(shortcut)
         return shortcut
     }
 
     fun createOrUpdateShortcut(threadId: Long): ShortcutInfoCompat {
         val shortcut = buildShortcut(threadId)
-        createOrUpdateShortcut(shortcut)
+        if (!ChatLock.from(context).isLocked(threadId)) createOrUpdateShortcut(shortcut)
         return shortcut
     }
 
     private fun createOrUpdateShortcut(shortcut: ShortcutInfoCompat) {
-        if (getShortcut(shortcut.id.toLong()) != null) {
+        val id = shortcut.id.toLongOrNull() ?: return
+        if (ChatLock.from(context).isLocked(id)) return
+        if (getShortcut(id) != null) {
             ShortcutManagerCompat.updateShortcuts(context, listOf(shortcut))
             return
         }
@@ -152,6 +156,7 @@ class ShortcutHelper(private val context: Context) {
     }
 
     fun reportReceiveMessageUsage(threadId: Long) {
+        if (ChatLock.from(context).isLocked(threadId)) return
         val shortcut = buildShortcut(threadId, listOf("actions.intent.RECEIVE_MESSAGE"))
         ShortcutManagerCompat.pushDynamicShortcut(context, shortcut)
     }
@@ -165,7 +170,8 @@ class ShortcutHelper(private val context: Context) {
         if (conv.isGroupConversation) {
             return true
         }
-        if (conv.isArchived || !conv.phoneNumber.isDigitsOnly()) {
+        val bareNumber = conv.phoneNumber.removePrefix("+")
+        if (conv.isArchived || bareNumber.isEmpty() || !bareNumber.isDigitsOnly()) {
             return false
         }
         return true

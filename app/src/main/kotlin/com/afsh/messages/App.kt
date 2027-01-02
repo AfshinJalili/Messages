@@ -80,6 +80,7 @@ class App : AfshApp() {
 
         override fun onActivityCreated(activity: Activity, savedInstanceState: Bundle?) {
             AppIcon.current(activity).applyTaskDescription(activity)
+            hidePreviewInRecents(activity)
         }
         private var started = 0
 

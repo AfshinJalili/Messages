@@ -1,11 +1,12 @@
 package com.afsh.messages.receivers
 
-import android.annotation.SuppressLint
 import android.content.ContentValues
 import android.content.Context
 import android.content.Intent
+import android.database.sqlite.SQLiteException
 import android.net.Uri
 import android.provider.Telephony.Sms
+import android.util.Log
 import com.afsh.messages.extensions.messagesDB
 import com.afsh.messages.extensions.messagingUtils
 import com.afsh.messages.helpers.ConversationRepository
@@ -15,84 +16,77 @@ import com.afsh.messages.helpers.MessagingEvents
 /** Handles updating databases and publishing delivery updates when a sent SMS message is delivered. */
 class SmsStatusDeliveredReceiver : SendStatusReceiver() {
 
-    private var status: Int = Sms.Sent.STATUS_NONE
-
-    override fun updateAndroidDatabase(context: Context, intent: Intent, receiverResultCode: Int) {
-        val messageUri: Uri? = intent.data
-        val smsMessage = context.messagingUtils.getSmsMessageFromDeliveryReport(intent) ?: return
-
-        try {
-            val format = intent.getStringExtra("format")
-            status = smsMessage.status
-            // Simple matching up CDMA status with GSM status.
-            if ("3gpp2" == format) {
-                val errorClass = status shr 24 and 0x03
-                val statusCode = status shr 16 and 0x3f
-                status = when (errorClass) {
-                    0 -> {
-                        if (statusCode == 0x02 /*STATUS_DELIVERED*/) {
-                            Sms.STATUS_COMPLETE
-                        } else {
-                            Sms.STATUS_PENDING
-                        }
-                    }
-
-                    2 -> {
-                        // Status 2 is STATUS_PENDING per GSM 03.40 specification
-                        Sms.STATUS_PENDING
-                    }
-
-                    3 -> {
-                        Sms.STATUS_FAILED
-                    }
-
-                    else -> {
-                        Sms.STATUS_PENDING
-                    }
-                }
+    override fun onReceive(context: Context, intent: Intent) {
+        val appContext = context.applicationContext
+        goAsyncInBackground {
+            val messageUri = intent.data ?: return@goAsyncInBackground
+            val status = parseDeliveryStatus(appContext, intent) ?: return@goAsyncInBackground
+            if (!updateSmsStatusAndDateSent(appContext, messageUri, status, System.currentTimeMillis())) {
+                return@goAsyncInBackground
             }
-        } catch (e: NullPointerException) {
-            // Sometimes, SmsMessage.mWrappedSmsMessage is null causing NPE when we access
-            // the methods on it although the SmsMessage itself is not null.
-            return
+            val messageId = messageUri.lastPathSegment?.toLongOrNull() ?: return@goAsyncInBackground
+            if (status != Sms.Sent.STATUS_NONE) {
+                appContext.messagesDB.updateStatus(messageId, isMms = false, status = status)
+            }
+            val threadId = ConversationRepository.from(appContext).smsThreadId(messageId)
+            MessagingEvents.publish(MessagingEvent.DeliveryUpdated(threadId = threadId, messageId = messageId))
         }
-
-        updateSmsStatusAndDateSent(context, messageUri, System.currentTimeMillis())
     }
 
-    private fun updateSmsStatusAndDateSent(context: Context, messageUri: Uri?, timeSentInMillis: Long = -1L) {
-        val resolver = context.contentResolver
+    // Handled together in onReceive so delivery status stays local instead of in a mutable receiver field.
+    override fun updateAndroidDatabase(context: Context, intent: Intent, receiverResultCode: Int) = Unit
+
+    override fun updateAppDatabase(context: Context, intent: Intent, receiverResultCode: Int) = Unit
+
+    private fun parseDeliveryStatus(context: Context, intent: Intent): Int? {
+        val smsMessage = context.messagingUtils.getSmsMessageFromDeliveryReport(intent) ?: return null
+        return try {
+            val format = intent.getStringExtra("format")
+            val rawStatus = smsMessage.status
+            // Simple matching up CDMA status with GSM status.
+            if ("3gpp2" == format) mapCdmaStatus(rawStatus) else rawStatus
+        } catch (_: NullPointerException) {
+            // Sometimes, SmsMessage.mWrappedSmsMessage is null causing NPE when we access
+            // the methods on it although the SmsMessage itself is not null.
+            null
+        }
+    }
+
+    private fun mapCdmaStatus(rawStatus: Int): Int {
+        val errorClass = rawStatus shr 24 and 0x03
+        val statusCode = rawStatus shr 16 and 0x3f
+        return when (errorClass) {
+            0 -> if (statusCode == 0x02 /*STATUS_DELIVERED*/) Sms.STATUS_COMPLETE else Sms.STATUS_PENDING
+            2 -> Sms.STATUS_PENDING // Status 2 is STATUS_PENDING per GSM 03.40 specification
+            3 -> Sms.STATUS_FAILED
+            else -> Sms.STATUS_PENDING
+        }
+    }
+
+    private fun updateSmsStatusAndDateSent(
+        context: Context,
+        messageUri: Uri,
+        status: Int,
+        timeSentInMillis: Long,
+    ): Boolean {
         val values = ContentValues().apply {
             if (status != Sms.Sent.STATUS_NONE) {
                 put(Sms.Sent.STATUS, status)
             }
             put(Sms.Sent.DATE_SENT, timeSentInMillis)
         }
-
-        if (messageUri != null) {
-            resolver.update(messageUri, values, null, null)
-        } else {
-            // mark latest sms as delivered, need to check if this is still necessary (or reliable)
-            val cursor = resolver.query(Sms.Sent.CONTENT_URI, null, null, null, "date desc")
-            cursor?.use {
-                if (cursor.moveToFirst()) {
-                    @SuppressLint("Range")
-                    val id = cursor.getString(cursor.getColumnIndex(Sms.Sent._ID))
-                    val selection = "${Sms._ID} = ?"
-                    val selectionArgs = arrayOf(id.toString())
-                    resolver.update(Sms.Sent.CONTENT_URI, values, selection, selectionArgs)
-                }
-            }
+        return try {
+            context.contentResolver.update(messageUri, values, null, null) > 0
+        } catch (e: SQLiteException) {
+            Log.w(TAG, "Failed to update SMS delivery status for $messageUri", e)
+            false
+        } catch (e: SecurityException) {
+            Log.w(TAG, "Denied updating SMS delivery status for $messageUri", e)
+            false
         }
     }
 
-    override fun updateAppDatabase(context: Context, intent: Intent, receiverResultCode: Int) {
-        val messageUri: Uri = intent.data ?: return
-        val messageId = messageUri.lastPathSegment?.toLongOrNull() ?: 0L
-        if (status != Sms.Sent.STATUS_NONE) {
-            context.messagesDB.updateStatus(messageId, isMms = false, status = status)
-        }
-        val threadId = ConversationRepository.from(context).smsThreadId(messageId)
-        MessagingEvents.publish(MessagingEvent.DeliveryUpdated(threadId = threadId, messageId = messageId))
+    private companion object {
+        const val TAG = "SmsStatusDelivered"
     }
 }

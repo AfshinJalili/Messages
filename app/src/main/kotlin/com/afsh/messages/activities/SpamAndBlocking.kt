@@ -150,14 +150,20 @@ private fun Activity.confirmBlock(
         confirmLabel = resources.getQuantityString(R.plurals.block_on_phone, count),
         destructive = true,
     ) {
-        if (blockNumbersOnPhone(numbers)) {
+        ensureBackgroundThread {
+            if (!blockNumbersOnPhone(numbers)) return@ensureBackgroundThread
             threadIds.forEach(MessagingEvents::clearConversationNotification)
-            onStandingChanged(true)
-            onChanged()
-            offerUndo(getString(R.string.sender_blocked_on_phone)) {
-                if (unblockNumbersOnPhone(numbers)) {
-                    onStandingChanged(false)
-                    onChanged()
+            runOnUiThread {
+                onStandingChanged(true)
+                onChanged()
+                offerUndo(getString(R.string.sender_blocked_on_phone)) {
+                    ensureBackgroundThread {
+                        if (!unblockNumbersOnPhone(numbers)) return@ensureBackgroundThread
+                        runOnUiThread {
+                            onStandingChanged(false)
+                            onChanged()
+                        }
+                    }
                 }
             }
         }
@@ -169,14 +175,19 @@ private fun Activity.unblock(
     offerUndo: (String, () -> Unit) -> Unit,
     onChanged: () -> Unit,
     onStandingChanged: (Boolean) -> Unit = {},
-) {
-    if (!unblockNumbersOnPhone(numbers)) return
-    onStandingChanged(false)
-    onChanged()
-    offerUndo(getString(R.string.sender_unblocked_on_phone)) {
-        if (blockNumbersOnPhone(numbers)) {
-            onStandingChanged(true)
-            onChanged()
+) = ensureBackgroundThread {
+    if (!unblockNumbersOnPhone(numbers)) return@ensureBackgroundThread
+    runOnUiThread {
+        onStandingChanged(false)
+        onChanged()
+        offerUndo(getString(R.string.sender_unblocked_on_phone)) {
+            ensureBackgroundThread {
+                if (!blockNumbersOnPhone(numbers)) return@ensureBackgroundThread
+                runOnUiThread {
+                    onStandingChanged(true)
+                    onChanged()
+                }
+            }
         }
     }
 }

@@ -3,6 +3,8 @@ package com.afsh.messages.helpers
 import android.app.AlarmManager
 import android.content.Context
 import android.net.Uri
+import android.os.Handler
+import android.os.Looper
 import android.provider.DocumentsContract
 import android.provider.Telephony.Sms.MESSAGE_TYPE_QUEUED
 import android.provider.Telephony.Sms.STATUS_NONE
@@ -44,6 +46,7 @@ class MessageSendCoordinator(
     private val clock: () -> Long = System::currentTimeMillis,
     private val newId: () -> Long = { generateRandomId() },
     private val background: (() -> Unit) -> Unit = { ensureBackgroundThread(it) },
+    private val onMain: (() -> Unit) -> Unit = { it() },
 ) {
 
     /** The SMS/MMS transport, alarms and storage. Blocking. */
@@ -67,6 +70,12 @@ class MessageSendCoordinator(
          * [com.afsh.messages.messaging.ScheduledMessageSender.send]). True when it went.
          */
         fun sendScheduled(messageId: Long, subscriptionId: Int?): Boolean
+        fun sendScheduledOutcome(messageId: Long, subscriptionId: Int?): ScheduledMessageSender.SendOutcome =
+            if (sendScheduled(messageId, subscriptionId)) {
+                ScheduledMessageSender.SendOutcome.SENT
+            } else {
+                ScheduledMessageSender.SendOutcome.FAILED
+            }
         /** Stores temporary conversation [threadId] for the first scheduled [message] (see [ConversationRepository.createScheduledConversation]). */
         fun createScheduledConversation(message: Message, threadId: Long, cached: Conversation?)
         /** Shows a just-scheduled [snippet] on [threadId], dated now (see [ConversationRepository.bumpAfterScheduling]). */
@@ -75,6 +84,7 @@ class MessageSendCoordinator(
         fun replaceSnippet(threadId: Long, old: String, new: String)
         /** Stores [message] in Room and updates the inbox: preview, outgoing bump, unarchive and the change event. */
         fun persist(message: Message)
+        fun persist(message: Message, publishReconcile: Boolean) = persist(message)
         /** Copies [attachments] into the file or folder at [destination]. False when the folder cannot be opened. */
         fun writeAttachments(attachments: List<Attachment>, destination: Uri): Boolean
     }
@@ -154,15 +164,20 @@ class MessageSendCoordinator(
     }
 
     private fun sendNow(text: String, attachments: List<Attachment>, subscriptionId: Int) {
-        try {
-            refreshedSinceSent = false
-            platform.transmit(text, people.addresses, subscriptionId, attachments, resend = null, forceMms = false)
-            background { storeSent(attachments.size) }
-            host.sent()
-        } catch (e: Exception) {
-            host.failed(e)
-        } catch (e: Error) {
-            host.failed(e.localizedMessage)
+        val addresses = people.addresses.toList()
+        refreshedSinceSent = false
+        background {
+            try {
+                platform.transmit(text, addresses, subscriptionId, attachments, resend = null, forceMms = false)
+                storeSent(attachments.size)
+                onMain { host.sent() }
+            } catch (e: Exception) {
+                host.failed(e)
+            } catch (e: LinkageError) {
+                host.failed(e.localizedMessage)
+            } catch (e: OutOfMemoryError) {
+                host.failed(e.localizedMessage)
+            }
         }
     }
 
@@ -177,6 +192,10 @@ class MessageSendCoordinator(
             host.timeInPast(retryMillis = millis)
             return
         }
+        if (!platform.canScheduleExactAlarms()) {
+            host.askForExactAlarms()
+            return
+        }
 
         refreshedSinceSent = false
         background {
@@ -184,14 +203,15 @@ class MessageSendCoordinator(
                 val messageId = newId()
                 val isFirst = host.loaded().isEmpty()
                 val message = scheduledMessage(text, selections, subscriptionId, messageId, millis, isFirst)
+                // Arm the alarm before mutating Room or prefs so a denied alarm leaves no orphan state.
+                platform.setAlarm(message)
                 if (isFirst) {
                     // A temporary thread until a real message is sent.
                     host.moveToThread(message.threadId)
                     platform.createScheduledConversation(message, message.threadId, host.conversation)
                 }
-                platform.bumpAfterScheduling(host.threadId, message.body)
+                platform.bumpAfterScheduling(message.threadId, message.body)
                 platform.setRepeat(messageId, repeat)
-                platform.setAlarm(message)
                 store(message)
                 host.scheduled()
             } catch (e: Exception) {
@@ -206,6 +226,10 @@ class MessageSendCoordinator(
             host.timeInPast(retryMillis = null)
             return
         }
+        if (!platform.canScheduleExactAlarms()) {
+            host.askForExactAlarms()
+            return
+        }
         background {
             try {
                 val updated = message.copy(
@@ -215,9 +239,9 @@ class MessageSendCoordinator(
                     // A schedule whose send failed is queued again.
                     type = MESSAGE_TYPE_QUEUED,
                 )
-                platform.setRepeat(message.id, repeat)
-                // The alarm is keyed by the message id, so this replaces the old one.
+                // The alarm is keyed by the message id, so this replaces the old one; arm before mutating state.
                 platform.setAlarm(updated)
+                platform.setRepeat(message.id, repeat)
                 store(updated)
                 platform.replaceSnippet(host.threadId, old = message.body, new = text)
             } catch (e: Exception) {
@@ -235,10 +259,10 @@ class MessageSendCoordinator(
     fun sendScheduledNow(message: Message, subscriptionId: Int? = null) {
         refreshedSinceSent = false
         background {
-            if (platform.sendScheduled(message.id, subscriptionId)) {
-                storeSent(message.attachment?.attachments.orEmpty().size)
-            } else {
-                host.retryFailed(message)
+            when (platform.sendScheduledOutcome(message.id, subscriptionId)) {
+                ScheduledMessageSender.SendOutcome.SENT -> storeSent(message.attachment?.attachments.orEmpty().size)
+                ScheduledMessageSender.SendOutcome.FAILED -> host.retryFailed(message)
+                ScheduledMessageSender.SendOutcome.IN_FLIGHT -> Unit
             }
             host.reload()
         }
@@ -273,20 +297,26 @@ class MessageSendCoordinator(
     /** Retry: resends the failed [message] at once, leaving the composer as it is. */
     fun resend(message: Message, subscriptionId: Int?) {
         val subscription = subscriptionId ?: platform.defaultSmsSubscriptionId()
-        try {
-            refreshedSinceSent = false
-            platform.transmit(
-                message.body, people.addresses, subscription, message.attachment?.attachments.orEmpty(), message,
-                // Today's settings must not turn a failed MMS into an SMS, which could not replace its row.
-                forceMms = message.isMMS,
-            )
-            background { host.reload() }
-        } catch (e: Exception) {
-            host.retryFailed(message)
-            host.failed(e)
-        } catch (e: Error) {
-            host.retryFailed(message)
-            host.failed(e.localizedMessage)
+        val addresses = people.addresses.toList()
+        refreshedSinceSent = false
+        background {
+            try {
+                platform.transmit(
+                    message.body, addresses, subscription, message.attachment?.attachments.orEmpty(), message,
+                    // Today's settings must not turn a failed MMS into an SMS, which could not replace its row.
+                    forceMms = message.isMMS,
+                )
+                host.reload()
+            } catch (e: Exception) {
+                host.retryFailed(message)
+                host.failed(e)
+            } catch (e: LinkageError) {
+                host.retryFailed(message)
+                host.failed(e.localizedMessage)
+            } catch (e: OutOfMemoryError) {
+                host.retryFailed(message)
+                host.failed(e.localizedMessage)
+            }
         }
     }
 
@@ -301,7 +331,10 @@ class MessageSendCoordinator(
         pendingAttachmentsToSave = attachments
         return if (attachments.size == 1) {
             val attachment = attachments.first()
-            SaveRequest.File(attachment.mimetype, attachment.uriString.split("/").last())
+            val name = attachment.filename.ifBlank {
+                attachment.uriString.substringBefore('?').substringBefore('#').substringAfterLast('/')
+            }
+            SaveRequest.File(attachment.mimetype, name)
         } else {
             SaveRequest.Folder
         }
@@ -332,14 +365,16 @@ class MessageSendCoordinator(
      * the thread's newest provider messages that are not loaded yet. Background thread.
      */
     private fun storeSent(attachments: Int) {
-        platform.latestMessages(host.threadId, limit = maxOf(1, attachments))
+        val newMessages = platform.latestMessages(host.threadId, limit = maxOf(1, attachments))
             .filterNotInByKey(host.loaded()) { it.getStableId() }
-            .forEach(::store)
+        newMessages.forEachIndexed { index, message ->
+            store(message, publishReconcile = index == newMessages.lastIndex)
+        }
     }
 
-    private fun store(message: Message) {
+    private fun store(message: Message, publishReconcile: Boolean = true) {
         host.showStored(message)
-        platform.persist(message)
+        platform.persist(message, publishReconcile)
     }
 
     private fun scheduledMessage(
@@ -368,12 +403,21 @@ class MessageSendCoordinator(
     )
 
     companion object {
-        fun from(context: Context, people: ParticipantResolver, host: Host) =
-            MessageSendCoordinator(AndroidPlatform(context), people, host)
+        fun from(context: Context, people: ParticipantResolver, host: Host): MessageSendCoordinator {
+            val main = Handler(Looper.getMainLooper())
+            return MessageSendCoordinator(
+                AndroidPlatform(context),
+                people,
+                host,
+                onMain = { action ->
+                    if (Looper.myLooper() == Looper.getMainLooper()) action() else main.post(action)
+                },
+            )
+        }
     }
 
-    /** [context] is the activity: the transport shows its own error toasts. */
-    private class AndroidPlatform(private val context: Context) : Platform {
+    /** Uses applicationContext for transport so background sends cannot retain a destroyed Activity. */
+    private class AndroidPlatform(context: Context) : Platform {
         private val app = context.applicationContext
         private val telephony = TelephonyReader(app)
         private val conversations = ConversationRepository.from(app)
@@ -384,7 +428,7 @@ class MessageSendCoordinator(
         override fun defaultSmsSubscriptionId() = SmsManager.getDefaultSmsSubscriptionId()
 
         override fun transmit(text: String, addresses: List<String>, subscriptionId: Int, attachments: List<Attachment>, resend: Message?, forceMms: Boolean) =
-            context.sendMessageCompat(text, addresses, subscriptionId, attachments, resend, forceMms)
+            app.sendMessageCompat(text, addresses, subscriptionId, attachments, resend, forceMms)
 
         override fun latestMessages(threadId: Long, limit: Int): List<Message> = telephony.getMessages(threadId, limit = limit)
 
@@ -395,9 +439,12 @@ class MessageSendCoordinator(
 
         override fun setRepeat(messageId: Long, repeat: ScheduleRepeat) = app.config.setRepeat(messageId, repeat)
 
-        override fun sendScheduled(messageId: Long, subscriptionId: Int?): Boolean {
+        override fun sendScheduled(messageId: Long, subscriptionId: Int?): Boolean =
+            sendScheduledOutcome(messageId, subscriptionId) == ScheduledMessageSender.SendOutcome.SENT
+
+        override fun sendScheduledOutcome(messageId: Long, subscriptionId: Int?): ScheduledMessageSender.SendOutcome {
             app.cancelScheduleSendPendingIntent(messageId)
-            return ScheduledMessageSender.from(app).send(messageId, subscriptionId)
+            return ScheduledMessageSender.from(app).sendWithOutcome(messageId, subscriptionId)
         }
 
         override fun createScheduledConversation(message: Message, threadId: Long, cached: Conversation?) =
@@ -409,7 +456,9 @@ class MessageSendCoordinator(
         override fun replaceSnippet(threadId: Long, old: String, new: String) =
             conversations.replaceSnippet(threadId, old, new)
 
-        override fun persist(message: Message) {
+        override fun persist(message: Message) = persist(message, publishReconcile = true)
+
+        override fun persist(message: Message, publishReconcile: Boolean) {
             app.messagesDB.insertOrUpdate(message)
             ConversationPreview.refresh(app, message.threadId)
             val isOutgoing = !message.isReceivedMessage() && !message.isScheduled
@@ -419,7 +468,7 @@ class MessageSendCoordinator(
             if (app.shouldUnarchive()) {
                 conversations.setArchived(message.threadId, false)
             }
-            if (isOutgoing || app.shouldUnarchive()) {
+            if (publishReconcile && (isOutgoing || app.shouldUnarchive())) {
                 MessagingEvents.publish(MessagingEvent.ConversationsChanged(threadId = message.threadId, reconcile = true))
             }
         }
@@ -427,17 +476,23 @@ class MessageSendCoordinator(
         override fun writeAttachments(attachments: List<Attachment>, destination: Uri): Boolean {
             if (DocumentsContract.isTreeUri(destination)) {
                 val outputDir = DocumentFile.fromTreeUri(app, destination) ?: return false
+                var allCopied = true
                 attachments.forEach { attachment ->
                     val documentFile = outputDir.createFile(
                         attachment.mimetype,
                         attachment.filename.takeIf { it.isNotBlank() } ?: attachment.uriString.getFilenameFromPath(),
-                    ) ?: return@forEach
-                    app.contentResolver.copy(src = attachment.getUri(), dst = documentFile.uri)
+                    )
+                    if (documentFile == null) {
+                        allCopied = false
+                        return@forEach
+                    }
+                    if (!app.contentResolver.copy(src = attachment.getUri(), dst = documentFile.uri)) {
+                        allCopied = false
+                    }
                 }
-            } else {
-                app.contentResolver.copy(attachments.first().getUri(), destination)
+                return allCopied
             }
-            return true
+            return app.contentResolver.copy(attachments.first().getUri(), destination)
         }
     }
 }

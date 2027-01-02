@@ -28,12 +28,15 @@ object NavBadges {
         val app = context.applicationContext
         ensureBackgroundThread {
             runCatching {
+                val locked = ChatLock.from(app).threads
+                val nonArchived = app.conversationsDB.getNonArchived()
+                val lockedUnread = locked.isNotEmpty() &&
+                    (nonArchived + app.conversationsDB.getAllArchived()).any { it.threadId in locked && !it.read }
                 navCounts(
                     unreadSpam = ConversationRepository.from(app).unreadSpamCounts().values.sum(),
-                    unreadMessages = app.conversationsDB.getNonArchived()
-                        .filterNot { ChatLock.from(app).isLocked(it.threadId) }.unreadMessageCount(),
+                    unreadMessages = nonArchived.filterNot { it.threadId in locked }.unreadMessageCount(),
                     inboxCountShown = app.config.showInboxUnreadCount,
-                    lockedUnread = app.lockedChatsUnread(),
+                    lockedUnread = lockedUnread,
                 )
             }.onSuccess(::publish)
         }

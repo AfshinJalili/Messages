@@ -189,11 +189,9 @@ class NotificationHelper(private val context: Context) {
             color = context.primaryRoleColor()
             setSmallIcon(R.drawable.ic_message_bubble)
             setContentIntent(contentPendingIntent)
-            priority = NotificationCompat.PRIORITY_MAX
             setDefaults(Notification.DEFAULT_LIGHTS)
             setCategory(Notification.CATEGORY_MESSAGE)
             setAutoCancel(true)
-            setSound(soundUri, AudioManager.STREAM_NOTIFICATION)
             // Android adds an "Open link" button of its own, the last thing a scam's notification should offer.
             if (warning != null) setAllowSystemGeneratedContextualActions(false)
         }
@@ -202,7 +200,7 @@ class NotificationHelper(private val context: Context) {
             builder.addAction(replyAction)
         }
 
-        body.extractOtpCode()?.let { code ->
+        if (warning == null) body.extractOtpCode()?.let { code ->
             val copyOtpIntent = Intent(context, CopyOtpReceiver::class.java).apply {
                 putExtra(OTP_CODE, code)
                 putExtra(THREAD_ID, threadId)
@@ -263,22 +261,36 @@ class NotificationHelper(private val context: Context) {
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
 
+        val lockScreenVisibility = context.config.lockScreenVisibilitySetting
+        val showsSender = lockScreenShowsSender(lockScreenVisibility)
         val summaryText =
             String.format(context.getString(R.string.message_sending_error), isolate(recipientName))
-        val largeIcon = SimpleContactsHelper(context).getContactLetterIcon(recipientName)
-        val builder = NotificationCompat.Builder(context, notificationChannelId)
+        val redactedText = context.getString(R.string.app_launcher_name)
+        val publicVersion = NotificationCompat.Builder(context, notificationChannelId)
             .setContentTitle(context.getString(R.string.message_not_sent_short))
-            .setContentText(summaryText)
+            .setContentText(if (showsSender) summaryText else redactedText)
             .setColor(context.primaryRoleColor())
             .setSmallIcon(R.drawable.ic_message_bubble)
-            .setLargeIcon(largeIcon)
-            .setStyle(NotificationCompat.BigTextStyle().bigText(summaryText))
+            .setCategory(Notification.CATEGORY_MESSAGE)
+            .build()
+        val builder = NotificationCompat.Builder(context, notificationChannelId)
+            .setContentTitle(context.getString(R.string.message_not_sent_short))
+            .setContentText(if (showsSender) summaryText else redactedText)
+            .setColor(context.primaryRoleColor())
+            .setSmallIcon(R.drawable.ic_message_bubble)
             .setContentIntent(contentPendingIntent)
-            .setPriority(NotificationCompat.PRIORITY_MAX)
             .setDefaults(Notification.DEFAULT_LIGHTS)
             .setCategory(Notification.CATEGORY_MESSAGE)
+            .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
+            .setPublicVersion(publicVersion)
             .setAutoCancel(true)
             .setChannelId(notificationChannelId)
+            .apply {
+                if (showsSender) {
+                    setLargeIcon(SimpleContactsHelper(context).getContactLetterIcon(recipientName))
+                    setStyle(NotificationCompat.BigTextStyle().bigText(summaryText))
+                }
+            }
 
         notificationManager.notify(SEND_FAILURE_TAG, notificationId, builder.build())
     }

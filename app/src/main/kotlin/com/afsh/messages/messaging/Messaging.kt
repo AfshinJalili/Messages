@@ -49,10 +49,10 @@ fun Context.sendMessageCompat(
 ) {
     try {
         sendMessage(text, addresses, subId, attachments, messageToResend, forceMms)
+        reportSendMessageUsage(addresses)
     } catch (e: Exception) {
         sendErrorText(e)?.let { toast(it, LENGTH_LONG) }
     }
-    reportSendMessageUsage(addresses)
 }
 
 /** Ranks the conversation with [addresses] for the share sheet's direct-share targets. */
@@ -95,9 +95,17 @@ fun Context.sendMessage(
         // not say whether it stored a part before throwing, so an MMS failure is never a StoredSendException.
         val parts = attachments.ifEmpty { listOf(null) }
         var failure: Exception? = null
+        var pendingMmsResend = mmsIdToResend
         parts.forEachIndexed { index, attachment ->
             try {
-                messagingUtils.sendMmsMessage(if (index == parts.lastIndex) text else "", addresses, attachment, settings, mmsIdToResend)
+                messagingUtils.sendMmsMessage(
+                    text = if (index == parts.lastIndex) text else "",
+                    addresses = addresses,
+                    attachment = attachment,
+                    settings = settings,
+                    messageId = pendingMmsResend,
+                )
+                pendingMmsResend = null
             } catch (e: Exception) {
                 if (failure == null) failure = e
             }

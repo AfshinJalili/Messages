@@ -1,10 +1,10 @@
 package com.afsh.messages.helpers
 
 import android.content.Intent
-import android.net.Uri
 import com.google.android.mms.ContentType
 import java.io.UnsupportedEncodingException
 import java.net.URLDecoder
+import java.util.Locale
 
 // Base on https://cs.android.com/android/platform/superproject/main/+/main:packages/apps/Messaging/src/com/android/messaging/ui/conversation/LaunchConversationActivity.java
 object SmsIntentParser {
@@ -51,15 +51,16 @@ object SmsIntentParser {
      * (what [Uri.getScheme] and [Uri.getSchemeSpecificPart] return), or null for any other scheme.
      */
     fun recipients(scheme: String?, schemeSpecificPart: String?): Array<String>? {
-        if (scheme !in SMS_MMS_SCHEMES || schemeSpecificPart == null) return null
-        val numbers = schemeSpecificPart.split("?").first()
+        if (scheme?.lowercase(Locale.ROOT) !in SMS_MMS_SCHEMES || schemeSpecificPart == null) return null
+        val numbers = schemeSpecificPart.removePrefix("//").substringBefore('?')
         return numbers.replace(';', ',').split(",").toTypedArray()
     }
 
     private fun extractBodyFromIntent(intent: Intent): String? {
-        val uriBody = extractBodyFromUri(intent.data)
+        val uriBody = extractBodyFromQuery(intent.data?.schemeSpecificPart)
         val smsBody = intent.getStringExtra(SMS_BODY)
-        val extraText = if (ContentType.TEXT_PLAIN == intent.type) {
+        val mime = intent.type?.substringBefore(';')?.trim()
+        val extraText = if (ContentType.TEXT_PLAIN.equals(mime, ignoreCase = true)) {
             intent.getStringExtra(Intent.EXTRA_TEXT)
         } else {
             // Invalid URL, probably
@@ -69,13 +70,15 @@ object SmsIntentParser {
         return smsBody ?: uriBody ?: extraText
     }
 
-    private fun extractBodyFromUri(uri: Uri?): String? {
-        if (uri == null) return null
-        val query = uri.query ?: return null
+    internal fun extractBodyFromQuery(schemeSpecificPart: String?): String? {
+        val query = schemeSpecificPart?.substringAfter('?', missingDelimiterValue = "")?.takeIf { it.isNotEmpty() }
+            ?: return null
         val bodyParam = query.split("&").firstOrNull { it.startsWith("body=") } ?: return null
         return try {
             URLDecoder.decode(bodyParam.removePrefix("body="), "UTF-8")
-        } catch (e: UnsupportedEncodingException) {
+        } catch (_: UnsupportedEncodingException) {
+            null
+        } catch (_: IllegalArgumentException) {
             null
         }
     }

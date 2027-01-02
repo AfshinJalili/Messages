@@ -5,8 +5,10 @@ import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 import android.provider.Telephony
+import android.util.Log
 import androidx.core.app.AlarmManagerCompat
 import com.afsh.commons.extensions.showErrorToast
+import com.afsh.commons.helpers.isSPlus
 import com.afsh.messages.extensions.config
 import com.afsh.messages.extensions.deleteScheduledMessage
 import com.afsh.messages.extensions.getAddresses
@@ -41,13 +43,26 @@ fun Context.scheduleMessage(message: Message) {
     val triggerAtMillis = message.millis()
 
     val alarmManager = getSystemService(Context.ALARM_SERVICE) as AlarmManager
-    AlarmManagerCompat.setExactAndAllowWhileIdle(alarmManager, AlarmManager.RTC_WAKEUP, triggerAtMillis, pendingIntent)
+    if (!isSPlus() || alarmManager.canScheduleExactAlarms()) {
+        try {
+            AlarmManagerCompat.setExactAndAllowWhileIdle(
+                alarmManager,
+                AlarmManager.RTC_WAKEUP,
+                triggerAtMillis,
+                pendingIntent,
+            )
+            return
+        } catch (_: SecurityException) {
+            // Exact alarm access can be revoked between the check and the call.
+        }
+    }
+    AlarmManagerCompat.setAndAllowWhileIdle(alarmManager, AlarmManager.RTC_WAKEUP, triggerAtMillis, pendingIntent)
 }
 
 fun Context.cancelScheduleSendPendingIntent(messageId: Long) {
     val intent = Intent(this, ScheduledMessageReceiver::class.java)
-    val flags = PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-    PendingIntent.getBroadcast(this, messageId.toInt(), intent, flags).cancel()
+    val flags = PendingIntent.FLAG_NO_CREATE or PendingIntent.FLAG_IMMUTABLE
+    PendingIntent.getBroadcast(this, messageId.toInt(), intent, flags)?.cancel()
 }
 
 /**
@@ -85,11 +100,16 @@ class ScheduledMessageSender(private val platform: Platform) {
      * one that never got there stays, marked failed. True when it went; false when it did not, or when
      * another send of it is still running.
      */
-    fun send(messageId: Long, subscriptionId: Int? = null): Boolean {
+    enum class SendOutcome { SENT, FAILED, IN_FLIGHT }
+
+    fun send(messageId: Long, subscriptionId: Int? = null): Boolean =
+        sendWithOutcome(messageId, subscriptionId) == SendOutcome.SENT
+
+    internal fun sendWithOutcome(messageId: Long, subscriptionId: Int? = null): SendOutcome {
         // Send now, Retry and the alarm can each start while another is sending; only the first one sends.
-        if (!sending.add(messageId)) return false
+        if (!sending.add(messageId)) return SendOutcome.IN_FLIGHT
         try {
-            return sendOnce(messageId, subscriptionId)
+            return if (sendOnce(messageId, subscriptionId)) SendOutcome.SENT else SendOutcome.FAILED
         } finally {
             sending.remove(messageId)
         }
@@ -103,7 +123,9 @@ class ScheduledMessageSender(private val platform: Platform) {
             null
         } catch (e: Exception) {
             e
-        } catch (e: Error) {
+        } catch (e: LinkageError) {
+            e
+        } catch (e: OutOfMemoryError) {
             e
         }
         if (failure != null && failure !is StoredSendException) {
@@ -121,6 +143,7 @@ class ScheduledMessageSender(private val platform: Platform) {
     }
 
     companion object {
+        private const val TAG = "ScheduledMessageSender"
         /** Scheduled messages being sent in this process, across every sender. */
         private val sending: MutableSet<Long> = ConcurrentHashMap.newKeySet()
 
@@ -156,7 +179,13 @@ class ScheduledMessageSender(private val platform: Platform) {
                     type = Telephony.Sms.MESSAGE_TYPE_QUEUED,
                 )
                 app.messagesDB.insertOrUpdate(moved)
-                app.scheduleMessage(moved)
+                try {
+                    app.scheduleMessage(moved)
+                } catch (e: Exception) {
+                    // The moved row is already persisted; keep it instead of returning false and deleting it.
+                    Log.w(TAG, "Failed to arm alarm for repeating message ${moved.id}", e)
+                    app.showErrorToast(e)
+                }
                 true
             } catch (e: Exception) {
                 app.showErrorToast(e)
