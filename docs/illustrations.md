@@ -9,7 +9,7 @@ This document locks the official editorial illustration language for **AFSH Mess
   - **Blue palette (`AppPalette.BLUE` — default Blue launcher icon):** A young woman with voluminous long dark espresso-brown curls, feathered natural dark brows, warm almond brown eyes, royal-cobalt / denim / navy and ivory outfits, cobalt-and-white high-top sneakers, pearl choker, silver jewelry, and a subtle warm citrus accent (miniature orange-slice dangle earrings and a tiny orange daisy tucked in her hair).
   - **Coral palette (`AppPalette.CORAL` — Red, Single, and White launcher icons):** A young woman with a blonde bob and dark roots, silver hair clips, burgundy and charcoal-black outfits, and silver accessories.
 - **Proportions & Mood:** Expressive, relaxed, modern poses — never copy-pasted standing poses — tailored to every onboarding and empty-state screen.
-- **Background:** 100% transparent alpha WebP (`app/src/main/assets/illustrations/<name>.webp` and `<name>_dark.webp` for Blue; `app/src/main/assets/illustrations/coral/<name>.webp` and `<name>_dark.webp` for Coral; 448×448 px, 5% margin) so every illustration adapts to both Light (`#FFFFFF` / `#F0F4F9`) and Dark (`#131314` / `#1E1F20`) Material 3 surfaces.
+- **Background:** 100% transparent alpha WebP (`app/src/main/assets/illustrations/<name>.webp` and `<name>_dark.webp` for Blue; `app/src/main/assets/illustrations/coral/<name>.webp` and `<name>_dark.webp` for Coral; `448×596` px 3:4 portrait for standing poses and `448×448` px square for seated/lying poses, ~5% margin) so every illustration adapts to both Light (`#FFFFFF` / `#F0F4F9`) and Dark (`#131314` / `#1E1F20`) Material 3 surfaces.
 - **Typography rule:** Illustrations never contain baked-in text, letters, or numbers so they work identically in English (LTR) and Persian (RTL).
 
 ## 2. Palette Mapping (Character + GM3 Prop Tokens)
@@ -31,7 +31,7 @@ Props and UI accents use the static Material 3 palette defined in `commons/src/m
 
 ### One body size
 
-The figure fills the 448 px square differently in each pose, so her size in the file differs too: sitting or lying she is drawn up to 21% larger than standing. `AfshIllustration.characterScale` records that, and `AfshIllustrationImage` divides by it, so she is equally tall everywhere in the app. For a new drawing, measure her face (brow to chin) against `onboarding_welcome` and set `characterScale` to the ratio; `drawnHeight` is the height of the drawing in the file, without its margin. Do not compare the height of the whole figure; it changes with the pose. `IllustrationChecks` fails if the numbers do not match the file (for either palette or theme), or if the drawing is wider or taller than the shared slot.
+Standing poses use a taller 3:4 portrait canvas (`448×596` px, ~6.7-head natural adult proportions) while seated and lying poses use the `448×448` px square canvas, so full-body standing figures are never compressed into chibi proportions. Because the figure still fills each canvas at a different pixel size (sitting or lying she is drawn up to 21% larger than standing), `AfshIllustration.characterScale` records that ratio and `AfshIllustrationImage` divides by it so her head and body stay one consistent scale across every screen, while standing screens naturally take more vertical space (capped at 45% of viewport height on short screens). For a new drawing, measure her face (brow to chin) against `onboarding_welcome` and set `characterScale` to the ratio; `drawnHeight` is the height of the drawing in the file, without its margin. Do not compare the height of the whole figure; it changes with the pose. `IllustrationChecks` fails if the numbers do not match the file (for either palette or theme), or if the drawing is wider or taller than the shared slot.
 
 ## 3. Character Cast & Screen Catalog
 
@@ -59,7 +59,7 @@ When adding a new screen illustration, match the active palette's `onboarding_we
 
 ## 5. Exporting & Installing Assets
 
-1. Export each illustration with a clean transparent alpha background (448×448 px, ~5% transparent margin) as lossy WebP (`quality = 86`, `method = 6`), in both light (`<name>.webp`) and dark-surface-tuned (`<name>_dark.webp`) variants.
+1. Export each illustration with a clean transparent alpha background (`448×596` px 3:4 portrait for standing poses, `448×448` px for seated/lying poses, ~5% transparent margin) as lossy WebP (`quality = 86`, `method = 6`), in both light (`<name>.webp`) and dark-surface-tuned (`<name>_dark.webp`) variants.
 2. Place Blue-palette `.webp` files in `app/src/main/assets/illustrations/` and Coral-palette `.webp` files in `app/src/main/assets/illustrations/coral/`:
    - `onboarding_welcome.webp` / `onboarding_welcome_dark.webp`
    - `onboarding_privacy.webp` / `onboarding_privacy_dark.webp`

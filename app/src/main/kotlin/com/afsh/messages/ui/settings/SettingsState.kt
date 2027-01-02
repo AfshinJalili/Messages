@@ -83,7 +83,7 @@ data class ImportReview(
 data class SettingsUiState(
     val theme: ThemeChoice = ThemeChoice.SYSTEM,
     val appIcon: AppIcon = AppIcon.DEFAULT,
-    val fontSize: Int = 1,
+    val fontSize: Int = FONT_SIZE_SMALL,
     val language: String = "",
     val languagePicker: Boolean = false,
     val useEnglish: Boolean? = null,
