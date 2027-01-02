@@ -39,22 +39,25 @@ class BlockedNumbersActivity : ComposePageActivity() {
 
     override fun reload() {
         ensureBackgroundThread {
-            val system = runCatching { getBlockedNumbers() }.getOrDefault(arrayListOf()).map {
-                BlockedSender(
-                    it.number,
-                    it.contactName?.takeUnless(String::isBlank),
-                    FilterSenderKind.AndroidBlocked,
-                )
-            }
-            val always = config.spamNumbers.map { number ->
+            val system = runCatching { getBlockedNumbers() }.getOrDefault(arrayListOf())
+                .distinctBy { it.number }
+                .map {
+                    BlockedSender(
+                        it.number,
+                        it.contactName?.takeUnless(String::isBlank),
+                        FilterSenderKind.AndroidBlocked,
+                    )
+                }
+            val always = config.spamNumbers.distinct().map { number ->
                 val name = getNameAndPhotoFromPhoneNumber(number).name.takeUnless { it.isBlank() || it == number }
                 BlockedSender(number, name, FilterSenderKind.AlwaysSpam)
             }
-            val never = config.allowedNumbers.map { number ->
+            val never = config.allowedNumbers.distinct().map { number ->
                 val name = getNameAndPhotoFromPhoneNumber(number).name.takeUnless { it.isBlank() || it == number }
                 BlockedSender(number, name, FilterSenderKind.NeverSpam)
             }
             val senders = (always + never + system)
+                .distinctBy { it.key }
                 .sortedWith(compareBy(String.CASE_INSENSITIVE_ORDER) { it.name ?: it.number })
             runOnUiThread { state = BlockedNumbersUiState(loading = false, senders = senders) }
         }

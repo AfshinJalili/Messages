@@ -63,6 +63,7 @@ import com.afsh.messages.ui.components.SearchField
 import com.afsh.messages.ui.components.SectionHeading
 import com.afsh.messages.ui.components.SettingsCard
 import com.afsh.messages.ui.components.SendButton
+import com.afsh.messages.ui.components.TextAction
 import com.afsh.messages.ui.components.TextFieldSlab
 import com.afsh.messages.ui.components.fadingScrollEdges
 import com.afsh.messages.ui.components.fieldMinHeight
@@ -105,7 +106,13 @@ fun BlockedPhrasesScreen(
     val suggestions = remember(phrases) { availablePhraseSuggestions(phrases) }
     val featured = remember(suggestions) { featuredPhraseSuggestions(suggestions) }
     val shown = remember(phrases, query) {
-        if (query.isBlank()) phrases else phrases.filter { containsBlockedPhrase(listOf(query), it) }
+        val unique = phrases.distinct()
+        val trimmed = query.trim()
+        if (trimmed.isEmpty()) {
+            unique
+        } else {
+            unique.filter { it.contains(trimmed, ignoreCase = true) || containsBlockedPhrase(listOf(trimmed), it) }
+        }
     }
     val submit = {
         val phrase = draft.trim()
@@ -186,10 +193,9 @@ private fun SuggestedPhrases(featured: List<String>, onAdd: (String) -> Unit, on
         ) {
             featured.forEach { phrase -> SuggestionChip(phrase) { onAdd(phrase) } }
         }
-        AfshButton(
+        TextAction(
             stringResource(R.string.more_phrase_suggestions),
             onClick = onMore,
-            kind = ButtonKind.QUIET,
             modifier = Modifier.padding(bottom = Afsh.spacing.xs),
         )
     }

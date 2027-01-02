@@ -1,5 +1,6 @@
 package com.afsh.messages.ui.settings
 
+import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
@@ -8,6 +9,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -77,7 +79,7 @@ class SettingsController(
     )
     private var backup: BackupFile.Messages? = null
     private var showSecurityDialog by mutableStateOf(false)
-    private var securityDialogTab by mutableStateOf(SHOW_ALL_TABS)
+    private var securityDialogTab by mutableIntStateOf(SHOW_ALL_TABS)
 
     private val chooseBackup = activity.registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         uri?.let(::openBackup)
@@ -99,11 +101,17 @@ class SettingsController(
                 .filter { it != SettingsPage.IMPORT_REVIEW }
                 .ifEmpty { listOf(SettingsPage.OVERVIEW) }
         }
+        if (savedInstanceState != null) {
+            showSecurityDialog = savedInstanceState.getBoolean(SHOW_SECURITY_DIALOG, false)
+            securityDialogTab = savedInstanceState.getInt(SECURITY_DIALOG_TAB, SHOW_ALL_TABS)
+        }
         state = state.copy(exportName = "${activity.getString(R.string.messages)}_${activity.getCurrentFormattedDateTime()}")
     }
 
     fun onSaveInstanceState(outState: Bundle) {
         outState.putStringArrayList(PAGES, ArrayList(pages.map { it.name }))
+        outState.putBoolean(SHOW_SECURITY_DIALOG, showSecurityDialog)
+        outState.putInt(SECURITY_DIALOG_TAB, securityDialogTab)
     }
 
     fun onResume() = reload()
@@ -242,7 +250,7 @@ class SettingsController(
         deleteOldCodes = activity.config.deleteOldCodes,
         weeklyBackup = activity.config.weeklyBackupFolder.isNotEmpty(),
         lastBackup = activity.config.lastWeeklyBackup.takeIf { it > 0 }?.let { dayAndTime(activity, it) }.orEmpty(),
-        version = activity.getString(R.string.app_version_value, BuildConfig.VERSION_NAME, BuildConfig.VERSION_CODE),
+        version = String.format(Locale.US, "%s (%d)", BuildConfig.VERSION_NAME, BuildConfig.VERSION_CODE),
     )
 
     private fun onEvent(event: SettingsEvent) {
@@ -287,8 +295,14 @@ class SettingsController(
             SettingsEvent.ToggleAppLock -> toggleAppLock()
             is SettingsEvent.SetUseRecycleBin -> update { activity.config.useRecycleBin = event.enabled }
             SettingsEvent.EmptyRecycleBin -> activity.lifecycleScope.launch {
-                withContext(Dispatchers.IO) { RecycleBinRepository.from(activity).emptyAll() }
-                state = state.copy(recycleBinMessages = 0)
+                val cleared = withContext(Dispatchers.IO) {
+                    runCatching { RecycleBinRepository.from(activity).emptyAll() }.isSuccess
+                }
+                if (cleared) {
+                    state = state.copy(recycleBinMessages = 0)
+                } else {
+                    report(activity.getString(com.afsh.commons.R.string.unknown_error_occurred))
+                }
             }
 
             SettingsEvent.ClearRecentSearches -> update { activity.config.clearSearchHistory() }
@@ -347,11 +361,17 @@ class SettingsController(
     /** Keeps the right to write in [folder], then writes the first backup so the person sees that it works. */
     private fun startWeeklyBackup(folder: Uri) {
         val access = Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION
-        activity.contentResolver.takePersistableUriPermission(folder, access)
+        val persisted = runCatching { activity.contentResolver.takePersistableUriPermission(folder, access) }.isSuccess
+        if (!persisted) {
+            report(activity.getString(com.afsh.commons.R.string.exporting_failed))
+            return
+        }
         activity.config.weeklyBackupFolder = folder.toString()
         state = readSettings().copy(busy = true)
         activity.lifecycleScope.launch {
-            val written = withContext(Dispatchers.IO) { WeeklyBackup(activity).run() }
+            val written = withContext(Dispatchers.IO) {
+                runCatching { WeeklyBackup(activity).run() }.getOrDefault(false)
+            }
             state = readSettings().copy(busy = false)
             val exported = com.afsh.commons.R.string.exporting_successful
             report(activity.getString(if (written) exported else com.afsh.commons.R.string.exporting_failed))
@@ -380,9 +400,13 @@ class SettingsController(
     }
 
     private fun openAppNotificationSettings() {
-        activity.startActivity(
-            Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, activity.packageName),
-        )
+        try {
+            activity.startActivity(
+                Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, activity.packageName),
+            )
+        } catch (_: ActivityNotFoundException) {
+            report(activity.getString(com.afsh.commons.R.string.no_app_found))
+        }
     }
 
     private fun toggleAppLock() {
@@ -458,7 +482,10 @@ class SettingsController(
 
                 is BackupFile.Messages -> {
                     backup = file
-                    val name = DocumentFile.fromSingleUri(activity, uri)?.name ?: uri.lastPathSegment.orEmpty()
+                    val name = withContext(Dispatchers.IO) {
+                        runCatching { DocumentFile.fromSingleUri(activity, uri)?.name }.getOrNull()
+                            ?: uri.lastPathSegment.orEmpty()
+                    }
                     state = state.copy(
                         busy = false,
                         review = ImportReview(
@@ -507,6 +534,8 @@ class SettingsController(
 
     private companion object {
         const val PAGES = "settings_pages"
+        const val SHOW_SECURITY_DIALOG = "show_security_dialog"
+        const val SECURITY_DIALOG_TAB = "security_dialog_tab"
         const val JSON = "application/json"
         const val DARK_LUMINANCE = 0.5
         const val HELP_URL = "https://github.com/AfshinJalili/Messages/issues"

@@ -11,6 +11,7 @@ import com.afsh.messages.ui.components.afshFieldColors
 import com.afsh.messages.ui.components.fieldMinHeight
 import com.afsh.messages.ui.components.AfshSheet
 import com.afsh.messages.ui.components.AfshSheetItem
+import com.afsh.messages.ui.components.TWO_DETENT_SHEET_MAX_HEIGHT_FRACTION
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.material3.Surface
 import androidx.compose.material3.OutlinedTextField
@@ -115,12 +116,13 @@ private val TileSize = 72.dp
 // The tray and the schedule chip line up with the field, past the 48 dp attach button and its gap.
 private val FieldInset = 56.dp
 // With the field's own end padding, the room the SIM and the length take at the end of each line.
-private val CornerInset = 24.dp
+private val CornerInset = 32.dp
 // How far the 48 dp remove target reaches past a tile's end and top edges, keeping the dot 4 dp inside the corner.
 private val BadgeOverhang = 9.dp
 private const val MAX_FIELD_LINES = 5
 private const val ATTACH_IME_SETTLE_MS = 260L
-private const val THUMBNAIL_OVERSAMPLE = 3
+private const val THUMBNAIL_OVERSAMPLE = 1
+private const val LARGE_FONT_SCALE = 1.25f
 
 const val COMPOSER_FIELD_TAG = "composer_field"
 const val COMPOSER_SEND_TAG = "composer_send"
@@ -410,12 +412,31 @@ private fun EntryField(
 }
 
 /**
- * The field's bottom corner: the length over the SIM in use, together no taller than one line of the field. The SIM
- * stays there while writing, a tap away from the other one.
+ * The field's bottom corner: the length over the SIM in use, together no taller than one line of the field at
+ * standard font scales so writing never changes the composer's height. At large font scales, stacks vertically so
+ * the counter and SIM glyph never overlap.
  */
 @Composable
 private fun FieldCorner(sim: SimOption?, length: ComposerLength?, onNextSim: () -> Unit, modifier: Modifier) {
-    Box(modifier.width(TargetSize).heightIn(min = fieldMinHeight()), contentAlignment = Alignment.Center) {
+    if (sim != null && length != null && LocalDensity.current.fontScale > LARGE_FONT_SCALE) {
+        Column(
+            modifier
+                .widthIn(min = TargetSize)
+                .heightIn(min = fieldMinHeight()),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center,
+        ) {
+            LengthLabel(length, Modifier.padding(top = Afsh.spacing.xxs))
+            SimSwitcher(sim.slot, sim.label, onClick = onNextSim)
+        }
+        return
+    }
+    Box(
+        modifier
+            .widthIn(min = TargetSize)
+            .heightIn(min = fieldMinHeight()),
+        contentAlignment = Alignment.Center,
+    ) {
         if (sim != null) {
             val glyph = if (length == null) Modifier else Modifier.padding(top = Afsh.spacing.lg)
             SimSwitcher(sim.slot, sim.label, onClick = onNextSim, glyph = glyph)
@@ -423,7 +444,7 @@ private fun FieldCorner(sim: SimOption?, length: ComposerLength?, onNextSim: () 
         if (length != null) {
             LengthLabel(
                 length,
-                if (sim == null) Modifier else Modifier.align(Alignment.TopCenter).padding(top = Afsh.spacing.sm),
+                if (sim == null) Modifier else Modifier.align(Alignment.TopCenter).padding(top = Afsh.spacing.xs),
             )
         }
     }
@@ -452,7 +473,7 @@ private fun ComposerSendButton(composer: ComposerState, text: String, onEvent: (
     val canSend = composer.hasContent(text)
     // Mic while the field is empty and nothing is ready to send; dictation inserts, it never sends. A picked send time keeps
     // the schedule-send icon, disabled until there is content.
-    val dictate = text.isEmpty() && !canSend && composer.scheduledAt == null
+    val dictate = text.isEmpty() && composer.attachments.isEmpty() && !canSend && composer.scheduledAt == null
     val sendIcon = if (composer.scheduledAt != null) AfshIcon.ScheduleSend else AfshIcon.SendArrow
     SendButton(
         icon = if (dictate) AfshIcon.Microphone else sendIcon,
@@ -680,8 +701,9 @@ private fun AttachSheet(onDismiss: () -> Unit, onPick: (AttachOption) -> Unit) {
     AfshSheet(
         title = stringResource(R.string.attach_title),
         onDismiss = onDismiss,
-        // 8 tall tiles: open to the partial detent instead of jumping straight to full screen.
+        // 8 tall tiles: two detents (partial peek + 78% capped expanded), neither full screen.
         skipPartiallyExpanded = false,
+        maxHeightFraction = TWO_DETENT_SHEET_MAX_HEIGHT_FRACTION,
     ) {
         AttachOption.entries.forEach { option ->
             AfshSheetItem(

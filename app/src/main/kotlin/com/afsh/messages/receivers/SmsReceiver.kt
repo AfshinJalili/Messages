@@ -26,6 +26,7 @@ import com.afsh.messages.models.SpamMessage
 class SmsReceiver : BroadcastReceiver() {
 
     override fun onReceive(context: Context, intent: Intent) {
+        if (intent.action != Telephony.Sms.Intents.SMS_DELIVER_ACTION) return
         val appContext = context.applicationContext
 
         goAsyncInBackground {

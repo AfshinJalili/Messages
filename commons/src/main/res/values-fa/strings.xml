@@ -38,8 +38,8 @@
     <string name="custom">سفارشی</string>
     <string name="delete">حذف</string>
     <string name="remove">برداشتن</string>
-    <string name="share">اشتراک گذاری</string>
-    <string name="share_via">اشتراک گذاری به وسیلهٔ</string>
+    <string name="share">اشتراک‌گذاری</string>
+    <string name="share_via">اشتراک‌گذاری به وسیلهٔ</string>
     <string name="select_all">انتخاب همه</string>
     <string name="select_text">انتخاب متن</string>
     <string name="maximum_share_reached">شما نمی‌توانید همه این مخاطبین را یکباره به اشتراک بگذارید</string>
@@ -163,4 +163,7 @@
     <string name="more_info">اطلاعات بیشتر</string>
     <string name="more_options">گزینه‌های بیشتر</string>
     <string name="unblock">رفع مسدودی</string>
+    <string name="biometrics">زیست‌سنجی</string>
+    <string name="pin_must_be_4_digits_long">پین باید دست‌کم ۴ رقم باشد</string>
+    <string name="too_many_incorrect_attempts">تعداد تلاش‌های ناموفق بیش از حد است.\n%d ثانیهٔ دیگر دوباره تلاش کنید.</string>
 </resources>

@@ -18,6 +18,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.ImageBitmapConfig
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
@@ -28,6 +29,7 @@ import androidx.compose.ui.unit.sp
 import com.afsh.messages.ui.components.AfshIcon
 import com.afsh.messages.ui.components.ContentText
 import com.bumptech.glide.Glide
+import com.bumptech.glide.load.DecodeFormat
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -80,43 +82,112 @@ internal fun initials(title: String): String? = title.split(' ')
     .joinToString("") { it.first().uppercase() }
     .ifEmpty { null }
 
+private const val MAX_BITMAP_DIM = 2048
+private const val LARGE_BITMAP_PIXELS = 512L * 512L
+private const val BITMAP_CACHE_BYTES = 8 * 1024 * 1024
+private const val BYTES_PER_PIXEL_RGB565 = 2
+private const val BYTES_PER_PIXEL_ARGB8888 = 4
+
+/** Tri-state result for image loading so full-screen viewers can distinguish loading from failure. */
+sealed interface BitmapLoadState {
+    data object Loading : BitmapLoadState
+    data object Failed : BitmapLoadState
+    data class Ready(val bitmap: ImageBitmap) : BitmapLoadState
+}
+
 /**
  * Decoded bitmaps survive row disposal so the inbox scroll does not decode the same URI again.
- * ~8 MB of ARGB bitmaps; keys are uri + size + crop.
+ * ~8 MB of bitmaps; keys are uri + capped size + crop.
  */
-private val bitmapCache = object : LruCache<String, ImageBitmap>(8 * 1024 * 1024) {
-    override fun sizeOf(key: String, value: ImageBitmap): Int = value.width * value.height * 4
+private val bitmapCache = object : LruCache<String, ImageBitmap>(BITMAP_CACHE_BYTES) {
+    override fun sizeOf(key: String, value: ImageBitmap): Int = value.byteSize()
+}
+
+private fun capBitmapBounds(widthPx: Int, heightPx: Int): Pair<Int, Int> {
+    val maxSide = maxOf(widthPx, heightPx)
+    if (maxSide <= MAX_BITMAP_DIM) return widthPx to heightPx
+    val scale = MAX_BITMAP_DIM.toFloat() / maxSide.toFloat()
+    return (widthPx * scale).toInt().coerceAtLeast(1) to (heightPx * scale).toInt().coerceAtLeast(1)
 }
 
 /** Null until loaded, and when [uri] is empty or fails to decode. Fits inside [widthPx] × [heightPx]. */
 @Composable
-fun rememberBitmap(uri: String, widthPx: Int, heightPx: Int, circle: Boolean = false): ImageBitmap? {
+fun rememberBitmap(uri: String, widthPx: Int, heightPx: Int, circle: Boolean = false): ImageBitmap? =
+    (rememberBitmapState(uri, widthPx, heightPx, circle) as? BitmapLoadState.Ready)?.bitmap
+
+/** Loads [uri] bounded to [MAX_BITMAP_DIM], using RGB_565 for large opaque images and catching OOM. */
+@Composable
+fun rememberBitmapState(uri: String, widthPx: Int, heightPx: Int, circle: Boolean = false): BitmapLoadState {
     val context = LocalContext.current
-    val cacheKey = "$uri|$widthPx|$heightPx|$circle"
-    val bitmap by produceState<ImageBitmap?>(bitmapCache.get(cacheKey), uri, widthPx, heightPx, circle) {
-        if (uri.isEmpty() || widthPx <= 0 || heightPx <= 0) {
-            value = null
+    val (reqW, reqH) = capBitmapBounds(widthPx, heightPx)
+    val valid = uri.isNotEmpty() && reqW > 0 && reqH > 0
+    val cacheKey = "$uri|$reqW|$reqH|$circle"
+    val cached = if (valid) bitmapCache.get(cacheKey) else null
+    val initial: BitmapLoadState = when {
+        !valid -> BitmapLoadState.Failed
+        cached != null -> BitmapLoadState.Ready(cached)
+        else -> BitmapLoadState.Loading
+    }
+    val state by produceState(initial, uri, reqW, reqH, circle) {
+        if (!valid) {
+            value = BitmapLoadState.Failed
             return@produceState
         }
         bitmapCache.get(cacheKey)?.let {
-            value = it
+            value = BitmapLoadState.Ready(it)
             return@produceState
         }
-        val glide = Glide.with(context.applicationContext)
-        val request = glide.asBitmap().load(uri)
-        val target = (if (circle) request.circleCrop() else request.fitCenter()).submit(widthPx, heightPx)
-        // Glide recycles the bitmap it hands out once the target is cleared, so keep a private copy.
-        try {
-            val decoded = withContext(Dispatchers.IO) {
-                runCatching {
-                    target.get().let { it.copy(it.config ?: Bitmap.Config.ARGB_8888, false) }.asImageBitmap()
-                }.getOrNull()
-            }
-            if (decoded != null) bitmapCache.put(cacheKey, decoded)
-            value = decoded
-        } finally {
-            glide.clear(target)
+        value = BitmapLoadState.Loading
+        val decoded = decodeScaledBitmap(context.applicationContext, uri, reqW, reqH, circle)
+        if (decoded != null) {
+            if (decoded.byteSize() <= BITMAP_CACHE_BYTES) bitmapCache.put(cacheKey, decoded)
+            value = BitmapLoadState.Ready(decoded)
+        } else {
+            value = BitmapLoadState.Failed
         }
     }
-    return bitmap
+    return state
+}
+
+private fun ImageBitmap.byteSize(): Int {
+    val bytesPerPixel = if (config == ImageBitmapConfig.Rgb565) BYTES_PER_PIXEL_RGB565 else BYTES_PER_PIXEL_ARGB8888
+    return width * height * bytesPerPixel
+}
+
+private suspend fun decodeScaledBitmap(
+    appContext: android.content.Context,
+    uri: String,
+    reqW: Int,
+    reqH: Int,
+    circle: Boolean,
+): ImageBitmap? {
+    val largeOpaqueCandidate = !circle && reqW.toLong() * reqH.toLong() > LARGE_BITMAP_PIXELS
+    val glide = Glide.with(appContext)
+    val base = glide.asBitmap().load(uri)
+    val formatted = if (largeOpaqueCandidate) base.format(DecodeFormat.PREFER_RGB_565) else base
+    val target = (if (circle) formatted.circleCrop() else formatted.fitCenter()).submit(reqW, reqH)
+    // Glide recycles the bitmap it hands out once the target is cleared, so keep a private copy.
+    return try {
+        withContext(Dispatchers.IO) { copyDecodedBitmap(target, largeOpaqueCandidate) }
+    } finally {
+        glide.clear(target)
+    }
+}
+
+private fun copyDecodedBitmap(
+    target: com.bumptech.glide.request.FutureTarget<Bitmap>,
+    largeOpaqueCandidate: Boolean,
+): ImageBitmap? = try {
+    val bmp = target.get()
+    val config = if (largeOpaqueCandidate && !bmp.hasAlpha()) {
+        Bitmap.Config.RGB_565
+    } else {
+        bmp.config ?: Bitmap.Config.ARGB_8888
+    }
+    bmp.copy(config, false)?.asImageBitmap()
+} catch (_: OutOfMemoryError) {
+    bitmapCache.evictAll()
+    null
+} catch (_: Exception) {
+    null
 }

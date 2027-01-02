@@ -11,6 +11,7 @@ import android.provider.MediaStore
 import android.speech.RecognizerIntent
 import android.widget.Toast
 import androidx.annotation.StringRes
+import androidx.core.content.IntentCompat
 import androidx.core.net.toUri
 import androidx.lifecycle.lifecycleScope
 import com.afsh.commons.extensions.getFilenameFromUri
@@ -86,13 +87,15 @@ internal class ThreadComposerActions(private val visit: ThreadVisit) {
             return
         }
         val intent = activity.intent
-        intent.getStringExtra(THREAD_TEXT)?.let { holder.setText(it) }
+        intent.getStringExtra(THREAD_TEXT)?.takeIf { it.isNotEmpty() }?.let { incoming ->
+            holder.setText(DraftsRepository.withDraft(incoming, holder.text))
+        }
         val singleAttachment = intent.getStringExtra(THREAD_ATTACHMENT_URI)?.takeIf { it.isNotEmpty() }
         if (singleAttachment != null) {
             addAttachment(singleAttachment.toUri())
         } else if (intent.extras?.containsKey(THREAD_ATTACHMENT_URIS) == true) {
-            @Suppress("UNCHECKED_CAST", "DEPRECATION")
-            (intent.getSerializableExtra(THREAD_ATTACHMENT_URIS) as? ArrayList<Uri>)?.forEach(::addAttachment)
+            IntentCompat.getParcelableArrayListExtra(intent, THREAD_ATTACHMENT_URIS, Uri::class.java)
+                ?.forEach(::addAttachment)
         }
     }
 
@@ -214,23 +217,15 @@ internal class ThreadComposerActions(private val visit: ThreadVisit) {
             activity.toast(R.string.duplicate_item_warning)
             return
         }
-
-        val mimeType = activity.contentResolver.getType(uri)
-        if (mimeType == null) {
+        val mimeType = resolveAttachmentMimeType(uri) ?: run {
             activity.toast(com.afsh.commons.R.string.unknown_error_occurred)
             return
         }
         val isImage = mimeType.isImageMimeType()
         val isGif = mimeType.isGifMimeType()
         val mmsFileSizeLimit = activity.config.mmsFileSizeLimit
-        if (isGif || !isImage) {
-            // is it assumed that images will always be compressed below the max MMS size limit
-            val fileSize = activity.contentResolver.fileSize(uri)
-            if (mmsFileSizeLimit != FILE_SIZE_NONE && fileSize > mmsFileSizeLimit) {
-                activity.toast(R.string.attachment_sized_exceeds_max_limit, length = Toast.LENGTH_LONG)
-                return
-            }
-        }
+        // Images (other than GIF) are expected to compress below the MMS limit.
+        if ((isGif || !isImage) && !checkAttachmentSize(uri, mmsFileSizeLimit)) return
 
         val compress = isImage && !isGif && mmsFileSizeLimit != FILE_SIZE_NONE
         val selection = AttachmentSelection(id, uri, mimeType, activity.getFilenameFromUri(uri), isPending = compress)
@@ -242,6 +237,31 @@ internal class ThreadComposerActions(private val visit: ThreadVisit) {
                 if (holder.finishCompression(selection, compressedUri) && compressedUri == null) activity.toast(R.string.compress_error)
             }
         }
+    }
+
+    private fun resolveAttachmentMimeType(uri: Uri): String? = try {
+        activity.contentResolver.getType(uri)
+    } catch (_: SecurityException) {
+        null
+    } catch (_: IllegalArgumentException) {
+        null
+    }
+
+    private fun checkAttachmentSize(uri: Uri, limit: Long): Boolean {
+        val fileSize = try {
+            activity.contentResolver.fileSize(uri)
+        } catch (_: SecurityException) {
+            activity.toast(com.afsh.commons.R.string.unknown_error_occurred)
+            return false
+        } catch (_: IllegalArgumentException) {
+            activity.toast(com.afsh.commons.R.string.unknown_error_occurred)
+            return false
+        }
+        if (limit != FILE_SIZE_NONE && fileSize > limit) {
+            activity.toast(R.string.attachment_sized_exceeds_max_limit, length = Toast.LENGTH_LONG)
+            return false
+        }
+        return true
     }
 
     /** Save as: the person picks a file for one attachment, a folder for several. */

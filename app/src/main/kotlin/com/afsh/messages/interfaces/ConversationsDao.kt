@@ -73,8 +73,8 @@ interface ConversationsDao {
     @Query("UPDATE conversations SET read = (:count = 0), unread_count = :count WHERE thread_id = :threadId")
     fun updateUnreadCount(threadId: Long, count: Int)
 
-    /** Every thread's stored unread count, without the inbox's per-row subqueries. */
-    @Query("SELECT thread_id, unread_count FROM conversations WHERE archived = 0")
+    /** Every visible inbox thread's stored unread count, without the inbox's per-row subqueries. */
+    @Query("SELECT thread_id, unread_count FROM conversations WHERE archived = 0 AND all_spam = 0")
     fun getUnreadCounts(): List<ThreadUnreadCount>
 
     @Query("UPDATE conversations SET read = 0 WHERE thread_id = :threadId")

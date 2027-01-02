@@ -87,7 +87,8 @@ if "InboxReconciler.syncRecentWindow" not in repo:
 # DefaultSmsChangedReceiver only records forceReconcilePending; the reconcile reads it, runs the
 # full pass (InboxRepositoryTest), and clears it only after that pass succeeded.
 if not re.search(r"providerReconcilePass\(force, requested\)", repo) or not re.search(
-    r"onFinished = \{\s*handler\.post \{\s*if \(requested\) context\.config\.forceReconcilePending = false", repo
+    r"onFinished = \{\s*handler\.post \{\s*if \(requested(?:\s*&&\s*[^{\n]+)?\)\s*\{?\s*context\.config\.forceReconcilePending = false",
+    repo,
 ):
     violations.append(
         f"{rel(REPO)}: a pending forceReconcilePending must pick the full pass and be cleared only after it finished"

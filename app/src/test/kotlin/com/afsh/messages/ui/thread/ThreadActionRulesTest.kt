@@ -77,4 +77,16 @@ class ThreadActionRulesTest {
         val mixed = ThreadUiState(items = listOf(withPhoto, two), selected = setOf(withPhoto.getStableId(), two.getStableId()))
         assertTrue(MessageAction.SAVE_AS in selectionActions(mixed))
     }
+
+    @Test
+    fun `failed messages hide star, unstar and share in selection mode`() {
+        val failed = message(5, body = "Oops").copy(type = 5) // Telephony.Sms.MESSAGE_TYPE_FAILED
+        val state = ThreadUiState(items = listOf(failed), selected = setOf(failed.getStableId()))
+        val actions = selectionActions(state)
+        assertFalse(MessageAction.STAR in actions)
+        assertFalse(MessageAction.UNSTAR in actions)
+        assertFalse(MessageAction.SHARE in actions)
+        assertTrue(MessageAction.COPY in actions)
+        assertTrue(MessageAction.DELETE in actions)
+    }
 }

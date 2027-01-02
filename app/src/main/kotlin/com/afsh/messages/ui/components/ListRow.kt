@@ -73,7 +73,7 @@ private const val SLOT_LEADING = "leading"
 private const val SLOT_CONTENT = "content"
 private const val SLOT_TRAILING = "trailing"
 private const val SINGLE_LINE_RATIO = 1.35f
-private const val TILE_CENTER_RATIO = 1.45f
+private const val TILE_CENTER_RATIO = 1.85f
 
 /**
  * The one list-row layout primitive for settings, destination cards, bottom-sheet items and choice rows.

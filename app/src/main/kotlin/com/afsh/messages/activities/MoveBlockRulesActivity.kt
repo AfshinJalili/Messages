@@ -76,9 +76,11 @@ class MoveBlockRulesActivity : ComposePageActivity() {
             report(getString(com.afsh.commons.R.string.importing_failed))
             return@launch
         }
-        rules.numbers.forEach(config::addSpamNumber)
-        rules.phrases.forEach(config::addBlockedKeyword)
-        rules.allowed.forEach(config::addAllowedNumber)
+        withContext(Dispatchers.IO) {
+            rules.numbers.forEach(config::addSpamNumber)
+            rules.phrases.forEach(config::addBlockedKeyword)
+            rules.allowed.forEach(config::addAllowedNumber)
+        }
         reload()
         report(
             getString(

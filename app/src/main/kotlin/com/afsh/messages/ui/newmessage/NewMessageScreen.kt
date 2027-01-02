@@ -58,6 +58,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import com.afsh.commons.extensions.isSameNumber
 import com.afsh.messages.helpers.SearchQuery
 import com.afsh.messages.R
 import com.afsh.messages.ui.Afsh
@@ -144,7 +145,7 @@ fun NewMessageScreen(state: NewMessageUiState, onEvent: (NewMessageEvent) -> Uni
 
     fun pick(recipient: Recipient) {
         if (mode == Mode.GROUP) {
-            if (chosen.none { it.number == recipient.number }) chosen += recipient
+            if (chosen.none { it.number.isSameNumber(recipient.number) }) chosen += recipient
             query = ""
         } else {
             onEvent(NewMessageEvent.Write(listOf(recipient)))
@@ -233,6 +234,7 @@ private fun PickPage(
 ) {
     val focus = remember { FocusRequester() }
     LaunchedEffect(Unit) { focus.requestFocus() }
+    val filteredContacts = rememberFilteredContacts(state.contacts, query, emptyList())
     PageScaffold(
         title = stringResource(R.string.new_message),
         subtitle = stringResource(R.string.new_message_subtitle),
@@ -265,7 +267,7 @@ private fun PickPage(
                     GroupedItem(GroupPosition.ONLY, Modifier.padding(top = Afsh.spacing.md)) { StartGroupRow(onStartGroup) }
                 }
             }
-            contactRows(state, query, excluded = emptySet(), onPick = onPick, onEvent = onEvent)
+            contactRows(state, query, filteredContacts, onPick = onPick, onEvent = onEvent)
         }
     }
 }
@@ -336,6 +338,7 @@ fun PeoplePicker(
     fieldModifier: Modifier = Modifier,
     contentPadding: PaddingValues = PageContentPadding,
 ) {
+    val filteredContacts = rememberFilteredContacts(state.contacts, query, chosen)
     LazyColumn(modifier, contentPadding = contentPadding) {
         if (chosen.isNotEmpty()) {
             item(key = "chosen") {
@@ -377,7 +380,7 @@ fun PeoplePicker(
         contactRows(
             state,
             query,
-            excluded = chosen.map { it.number }.toSet(),
+            filteredContacts,
             onPick = onPick,
             onEvent = { if (it == NewMessageEvent.AllowContacts) onAllowContacts() },
         )
@@ -439,11 +442,28 @@ private fun LazyListScope.typedNumberRow(query: String, label: Int, onSubmit: ()
     }
 }
 
+@Composable
+private fun rememberFilteredContacts(
+    contacts: List<Person>?,
+    query: String,
+    excluded: List<Recipient>,
+): List<Person> = remember(contacts, query, excluded) {
+    if (contacts == null) {
+        emptyList()
+    } else {
+        val wanted = SearchQuery(query)
+        contacts.filter { person ->
+            val notExcluded = person.phones.none { phone -> excluded.any { it.number.isSameNumber(phone.number) } }
+            notExcluded && person.matches(wanted)
+        }.sortedBy { wanted.ranges(it.name).firstOrNull()?.first != 0 }
+    }
+}
+
 /** All contacts, or those matching [query]; with no permission, the way to grant it. */
 private fun LazyListScope.contactRows(
     state: NewMessageUiState,
     query: String,
-    excluded: Set<String>,
+    shown: List<Person>,
     onPick: (Person) -> Unit,
     onEvent: (NewMessageEvent) -> Unit,
 ) {
@@ -463,16 +483,12 @@ private fun LazyListScope.contactRows(
         }
         return
     }
-    val contacts = state.contacts
-    if (contacts == null) {
+    if (state.contacts == null) {
         item(key = "loading") {
             Box(Modifier.fillMaxWidth().padding(Afsh.spacing.xxl), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
         }
         return
     }
-    val wanted = SearchQuery(query)
-    val shown = contacts.filter { person -> person.phones.none { it.number in excluded } && person.matches(wanted) }
-        .sortedBy { wanted.ranges(it.name).firstOrNull()?.first != 0 }
     if (shown.isEmpty() && query.isNotBlank() && query.none { it.isDigit() }) {
         item(key = "none") {
             Text(
@@ -498,7 +514,11 @@ private fun LazyListScope.contactRows(
 
 /** [people] as one group of cards, each row tapping through to [onPick]. */
 private fun LazyListScope.groupedPeople(people: List<Person>, keyPrefix: String, onPick: (Person) -> Unit) {
-    itemsIndexed(people, key = { _, person -> keyPrefix + person.key }, contentType = { _, _ -> "person" }) { index, person ->
+    itemsIndexed(
+        people,
+        key = { index, person -> "$keyPrefix$index:${person.key}" },
+        contentType = { _, _ -> "person" },
+    ) { index, person ->
         GroupedItem(GroupPosition.of(index, people.size)) { PersonRow(person) { onPick(person) } }
     }
 }

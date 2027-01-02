@@ -141,7 +141,7 @@ class ConversationDetailsActivity : ComposePageActivity() {
                 config.setDefaultNumber(state.numbers.map { it.number }, event.number)
                 state = state.copy(defaultNumber = event.number)
             }
-            is DetailsEvent.SetSim -> {
+            is DetailsEvent.SetSim -> if (!state.isGroup) {
                 state.members.forEach { config.saveUseSIMIdAtNumber(it.number, event.subscriptionId) }
                 state = state.copy(sim = event.subscriptionId)
             }

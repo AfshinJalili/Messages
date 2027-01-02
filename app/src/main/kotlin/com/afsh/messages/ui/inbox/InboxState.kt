@@ -74,24 +74,37 @@ enum class InboxSection(@StringRes val label: Int) {
     EARLIER(R.string.inbox_section_earlier),
 }
 
+/** Start-of-day timestamps in epoch ms for Today and Yesterday, respecting DST boundaries. */
+internal fun sectionDayStarts(now: Calendar): Pair<Long, Long> {
+    val start = (now.clone() as Calendar).apply {
+        set(Calendar.HOUR_OF_DAY, 0)
+        set(Calendar.MINUTE, 0)
+        set(Calendar.SECOND, 0)
+        set(Calendar.MILLISECOND, 0)
+    }
+    val todayStartMs = start.timeInMillis
+    start.add(Calendar.DAY_OF_YEAR, -1)
+    return todayStartMs to start.timeInMillis
+}
+
 /**
  * Rows arrive pinned-first, then newest-first, so sections come out contiguous. Scheduled sends are
  * dated in the future and remain in date order in Today, without a separate scheduled section.
  */
 fun InboxRow.section(now: Calendar): InboxSection {
+    val (todayStartMs, yesterdayStartMs) = sectionDayStarts(now)
+    return section(todayStartMs, yesterdayStartMs)
+}
+
+internal fun InboxRow.section(todayStartMs: Long, yesterdayStartMs: Long): InboxSection {
     if (pinned) return InboxSection.PINNED
-    val day = Calendar.getInstance().apply { timeInMillis = conversation.date * 1000L }
-    val today = now.clone() as Calendar
+    val millis = conversation.date * 1000L
     return when {
-        day.after(today) -> InboxSection.TODAY
-        day.sameDayAs(today) -> InboxSection.TODAY
-        day.sameDayAs(today.apply { add(Calendar.DAY_OF_YEAR, -1) }) -> InboxSection.YESTERDAY
+        millis >= todayStartMs -> InboxSection.TODAY
+        millis >= yesterdayStartMs -> InboxSection.YESTERDAY
         else -> InboxSection.EARLIER
     }
 }
-
-private fun Calendar.sameDayAs(other: Calendar) =
-    get(Calendar.YEAR) == other.get(Calendar.YEAR) && get(Calendar.DAY_OF_YEAR) == other.get(Calendar.DAY_OF_YEAR)
 
 enum class InboxAction(@StringRes val label: Int, val icon: AfshIcon) {
     PIN(R.string.pin_conversation, AfshIcon.Pin),

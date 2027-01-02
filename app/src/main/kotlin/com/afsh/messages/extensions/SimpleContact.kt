@@ -25,7 +25,7 @@ fun ArrayList<SimpleContact>.getAddresses(): List<String> {
 
 fun SimpleContact.toPerson(context: Context? = null): Person {
     val uri =
-        Uri.withAppendedPath(ContactsContract.Contacts.CONTENT_LOOKUP_URI, contactId.toString())
+        Uri.withAppendedPath(ContactsContract.Contacts.CONTENT_URI, contactId.toString())
     val iconCompat = if (context != null) {
         loadIcon(context)
     } else {
@@ -40,18 +40,35 @@ fun SimpleContact.toPerson(context: Context? = null): Person {
         .build()
 }
 
+private const val MAX_CONTACT_ICON_PX = 256
+
 fun SimpleContact.loadIcon(context: Context): IconCompat {
     try {
-        val stream = context.contentResolver.openInputStream(photoUri.toUri())
-        val bitmap = BitmapFactory.decodeStream(stream)
-        stream?.close()
-        val iconCompat = IconCompat.createWithAdaptiveBitmap(bitmap)
-        return iconCompat
-    } catch (e: Exception) {
-        return IconCompat.createWithAdaptiveBitmap(
-            SimpleContactsHelper(context).getContactLetterIcon(name)
-        )
+        if (photoUri.isNotBlank()) {
+            val uri = photoUri.toUri()
+            val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+            context.contentResolver.openInputStream(uri)?.use { stream ->
+                BitmapFactory.decodeStream(stream, null, bounds)
+            }
+            var sampleSize = 1
+            while (bounds.outWidth / sampleSize > MAX_CONTACT_ICON_PX * 2 ||
+                bounds.outHeight / sampleSize > MAX_CONTACT_ICON_PX * 2
+            ) {
+                sampleSize *= 2
+            }
+            val options = BitmapFactory.Options().apply { inSampleSize = sampleSize }
+            val bitmap = context.contentResolver.openInputStream(uri)?.use { stream ->
+                BitmapFactory.decodeStream(stream, null, options)
+            }
+            if (bitmap != null) {
+                return IconCompat.createWithAdaptiveBitmap(bitmap)
+            }
+        }
+    } catch (_: Exception) {
     }
+    return IconCompat.createWithAdaptiveBitmap(
+        SimpleContactsHelper(context).getContactLetterIcon(name)
+    )
 }
 
 

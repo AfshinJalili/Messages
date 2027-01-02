@@ -5,9 +5,12 @@ import android.app.NotificationManager
 import android.content.Context
 import android.media.Ringtone
 import android.media.RingtoneManager
+import android.util.Log
 import com.afsh.commons.extensions.notificationManager
 import com.afsh.messages.extensions.config
 import com.afsh.messages.extensions.notificationHelper
+
+private const val TAG = "MessageSound"
 
 /** The sound now playing; without a reference it could be collected, and stop, before it ends. */
 @Volatile
@@ -28,11 +31,15 @@ internal fun Context.messageChannelId(threadId: Long): String {
 internal fun Context.playMessageSound(threadId: Long) {
     val channel = notificationManager.getNotificationChannel(messageChannelId(threadId)) ?: return
     if (!notificationManager.sounds(channel)) return
-    playing?.stop()
-    playing = RingtoneManager.getRingtone(this, channel.sound)?.apply {
-        channel.audioAttributes?.let { audioAttributes = it }
-        play()
-    }
+    runCatching { playing?.stop() }
+    playing = runCatching {
+        RingtoneManager.getRingtone(this, channel.sound)?.apply {
+            channel.audioAttributes?.let { audioAttributes = it }
+            play()
+        }
+    }.onFailure {
+        Log.w(TAG, "Failed to play message sound for thread $threadId", it)
+    }.getOrNull()
 }
 
 private fun NotificationManager.sounds(channel: NotificationChannel): Boolean {

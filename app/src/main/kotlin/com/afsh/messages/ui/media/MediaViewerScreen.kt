@@ -4,8 +4,11 @@ import android.os.Bundle
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.calculatePan
+import androidx.compose.foundation.gestures.calculateZoom
 import androidx.compose.foundation.gestures.detectTapGestures
-import androidx.compose.foundation.gestures.detectTransformGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -25,16 +28,19 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -42,6 +48,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.input.pointer.positionChanged
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
@@ -49,17 +56,19 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.afsh.messages.R
 import com.afsh.messages.extensions.isVideoMimeType
 import com.afsh.messages.ui.Afsh
+import com.afsh.messages.ui.BitmapLoadState
 import com.afsh.messages.ui.components.AfshDropdownMenu
 import com.afsh.messages.ui.components.AfshIcon
 import com.afsh.messages.ui.components.AfshMenuItem
 import com.afsh.messages.ui.components.ContentDirection
 import com.afsh.messages.ui.components.ContentText
 import com.afsh.messages.ui.message.MessageFacts
-import com.afsh.messages.ui.rememberBitmap
+import com.afsh.messages.ui.rememberBitmapState
 
 private val ActionIconSize = 21.dp
 private val PlayIconSize = 56.dp
@@ -126,6 +135,7 @@ fun MediaViewerScreen(items: List<MediaItem>, initial: Int, onEvent: (MediaEvent
     val colors = MaterialTheme.colorScheme
     val pager = rememberPagerState(initialPage = initial.coerceIn(0, (items.size - 1).coerceAtLeast(0))) { items.size }
     var zoomed by remember { mutableStateOf(false) }
+    LaunchedEffect(pager.currentPage) { zoomed = false }
     val current = items.getOrNull(pager.currentPage) ?: return
     Column(
         modifier
@@ -141,15 +151,27 @@ fun MediaViewerScreen(items: List<MediaItem>, initial: Int, onEvent: (MediaEvent
                 .fillMaxWidth()
                 .background(colors.surface),
             userScrollEnabled = !zoomed,
-            key = { items[it].uri },
+            key = { "$it:${items[it].uri}" },
         ) { page ->
-            MediaPage(items[page], onZoomChange = { if (page == pager.currentPage) zoomed = it }, onPlay = { onEvent(MediaEvent.OpenElsewhere(items[page])) })
+            MediaPage(
+                item = items[page],
+                isCurrent = page == pager.currentPage,
+                onZoomChange = { if (page == pager.currentPage) zoomed = it },
+                onPlay = { onEvent(MediaEvent.OpenElsewhere(items[page])) },
+            )
         }
         Column(Modifier.fillMaxWidth().padding(horizontal = Afsh.spacing.xl, vertical = Afsh.spacing.lg), verticalArrangement = Arrangement.spacedBy(Afsh.spacing.xs)) {
             ContentText(current.sender, style = MaterialTheme.typography.titleMedium, color = colors.onSurface)
             Text(current.time, style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
             if (current.caption.isNotEmpty()) {
-                ContentText(current.caption, style = MaterialTheme.typography.bodyMedium, color = colors.onSurface, maxLines = 3, direction = ContentDirection.Text)
+                ContentText(
+                    current.caption,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = colors.onSurface,
+                    maxLines = 3,
+                    overflow = TextOverflow.Ellipsis,
+                    direction = ContentDirection.Text,
+                )
             }
         }
         Row(
@@ -209,42 +231,53 @@ private fun TopControls(page: Int, count: Int, current: MediaItem, onEvent: (Med
 
 /** A photo fitted to the page, or a video's frame with a play button that opens a player. */
 @Composable
-private fun MediaPage(item: MediaItem, onZoomChange: (Boolean) -> Unit, onPlay: () -> Unit) {
+private fun MediaPage(item: MediaItem, isCurrent: Boolean, onZoomChange: (Boolean) -> Unit, onPlay: () -> Unit) {
     BoxWithConstraints(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
         val density = LocalDensity.current
-        val bitmap = rememberBitmap(item.uri, with(density) { maxWidth.roundToPx() }, with(density) { maxHeight.roundToPx() })
+        val viewportWidth = with(density) { maxWidth.toPx() }
+        val viewportHeight = with(density) { maxHeight.toPx() }
+        val bitmapState = rememberBitmapState(item.uri, viewportWidth.toInt(), viewportHeight.toInt())
         val video = item.mimetype.isVideoMimeType()
         var scale by remember { mutableFloatStateOf(1f) }
         var offset by remember { mutableStateOf(Offset.Zero) }
+        val currentScale by rememberUpdatedState(scale)
+        val currentOffset by rememberUpdatedState(offset)
+        val currentOnZoomChange by rememberUpdatedState(onZoomChange)
+
+        fun clampOffset(candidate: Offset, targetScale: Float): Offset {
+            if (targetScale <= 1f) return Offset.Zero
+            val maxX = (viewportWidth * (targetScale - 1f) / 2f).coerceAtLeast(0f)
+            val maxY = (viewportHeight * (targetScale - 1f) / 2f).coerceAtLeast(0f)
+            return Offset(candidate.x.coerceIn(-maxX, maxX), candidate.y.coerceIn(-maxY, maxY))
+        }
+
         fun setScale(value: Float) {
             scale = value
-            if (value == 1f) offset = Offset.Zero
-            onZoomChange(value > 1f)
+            if (value <= 1f) offset = Offset.Zero else offset = clampOffset(offset, value)
+            currentOnZoomChange(value > 1f)
         }
-        val zoom = if (video) Modifier else Modifier
-            .pointerInput(Unit) {
-                detectTapGestures(onDoubleTap = { setScale(if (scale > 1f) 1f else ZOOM_IN) })
-            }
-            .pointerInput(scale > 1f) {
-                // Only while zoomed: otherwise the pager takes the horizontal drag.
-                if (scale > 1f) {
-                    detectTransformGestures { _, pan, gesture, _ ->
-                        setScale((scale * gesture).coerceIn(1f, MAX_ZOOM))
-                        if (scale > 1f) offset += pan
-                    }
-                }
-            }
-        if (bitmap != null) {
-            Image(
-                bitmap,
-                contentDescription = item.filename.ifEmpty { null },
-                contentScale = ContentScale.Fit,
-                modifier = Modifier
-                    .fillMaxSize()
-                    .then(zoom)
-                    .graphicsLayer(scaleX = scale, scaleY = scale, translationX = offset.x, translationY = offset.y),
+
+        LaunchedEffect(isCurrent) {
+            if (!isCurrent && scale != 1f) setScale(1f)
+        }
+
+        val zoom = if (video) {
+            Modifier
+        } else {
+            Modifier.photoZoomGestures(
+                viewportWidth = viewportWidth,
+                viewportHeight = viewportHeight,
+                getScale = { currentScale },
+                getOffset = { currentOffset },
+                onTransform = { nextScale, nextOffset ->
+                    offset = nextOffset
+                    setScale(nextScale)
+                },
+                onDoubleTap = { setScale(if (currentScale > 1f) 1f else ZOOM_IN) },
+                clampOffset = ::clampOffset,
             )
         }
+        MediaContent(bitmapState, item, video, zoom, scale, offset)
         if (video) {
             val play = stringResource(R.string.play_video)
             Icon(
@@ -256,6 +289,69 @@ private fun MediaPage(item: MediaItem, onZoomChange: (Boolean) -> Unit, onPlay: 
                     .clickable(role = Role.Button, onClickLabel = play, onClick = onPlay),
             )
         }
+    }
+}
+
+private fun Modifier.photoZoomGestures(
+    viewportWidth: Float,
+    viewportHeight: Float,
+    getScale: () -> Float,
+    getOffset: () -> Offset,
+    onTransform: (Float, Offset) -> Unit,
+    onDoubleTap: () -> Unit,
+    clampOffset: (Offset, Float) -> Offset,
+): Modifier = this
+    .pointerInput(Unit) {
+        detectTapGestures(onDoubleTap = { onDoubleTap() })
+    }
+    .pointerInput(viewportWidth, viewportHeight) {
+        // Pinch zooms from 1x with two fingers; single-finger swipe still pages when not zoomed.
+        awaitEachGesture {
+            awaitFirstDown(requireUnconsumed = false)
+            do {
+                val event = awaitPointerEvent()
+                val pressed = event.changes.count { it.pressed }
+                val activeScale = getScale()
+                if (pressed >= 2 || activeScale > 1f) {
+                    val zoomChange = event.calculateZoom()
+                    val panChange = event.calculatePan()
+                    if (zoomChange != 1f || (activeScale > 1f && panChange != Offset.Zero)) {
+                        val nextScale = (activeScale * zoomChange).coerceIn(1f, MAX_ZOOM)
+                        val nextOffset = clampOffset(getOffset() + panChange, nextScale)
+                        onTransform(nextScale, nextOffset)
+                        event.changes.forEach { if (it.positionChanged()) it.consume() }
+                    }
+                }
+            } while (event.changes.any { it.pressed })
+        }
+    }
+
+@Composable
+private fun MediaContent(
+    bitmapState: BitmapLoadState,
+    item: MediaItem,
+    video: Boolean,
+    zoom: Modifier,
+    scale: Float,
+    offset: Offset,
+) {
+    when (bitmapState) {
+        BitmapLoadState.Loading -> CircularProgressIndicator(color = MaterialTheme.colorScheme.primary)
+        BitmapLoadState.Failed -> Icon(
+            if (video) AfshIcon.Video.painter() else AfshIcon.Image.painter(),
+            contentDescription = item.filename.ifEmpty { null },
+            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.size(PlayIconSize),
+        )
+        is BitmapLoadState.Ready -> Image(
+            bitmapState.bitmap,
+            contentDescription = item.filename.ifEmpty { null },
+            contentScale = ContentScale.Fit,
+            modifier = Modifier
+                .fillMaxSize()
+                .then(zoom)
+                .graphicsLayer(scaleX = scale, scaleY = scale, translationX = offset.x, translationY = offset.y),
+        )
     }
 }
 

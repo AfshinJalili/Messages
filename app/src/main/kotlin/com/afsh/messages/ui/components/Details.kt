@@ -116,7 +116,12 @@ fun DetailRow(label: String, value: String, modifier: Modifier = Modifier) {
         horizontalArrangement = Arrangement.spacedBy(Afsh.spacing.lg),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(label, style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant)
+        Text(
+            label,
+            style = MaterialTheme.typography.bodyMedium,
+            color = colors.onSurfaceVariant,
+            modifier = Modifier.weight(1f, fill = false),
+        )
         ContentText(
             value,
             // Names and numbers keep their own order; the column still ends at the row's end.

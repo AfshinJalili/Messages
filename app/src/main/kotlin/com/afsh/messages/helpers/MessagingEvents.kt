@@ -26,6 +26,7 @@ import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.Executors
+import java.util.concurrent.TimeUnit
 
 /**
  * Typed messaging-domain occurrences routed through [MessagingEvents].
@@ -134,6 +135,10 @@ fun MessagingEvent.affectsConversationList(): Boolean = when (this) {
     is MessagingEvent.ConversationsChanged -> true
 }
 
+private fun shouldRefreshInbox(event: MessagingEvent): Boolean =
+    event is MessagingEvent.ScheduledMessageSent ||
+        (event is MessagingEvent.ConversationsChanged && event.reconcile)
+
 /** Platform host adapter at the seam of [MessagingEventCoordinator]. */
 interface MessagingEventHost {
     fun isConversationMuted(threadId: Long): Boolean
@@ -176,27 +181,32 @@ class MessagingEventCoordinator(
 
     fun publish(event: MessagingEvent): AttentionDecision {
         val decision = decide(event).let {
-            if (it is AttentionDecision.ShowSendFailureAlert && !recordSendFailureAlert(it.event)) AttentionDecision.Suppress else it
+            if (it is AttentionDecision.ShowSendFailureAlert && !recordSendFailureAlert(it.event)) {
+                AttentionDecision.Suppress
+            } else {
+                it
+            }
         }
-
-        when (decision) {
-            is AttentionDecision.ShowIncomingAlert -> host.showIncomingAlert(decision.event)
-            is AttentionDecision.PlayIncomingSound -> host.playIncomingSound(decision.threadId)
-            is AttentionDecision.ShowSendFailureAlert -> host.showSendFailureAlert(decision.event)
-            is AttentionDecision.ShowInThreadFailureReason -> inThreadFailuresFlow.tryEmit(decision.event)
-            is AttentionDecision.ClearIncomingAlert -> host.cancelConversationNotification(decision.threadId)
-            is AttentionDecision.ClearSendFailureAlert -> clearSendFailureAlertFor(decision.event)
-            AttentionDecision.Suppress -> Unit
+        applyDecision(decision)
+        if (event is MessagingEvent.MessageDeleted) {
+            clearSendFailureAlertFor(event.threadId, event.messageId, event.isMms)
         }
-
-        if (event is MessagingEvent.ScheduledMessageSent ||
-            (event is MessagingEvent.ConversationsChanged && event.reconcile)
-        ) {
+        if (shouldRefreshInbox(event)) {
             host.refreshInbox()
         }
-
         eventsFlow.tryEmit(event)
         return decision
+    }
+
+    private fun applyDecision(decision: AttentionDecision) = when (decision) {
+        is AttentionDecision.ShowIncomingAlert -> host.showIncomingAlert(decision.event)
+        is AttentionDecision.PlayIncomingSound -> host.playIncomingSound(decision.threadId)
+        is AttentionDecision.ShowSendFailureAlert -> host.showSendFailureAlert(decision.event)
+        is AttentionDecision.ShowInThreadFailureReason -> inThreadFailuresFlow.tryEmit(decision.event)
+        is AttentionDecision.ClearIncomingAlert -> host.cancelConversationNotification(decision.threadId)
+        is AttentionDecision.ClearSendFailureAlert ->
+            clearSendFailureAlertFor(decision.event.threadId, decision.event.messageId, decision.event.isMms)
+        AttentionDecision.Suppress -> Unit
     }
 
     /**
@@ -243,9 +253,9 @@ class MessagingEventCoordinator(
     }
 
     /** Only the message the alert is for: another message going through leaves that one unsent. */
-    private fun clearSendFailureAlertFor(sent: MessagingEvent.MessageSent) {
-        if (sendFailureAlerts.remove(sent.threadId, MessageKey(sent.messageId, sent.isMms))) {
-            host.cancelSendFailureNotification(sent.threadId)
+    private fun clearSendFailureAlertFor(threadId: Long, messageId: Long, isMms: Boolean) {
+        if (sendFailureAlerts.remove(threadId, MessageKey(messageId, isMms))) {
+            host.cancelSendFailureNotification(threadId)
         }
     }
 
@@ -456,12 +466,18 @@ object MessagingEvents {
                         .load(Uri.parse(event.attachmentUri))
                         .centerCrop()
                         .submit(size, size)
-                        .get()
+                        .get(BITMAP_LOAD_TIMEOUT_SECONDS, TimeUnit.SECONDS)
                 } catch (_: Exception) {
+                    null
+                } catch (_: OutOfMemoryError) {
                     null
                 }
             } else {
                 context.getNotificationBitmap(event.photoUri)
             }
+
+        private companion object {
+            const val BITMAP_LOAD_TIMEOUT_SECONDS = 3L
+        }
     }
 }

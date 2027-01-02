@@ -30,7 +30,7 @@ COLOR_NAME = re.compile(r'<color\s+name="(\w+)"')
 # --- Exactly one definition per color name; only the token file may hold hex colors. ---
 defs = defaultdict(list)
 for path in root.rglob('**/src/*/res/**/colors.xml'):
-    if 'build' in path.parts:
+    if 'build' in path.parts or '.claude' in path.parts:
         continue
     text = path.read_text()
     for number, line in enumerate(text.splitlines(), 1):

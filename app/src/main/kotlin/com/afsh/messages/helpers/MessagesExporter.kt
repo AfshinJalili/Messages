@@ -4,31 +4,38 @@ import android.content.Context
 import android.net.Uri
 import android.provider.DocumentsContract
 import android.util.Log
+import com.afsh.messages.models.MessagesBackup
 import kotlinx.serialization.json.Json
-import kotlinx.serialization.json.encodeToStream
+import java.io.IOException
 
 enum class ExportOutcome { EXPORTED, NOTHING_TO_EXPORT, FAILED }
 
 /**
  * Writes the chosen kinds of messages, and what the app keeps about them (see [AppStateBackup]), to a JSON backup
- * (30 · Export / options). Call off the main thread.
+ * (30 · Export / options). Streams one message at a time so large MMS histories do not OOM. Call off the main thread.
  */
 class MessagesExporter(private val context: Context) {
 
-    @OptIn(kotlinx.serialization.ExperimentalSerializationApi::class)
     fun export(uri: Uri, sms: Boolean, mms: Boolean): ExportOutcome {
         var outcome = ExportOutcome.FAILED
         try {
-            MessagesReader(context).getMessagesToExport(getSms = sms, getMms = mms) { messages ->
-                if (messages.isEmpty()) {
-                    outcome = ExportOutcome.NOTHING_TO_EXPORT
-                    return@getMessagesToExport
+            val stream = context.contentResolver.openOutputStream(uri)
+                ?: throw IOException("Cannot open output stream for $uri")
+            var written = 0
+            stream.bufferedWriter().use { writer ->
+                MessagesReader(context).forEachMessageToExport(getSms = sms, getMms = mms) { message ->
+                    if (written == 0) writer.write("[") else writer.write(",")
+                    writer.write(backupJson.encodeToString(MessagesBackup.serializer(), message))
+                    written++
                 }
-                context.contentResolver.openOutputStream(uri)!!.buffered().use {
-                    Json { encodeDefaults = true }.encodeToStream(messages + AppStateBackup(context).capture(), it)
+                if (written > 0) {
+                    writer.write(",")
+                    val stateBackup = AppStateBackup(context).capture()
+                    writer.write(backupJson.encodeToString(MessagesBackup.serializer(), stateBackup))
+                    writer.write("]")
                 }
-                outcome = ExportOutcome.EXPORTED
             }
+            outcome = if (written == 0) ExportOutcome.NOTHING_TO_EXPORT else ExportOutcome.EXPORTED
         } catch (expected: Throwable) { // OutOfMemoryError included: a huge history must not crash the app.
             Log.w("MessagesExporter", "The backup could not be written", expected)
             outcome = ExportOutcome.FAILED
@@ -38,5 +45,9 @@ class MessagesExporter(private val context: Context) {
             runCatching { DocumentsContract.deleteDocument(context.contentResolver, uri) }
         }
         return outcome
+    }
+
+    private companion object {
+        val backupJson = Json { encodeDefaults = true }
     }
 }

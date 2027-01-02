@@ -14,7 +14,7 @@ import com.afsh.commons.extensions.areDigitsOnly
 import com.afsh.commons.extensions.getBlockedNumbers
 import com.afsh.commons.extensions.getIntValue
 import com.afsh.commons.extensions.getLongValue
-import com.afsh.commons.extensions.getStringValue
+import com.afsh.commons.extensions.getStringValueOrNull
 import com.afsh.commons.extensions.hasPermission
 import com.afsh.commons.extensions.isNumberBlocked
 import com.afsh.commons.extensions.queryCursor
@@ -183,14 +183,14 @@ class TelephonyConversations(context: Context) : ConversationTelephony {
                 if (limit != null && conversations.size >= limit) return@queryCursorUnsafe
                 onProgress?.invoke(cursor.position, cursor.count)
                 val id = cursor.getLongValue(Threads._ID)
-                var snippet = cursor.getStringValue(Threads.SNIPPET) ?: ""
+                var snippet = cursor.getStringValueOrNull(Threads.SNIPPET).orEmpty()
                 if (snippet.isEmpty()) {
                     snippet = telephony.getThreadSnippet(id)
                 }
 
                 val date = threadDate(cursor.getLongValue(Threads.DATE), draftDates[id])
 
-                val recipientIds = recipientIds(cursor.getStringValue(Threads.RECIPIENT_IDS))
+                val recipientIds = recipientIds(cursor.getStringValueOrNull(Threads.RECIPIENT_IDS))
                 if (!inboxShows(recipientIds, lookups::address, blocked)) return@queryCursorUnsafe
                 val phoneNumbers = recipientIds.map(lookups::address)
 
@@ -250,7 +250,8 @@ class TelephonyConversations(context: Context) : ConversationTelephony {
         var count = 0
         return try {
             resolver.queryCursorUnsafe(THREADS_URI, arrayOf(Threads.RECIPIENT_IDS), THREADS_WITH_MESSAGES, emptyArray(), null) { cursor ->
-                if (inboxShows(recipientIds(cursor.getStringValue(Threads.RECIPIENT_IDS)), lookups::address, blocked)) count++
+                val recipients = recipientIds(cursor.getStringValueOrNull(Threads.RECIPIENT_IDS))
+                if (inboxShows(recipients, lookups::address, blocked)) count++
             }
             count
         } catch (_: Exception) {
@@ -261,30 +262,40 @@ class TelephonyConversations(context: Context) : ConversationTelephony {
     override fun threadIdFor(addresses: Set<String>): Long = context.getThreadId(addresses)
 
     override fun smsRows(ids: Collection<Long>): List<TelephonySms> {
+        if (ids.isEmpty()) return emptyList()
         val rows = ArrayList<TelephonySms>()
-        // Ids are inlined rather than bound, so there is no 999-argument limit.
-        context.queryCursor(
-            uri = Sms.CONTENT_URI,
-            projection = arrayOf(Sms._ID, Sms.THREAD_ID, Sms.ADDRESS, Sms.BODY, Sms.DATE, Sms.READ),
-            selection = "${Sms._ID} IN (${ids.joinToString()})",
-            selectionArgs = null,
-            showErrors = false
-        ) {
-            rows += TelephonySms(
-                id = it.getLongValue(Sms._ID),
-                threadId = it.getLongValue(Sms.THREAD_ID),
-                address = it.getStringValue(Sms.ADDRESS).orEmpty(),
-                body = it.getStringValue(Sms.BODY).orEmpty(),
-                date = it.getLongValue(Sms.DATE),
-                read = it.getIntValue(Sms.READ) == 1
-            )
+        ids.distinct().chunked(SQL_IN_CHUNK).forEach { chunk ->
+            context.queryCursor(
+                uri = Sms.CONTENT_URI,
+                projection = arrayOf(Sms._ID, Sms.THREAD_ID, Sms.ADDRESS, Sms.BODY, Sms.DATE, Sms.READ),
+                selection = "${Sms._ID} IN (${chunk.joinToString()})",
+                selectionArgs = null,
+                showErrors = false
+            ) {
+                rows += TelephonySms(
+                    id = it.getLongValue(Sms._ID),
+                    threadId = it.getLongValue(Sms.THREAD_ID),
+                    address = it.getStringValueOrNull(Sms.ADDRESS).orEmpty(),
+                    body = it.getStringValueOrNull(Sms.BODY).orEmpty(),
+                    date = it.getLongValue(Sms.DATE),
+                    read = it.getIntValue(Sms.READ) == 1
+                )
+            }
         }
         return rows
     }
 
-    override fun existingSmsIds(ids: Collection<Long>): Set<Long>? =
-        resolver.query(Sms.CONTENT_URI, arrayOf(Sms._ID), "${Sms._ID} IN (${ids.joinToString()})", null, null)
-            ?.use { cursor -> HashSet<Long>().apply { while (cursor.moveToNext()) add(cursor.getLong(0)) } }
+    override fun existingSmsIds(ids: Collection<Long>): Set<Long>? {
+        if (ids.isEmpty()) return emptySet()
+        val result = HashSet<Long>()
+        for (chunk in ids.distinct().chunked(SQL_IN_CHUNK)) {
+            val selection = "${Sms._ID} IN (${chunk.joinToString()})"
+            val cursor = resolver.query(Sms.CONTENT_URI, arrayOf(Sms._ID), selection, null, null)
+                ?: return null
+            cursor.use { while (it.moveToNext()) result.add(it.getLong(0)) }
+        }
+        return result
+    }
 
     override fun smsThreadId(messageId: Long): Long? = resolver.query(
         Sms.CONTENT_URI,
@@ -414,6 +425,7 @@ class TelephonyConversations(context: Context) : ConversationTelephony {
 
     private companion object {
         const val THREADS_WITH_MESSAGES = "${Threads.MESSAGE_COUNT} > 0"
+        const val SQL_IN_CHUNK = 500
     }
 }
 

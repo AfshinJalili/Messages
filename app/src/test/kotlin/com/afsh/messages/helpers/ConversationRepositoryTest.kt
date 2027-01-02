@@ -113,7 +113,14 @@ class ConversationRepositoryTest {
 
     private class FakeDraftsDao : DraftsDao by unsupported() {
         val drafts = ArrayList<Draft>()
-        override fun getAll(): List<Draft> = drafts
+        override fun getAll(): List<Draft> = drafts.toList()
+        override fun getDraftById(threadId: Long): Draft? = drafts.firstOrNull { it.threadId == threadId }
+        override fun insertOrUpdate(draft: Draft): Long {
+            drafts.removeAll { it.threadId == draft.threadId }
+            drafts += draft
+            return draft.threadId
+        }
+        override fun delete(threadId: Long): Int = if (drafts.removeAll { it.threadId == threadId }) 1 else 0
     }
 
     /** Telephony in memory: SMS and MMS rows, the archived flag, and the threads it knows. */
@@ -802,7 +809,7 @@ class ConversationRepositoryTest {
 
     @Test
     fun `a new thread of only spam never shows in the inbox, even for a moment`() {
-        message(1, threadId = 10, date = 100)
+        message(1, threadId = 10, date = 100, body = "s")
         spam(1, threadId = 10)
         effects.computePreview = repository::refreshPreview
 
@@ -1270,6 +1277,54 @@ class ConversationRepositoryTest {
         message(1, threadId = 8, date = 10, body = "hello")
         repository.refreshPreview(8)
         assertTrue(conversations.rows.isEmpty())
+    }
+
+    @Test
+    fun `a thread Room has not finished caching is not marked all spam`() {
+        conversations.insertOrUpdate(conversation(8, date = 50).copy(messageCount = 1, snippet = "newest"))
+        message(1, threadId = 8, date = 10, body = "old spam")
+        spam(1, threadId = 8)
+
+        repository.refreshPreview(8)
+
+        assertFalse(conversations.rows.getValue(8).allSpam)
+    }
+
+    @Test
+    fun `deleting a conversation also deletes its draft`() {
+        conversations.insertOrUpdate(conversation(10))
+        drafts.insertOrUpdate(Draft(threadId = 10, body = "unsent", date = 1))
+
+        repository.delete(10)
+
+        assertNull(drafts.getDraftById(10))
+    }
+
+    @Test
+    fun `folding a scheduled conversation moves its draft to the real thread`() {
+        conversations.insertOrUpdate(conversation(99, date = 10).copy(isScheduled = true))
+        conversations.insertOrUpdate(conversation(10, date = 20))
+        drafts.insertOrUpdate(Draft(threadId = 99, body = "draft text", date = 15))
+
+        repository.foldScheduled(temporaryThreadId = 99, threadId = 10)
+
+        assertNull(drafts.getDraftById(99))
+        assertEquals("draft text", drafts.getDraftById(10)?.body)
+    }
+
+    @Test
+    fun `a failing rename reports the error and returns the original conversation`() {
+        val original = conversation(10).copy(title = "Original")
+        val failing = object : ConversationsDao by conversations {
+            override fun insertOrUpdate(conversation: Conversation): Long = error("disk full")
+        }
+        val repo = ConversationRepository(failing, messages, drafts, telephony, effects)
+
+        val result = repo.rename(original, "Renamed")
+
+        assertEquals(original, result)
+        assertEquals(1, effects.errors.size)
+        assertTrue(effects.shortcuts.isEmpty())
     }
 
     // endregion

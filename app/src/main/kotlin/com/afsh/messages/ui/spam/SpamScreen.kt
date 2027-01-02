@@ -60,6 +60,7 @@ import com.afsh.messages.ui.components.AfshIllustration
 import com.afsh.messages.ui.components.PageAppBarAction
 import com.afsh.messages.ui.components.PageNavigation
 import com.afsh.messages.ui.components.PageScaffold
+import com.afsh.messages.ui.components.appCalendar
 import com.afsh.messages.ui.components.dayLabel
 import com.afsh.messages.ui.components.messageBubbleShape
 import com.afsh.messages.ui.components.BubbleTone
@@ -153,7 +154,8 @@ fun SpamScreen(
 ) {
     val context = LocalContext.current
     val configuration = LocalConfiguration.current
-    val lines = remember(state.loading, state.messages, state.newIds, configuration) {
+    val calendar = appCalendar(context)
+    val lines = remember(state.loading, state.messages, state.newIds, calendar, configuration) {
         if (state.loading) emptyList() else timeline(state.messages, state.newIds) { dayLabel(context, it) }
     }
     val listState = rememberLazyListState()

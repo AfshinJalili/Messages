@@ -59,6 +59,19 @@ class InboxSettingsTest {
         assertEquals(emptyList<String>(), config.recentSearches)
     }
 
+    @Test
+    fun `removing one recent search drops only that query and its opened boost`() {
+        config.addRecentSearch("پدر")
+        config.addRecentSearch("naser")
+        config.addOpenedSearchResult("پدر", threadId = 10)
+        config.addOpenedSearchResult("naser", threadId = 11)
+
+        config.removeRecentSearch("پدر")
+        assertEquals(listOf("naser"), config.recentSearches)
+        assertEquals(emptyMap<Long, Int>(), config.openedFromSearch("پدر"))
+        assertEquals(mapOf(11L to 1), config.openedFromSearch("naser"))
+    }
+
     /** SMS and MMS ids are separate sequences that overlap: a star or reaction names its transport. */
     @Test
     fun `stars and reactions keep SMS and MMS with the same id apart`() {

@@ -51,6 +51,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -70,9 +71,9 @@ import com.afsh.messages.ui.components.AfshIllustration
 import com.afsh.messages.ui.components.AfshIllustrationImage
 import com.afsh.messages.ui.components.ScreenStack
 import com.afsh.messages.ui.components.TextAction
+import com.afsh.messages.ui.components.appLocale
 import com.afsh.messages.ui.tabular
 import kotlinx.coroutines.launch
-import java.util.Locale
 
 private val OnboardingHeadlineMaxWidth = 320.dp
 private val OnboardingHeadlineMinHeight = 56.dp
@@ -80,7 +81,7 @@ private val ActiveDotWidth = 24.dp
 private val InactiveDotWidth = 8.dp
 private val DotHeight = 6.dp
 private val DotTouchHeight = 48.dp
-private val DotTouchMinWidth = 24.dp
+private val DotTouchMinWidth = 48.dp
 private val FeatureIconSize = 24.dp
 private val PermissionTileSize = 48.dp
 private val PermissionIconSize = 24.dp
@@ -461,8 +462,9 @@ private fun CalendarPickerRow(
     selected: CalendarSystem,
     onSelect: (CalendarSystem) -> Unit,
 ) {
+    val context = LocalContext.current
     val configuration = LocalConfiguration.current
-    val locale = remember(configuration) { Locale.getDefault() }
+    val locale = remember(context, configuration) { appLocale(context) }
     val nowMillis = remember { System.currentTimeMillis() }
     val options = remember(locale) {
         if (locale.language == "fa") {

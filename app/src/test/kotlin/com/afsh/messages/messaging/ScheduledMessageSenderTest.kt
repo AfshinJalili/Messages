@@ -177,4 +177,17 @@ class ScheduledMessageSenderTest {
 
         assertEquals("send 7 on SIM 1", platform.steps[2])
     }
+
+    @Test
+    fun `sendWithOutcome distinguishes in-flight from failure`() {
+        platform.scheduled[7] = scheduled(7, threadId = 50)
+        var inner: ScheduledMessageSender.SendOutcome? = null
+        platform.duringSend = {
+            platform.duringSend = null
+            inner = ScheduledMessageSender(platform).sendWithOutcome(messageId = 7)
+        }
+
+        assertEquals(ScheduledMessageSender.SendOutcome.SENT, sender.sendWithOutcome(messageId = 7))
+        assertEquals(ScheduledMessageSender.SendOutcome.IN_FLIGHT, inner)
+    }
 }

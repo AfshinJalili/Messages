@@ -39,7 +39,9 @@ class VCardViewerActivity : ComposePageActivity() {
         val uri = uri ?: return finish()
         parseVCardFromUri(this, uri) { vCards ->
             val cards = vCards.map { card(VCardWrapper.from(this, it)) }
-            runOnUiThread { state = state.copy(cards = cards) }
+            runOnUiThread {
+                if (!isDestroyed && !isFinishing) state = state.copy(cards = cards)
+            }
         }
     }
 
@@ -68,8 +70,15 @@ class VCardViewerActivity : ComposePageActivity() {
 
     private fun save() {
         val uri = uri ?: return
+        val mimeType = try {
+            contentResolver.getType(uri)?.lowercase()
+        } catch (_: SecurityException) {
+            null
+        } catch (_: IllegalArgumentException) {
+            null
+        }
         Intent(Intent.ACTION_VIEW).apply {
-            setDataAndType(uri, contentResolver.getType(uri)?.lowercase())
+            setDataAndType(uri, mimeType)
             addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
             launchActivityIntent(this)
         }

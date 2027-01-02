@@ -20,6 +20,13 @@ class ScheduleRepeatTest {
             at(2027, 1, 2),
             ScheduleRepeat.DAILY.next(start, at(2027, 1, 1, hour = 12), CalendarSystem.GREGORIAN),
         )
+        assertNull(ScheduleRepeat.DAILY.next(0L, start, CalendarSystem.GREGORIAN))
+        assertNull(ScheduleRepeat.WEEKLY.next(-10L, start, CalendarSystem.GREGORIAN))
+        // Very old start jumps directly without iterating decades of Calendar steps.
+        assertEquals(
+            at(2027, 1, 2),
+            ScheduleRepeat.DAILY.next(at(1990, 12, 22), at(2027, 1, 1, hour = 12), CalendarSystem.GREGORIAN),
+        )
     }
 
     @Test

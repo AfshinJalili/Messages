@@ -2,17 +2,17 @@
 <resources xmlns:tools="http://schemas.android.com/tools">
     <string name="unarchive">درآوردن از بایگانی</string>
     <string name="archive">بایگانی کردن</string>
-    <string name="empty_archive">حذف همه‌ی بایگانی‌ها</string>
+    <string name="empty_archive">حذف همهٔ بایگانی‌ها</string>
     <string name="no_archived_conversations">هیچ پیامی در بایگانی نیست</string>
     <string name="restore">بازیابی</string>
-    <string name="restore_all_messages">بازیابی همه‌ی پیام‌ها</string>
+    <string name="restore_all_messages">بازیابی همهٔ پیام‌ها</string>
     <plurals name="delete_conversations">
         <item quantity="one">‏%d گفت‌وگو</item>
         <item quantity="other">‏%d گفت‌وگو</item>
     </plurals>
-    <string name="lock_screen_visibility">نمایش اعلان در صفحه‌ی قفل</string>
+    <string name="lock_screen_visibility">نمایش اعلان در صفحهٔ قفل</string>
     <string name="sender_and_message">فرستنده و پیام</string>
-    <string name="mms_file_size_limit">تغییر اندازه‌ی تصاویر ارسالی در فراپیام</string>
+    <string name="mms_file_size_limit">تغییر اندازهٔ تصاویر ارسالی در فراپیام</string>
     <string name="group_message_mms">ارسال پیام گروهی در قالب فراپیام</string>
     <string name="send_long_message_mms">ارسال پیام‌های طولانی در قالب فراپیام</string>
     <string name="export_messages">برون‌برد پیام‌ها</string>
@@ -20,12 +20,12 @@
     <string name="import_messages">درون‌برد پیام‌ها</string>
     <string name="import_sms">درون‌برد پیامک‌ها</string>
     <string name="import_mms">درون‌برد فراپیام‌ها</string>
-    <string name="empty_destination_address">ارسال پیام به شماره‌ی خالی امکان‌پذیر نیست</string>
+    <string name="empty_destination_address">ارسال پیام به شمارهٔ خالی امکان‌پذیر نیست</string>
     <string name="unable_to_save_message">ذخیره‌سازی پیام در دادگان تلفن امکان‌پذیر نیست</string>
     <string name="error_service_is_unavailable">پیام ارسال نشد، خارج از دسترس</string>
     <string name="error_radio_turned_off">پیام ارسال نشد، فرستنده خاموش است</string>
     <string name="carrier_send_error">پیام ارسال نشد، خطای اپراتور</string>
-    <string name="attachment_sized_exceeds_max_limit">اندازه‌ی پیوست بیشتر از حد مجاز فراپیام است</string>
+    <string name="attachment_sized_exceeds_max_limit">اندازهٔ پیوست بیشتر از حد مجاز فراپیام است</string>
     <string name="sim_card_not_available">سیم‌کارت نیست</string>
     <string name="message_sending_error">پیام شما به %s ارسال نشده</string>
     <string name="unknown_error_occurred_sending_message">پیام ارسال نشد، خطای کد %d‏</string>
@@ -34,11 +34,10 @@
         <item quantity="one">و %d نفر دیگر</item>
         <item quantity="other">و %d نفر دیگر</item>
     </plurals>
-    <string name="add_contact_or_number">افزودن مخاطب یا شماره…</string>
     <string name="conversation_name">عنوان گفت‌وگو</string>
     <string name="conversation_details">جزئیات گفت‌وگو</string>
     <string name="archived_conversations">بایگانی</string>
-    <string name="empty_archive_confirmation">بایگانی، خالی شود؟ همه‌ی پیام‌های بایگانی برای همیشه حذف می‌شوند.</string>
+    <string name="empty_archive_confirmation">بایگانی، خالی شود؟ همهٔ پیام‌های بایگانی برای همیشه حذف می‌شوند.</string>
     <string name="empty_recycle_bin_messages_confirmation">زباله‌دان خالی شود؟ پیام‌ها برای همیشه حذف می‌شوند.</string>
     <plurals name="delete_messages">
         <item quantity="one">‏%d پیام</item>
@@ -61,7 +60,7 @@
     <string name="pin_conversation">سنجاق به بالا</string>
     <string name="unpin_conversation">برداشتن سنجاق</string>
     <string name="forward_message">ارسال به دیگری</string>
-    <string name="compress_error">امکان فشرده‌سازی تصویر به اندازه‌ی انتخاب‌شده وجود ندارد</string>
+    <string name="compress_error">امکان فشرده‌سازی تصویر به اندازهٔ انتخاب‌شده وجود ندارد</string>
     <string name="new_conversation">گفت‌وگوی تازه</string>
     <string name="show_character_counter">نمایش شمارشگر نویسه‌ها</string>
     <string name="rename_conversation">تغییر عنوان گفت‌وگو</string>
@@ -74,7 +73,7 @@
     <string name="channel_received_sms">پیامک دریافتی</string>
     <string name="new_message">پیام تازه</string>
     <string name="mark_as_read">خوانده شده</string>
-    <string name="mark_as_unread">خوانده نشده</string>
+    <string name="mark_as_unread">خوانده‌نشده</string>
     <string name="me">من</string>
     <string name="sender_only">فقط فرستنده</string>
     <string name="send_on_enter">ارسال پیام با کلید اینتر</string>
@@ -82,7 +81,7 @@
     <string name="spam_folder">هرزنامه</string>
     <string name="no_blocked_messages">پیام مسدودشده‌ای نیست</string>
     <string name="clear_spam">پاک کردن همه</string>
-    <string name="clear_spam_confirmation">همه‌ی پیام‌های مسدودشده برای همیشه حذف شوند؟</string>
+    <string name="clear_spam_confirmation">همهٔ پیام‌های مسدودشده برای همیشه حذف شوند؟</string>
     <plurals name="message_restored">
         <item quantity="one">پیام به صندوق بازگردانده شد</item>
         <item quantity="other">پیام‌ها به صندوق بازگردانده شدند</item>
@@ -113,6 +112,7 @@
     <string name="inbox_unknown">ناشناس</string>
     <string name="no_filtered_conversations">گفت‌وگویی اینجا نیست</string>
     <string name="recent_searches">جست‌وجوهای اخیر</string>
+    <string name="remove_recent_search">حذف «%s» از جست‌وجوهای اخیر</string>
     <string name="mute_conversation">بی‌صدا</string>
     <string name="unmute_conversation">لغو بی‌صدا</string>
     <plurals name="conversation_muted">
@@ -129,7 +129,6 @@
     <string name="starred_messages">ستاره‌دار</string>
     <string name="no_starred_messages">پیام ستاره‌داری نیست</string>
     <string name="search_in_conversation">جست‌وجو در گفت‌وگو</string>
-    <string name="no_matching_messages">پیامی پیدا نشد</string>
     <string name="contact">مخاطب</string>
     <string name="sim_chip">سیم %d</string>
     <string name="items_deleted">حذف شد</string>
@@ -218,13 +217,13 @@
     <string name="search_photos">عکس‌ها</string>
     <string name="search_recent">اخیر</string>
     <string name="search_back">بازگشت به صندوق پیام‌ها</string>
-    <string name="search_clear">پاک کردن جستجو</string>
-    <string name="search_query_hint">«آدرس» یا نامی را جستجو کنید</string>
-    <string name="search_help">متن پیام‌ها، افراد و نام پیوست‌ها را جستجو کنید. نتایج روی گوشی شما می‌مانند.</string>
+    <string name="search_clear">پاک کردن جست‌وجو</string>
+    <string name="search_query_hint">«آدرس» یا نامی را جست‌وجو کنید</string>
+    <string name="search_help">متن پیام‌ها، افراد و نام پیوست‌ها را جست‌وجو کنید. نتایج روی گوشی شما می‌مانند.</string>
     <string name="search_error">نتایج بارگیری نشد. دوباره تلاش کنید.</string>
     <string name="search_retry">تلاش دوباره</string>
-    <string name="search_result_count">%1$d نتیجه در %2$d گفتگو</string>
-    <string name="search_result_count_more">%1$d نتیجه‌ی جدیدتر در %2$d گفتگو</string>
+    <string name="search_result_count">%1$d نتیجه در %2$d گفت‌وگو</string>
+    <string name="search_result_count_more">%1$d نتیجهٔ جدیدتر در %2$d گفت‌وگو</string>
     <plurals name="search_more_in_conversation">
         <item quantity="one">‏%d پیام دیگر در این گفت‌وگو</item>
         <item quantity="other">‏%d پیام دیگر در این گفت‌وگو</item>
@@ -305,10 +304,6 @@
     <string name="change">تغییر</string>
     <string name="clear_spam_title">همهٔ هرزنامه‌ها حذف شوند؟</string>
     <string name="filter_rules">هرزنامه و مسدودسازی</string>
-    <plurals name="blocked_senders">
-        <item quantity="one">%d فرستنده</item>
-        <item quantity="other">%d فرستنده</item>
-    </plurals>
     <string name="blocked_phrases">عبارت‌های مسدود</string>
     <plurals name="blocked_phrase_count">
         <item quantity="one">%d عبارت</item>
@@ -320,13 +315,11 @@
     </plurals>
     <string name="filter_obvious_spam">فیلتر هرزنامه‌های آشکار</string>
     <string name="spam_feature_summary">پیام‌های تبلیغاتی، فرستنده‌های مسدود و عبارت‌هایی که انتخاب می‌کنید در هرزنامه می‌مانند، نه در صندوق.</string>
-    <string name="filter_obvious_spam_off">خاموش</string>
-    <string name="filter_on_text">به واژه‌های تبلیغاتی و رویداد فارسی و اموجی‌های قوی تبلیغاتی (از جمله ✅ و 📍) نگاه می‌کند. دو نشانه، یا یک نشانه به‌علاوهٔ پیوند، به هرزنامه می‌رود. رمز یک‌بارمصرف، پیام بانک و رسید، و افراد دفترچه مخاطبان فیلتر نمی‌شوند. خط‌هایی مثل «لغو11» یا unsubscribe نادیده گرفته می‌شوند.</string>
     <string name="unknown_numbers">شماره‌های ناشناس</string>
     <string name="unknown_numbers_summary">پیام شماره‌هایی که در مخاطبان نیستند به هرزنامه می‌رود.</string>
     <string name="filter_obvious_spam_summary">تبلیغ‌های فرستنده‌های ناشناس. فرستنده‌ها و عبارت‌هایی که مسدود می‌کنید بدون آن هم کار می‌کنند.</string>
     <string name="your_phrases_count">عبارت‌های شما · %d</string>
-    <string name="search_phrases">جستجوی عبارت‌ها</string>
+    <string name="search_phrases">جست‌وجوی عبارت‌ها</string>
     <string name="phrase_suggestions">پیشنهادها</string>
     <string name="more_phrase_suggestions">پیشنهادهای بیشتر</string>
     <string name="phrase_suggestions_title">عبارت‌های پیشنهادی</string>
@@ -359,7 +352,7 @@
     <string name="block_a_phrase_subtitle">پیام‌هایی که این عبارت را دارند به هرزنامه می‌روند</string>
     <string name="block_a_number">مسدود کردن شماره</string>
     <string name="block_a_number_subtitle">پیام‌های این فرستنده به هرزنامه می‌روند</string>
-    <string name="no_blocked_numbers">شماره‌ی مسدودی نیست</string>
+    <string name="no_blocked_numbers">شمارهٔ مسدودی نیست</string>
     <string name="no_blocked_numbers_text">فرستنده را از گفت‌وگو همیشه یا هرگز هرزنامه کنید، روی این گوشی مسدود کنید، یا شماره‌ای اینجا اضافه کنید.</string>
     <string name="no_blocked_phrases">عبارت مسدودی نیست</string>
     <string name="no_blocked_phrases_text">عبارتی اضافه کنید تا پیام‌های مطابق به هرزنامه بروند.</string>
@@ -447,7 +440,7 @@
     <string name="calendar_gregorian">میلادی</string>
     <string name="calendar_persian">شمسی (جلالی)</string>
     <string name="date_and_time">تاریخ و ساعت</string>
-    <string name="use_24_hour_time">ساعت ۲۴ ساعته</string>
+    <string name="use_24_hour_time">قالب ۲۴ ساعته</string>
     <string name="show_inbox_unread_count">شمار خوانده‌نشده روی صندوق</string>
     <string name="settings_composer">نوار نوشتن</string>
     <string name="setting_on">روشن</string>
@@ -629,13 +622,8 @@
     </plurals>
 
     <!-- First run (32, 33; Persian 55, 56) -->
-    <string name="welcome_title">به پیام‌ها خوش آمدید</string>
     <string name="welcome_statement">ارتباط با کسانی که برایتان مهم‌اند</string>
-    <string name="welcome_text">پیام بخوانید، پاسخ دهید و پیام‌های ناخواسته را مدیریت کنید.</string>
     <string name="set_as_default_sms_app">انتخاب به‌عنوان برنامهٔ پیامک</string>
-    <string name="why_default_sms_app">برای فرستادن و دریافت پیامک، این برنامه را در اندروید به‌عنوان برنامهٔ پیش‌فرض انتخاب کنید.</string>
-    <string name="make_it_work">اجازه‌های برنامه</string>
-    <string name="make_it_work_subtitle">انتخاب کنید چه دسترسی‌هایی بدهید</string>
     <string name="contacts_permission_text">نمایش نام مخاطبین به‌جای شماره</string>
     <string name="notifications_permission_text">باخبر شدن از پیام‌های تازه</string>
     <string name="continue_action">ادامه</string>
@@ -679,7 +667,7 @@
     <string name="spam_patterns_code_words">واژه‌های رمز یک‌بار مصرف</string>
     <string name="spam_patterns_code_words_text">اگر کد هم داشته باشد، پیام همیشه مجاز است، حتی با پیوند.</string>
     <string name="spam_patterns_code">کد</string>
-    <string name="spam_patterns_code_text">خود کد. هم واژه‌ی رمز و هم کد باید پیدا شوند.</string>
+    <string name="spam_patterns_code_text">خود کد. هم واژهٔ رمز و هم کد باید پیدا شوند.</string>
     <string name="spam_patterns_transactional">بانک و رسید</string>
     <string name="spam_patterns_transactional_text">هر تطبیقی پیام را در صندوق نگه می‌دارد. قوانین تبلیغاتی و اموجی اعمال نمی‌شوند.</string>
     <string name="spam_patterns_links">پیوندها</string>
@@ -694,12 +682,12 @@
     <string name="spam_patterns_promo_emoji_weak_text">شکلک و قلب. به‌تنهایی هرگز مسدود نمی‌کنند.</string>
     <string name="spam_patterns_add">افزودن الگو</string>
     <string name="spam_patterns_edit">ویرایش الگو</string>
-    <string name="spam_patterns_save">ذخیره‌ی الگو</string>
+    <string name="spam_patterns_save">ذخیرهٔ الگو</string>
     <string name="spam_patterns_remove">حذف %s</string>
-    <string name="spam_patterns_regex_hint">یک عبارت باقاعده (regex)، بدون توجه به بزرگی و کوچکی حروف. واژه‌ی ساده هم کار می‌کند.</string>
-    <string name="spam_patterns_matches_empty">این الگو متن خالی را هم می‌گیرد. گزینه‌ی خالی، مثل | در انتها، را بردارید.</string>
+    <string name="spam_patterns_regex_hint">یک عبارت باقاعده (regex)، بدون توجه به بزرگی و کوچکی حروف. واژهٔ ساده هم کار می‌کند.</string>
+    <string name="spam_patterns_matches_empty">این الگو متن خالی را هم می‌گیرد. گزینهٔ خالی، مثل | در انتها، را بردارید.</string>
     <string name="spam_patterns_reset">بازگشت به پیش‌فرض</string>
-    <string name="spam_patterns_reset_text">همه‌ی گروه‌ها به الگوهای داخلی برمی‌گردند و ویرایش‌هایتان از بین می‌رود.</string>
+    <string name="spam_patterns_reset_text">همهٔ گروه‌ها به الگوهای داخلی برمی‌گردند و ویرایش‌هایتان از بین می‌رود.</string>
     <string name="detection_blocks_alone">به‌تنهایی مسدود می‌کند</string>
     <string name="detection_blocks_together">با پیوند مسدود می‌کند</string>
     <string name="detection_keeps">در صندوق نگه می‌دارد</string>
@@ -709,9 +697,9 @@
     </plurals>
     <string name="spam_patterns_reset_group">بازگشت این گروه به پیش‌فرض</string>
     <string name="spam_patterns_reset_group_text">این گروه به الگوهای داخلی برمی‌گردد و ویرایش‌هایتان در آن از بین می‌رود.</string>
-    <string name="spam_patterns_recheck">بررسی دوباره‌ی هرزنامه</string>
+    <string name="spam_patterns_recheck">بررسی دوبارهٔ هرزنامه</string>
     <string name="spam_patterns_rechecking">در حال بررسی…</string>
-    <string name="spam_patterns_recheck_text">رمزهای یک‌بار مصرف و پیام‌هایی که قوانین دیگر نمی‌گیرند به گفتگوی خودشان برمی‌گردند. فرستنده‌های مسدود در هرزنامه می‌مانند.</string>
+    <string name="spam_patterns_recheck_text">رمزهای یک‌بار مصرف و پیام‌هایی که قوانین دیگر نمی‌گیرند به گفت‌وگوی خودشان برمی‌گردند. فرستنده‌های مسدود در هرزنامه می‌مانند.</string>
     <plurals name="spam_patterns_rechecked">
         <item quantity="one">%d پیام از هرزنامه بیرون رفت</item>
         <item quantity="other">%d پیام از هرزنامه بیرون رفت</item>
@@ -719,12 +707,12 @@
     <string name="spam_why_separator">"، "</string>
     <string name="add_people">افزودن افراد</string>
     <string name="add_people_detail">شروع گفت‌وگوی گروهی</string>
-    <string name="send_to_other_number">فرستادن به شماره‌ی دیگر</string>
+    <string name="send_to_other_number">فرستادن به شمارهٔ دیگر</string>
     <string name="change_number">تغییر شماره</string>
     <string name="which_number">به کدام شماره؟</string>
     <string name="last_message_on">آخرین پیام: %s</string>
     <string name="no_messages_yet">هنوز پیامی نیست</string>
-    <string name="default_number">شماره‌ی پیش‌فرض</string>
+    <string name="default_number">شمارهٔ پیش‌فرض</string>
     <string name="no_default_number">هر بار بپرس</string>
     <plurals name="separate_sms_notice">
         <item quantity="one">جدا برای %d نفر فرستاده می‌شود</item>
@@ -733,13 +721,13 @@
     <string name="separate_sms_notice_text">جواب هر نفر به گفت‌وگوی خودش می‌آید</string>
     <string name="group_mode_title">فرستادن به این گروه</string>
     <string name="group_mode_sms">پیامک جدا به هر نفر</string>
-    <string name="group_mode_sms_text">روی همه‌ی گوشی‌ها کار می‌کند؛ کسی بقیه را نمی‌بیند</string>
+    <string name="group_mode_sms_text">روی همهٔ گوشی‌ها کار می‌کند؛ کسی بقیه را نمی‌بیند</string>
     <string name="group_mode_mms">یک گفت‌وگوی گروهی (MMS)</string>
     <string name="group_mode_mms_text">همه جواب‌ها را می‌بینند؛ به MMS اپراتور نیاز دارد</string>
     <string name="message_number">فرستادن پیام</string>
     <string name="scam_app_file">این لینک برنامه نصب می‌کند. بدافزارهای پیامکی همین‌طور پخش می‌شوند، گاهی از گوشی یک آشنا.</string>
     <string name="scam_court">پیامک واقعی ثنا از ADLIRAN می‌آید و لینک ندارد.</string>
-    <string name="scam_official">سازمان‌ها چنین چیزی را با لینک ناشناس نمی‌فرستند. از سایت یا برنامه‌ی خودشان بروید.</string>
+    <string name="scam_official">سازمان‌ها چنین چیزی را با لینک ناشناس نمی‌فرستند. از سایت یا برنامهٔ خودشان بروید.</string>
     <string name="repeat_never">یک بار</string>
     <string name="repeat_daily">هر روز</string>
     <string name="repeat_weekly">هر هفته</string>
@@ -750,7 +738,7 @@
     <string name="mute_always">تا وقتی خودم روشن کنم</string>
     <string name="muted_until">ساکت تا %s</string>
     <string name="add_to_folder">افزودن به پوشه</string>
-    <string name="new_folder">پوشه‌ی تازه</string>
+    <string name="new_folder">پوشهٔ تازه</string>
     <string name="create_folder">ساختن</string>
     <string name="folder_name">نام پوشه</string>
     <string name="folder_name_text">گفت‌وگوها در صندوق هم می‌مانند</string>
@@ -769,7 +757,7 @@
     <string name="unpin_message">برداشتن سنجاق</string>
     <string name="remind_me">یادآوری</string>
     <string name="risky_link_title">این لینک باز شود؟</string>
-    <string name="risky_link_text">این لینک %s را باز می‌کند. در آن شماره‌ی کارت، رمز یا کد وارد نکنید و چیزی از آن نصب نکنید.</string>
+    <string name="risky_link_text">این لینک %s را باز می‌کند. در آن شمارهٔ کارت، رمز یا کد وارد نکنید و چیزی از آن نصب نکنید.</string>
     <string name="open_anyway">باز کن</string>
     <string name="remind_hour">یک ساعت دیگر</string>
     <string name="remind_evening">امشب</string>
@@ -779,8 +767,8 @@
     <string name="reminder">یادآوری</string>
     <string name="repeat_label">تکرار</string>
     <plurals name="sending_in">
-        <item quantity="one">تا %d ثانیه‌ی دیگر می‌رود</item>
-        <item quantity="other">تا %d ثانیه‌ی دیگر می‌رود</item>
+        <item quantity="one">تا %d ثانیهٔ دیگر می‌رود</item>
+        <item quantity="other">تا %d ثانیهٔ دیگر می‌رود</item>
     </plurals>
     <string name="quick_replies">جواب‌های آماده</string>
     <string name="quick_replies_text">متن‌هایی که زیاد می‌فرستید</string>
@@ -863,7 +851,7 @@
     <string name="bank_card_ending">کارت منتهی به %s</string>
     <string name="bank_month_in">واریز این ماه</string>
     <string name="bank_month_out">برداشت این ماه</string>
-    <string name="bank_show_all">همه‌ی تراکنش‌ها</string>
+    <string name="bank_show_all">همهٔ تراکنش‌ها</string>
     <string name="bank_show_fewer">کمتر</string>
     <string name="undo_send">مهلت لغو ارسال</string>
     <plurals name="seconds">
@@ -914,4 +902,13 @@
     <string name="move_folder_later">عقب‌تر بردن</string>
     <string name="folder_deleted">پوشه حذف شد</string>
     <string name="option_on">روشن</string>
+    <string name="app_lock_biometric_unavailable">احراز هویت زیست‌سنجی روی این گوشی در دسترس نیست. برای ادامه با قفل گوشی تایید کنید.</string>
+    <string name="app_lock_biometric_unavailable_unlocked">احراز هویت زیست‌سنجی روی این گوشی در دسترس نیست و قفل گوشی هم تنظیم نشده است.</string>
+    <string name="app_lock_use_phone_lock">استفاده از قفل گوشی</string>
+    <string name="app_lock_pin_backspace">پاک کردن</string>
+    <plurals name="app_lock_pin_digits">
+        <item quantity="one">%d رقم وارد شد</item>
+        <item quantity="other">%d رقم وارد شد</item>
+    </plurals>
+    <string name="app_lock_pattern_description">شبکهٔ قفل الگو. الگویی با دست‌کم ۴ نقطه رسم کنید.</string>
 </resources>

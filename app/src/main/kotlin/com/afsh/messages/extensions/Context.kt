@@ -439,6 +439,7 @@ fun Context.rescheduleAllScheduledMessages() {
     // A failed one waits for the person; setting its alarm again would retry it on every app start.
     scheduledMessages.filterNot { it.isFailedSchedule() }.forEach { message ->
         runCatching { scheduleMessage(message) }
+            .onFailure { android.util.Log.w("ScheduledReschedule", "Failed to reschedule message ${message.id}", it) }
     }
 }
 

@@ -6,8 +6,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.lifecycle.lifecycleScope
 import com.afsh.commons.extensions.notificationManager
 import com.afsh.commons.helpers.ensureBackgroundThread
+import kotlinx.coroutines.launch
 import com.afsh.messages.extensions.conversationsDB
 import com.afsh.messages.extensions.messagesDB
 import com.afsh.messages.helpers.ChatLock
@@ -79,10 +81,18 @@ class RecycleBinConversationsActivity : ComposePageActivity() {
         val remaining = state.conversations.filter { it.conversation.threadId != conversation.threadId }
         state = state.copy(conversations = remaining)
         ensureBackgroundThread {
-            RecycleBinRepository.from(this).restoreConversation(conversation.threadId)
+            val ok = runCatching {
+                RecycleBinRepository.from(this).restoreConversation(conversation.threadId)
+            }.isSuccess
             runOnUiThread {
                 reload()
-                MessagingEvents.publish(MessagingEvent.ConversationsChanged(reconcile = true))
+                if (ok) {
+                    MessagingEvents.publish(MessagingEvent.ConversationsChanged(reconcile = true))
+                } else {
+                    lifecycleScope.launch {
+                        snackbarHost.showSnackbar(getString(com.afsh.commons.R.string.unknown_error_occurred))
+                    }
+                }
             }
         }
     }

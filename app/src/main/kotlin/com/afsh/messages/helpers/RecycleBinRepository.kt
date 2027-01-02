@@ -28,14 +28,26 @@ class RecycleBinRepository(
     private val dropScheduled: (messageId: Long) -> Unit,
     private val clock: () -> Long = System::currentTimeMillis,
     private val onError: (Exception) -> Unit = {},
+    private val loadMessage: (id: Long, isMms: Boolean) -> Message? = { _, _ -> null },
+    private val runInTransaction: (() -> Unit) -> Unit = { it() },
 ) {
 
-    /** Bins message [messageId] of its transport: SMS and MMS ids overlap. */
+    /**
+     * Bins message [messageId] of its transport: SMS and MMS ids overlap. Uncached rows are fetched
+     * first so no orphan entry is stored.
+     */
     fun moveToRecycleBin(messageId: Long, isMms: Boolean) {
         try {
-            val threadId = dao.getThreadIdForMessage(messageId, isMms)
-            dao.insertRecycleBinEntry(RecycleBinMessage(messageId, isMms, clock()))
-            if (threadId != null) refreshPreview(threadId)
+            var threadId = dao.getThreadIdForMessage(messageId, isMms)
+            if (threadId == null) {
+                val fetched = loadMessage(messageId, isMms) ?: return
+                dao.insertMessages(listOf(fetched))
+                threadId = fetched.threadId
+            }
+            runInTransaction {
+                dao.insertRecycleBinEntry(RecycleBinMessage(messageId, isMms, clock()))
+                refreshPreview(threadId)
+            }
         } catch (e: Exception) {
             onError(e)
         }
@@ -49,10 +61,14 @@ class RecycleBinRepository(
     fun moveConversationToRecycleBin(threadId: Long): Boolean {
         val (scheduled, messages) = loadConversation(threadId).partition { it.isScheduled }
         scheduled.forEach { dropScheduled(it.id) }
-        dao.insertMessages(messages)
         val now = clock()
-        dao.insertRecycleBinEntries(messages.map { RecycleBinMessage(it.id, it.isMMS, now) })
-        refreshPreview(threadId)
+        runInTransaction {
+            messages.chunked(BATCH_SIZE).forEach { batch ->
+                dao.insertMessages(batch)
+                dao.insertRecycleBinEntries(batch.map { RecycleBinMessage(it.id, it.isMMS, now) })
+            }
+            refreshPreview(threadId)
+        }
         return messages.isNotEmpty()
     }
 
@@ -68,8 +84,10 @@ class RecycleBinRepository(
 
     /** Takes every binned message of [threadId] out of the bin. */
     fun restoreConversation(threadId: Long) {
-        dao.deleteThreadMessagesFromRecycleBin(threadId)
-        refreshPreview(threadId)
+        runInTransaction {
+            dao.deleteThreadMessagesFromRecycleBin(threadId)
+            refreshPreview(threadId)
+        }
     }
 
     /** Erases every binned message of [threadId] for good. */
@@ -94,6 +112,7 @@ class RecycleBinRepository(
     companion object {
         /** How long a message stays in the bin before [purgeExpired] erases it: 30 days. */
         const val RETENTION_MS = MONTH_SECONDS * 1000L
+        private const val BATCH_SIZE = 200
 
         /**
          * Whether what is deleted from [threadId] goes to the bin. Never for a locked chat: the bin would show it
@@ -104,16 +123,20 @@ class RecycleBinRepository(
 
         fun from(context: Context): RecycleBinRepository {
             val app = context.applicationContext
+            val database = app.getMessagesDB()
+            val telephony by lazy { TelephonyReader(app) }
             return RecycleBinRepository(
-                dao = app.getMessagesDB().MessagesDao(),
+                dao = database.MessagesDao(),
                 deleteMessage = { id, isMms -> app.deleteMessage(id, isMms) },
                 refreshPreview = { threadId -> ConversationPreview.refresh(app, threadId) },
-                loadConversation = { threadId -> TelephonyReader(app).getMessages(threadId, limit = Int.MAX_VALUE) },
+                loadConversation = { threadId -> telephony.getMessages(threadId, limit = Int.MAX_VALUE) },
                 dropScheduled = { id ->
                     app.deleteScheduledMessage(id)
                     app.cancelScheduleSendPendingIntent(id)
                 },
                 onError = { e -> app.showErrorToast(e) },
+                loadMessage = { id, isMms -> if (isMms) telephony.getMmsById(id) else telephony.getSms(id) },
+                runInTransaction = { block -> database.runInTransaction(block) },
             )
         }
     }

@@ -80,7 +80,8 @@ fun PageAppBar(
                 if (subtitle != null) {
                     Text(
                         subtitle,
-                        style = MaterialTheme.typography.bodyMedium,
+                        style = MaterialTheme.typography.bodyMedium
+                            .withLabelDirection(subtitle, LocalLayoutDirection.current),
                         color = Afsh.colors.onBandVariant,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,

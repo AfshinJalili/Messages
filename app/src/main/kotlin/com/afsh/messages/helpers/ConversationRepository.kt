@@ -241,16 +241,17 @@ class ConversationRepository(
     /** Runs [block]'s writes in one transaction, so the inbox re-queries once for all of them. */
     fun runInTransaction(block: () -> Unit) = effects.runInTransaction(block)
 
-    /** Gives [conversation] a custom title. Returns the renamed row. */
+    /** Gives [conversation] a custom title. Returns the renamed row, or [conversation] on write failure. */
     fun rename(conversation: Conversation, newTitle: String): Conversation {
         val updated = conversation.copy(title = newTitle, usesCustomTitle = true)
-        try {
+        return try {
             conversations.insertOrUpdate(updated)
             effects.updateShortcut(updated)
+            updated
         } catch (e: Exception) {
-            e.printStackTrace()
+            effects.onError(e)
+            conversation
         }
-        return updated
     }
 
     /** Archives or unarchives [threadId]. Room is left alone when Telephony has no archive. */
@@ -262,8 +263,11 @@ class ConversationRepository(
     /** Deletes [threadId] for good, from Telephony and Room; the recycle bin is not used. */
     fun delete(threadId: Long) {
         telephony.deleteThread(threadId)
-        conversations.deleteThreadId(threadId)
-        messages.deleteThreadMessages(threadId)
+        effects.runInTransaction {
+            conversations.deleteThreadId(threadId)
+            messages.deleteThreadMessages(threadId)
+            drafts.delete(threadId)
+        }
         effects.forgetThread(threadId)
     }
 
@@ -323,14 +327,19 @@ class ConversationRepository(
      */
     fun refreshPreview(threadId: Long) {
         val conversation = conversations.getConversationWithThreadId(threadId) ?: return
-        val latest = if (holdsNewestMessage(conversation)) messages.getLatestVisiblePreview(threadId) else null
+        val holdsNewest = holdsNewestMessage(conversation)
+        val latest = if (holdsNewest) messages.getLatestVisiblePreview(threadId) else null
+        val latestCachedDate = messages.getThreadLatestDate(threadId)
+        val hasUnseenNewer = latestCachedDate != null && conversation.date > latestCachedDate
         val spamCount = messages.getThreadSpamCount(threadId)
         val hiddenCount = spamCount + messages.getThreadRecycledCount(threadId)
+        val noVisible = if (holdsNewest) latest == null else messages.getLatestVisiblePreview(threadId) == null
         conversations.updatePreview(
             threadId = threadId,
             snippet = latest?.body,
             date = if (spamCount > 0) latest?.date else null,
-            allSpam = conversation.messageCount > 0 && hiddenCount >= conversation.messageCount && latest == null,
+            allSpam = !hasUnseenNewer && conversation.messageCount > 0 &&
+                hiddenCount >= conversation.messageCount && noVisible,
         )
     }
 
@@ -477,16 +486,25 @@ class ConversationRepository(
      * provider pass stores; only a custom title carries over, when that row has none.
      */
     fun foldScheduled(temporaryThreadId: Long, threadId: Long) {
-        val temporary = conversations.getConversationWithThreadId(temporaryThreadId)
-        messages.getScheduledThreadMessages(temporaryThreadId).forEach { message ->
-            messages.insertOrUpdate(message.copy(threadId = threadId))
+        effects.runInTransaction {
+            val temporary = conversations.getConversationWithThreadId(temporaryThreadId)
+            messages.getScheduledThreadMessages(temporaryThreadId).forEach { message ->
+                messages.insertOrUpdate(message.copy(threadId = threadId))
+            }
+            val temporaryDraft = drafts.getDraftById(temporaryThreadId)
+            if (temporaryDraft != null) {
+                if (drafts.getDraftById(threadId) == null) {
+                    drafts.insertOrUpdate(temporaryDraft.copy(threadId = threadId))
+                }
+                drafts.delete(temporaryThreadId)
+            }
+            removeFromCache(temporaryThreadId)
+            val real = conversations.getConversationWithThreadId(threadId)
+            if (temporary != null && temporary.usesCustomTitle && real != null && !real.usesCustomTitle) {
+                conversations.insertOrUpdate(real.copy(title = temporary.title, usesCustomTitle = true))
+            }
+            effects.refreshPreview(listOf(threadId))
         }
-        removeFromCache(temporaryThreadId)
-        val real = conversations.getConversationWithThreadId(threadId)
-        if (temporary != null && temporary.usesCustomTitle && real != null && !real.usesCustomTitle) {
-            conversations.insertOrUpdate(real.copy(title = temporary.title, usesCustomTitle = true))
-        }
-        effects.refreshPreview(listOf(threadId))
     }
 
     /**
@@ -505,7 +523,7 @@ class ConversationRepository(
                 }
             }
         } catch (e: Exception) {
-            e.printStackTrace()
+            effects.onError(e)
         }
     }
 

@@ -14,7 +14,7 @@ class ScheduledMessageReceiver : BroadcastReceiver() {
         val powerManager = context.getSystemService(Context.POWER_SERVICE) as PowerManager
         val wakelock = powerManager.newWakeLock(
             PowerManager.PARTIAL_WAKE_LOCK,
-            "simple.messenger:scheduled.message.receiver"
+            "afsh.messages:scheduled.message.receiver"
         )
         wakelock.acquire(1.minutes.inWholeMilliseconds)
 

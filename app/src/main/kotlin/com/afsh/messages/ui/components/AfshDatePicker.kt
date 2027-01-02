@@ -207,8 +207,8 @@ fun AfshDatePicker(
                 onSelectYear = { pickedYear ->
                     val target = CalendarMonth(pickedYear, displayedMonth.month).coerceIn(minMonth, maxMonth)
                     val targetPage = minMonth.monthsUntil(target).coerceIn(0, totalMonths - 1)
+                    pagerState.requestScrollToPage(targetPage)
                     showingYears = false
-                    scope.launch { pagerState.scrollToPage(targetPage) }
                 },
             )
         } else {

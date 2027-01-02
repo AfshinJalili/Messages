@@ -19,9 +19,20 @@ enum class ScheduleRepeat(@StringRes val label: Int) {
      * shorter month's last day without moving later months off the 31st.
      */
     fun next(millis: Long, now: Long, calendar: CalendarSystem): Long? {
-        if (this == NEVER) return null
+        if (this == NEVER || millis <= 0L) return null
         // Counted from [millis] each time, so a short month or a clock change does not shift the ones after it.
-        return generateSequence(1) { it + 1 }.map { step ->
+        val approxStep = when {
+            millis > now -> 1
+            this == DAILY -> ((now - millis) / MILLIS_PER_DAY).coerceAtLeast(1L).toInt().coerceAtLeast(1)
+            this == WEEKLY -> ((now - millis) / (MILLIS_PER_DAY * DAYS_PER_WEEK))
+                .coerceAtLeast(1L).toInt().coerceAtLeast(1)
+            else -> {
+                val startMonth = calendarDate(millis, calendar).calendarMonth
+                val nowMonth = calendarDate(now, calendar).calendarMonth
+                startMonth.monthsUntil(nowMonth).coerceAtLeast(1)
+            }
+        }
+        return generateSequence(maxOf(1, approxStep - 1)) { it + 1 }.map { step ->
             when (this) {
                 DAILY -> plusDays(millis, step)
                 WEEKLY -> plusDays(millis, step * DAYS_PER_WEEK)
@@ -44,6 +55,8 @@ enum class ScheduleRepeat(@StringRes val label: Int) {
         return withCalendarDate(millis, CalendarDate(month.year, month.month, minOf(date.day, lastDay)), calendar)
     }
 }
+
+private const val MILLIS_PER_DAY = 24L * 60L * 60L * 1000L
 
 @Serializable
 private data class StoredRepeat(val messageId: Long, val repeat: ScheduleRepeat)

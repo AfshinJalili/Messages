@@ -119,11 +119,36 @@ class RecycleBinRepositoryTest {
     }
 
     @Test
-    fun `a message whose thread is unknown is still binned without a refresh`() {
+    fun `a message missing from both Room and provider does not leave an orphan bin entry`() {
         repository.moveToRecycleBin(77, isMms = false)
 
-        assertEquals(mapOf((77L to false) to now), dao.bin)
+        assertEquals(emptyMap<Pair<Long, Boolean>, Long>(), dao.bin)
         assertEquals(emptyList<Long>(), refreshed)
+    }
+
+    @Test
+    fun `an uncached message fetched from the provider is stored before binning`() {
+        val fetched = Message(
+            id = 88, body = "old", type = 1, status = 0, participants = ArrayList(), date = 0, read = true,
+            threadId = 12, isMMS = false, attachment = null, senderPhoneNumber = "", senderName = "",
+            senderPhotoUri = "", subscriptionId = 0,
+        )
+        val fetching = RecycleBinRepository(
+            dao = dao,
+            deleteMessage = { id, isMms -> deleted += id to isMms },
+            refreshPreview = { refreshed += it },
+            loadConversation = { emptyList() },
+            dropScheduled = {},
+            clock = { now },
+            onError = { errors += it },
+            loadMessage = { id, isMms -> fetched.takeIf { id == 88L && !isMms } },
+        )
+
+        fetching.moveToRecycleBin(88, isMms = false)
+
+        assertEquals(fetched, dao.messages[88L to false])
+        assertEquals(mapOf((88L to false) to now), dao.bin)
+        assertEquals(listOf(12L), refreshed)
     }
 
     @Test

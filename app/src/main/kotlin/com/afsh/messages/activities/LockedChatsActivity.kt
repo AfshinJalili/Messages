@@ -137,7 +137,11 @@ class LockedChatsActivity : ComposePageActivity() {
             val rows = lockedChatRows()
             val ids = rows.mapTo(HashSet()) { it.threadId }
             runOnUiThread {
-                state = LockedChatsUiState(open = true, rows = rows, selected = state.selected intersect ids)
+                if (!ChatLock.open) {
+                    state = state.copy(open = false, loading = false, rows = emptyList(), selected = emptySet())
+                } else {
+                    state = LockedChatsUiState(open = true, rows = rows, selected = state.selected intersect ids)
+                }
             }
         }
     }

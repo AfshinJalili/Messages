@@ -2,6 +2,7 @@ package com.afsh.messages.helpers
 
 import android.net.TestUri
 import android.net.Uri
+import com.afsh.messages.messaging.ScheduledMessageSender
 import com.afsh.messages.models.Attachment
 import com.afsh.messages.models.Conversation
 import com.afsh.messages.models.Message
@@ -38,7 +39,9 @@ private class FakeSendPlatform : MessageSendCoordinator.Platform {
     val snippetBumps = ArrayList<Pair<Long, String>>()
     val snippetReplacements = ArrayList<Triple<Long, String, String>>()
     val persisted = ArrayList<Message>()
+    val persistReconciles = ArrayList<Boolean>()
     val written = ArrayList<List<Attachment>>()
+    var scheduledOutcome: ScheduledMessageSender.SendOutcome? = null
 
     override fun isLongMms(text: String) = text.length > longText
     override fun defaultSmsSubscriptionId() = defaultSms
@@ -58,10 +61,25 @@ private class FakeSendPlatform : MessageSendCoordinator.Platform {
         scheduledSends += messageId to subscriptionId
         return scheduledSendWorks
     }
+    override fun sendScheduledOutcome(messageId: Long, subscriptionId: Int?): ScheduledMessageSender.SendOutcome {
+        scheduledSends += messageId to subscriptionId
+        return scheduledOutcome ?: if (scheduledSendWorks) {
+            ScheduledMessageSender.SendOutcome.SENT
+        } else {
+            ScheduledMessageSender.SendOutcome.FAILED
+        }
+    }
     override fun createScheduledConversation(message: Message, threadId: Long, cached: Conversation?) { temporaryThreads += threadId }
     override fun bumpAfterScheduling(threadId: Long, snippet: String) { snippetBumps += threadId to snippet }
     override fun replaceSnippet(threadId: Long, old: String, new: String) { snippetReplacements += Triple(threadId, old, new) }
-    override fun persist(message: Message) { persisted += message }
+    override fun persist(message: Message) {
+        persisted += message
+        persistReconciles += true
+    }
+    override fun persist(message: Message, publishReconcile: Boolean) {
+        persisted += message
+        persistReconciles += publishReconcile
+    }
     override fun writeAttachments(attachments: List<Attachment>, destination: Uri): Boolean {
         written += attachments
         return true
@@ -395,6 +413,89 @@ class MessageSendCoordinatorTest {
 
         assertEquals(listOf<Any?>("exact alarms revoked"), host.failures)
         assertTrue(platform.snippetReplacements.isEmpty())
+        assertTrue(platform.repeats.isEmpty())
+        assertTrue(platform.persisted.isEmpty())
+    }
+
+    @Test
+    fun `scheduling without exact alarm access asks first and mutates no state`() {
+        platform.exactAlarms = false
+
+        sender.send("later", emptyList(), 3, NOW + 60_000, ScheduleRepeat.DAILY)
+        val old = provider(4, threadId = 5).copy(body = "old", isScheduled = true)
+        sender.updateScheduled(old, "new", NOW + 120_000, ScheduleRepeat.WEEKLY)
+
+        assertEquals(listOf("ask alarms", "ask alarms"), host.events)
+        assertTrue(platform.alarms.isEmpty())
+        assertTrue(platform.repeats.isEmpty())
+        assertTrue(platform.temporaryThreads.isEmpty())
+        assertTrue(platform.snippetBumps.isEmpty())
+        assertTrue(platform.snippetReplacements.isEmpty())
+    }
+
+    @Test
+    fun `send now leaves retry alone when the scheduled message is already in flight`() {
+        val scheduled = provider(4).copy(type = FAILED, isScheduled = true)
+        platform.scheduledOutcome = ScheduledMessageSender.SendOutcome.IN_FLIGHT
+
+        sender.sendScheduledNow(scheduled)
+
+        assertTrue(host.retryFailures.isEmpty())
+        assertEquals(listOf("reload"), host.events)
+    }
+
+    @Test
+    fun `saving one attachment prefers filename and strips uri query and fragment`() {
+        val named = attachment("content://mms/part/42?foo=bar#baz", "image/jpeg", filename = "cat.jpg")
+        val unnamed = attachment("content://mms/part/photo.png?token=abc#frag", "image/png")
+
+        assertEquals(
+            MessageSendCoordinator.SaveRequest.File("image/jpeg", "cat.jpg"),
+            sender.saveAttachments(listOf(named)),
+        )
+        assertEquals(
+            MessageSendCoordinator.SaveRequest.File("image/png", "photo.png"),
+            sender.saveAttachments(listOf(unnamed)),
+        )
+    }
+
+    @Test
+    fun `sending multiple attachments reconciles only once on the last stored message`() {
+        platform.provider = listOf(provider(10), provider(11))
+        val attachments = listOf(
+            com.afsh.messages.models.AttachmentSelection("1", TestUri("content://a"), "image/png", "a.png", false),
+            com.afsh.messages.models.AttachmentSelection("2", TestUri("content://b"), "image/png", "b.png", false),
+        )
+
+        sender.send("hi", attachments, subscriptionId = 3, scheduledMillis = null)
+
+        assertEquals(listOf(false, true), platform.persistReconciles)
+    }
+
+    @Test
+    fun `sendNow dispatches transmit on background and sent on main`() {
+        val mainCalls = ArrayList<String>()
+        val coordinator = MessageSendCoordinator(
+            platform,
+            people,
+            host,
+            clock = { NOW },
+            newId = { 77L },
+            background = { worker += it },
+            onMain = { action ->
+                mainCalls += "main"
+                action()
+            },
+        )
+
+        coordinator.send("hello", emptyList(), subscriptionId = 3, scheduledMillis = null)
+        assertTrue("transmit must wait for background worker", platform.transmits.isEmpty())
+        assertTrue(host.events.isEmpty())
+
+        runWorker()
+        assertEquals(1, platform.transmits.size)
+        assertEquals(listOf("main"), mainCalls)
+        assertEquals(listOf("sent"), host.events)
     }
 
     /** Work handed to the background runs later, on the worker, as on the phone: its exceptions don't reach the caller. */

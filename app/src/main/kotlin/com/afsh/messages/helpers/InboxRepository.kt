@@ -9,6 +9,7 @@ import com.afsh.messages.extensions.config
 import com.afsh.messages.extensions.conversationsDB
 import com.afsh.messages.models.Conversation
 import java.util.concurrent.atomic.AtomicBoolean
+import java.util.concurrent.atomic.AtomicInteger
 
 /**
  * Room is the inbox source of truth. This schedules provider reconciliation and applies
@@ -25,6 +26,8 @@ object InboxRepository {
 
     /** A forced pass was asked for; set from any thread, taken by the next pass. */
     private val pendingForce = AtomicBoolean(false)
+    /** Bumped by [requestForceReconcile] so a pass finishing mid-request cannot wipe the new flag. */
+    private val forceGeneration = AtomicInteger(0)
     private var reconcileListener: ((ReconcileStatus) -> Unit)? = null
 
     /**
@@ -62,6 +65,7 @@ object InboxRepository {
      */
     fun requestForceReconcile(context: Context) {
         val app = resolveContext(context) ?: return
+        forceGeneration.incrementAndGet()
         app.config.forceReconcilePending = true
         InboxImport.reopen(app)
     }
@@ -142,7 +146,8 @@ object InboxRepository {
         }
         reconciling = true
         ensureBackgroundThread {
-            // Cleared only after a successful pass, so a failed or killed run leaves it for the next one.
+            // Cleared only after a successful pass with no newer requestForceReconcile in between.
+            val startedForceGen = forceGeneration.get()
             val requested = context.config.forceReconcilePending
             val pass = providerReconcilePass(force, requested) { needsFullReconcile(context) }
             if (pass == ProviderReconcilePass.RECENT_WINDOW) {
@@ -169,7 +174,9 @@ object InboxRepository {
                     forced = requested,
                     onFinished = {
                         handler.post {
-                            if (requested) context.config.forceReconcilePending = false
+                            if (requested && forceGeneration.get() == startedForceGen) {
+                                context.config.forceReconcilePending = false
+                            }
                             refreshUnreadCounts(context)
                             InboxImport.importMessagesIfNeeded(context)
                             reconciling = false

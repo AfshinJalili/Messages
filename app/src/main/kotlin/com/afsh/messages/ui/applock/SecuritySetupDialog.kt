@@ -1,6 +1,10 @@
 package com.afsh.messages.ui.applock
 
+import android.app.Activity
+import android.app.KeyguardManager
 import android.os.Build
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.biometric.BiometricManager
 import androidx.biometric.BiometricPrompt
 import androidx.compose.foundation.layout.Arrangement
@@ -17,6 +21,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -25,6 +30,7 @@ import androidx.core.content.ContextCompat
 import androidx.fragment.app.FragmentActivity
 import com.afsh.messages.R as AppR
 import com.afsh.messages.ui.Afsh
+import com.afsh.messages.ui.components.AfshButton
 import com.afsh.messages.ui.components.AfshDialog
 import kotlinx.coroutines.delay
 import com.afsh.commons.R as CommonsR
@@ -68,11 +74,11 @@ fun SecuritySetupDialog(
         }
     }
 
-    val initialTab = if (showTabIndex >= 0 && showTabIndex < tabs.size) showTabIndex else 0
-    var selectedTab by remember { mutableIntStateOf(initialTab) }
-    val (selectedType, _) = tabs[selectedTab]
-
     val showAllTabs = showTabIndex == -1
+    val unavailableStoredBiometric = !showAllTabs && showTabIndex == PROTECTION_FINGERPRINT && !biometricAvailable
+    val initialTab = tabs.indexOfFirst { it.first == showTabIndex }.takeIf { it >= 0 } ?: 0
+    var selectedTab by remember(showTabIndex) { mutableIntStateOf(initialTab) }
+    val (selectedType, _) = tabs[selectedTab]
 
     AfshDialog(
         title = stringResource(AppR.string.app_lock),
@@ -88,10 +94,14 @@ fun SecuritySetupDialog(
                 }
             }
 
-            when (selectedType) {
-                PROTECTION_PIN -> PinSecurityTab(requiredHash, onResult)
-                PROTECTION_PATTERN -> PatternSecurityTab(requiredHash, onResult)
-                PROTECTION_FINGERPRINT -> BiometricSecurityTab(activity, requiredHash, onResult)
+            if (unavailableStoredBiometric) {
+                BiometricUnavailableRecovery(onResult)
+            } else {
+                when (selectedType) {
+                    PROTECTION_PIN -> PinSecurityTab(requiredHash, onResult)
+                    PROTECTION_PATTERN -> PatternSecurityTab(requiredHash, onResult)
+                    PROTECTION_FINGERPRINT -> BiometricSecurityTab(activity, requiredHash, onResult)
+                }
             }
         }
     }
@@ -211,40 +221,99 @@ private fun BiometricSecurityTab(
     onResult: (String, Int, Boolean) -> Unit,
 ) {
     val context = LocalContext.current
+    val currentOnResult by rememberUpdatedState(onResult)
+    val currentRequiredHash by rememberUpdatedState(requiredHash)
+    var attempt by remember { mutableIntStateOf(0) }
+    var canRetry by remember { mutableStateOf(false) }
+    var errorMessage by remember { mutableStateOf<String?>(null) }
 
-    DisposableEffect(Unit) {
-        if (activity != null) {
-            val executor = ContextCompat.getMainExecutor(context)
-            val callback = object : BiometricPrompt.AuthenticationCallback() {
-                override fun onAuthenticationSucceeded(result: BiometricPrompt.AuthenticationResult) {
-                    onResult(requiredHash.ifEmpty { "biometric" }, PROTECTION_FINGERPRINT, true)
-                }
-                override fun onAuthenticationFailed() {}
-                override fun onAuthenticationError(errorCode: Int, errString: CharSequence) {
-                    if (errorCode != BiometricPrompt.ERROR_USER_CANCELED && errorCode != BiometricPrompt.ERROR_CANCELED) {
-                        onResult("", 0, false)
+    if (activity == null) {
+        BiometricUnavailableRecovery(onResult)
+        return
+    }
+
+    DisposableEffect(activity, attempt) {
+        canRetry = false
+        errorMessage = null
+        val executor = ContextCompat.getMainExecutor(context)
+        val callback = object : BiometricPrompt.AuthenticationCallback() {
+            override fun onAuthenticationSucceeded(result: BiometricPrompt.AuthenticationResult) {
+                currentOnResult(currentRequiredHash.ifEmpty { "biometric" }, PROTECTION_FINGERPRINT, true)
+            }
+            override fun onAuthenticationFailed() {}
+            override fun onAuthenticationError(errorCode: Int, errString: CharSequence) {
+                if (errorCode == BiometricPrompt.ERROR_NEGATIVE_BUTTON) {
+                    currentOnResult("", 0, false)
+                } else {
+                    canRetry = true
+                    errorMessage = errString.toString().takeIf {
+                        it.isNotBlank() &&
+                            errorCode != BiometricPrompt.ERROR_USER_CANCELED &&
+                            errorCode != BiometricPrompt.ERROR_CANCELED
                     }
                 }
             }
-            val prompt = BiometricPrompt(activity, executor, callback)
-            val info = BiometricPrompt.PromptInfo.Builder()
-                .setTitle(context.getString(AppR.string.app_lock))
-                .setNegativeButtonText(context.getString(android.R.string.cancel))
-                .setAllowedAuthenticators(BiometricManager.Authenticators.BIOMETRIC_STRONG)
-                .build()
-            prompt.authenticate(info)
         }
-        onDispose {}
+        val prompt = BiometricPrompt(activity, executor, callback)
+        val info = BiometricPrompt.PromptInfo.Builder()
+            .setTitle(context.getString(AppR.string.app_lock))
+            .setNegativeButtonText(context.getString(android.R.string.cancel))
+            .setAllowedAuthenticators(BiometricManager.Authenticators.BIOMETRIC_STRONG)
+            .build()
+        prompt.authenticate(info)
+        onDispose { runCatching { prompt.cancelAuthentication() } }
     }
 
-    Text(stringResource(CommonsR.string.place_finger))
+    Text(errorMessage ?: stringResource(CommonsR.string.place_finger))
+    if (canRetry) {
+        AfshButton(
+            label = stringResource(AppR.string.thread_retry),
+            onClick = { attempt++ },
+            modifier = Modifier.fillMaxWidth(),
+        )
+    }
+}
+
+@Composable
+private fun BiometricUnavailableRecovery(onResult: (String, Int, Boolean) -> Unit) {
+    val context = LocalContext.current
+    val currentOnResult by rememberUpdatedState(onResult)
+    val keyguard = remember(context) { context.getSystemService(KeyguardManager::class.java) }
+    val hasPhoneLock = remember(keyguard) { keyguard?.isDeviceSecure == true }
+    val phoneLock = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
+        if (result.resultCode == Activity.RESULT_OK) {
+            currentOnResult("", PROTECTION_FINGERPRINT, true)
+        }
+    }
+    val appLockTitle = stringResource(AppR.string.app_lock)
+    val unavailableMessage = stringResource(AppR.string.app_lock_biometric_unavailable)
+    val unlockedMessage = stringResource(AppR.string.app_lock_biometric_unavailable_unlocked)
+    Text(
+        if (hasPhoneLock) unavailableMessage else unlockedMessage,
+        style = MaterialTheme.typography.bodyMedium,
+    )
+    AfshButton(
+        label = stringResource(if (hasPhoneLock) AppR.string.app_lock_use_phone_lock else AppR.string.continue_action),
+        onClick = {
+            if (hasPhoneLock) {
+                @Suppress("DEPRECATION")
+                val intent = keyguard?.createConfirmDeviceCredentialIntent(
+                    appLockTitle,
+                    unavailableMessage,
+                )
+                if (intent != null) phoneLock.launch(intent) else currentOnResult("", PROTECTION_FINGERPRINT, true)
+            } else {
+                currentOnResult("", PROTECTION_FINGERPRINT, true)
+            }
+        },
+        modifier = Modifier.fillMaxWidth(),
+    )
 }
 
 @Composable
 private fun LockoutTitle(title: String, countdown: Int, isLockedOut: Boolean) {
-    val context = LocalContext.current
     val displayTitle = if (isLockedOut && countdown > 0) {
-        context.getString(CommonsR.string.too_many_incorrect_attempts, countdown)
+        stringResource(CommonsR.string.too_many_incorrect_attempts, countdown)
     } else {
         title
     }

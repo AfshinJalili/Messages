@@ -123,6 +123,7 @@ internal class ThreadLoader(private val visit: ThreadVisit) {
             showLoaded()
 
             activity.runOnUiThread {
+                if (!visit.isCurrent() || activity.isDestroyed || activity.isFinishing) return@runOnUiThread
                 if (data.isEmpty && !people.isSpecialNumber) {
                     activity.window.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_VISIBLE)
                     holder.requestFocus()
@@ -143,41 +144,49 @@ internal class ThreadLoader(private val visit: ThreadVisit) {
             activity.finish()
             return
         }
-        loads.load {
-            people.loadPrivateContacts()
-            val messagesUnchanged = repository.loadFromProvider()
-            val hadParticipants = people.participants.isNotEmpty()
-            if (hadParticipants && messagesUnchanged && !people.hasUnnamed) {
-                landUnchanged(callback)
-                return@load
-            }
+        loads.load { loadProviderMessages(callback) }
+    }
 
+    private fun loadProviderMessages(callback: () -> Unit) {
+        if (!visit.isCurrent()) return
+        people.loadPrivateContacts()
+        val messagesUnchanged = repository.loadFromProvider()
+        if (!visit.isCurrent()) return
+        val hadParticipants = people.participants.isNotEmpty()
+        if (hadParticipants && messagesUnchanged && !people.hasUnnamed) {
+            landUnchanged(callback)
+        } else {
             resolveParticipants()
             // check if no participant came from a privately stored contact in Simple Contacts
             val replacedPrivateNames = people.applyPrivateNames(data.list)
-            if (hadParticipants && messagesUnchanged && !replacedPrivateNames) {
-                landUnchanged(callback)
-                return@load
-            }
-
             val intent = activity.intent
-            if (!people.fallBackTo(intent.getStringExtra(THREAD_TITLE) ?: "", intent.getStringExtra(THREAD_NUMBER))) {
-                activity.toast(com.afsh.commons.R.string.unknown_error_occurred)
-                activity.finish()
-                return@load
+            when {
+                !visit.isCurrent() -> Unit
+                hadParticipants && messagesUnchanged && !replacedPrivateNames -> landUnchanged(callback)
+                !people.fallBackTo(
+                    intent.getStringExtra(THREAD_TITLE) ?: "",
+                    intent.getStringExtra(THREAD_NUMBER),
+                ) -> {
+                    activity.toast(com.afsh.commons.R.string.unknown_error_occurred)
+                    activity.finish()
+                }
+                else -> finishProviderLoad(callback)
             }
+        }
+    }
 
-            repository.cacheLoaded()
-            // The whole row, not only its preview: back in the inbox the thread shows its new date
-            // and unread count without waiting for a reconcile.
-            ConversationSync.syncThread(activity, visit.threadId)
-            data.providerReady = true
-            showLoaded()
-            activity.runOnUiThread {
-                visit.showFacts()
-                showSims()
-                callback()
-            }
+    private fun finishProviderLoad(callback: () -> Unit) {
+        repository.cacheLoaded()
+        // The whole row, not only its preview: back in the inbox the thread shows its new date
+        // and unread count without waiting for a reconcile.
+        ConversationSync.syncThread(activity, visit.threadId)
+        data.providerReady = true
+        showLoaded()
+        activity.runOnUiThread {
+            if (!visit.isCurrent() || activity.isDestroyed || activity.isFinishing) return@runOnUiThread
+            visit.showFacts()
+            showSims()
+            callback()
         }
     }
 
@@ -185,6 +194,7 @@ internal class ThreadLoader(private val visit: ThreadVisit) {
     private fun landUnchanged(callback: () -> Unit) {
         data.providerReady = true
         activity.runOnUiThread {
+            if (!visit.isCurrent() || activity.isDestroyed || activity.isFinishing) return@runOnUiThread
             if (data.isEmpty) visit.publish()
             holder.land(true, ::landingTarget)
             callback()
@@ -198,19 +208,21 @@ internal class ThreadLoader(private val visit: ThreadVisit) {
     fun reload() = loads.reload(::reloadNow)
 
     private fun reloadNow() {
-        if (visit.isRecycleBin) return
+        if (visit.isRecycleBin || !visit.isCurrent()) return
         visit.sender.reloaded()
         if (repository.reload(people.addresses)) syncActiveThread()
         showLoaded()
-        activity.runOnUiThread { showSims() }
+        activity.runOnUiThread { if (visit.isCurrent()) showSims() }
     }
 
     /** Blocking. Builds the timeline and shows it with the header; the landing starts once the provider's messages are in. */
     private fun showLoaded() {
+        if (!visit.isCurrent()) return
         repository.loadSpamReasons()
         val items = repository.items()
         visit.threadItems = items
         activity.runOnUiThread {
+            if (!visit.isCurrent() || activity.isDestroyed || activity.isFinishing) return@runOnUiThread
             visit.showFacts()
             if (!data.providerReady) {
                 holder.expectLanding(
@@ -353,6 +365,7 @@ internal class ThreadLoader(private val visit: ThreadVisit) {
         ensureBackgroundThread {
             val matches = repository.search(query)
             activity.runOnUiThread {
+                if (!visit.isCurrent() || activity.isDestroyed || activity.isFinishing) return@runOnUiThread
                 val next = holder.applySearchResults(query, matches, edit)
                 if (next != null) {
                     jumpTo(next.id, next.isMMS)

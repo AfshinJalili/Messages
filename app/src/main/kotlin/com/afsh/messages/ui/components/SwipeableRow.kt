@@ -23,6 +23,7 @@ import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
@@ -105,13 +106,13 @@ fun SwipeableRow(
         false -> left
         null -> null
     }
-    val width = remember { floatArrayOf(0f) }
-    val state = rememberHalfRowSwipeState({ width[0] }) { gesture(it)?.removesRow == true }
+    val width = remember { mutableFloatStateOf(0f) }
+    val state = rememberHalfRowSwipeState({ width.floatValue }) { gesture(it)?.removesRow == true }
     // Avoid calling requireOffset() on settled rows before layout/drag, which throws+catches every scroll frame.
     val armed by remember(state) {
         derivedStateOf {
             state.dismissDirection != SwipeToDismissBoxValue.Settled &&
-                swipeCommits(state.offsetOrZero(), width[0])
+                swipeCommits(state.offsetOrZero(), width.floatValue)
         }
     }
     val haptics = LocalHapticFeedback.current
@@ -136,7 +137,7 @@ fun SwipeableRow(
     SwipeToDismissBox(
         state = state,
         modifier = modifier
-            .onSizeChanged { width[0] = it.width.toFloat() }
+            .onSizeChanged { width.floatValue = it.width.toFloat() }
             .onLift { onLifted() },
         enableDismissFromStartToEnd = gesture(SwipeToDismissBoxValue.StartToEnd) != null,
         enableDismissFromEndToStart = gesture(SwipeToDismissBoxValue.EndToStart) != null,

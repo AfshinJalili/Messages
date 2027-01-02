@@ -140,7 +140,8 @@ fun PageScaffold(
     } else {
         bottomBar
     }
-    val rail = navigation != null && activeBar == null && usesNavigationRail()
+    val railNav = navigation.takeIf { activeBar == null && usesNavigationRail() }
+    val rail = railNav != null
     val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior()
     Scaffold(
         modifier = modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
@@ -159,8 +160,8 @@ fun PageScaffold(
                 .padding(padding)
                 .consumeWindowInsets(padding),
         ) {
-            if (rail && navigation != null) {
-                PrimaryNavigation(navigation, vertical = true)
+            if (railNav != null) {
+                PrimaryNavigation(railNav, vertical = true)
             }
             Column(Modifier.weight(1f)) {
                 if (selection != null) {

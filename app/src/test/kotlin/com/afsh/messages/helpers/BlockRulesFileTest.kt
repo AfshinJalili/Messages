@@ -69,4 +69,14 @@ class BlockRulesFileTest {
         assertEquals(setOf("Prize", "win"), rules.phrases)
         assertEquals(setOf("BANK"), rules.allowed)
     }
+
+    @Test
+    fun `oversized, binary and XML files are rejected`() {
+        val huge = ByteArray(1_048_577) { 'a'.code.toByte() }
+        assertThrows(IllegalArgumentException::class.java) { BlockRulesFile.read(ByteArrayInputStream(huge)) }
+        assertThrows(IllegalArgumentException::class.java) {
+            BlockRulesFile.read(ByteArrayInputStream(byteArrayOf('a'.code.toByte(), 0, 'b'.code.toByte())))
+        }
+        assertThrows(IllegalArgumentException::class.java) { read("<?xml version=\"1.0\"?><smses/>") }
+    }
 }

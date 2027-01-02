@@ -12,6 +12,9 @@ import com.afsh.commons.extensions.baseConfig
 import com.afsh.commons.helpers.DEFAULT_PASSWORD_COUNTDOWN
 import com.afsh.commons.helpers.MAX_PASSWORD_RETRY_COUNT
 
+private const val MILLIS_PER_SECOND = 1000L
+private const val ROUND_UP_MS = MILLIS_PER_SECOND - 1L
+
 /**
  * Lockout state for password attempts. Tracks retry count and countdown. Use [onCorrect] to reset,
  * [onIncorrect] to increment retries and start countdown when threshold is reached.
@@ -21,6 +24,7 @@ class LockoutState(
     private val setRetryCount: (Int) -> Unit,
     private val getCountdownStart: () -> Long,
     private val setCountdownStart: (Long) -> Unit,
+    private val clock: () -> Long = System::currentTimeMillis,
 ) {
     var countdown by mutableIntStateOf(0)
         private set
@@ -34,6 +38,25 @@ class LockoutState(
         countdown = 0
     }
 
+    /** Restores any active lockout without counting opening the screen as a failed attempt. */
+    fun syncFromPrefs() {
+        if (getRetryCount() < MAX_PASSWORD_RETRY_COUNT) {
+            countdown = 0
+            return
+        }
+        val countdownStartMs = getCountdownStart()
+        if (countdownStartMs == 0L) {
+            onCorrect()
+            return
+        }
+        val remainingMs = (DEFAULT_PASSWORD_COUNTDOWN * MILLIS_PER_SECOND) - (clock() - countdownStartMs)
+        if (remainingMs > 0L) {
+            countdown = ((remainingMs + ROUND_UP_MS) / MILLIS_PER_SECOND).toInt()
+        } else {
+            onCorrect()
+        }
+    }
+
     fun onIncorrect() {
         val count = getRetryCount() + 1
         setRetryCount(count)
@@ -43,16 +66,18 @@ class LockoutState(
     }
 
     private fun startCountdown() {
-        val currentMs = System.currentTimeMillis()
+        val currentMs = clock()
         val countdownStartMs = getCountdownStart()
-
-        if (countdownStartMs == 0L) {
+        val remainingMs = if (countdownStartMs == 0L) {
+            0L
+        } else {
+            (DEFAULT_PASSWORD_COUNTDOWN * MILLIS_PER_SECOND) - (currentMs - countdownStartMs)
+        }
+        if (countdownStartMs == 0L || remainingMs <= 0L) {
             setCountdownStart(currentMs)
             countdown = DEFAULT_PASSWORD_COUNTDOWN
         } else {
-            val elapsedMs = currentMs - countdownStartMs
-            val remainingMs = (DEFAULT_PASSWORD_COUNTDOWN * 1000L) - elapsedMs
-            countdown = if (remainingMs > 0) (remainingMs / 1000).toInt() else 0
+            countdown = ((remainingMs + ROUND_UP_MS) / MILLIS_PER_SECOND).toInt()
         }
     }
 
@@ -81,21 +106,16 @@ fun rememberLockout(): LockoutState {
         )
     }
 
-    // Initialize countdown on first render if already locked out
+    // Restore any active lockout on first render without incrementing retryCount.
     LaunchedEffect(Unit) {
-        val retryCount = config.passwordRetryCount
-        if (retryCount >= MAX_PASSWORD_RETRY_COUNT) {
-            state.onIncorrect() // This will compute and set the initial countdown
-        }
+        state.syncFromPrefs()
     }
 
     // Countdown timer
-    LaunchedEffect(state.countdown) {
-        if (state.countdown > 0) {
-            while (state.countdown > 0) {
-                delay(1000)
-                state.tick()
-            }
+    LaunchedEffect(state.isLockedOut) {
+        while (state.countdown > 0) {
+            delay(1000)
+            state.tick()
         }
     }
 

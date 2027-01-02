@@ -3,6 +3,7 @@ package com.afsh.messages.receivers
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
+import com.afsh.messages.extensions.config
 import com.afsh.messages.helpers.ChatLock
 import com.afsh.messages.helpers.ConversationRepository
 import com.afsh.messages.helpers.Reminders
@@ -16,7 +17,9 @@ class ReminderReceiver : BroadcastReceiver() {
             ?: return@goAsyncInBackground
         if (ChatLock.from(context).isLocked(reminder.threadId)) {
             // Nothing of a locked chat goes to the tray: it is heard, and being unread again brings its dot.
-            context.playMessageSound(reminder.threadId)
+            if (!context.config.isConversationMuted(reminder.threadId)) {
+                context.playMessageSound(reminder.threadId)
+            }
             ConversationRepository.from(context).markThreadUnread(reminder.threadId)
         } else {
             context.showReminder(reminder)

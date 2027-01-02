@@ -321,6 +321,7 @@ fun selectionActions(state: ThreadUiState): List<MessageAction> {
     val single = selected.size == 1
     val hasText = selected.any { it.body.isNotEmpty() }
     val allStarred = selected.all { state.isStarred(it) }
+    val anyFailed = selected.any { it.type == android.provider.Telephony.Sms.MESSAGE_TYPE_FAILED }
     return MessageAction.entries.filter { action ->
         when (action) {
             MessageAction.COPY -> hasText
@@ -329,9 +330,10 @@ fun selectionActions(state: ThreadUiState): List<MessageAction> {
             MessageAction.DETAILS -> single && !selected.first().isScheduled
             MessageAction.EDIT_SCHEDULED, MessageAction.SEND_NOW, MessageAction.SELECT,
             MessageAction.OTHER_NUMBER, MessageAction.REMIND, MessageAction.PIN, MessageAction.UNPIN -> false
-            MessageAction.STAR -> !state.isRecycleBin && !allStarred
-            MessageAction.UNSTAR -> !state.isRecycleBin && allStarred
-            MessageAction.SHARE, MessageAction.SELECT_TEXT -> single && hasText
+            MessageAction.STAR -> !state.isRecycleBin && !anyFailed && !allStarred
+            MessageAction.UNSTAR -> !state.isRecycleBin && !anyFailed && allStarred
+            MessageAction.SHARE -> single && hasText && !anyFailed
+            MessageAction.SELECT_TEXT -> single && hasText
             MessageAction.SAVE_AS -> selected.any { !it.attachment?.attachments.isNullOrEmpty() }
             MessageAction.NOT_SPAM -> selected.all { state.spamReason(it) != null }
             MessageAction.RESTORE -> state.isRecycleBin

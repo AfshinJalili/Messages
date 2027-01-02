@@ -7,8 +7,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
-import androidx.compose.material3.HorizontalDivider
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -29,6 +28,9 @@ import com.afsh.messages.ui.components.AfshButton
 import com.afsh.messages.ui.components.AfshIcon
 import com.afsh.messages.ui.components.ContentText
 import com.afsh.messages.ui.components.EmptyState
+import com.afsh.messages.ui.components.GroupPosition
+import com.afsh.messages.ui.components.GroupedItem
+import com.afsh.messages.ui.components.PageCanvas
 import com.afsh.messages.ui.components.PageContentPadding
 import com.afsh.messages.ui.components.PageNavigation
 import com.afsh.messages.ui.components.PageScaffold
@@ -74,9 +76,10 @@ fun BlockedNumbersScreen(
         title = stringResource(R.string.filter_senders),
         modifier = modifier,
         onBack = onBack,
+        canvas = PageCanvas.GROUPED,
         navigation = navigation,
     ) {
-        LazyColumn(contentPadding = PageContentPadding, verticalArrangement = Arrangement.spacedBy(Afsh.spacing.md)) {
+        LazyColumn(contentPadding = PageContentPadding) {
             when {
                 state.loading -> item(key = "loading") { LinearProgressIndicator(Modifier.fillMaxWidth()) }
                 empty -> item(key = "empty") {
@@ -93,16 +96,13 @@ fun BlockedNumbersScreen(
                     }
                     if (always.isEmpty()) {
                         item(key = "always-empty") {
-                            Text(
-                                stringResource(R.string.no_always_spam_senders),
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                modifier = Modifier.padding(horizontal = Afsh.spacing.xs),
-                            )
+                            EmptySectionNote(stringResource(R.string.no_always_spam_senders))
                         }
                     } else {
-                        items(always, key = { it.key }) { sender ->
-                            SenderSectionRow(sender, onRemove = { onRemove(sender) })
+                        itemsIndexed(always, key = { _, s -> s.key }) { index, sender ->
+                            GroupedItem(GroupPosition.of(index, always.size)) {
+                                SenderSectionRow(sender, onRemove = { onRemove(sender) })
+                            }
                         }
                     }
 
@@ -111,16 +111,13 @@ fun BlockedNumbersScreen(
                     }
                     if (never.isEmpty()) {
                         item(key = "never-empty") {
-                            Text(
-                                stringResource(R.string.no_never_spam_senders),
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                modifier = Modifier.padding(horizontal = Afsh.spacing.xs),
-                            )
+                            EmptySectionNote(stringResource(R.string.no_never_spam_senders))
                         }
                     } else {
-                        items(never, key = { it.key }) { sender ->
-                            SenderSectionRow(sender, onRemove = { onRemove(sender) })
+                        itemsIndexed(never, key = { _, s -> s.key }) { index, sender ->
+                            GroupedItem(GroupPosition.of(index, never.size)) {
+                                SenderSectionRow(sender, onRemove = { onRemove(sender) })
+                            }
                         }
                     }
 
@@ -132,21 +129,18 @@ fun BlockedNumbersScreen(
                             stringResource(R.string.android_blocked_text),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.padding(horizontal = Afsh.spacing.xs),
+                            modifier = Modifier.padding(horizontal = Afsh.spacing.xs, vertical = Afsh.spacing.xs),
                         )
                     }
                     if (android.isEmpty()) {
                         item(key = "android-empty") {
-                            Text(
-                                stringResource(R.string.no_android_blocked),
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                modifier = Modifier.padding(horizontal = Afsh.spacing.xs),
-                            )
+                            EmptySectionNote(stringResource(R.string.no_android_blocked))
                         }
                     } else {
-                        items(android, key = { it.key }) { sender ->
-                            SenderSectionRow(sender, onRemove = { onRemove(sender) })
+                        itemsIndexed(android, key = { _, s -> s.key }) { index, sender ->
+                            GroupedItem(GroupPosition.of(index, android.size)) {
+                                SenderSectionRow(sender, onRemove = { onRemove(sender) })
+                            }
                         }
                     }
                 }
@@ -155,10 +149,26 @@ fun BlockedNumbersScreen(
                 AfshButton(
                     stringResource(R.string.block_a_number),
                     onClick = onBlockNumber,
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(top = Afsh.spacing.lg),
                 )
             }
         }
+    }
+}
+
+@Composable
+private fun EmptySectionNote(text: String) {
+    GroupedItem(GroupPosition.ONLY) {
+        Text(
+            text,
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = Afsh.spacing.lg, vertical = Afsh.spacing.md),
+        )
     }
 }
 
@@ -171,32 +181,31 @@ private fun SenderSectionRow(sender: BlockedSender, onRemove: () -> Unit) {
         FilterSenderKind.AlwaysSpam, FilterSenderKind.AndroidBlocked ->
             stringResource(com.afsh.commons.R.string.unblock)
     }
-    Column(verticalArrangement = Arrangement.spacedBy(Afsh.spacing.md)) {
-        Row(
-            Modifier
-                .fillMaxWidth()
-                .heightIn(min = SenderRowHeight),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            ContentText(
-                label,
-                style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold),
-                color = MaterialTheme.colorScheme.onSurface,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier
-                    .weight(1f)
-                    .semantics { contentDescription = description },
-            )
-            TextAction(
-                when (sender.kind) {
-                    FilterSenderKind.NeverSpam -> stringResource(com.afsh.commons.R.string.remove)
-                    else -> stringResource(com.afsh.commons.R.string.unblock)
-                },
-                onClick = onRemove,
-                modifier = Modifier.semantics { contentDescription = action },
-            )
-        }
-        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .heightIn(min = SenderRowHeight)
+            .padding(start = Afsh.spacing.lg, end = Afsh.spacing.sm),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(Afsh.spacing.sm),
+    ) {
+        ContentText(
+            label,
+            style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold),
+            color = MaterialTheme.colorScheme.onSurface,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier
+                .weight(1f)
+                .semantics { contentDescription = description },
+        )
+        TextAction(
+            when (sender.kind) {
+                FilterSenderKind.NeverSpam -> stringResource(com.afsh.commons.R.string.remove)
+                else -> stringResource(com.afsh.commons.R.string.unblock)
+            },
+            onClick = onRemove,
+            modifier = Modifier.semantics { contentDescription = action },
+        )
     }
 }

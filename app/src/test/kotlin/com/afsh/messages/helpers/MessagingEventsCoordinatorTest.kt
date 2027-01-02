@@ -523,4 +523,14 @@ class MessagingEventsCoordinatorTest {
         coordinator.publish(event)
         assertEquals(event, next.await())
     }
+
+    @Test
+    fun `deleting the failed message clears its send failure notification`() {
+        coordinator.publish(sendFailed(threadId = 10L, messageId = 200L, isMms = false))
+        coordinator.publish(MessagingEvent.MessageDeleted(threadId = 10L, messageId = 200L, isMms = true))
+        assertTrue("MMS delete must not clear SMS failure", host.cancelledSendFailures.isEmpty())
+
+        coordinator.publish(MessagingEvent.MessageDeleted(threadId = 10L, messageId = 200L, isMms = false))
+        assertEquals(listOf(10L), host.cancelledSendFailures)
+    }
 }

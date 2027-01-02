@@ -54,6 +54,8 @@ import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
 
 private const val MAX_MEDIA_HEIGHT_RATIO = 3
+private const val MAX_MEDIA_WIDTH_RATIO = 4f
+private const val MAX_DECODE_HEIGHT_PX = 1440
 
 @Composable
 internal fun AttachmentView(attachment: Attachment, onClick: () -> Unit) {
@@ -71,16 +73,18 @@ internal fun AttachmentView(attachment: Attachment, onClick: () -> Unit) {
 private fun ImageAttachment(attachment: Attachment, clickable: Modifier) {
     BoxWithConstraints(Modifier.fillMaxWidth()) {
         val widthPx = with(LocalDensity.current) { maxWidth.roundToPx() }
-        val bitmap = rememberBitmap(attachment.uriString, widthPx, widthPx * MAX_MEDIA_HEIGHT_RATIO)
+        val maxHeightPx = (widthPx * MAX_MEDIA_HEIGHT_RATIO).coerceAtMost(MAX_DECODE_HEIGHT_PX)
+        val bitmap = rememberBitmap(attachment.uriString, widthPx, maxHeightPx)
         // Known dimensions reserve the right height before the bitmap arrives, so the list doesn't jump.
         val ratio = when {
             bitmap != null -> bitmap.width.toFloat() / bitmap.height
             attachment.width > 0 && attachment.height > 0 -> attachment.width.toFloat() / attachment.height
             else -> null
-        }?.coerceAtLeast(1f / MAX_MEDIA_HEIGHT_RATIO)
+        }?.coerceIn(1f / MAX_MEDIA_HEIGHT_RATIO, MAX_MEDIA_WIDTH_RATIO)
         Surface(
             Modifier
                 .fillMaxWidth()
+                .heightIn(min = 48.dp)
                 .then(if (ratio != null) Modifier.aspectRatio(ratio) else Modifier.height(180.dp))
                 .clip(MaterialTheme.shapes.small)
                 .then(clickable),

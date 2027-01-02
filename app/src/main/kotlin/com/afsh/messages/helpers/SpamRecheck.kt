@@ -1,8 +1,10 @@
 package com.afsh.messages.helpers
 
 import android.content.Context
+import android.util.Log
 import com.afsh.messages.extensions.config
-import com.afsh.messages.extensions.messagesDB
+import com.afsh.messages.extensions.getMessagesDB
+import kotlinx.coroutines.CancellationException
 
 /**
  * Runs the Spam folder through today's patterns. One-time codes caught by a phrase or a rule, and
@@ -10,7 +12,11 @@ import com.afsh.messages.extensions.messagesDB
  * blocked sender stay. Returns how many moved.
  */
 object SpamRecheck {
-    fun run(context: Context): Int {
+    private const val TAG = "SpamRecheck"
+
+    // Boundary: provider, Room, and regex errors must be logged before rethrowing.
+    @Suppress("TooGenericExceptionCaught")
+    fun run(context: Context): Int = try {
         val patterns = context.config.spamPatterns
         val released = ConversationRepository.from(context).spamMessages().filter { message ->
             when (message.reason) {
@@ -19,13 +25,25 @@ object SpamRecheck {
                 else -> false
             }
         }
-        if (released.isEmpty()) return 0
-        released.forEach { context.messagesDB.deleteSpamMarker(it.id) }
-        val threads = released.map { it.threadId }.distinct()
-        ConversationPreview.refresh(context, threads)
-        InboxRepository.refreshUnreadCounts(context, threads)
-        InboxRepository.scheduleProviderReconcile(context, immediate = true)
-        return released.size
+        if (released.isEmpty()) {
+            0
+        } else {
+            val database = context.getMessagesDB()
+            val dao = database.MessagesDao()
+            val threads = released.map { it.threadId }.distinct()
+            database.runInTransaction {
+                released.forEach { dao.deleteSpamMarker(it.id) }
+                ConversationPreview.refresh(context, threads)
+            }
+            InboxRepository.refreshUnreadCounts(context, threads)
+            InboxRepository.scheduleProviderReconcile(context, immediate = true)
+            released.size
+        }
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        Log.w(TAG, "Failed to recheck spam folder", e)
+        throw e
     }
 
     private fun isCode(patterns: SpamPatterns, body: String) =

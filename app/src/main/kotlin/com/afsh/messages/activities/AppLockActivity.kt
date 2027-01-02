@@ -15,10 +15,12 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.fragment.app.FragmentActivity
+import com.afsh.messages.helpers.afshPalette
 import com.afsh.messages.ui.Afsh
 import com.afsh.messages.ui.AfshSystemBars
 import com.afsh.messages.ui.AfshTheme
 import com.afsh.messages.ui.afshDark
+import com.afsh.messages.ui.afshTextScale
 import com.afsh.messages.ui.applock.SecuritySetupDialog
 import com.afsh.commons.extensions.appLockManager
 import com.afsh.commons.extensions.baseConfig
@@ -41,7 +43,7 @@ class AppLockActivity : FragmentActivity() {
         })
 
         setContent {
-            AfshTheme(dark = afshDark()) {
+            AfshTheme(dark = afshDark(), textScale = afshTextScale(), palette = afshPalette()) {
                 AfshSystemBars(window)
                 Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.surface) {
                     val config = baseConfig

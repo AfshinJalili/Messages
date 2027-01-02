@@ -58,13 +58,20 @@ enum class DeliveryMark { NONE, SENT, DELIVERED }
  * rows are label to value, in order.
  */
 @Immutable
-data class MessageFacts(val body: String, val time: String, val mark: DeliveryMark, val rows: List<Pair<String, String>>) {
+data class MessageFacts(
+    val body: String,
+    val time: String,
+    val mark: DeliveryMark,
+    val rows: List<Pair<String, String>>,
+    val incoming: Boolean = false,
+) {
     fun toBundle() = Bundle().apply {
         putString(BODY, body)
         putString(TIME, time)
         putString(MARK, mark.name)
         putStringArrayList(LABELS, ArrayList(rows.map { it.first }))
         putStringArrayList(VALUES, ArrayList(rows.map { it.second }))
+        putBoolean(INCOMING, incoming)
     }
 
     companion object {
@@ -73,12 +80,14 @@ data class MessageFacts(val body: String, val time: String, val mark: DeliveryMa
         private const val MARK = "mark"
         private const val LABELS = "labels"
         private const val VALUES = "values"
+        private const val INCOMING = "incoming"
 
         fun from(bundle: Bundle) = MessageFacts(
             body = bundle.getString(BODY).orEmpty(),
             time = bundle.getString(TIME).orEmpty(),
             mark = DeliveryMark.entries.firstOrNull { it.name == bundle.getString(MARK) } ?: DeliveryMark.NONE,
             rows = bundle.getStringArrayList(LABELS).orEmpty().zip(bundle.getStringArrayList(VALUES).orEmpty()),
+            incoming = bundle.getBoolean(INCOMING, false),
         )
     }
 }
@@ -98,11 +107,16 @@ fun MessageDetailsScreen(facts: MessageFacts, onBack: () -> Unit, modifier: Modi
                 .then(PageContentPadding),
             verticalArrangement = Arrangement.spacedBy(Afsh.spacing.md),
         ) {
-            MessageBubble(BubbleTone.Sent, MaterialTheme.shapes.medium, Modifier.fillMaxWidth(), contentPadding = PaddingValues(Afsh.spacing.lg)) {
+            MessageBubble(
+                if (facts.incoming) BubbleTone.Received else BubbleTone.Sent,
+                MaterialTheme.shapes.medium,
+                Modifier.fillMaxWidth(),
+                contentPadding = PaddingValues(Afsh.spacing.lg),
+            ) {
                 if (facts.body.isNotEmpty()) {
                     ContentText(facts.body, style = MaterialTheme.typography.bodyLarge, direction = ContentDirection.Text)
                 }
-                DeliveryLine(facts.time, facts.mark)
+                DeliveryLine(facts.time, facts.mark, incoming = facts.incoming)
             }
             facts.rows.forEach { (label, value) -> DetailRow(label, value) }
         }
@@ -110,8 +124,8 @@ fun MessageDetailsScreen(facts: MessageFacts, onBack: () -> Unit, modifier: Modi
 }
 
 @Composable
-private fun DeliveryLine(time: String, mark: DeliveryMark) {
-    val accent = Afsh.colors.accent
+private fun DeliveryLine(time: String, mark: DeliveryMark, incoming: Boolean) {
+    val tint = if (incoming) MaterialTheme.colorScheme.onSurfaceVariant else Afsh.colors.accent
     val label = when (mark) {
         DeliveryMark.NONE -> null
         DeliveryMark.SENT -> stringResource(R.string.message_sent)
@@ -122,10 +136,10 @@ private fun DeliveryLine(time: String, mark: DeliveryMark) {
         horizontalArrangement = Arrangement.spacedBy(Afsh.spacing.xs),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(time, style = MaterialTheme.typography.bodySmall, color = accent)
+        Text(time, style = MaterialTheme.typography.bodySmall, color = tint)
         if (mark != DeliveryMark.NONE) {
             val icon = if (mark == DeliveryMark.DELIVERED) AfshIcon.CheckAll else AfshIcon.Check
-            Icon(icon.painter(), contentDescription = null, tint = accent, modifier = Modifier.size(StatusIconSize))
+            Icon(icon.painter(), contentDescription = null, tint = tint, modifier = Modifier.size(StatusIconSize))
         }
     }
 }
@@ -138,7 +152,7 @@ private fun DeliveryLine(time: String, mark: DeliveryMark) {
 fun SelectTextScreen(sender: String, body: String, onBack: () -> Unit, onCopy: (String) -> Unit, modifier: Modifier = Modifier) {
     val colors = MaterialTheme.colorScheme
     var value by rememberSaveable(stateSaver = TextFieldValue.Saver) { mutableStateOf(TextFieldValue(body)) }
-    val selection = value.selection
+    val selection = value.selection.coerceIn(body.length)
     val selected = if (selection.collapsed) "" else body.substring(selection.min, selection.max)
     PageScaffold(
         title = stringResource(com.afsh.commons.R.string.select_text),

@@ -59,38 +59,54 @@ class Reminders(private val context: Context) {
         get() = config.storedList(REMINDERS, Reminder.serializer())
         set(value) = config.storeList(REMINDERS, Reminder.serializer(), value)
 
-    fun add(reminder: Reminder) {
+    fun add(reminder: Reminder) = synchronized(mutationLock) {
         list = list.filterNot { it.id == reminder.id } + reminder
         setAlarm(reminder)
     }
 
-    fun remove(id: Int) {
+    fun remove(id: Int) = synchronized(mutationLock) {
         list = list.filterNot { it.id == id }
-        alarm(id).cancel()
+        cancelAlarm(id)
     }
 
     /** The reminder whose alarm fired; it is not kept any longer. */
-    fun take(id: Int): Reminder? = list.firstOrNull { it.id == id }?.also { list = list - it }
+    fun take(id: Int): Reminder? = synchronized(mutationLock) {
+        list.firstOrNull { it.id == id }?.also { list = list - it }
+    }
 
     /** Alarms do not outlive a restart or an update. */
-    fun reschedule() = list.forEach(::setAlarm)
+    fun reschedule() = synchronized(mutationLock) {
+        list.forEach(::setAlarm)
+    }
 
     /** Within minutes is close enough for a reminder, so it needs no exact-alarm permission. */
     private fun setAlarm(reminder: Reminder) = AlarmManagerCompat.setAndAllowWhileIdle(
         context.getSystemService(Context.ALARM_SERVICE) as AlarmManager,
         AlarmManager.RTC_WAKEUP,
         reminder.millis,
-        alarm(reminder.id),
+        alarm(reminder.id, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE),
     )
 
-    private fun alarm(id: Int) = PendingIntent.getBroadcast(
+    private fun cancelAlarm(id: Int) {
+        alarmOrNull(id)?.cancel()
+    }
+
+    private fun alarm(id: Int, flags: Int) = PendingIntent.getBroadcast(
         context,
         id,
         Intent(context, ReminderReceiver::class.java).putExtra(REMINDER_ID, id),
-        PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+        flags,
+    )
+
+    private fun alarmOrNull(id: Int): PendingIntent? = PendingIntent.getBroadcast(
+        context,
+        id,
+        Intent(context, ReminderReceiver::class.java).putExtra(REMINDER_ID, id),
+        PendingIntent.FLAG_NO_CREATE or PendingIntent.FLAG_IMMUTABLE,
     )
 
     companion object {
         const val REMINDER_ID = "reminder_id"
+        private val mutationLock = Any()
     }
 }

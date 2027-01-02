@@ -131,49 +131,12 @@ fun ConversationDetailsScreen(
             val single = state.members.singleOrNull()
             Identity(state, single, onOpenContact = { onEvent(DetailsEvent.OpenContact(it)) })
             QuickActions(state, single, onEvent)
-            ListGroup {
-                NavigationSetting(
-                    stringResource(R.string.conversation_name),
-                    onClick = { onEvent(DetailsEvent.Rename) },
-                    value = state.title,
-                )
-                SwitchSetting(
-                    stringResource(R.string.custom_notifications),
-                    checked = state.customNotifications,
-                    onCheckedChange = { onEvent(DetailsEvent.SetCustomNotifications(it)) },
-                    value = stringResource(if (state.customNotifications) R.string.custom_notifications_on else R.string.custom_notifications_off),
-                )
-                if (state.customNotifications) {
-                    NavigationSetting(
-                        stringResource(R.string.sound_and_vibration),
-                        onClick = { onEvent(DetailsEvent.OpenNotificationSettings) },
-                        value = stringResource(R.string.sound_and_vibration_value),
-                    )
-                }
-                if (state.sims.size > 1) {
-                    NavigationSetting(
-                        stringResource(R.string.sim),
-                        onClick = { choosingSim = true },
-                        value = state.sims.firstOrNull { it.subscriptionId == state.sim }?.label
-                            ?: stringResource(R.string.sim_default),
-                    )
-                }
-                if (state.numbers.size > 1) {
-                    NavigationSetting(
-                        stringResource(R.string.default_number),
-                        onClick = { choosingNumber = true },
-                        value = state.numbers.firstOrNull { it.number == state.defaultNumber }?.label
-                            ?: stringResource(R.string.no_default_number),
-                    )
-                }
-                if (state.canAddPeople) {
-                    NavigationSetting(
-                        stringResource(R.string.add_people),
-                        onClick = { onEvent(DetailsEvent.AddPeople) },
-                        value = stringResource(R.string.add_people_detail),
-                    )
-                }
-            }
+            DetailsSettingsGroup(
+                state = state,
+                onEvent = onEvent,
+                onChooseSim = { choosingSim = true },
+                onChooseNumber = { choosingNumber = true },
+            )
             state.spam?.let { spam ->
                 // The sheet owns the sender's rules; this row only says where they stand, in words and, when Android
                 // blocks the sender, in the error colour too.
@@ -220,6 +183,60 @@ fun ConversationDetailsScreen(
             onSelect = { onEvent(DetailsEvent.SetDefaultNumber(it)) },
             onDismiss = { choosingNumber = false },
         )
+    }
+}
+
+@Composable
+private fun DetailsSettingsGroup(
+    state: ConversationDetailsUiState,
+    onEvent: (DetailsEvent) -> Unit,
+    onChooseSim: () -> Unit,
+    onChooseNumber: () -> Unit,
+) {
+    ListGroup {
+        NavigationSetting(
+            stringResource(R.string.conversation_name),
+            onClick = { onEvent(DetailsEvent.Rename) },
+            value = state.title,
+        )
+        SwitchSetting(
+            stringResource(R.string.custom_notifications),
+            checked = state.customNotifications,
+            onCheckedChange = { onEvent(DetailsEvent.SetCustomNotifications(it)) },
+            value = stringResource(
+                if (state.customNotifications) R.string.custom_notifications_on else R.string.custom_notifications_off,
+            ),
+        )
+        if (state.customNotifications) {
+            NavigationSetting(
+                stringResource(R.string.sound_and_vibration),
+                onClick = { onEvent(DetailsEvent.OpenNotificationSettings) },
+                value = stringResource(R.string.sound_and_vibration_value),
+            )
+        }
+        if (!state.isGroup && state.sims.size > 1) {
+            NavigationSetting(
+                stringResource(R.string.sim),
+                onClick = onChooseSim,
+                value = state.sims.firstOrNull { it.subscriptionId == state.sim }?.label
+                    ?: stringResource(R.string.sim_default),
+            )
+        }
+        if (state.numbers.size > 1) {
+            NavigationSetting(
+                stringResource(R.string.default_number),
+                onClick = onChooseNumber,
+                value = state.numbers.firstOrNull { it.number == state.defaultNumber }?.label
+                    ?: stringResource(R.string.no_default_number),
+            )
+        }
+        if (state.canAddPeople) {
+            NavigationSetting(
+                stringResource(R.string.add_people),
+                onClick = { onEvent(DetailsEvent.AddPeople) },
+                value = stringResource(R.string.add_people_detail),
+            )
+        }
     }
 }
 

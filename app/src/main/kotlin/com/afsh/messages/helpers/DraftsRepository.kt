@@ -73,9 +73,24 @@ class DraftsRepository(
          * or dictated) is kept; a draft it does not already hold goes first, on its own line.
          */
         fun withDraft(composer: String, draft: String): String = when {
-            draft.isEmpty() || composer.contains(draft) -> composer
+            draft.isEmpty() || containsWholeDraft(composer, draft) -> composer
             composer.isEmpty() -> draft
             else -> draft + "\n" + composer
+        }
+
+        private fun containsWholeDraft(composer: String, draft: String): Boolean {
+            if (composer == draft) return true
+            val start = draft.first()
+            val end = draft.last()
+            var index = composer.indexOf(draft)
+            while (index >= 0) {
+                val leftOk = index == 0 || !start.isLetterOrDigit() || !composer[index - 1].isLetterOrDigit()
+                val after = index + draft.length
+                val rightOk = after == composer.length || !end.isLetterOrDigit() || !composer[after].isLetterOrDigit()
+                if (leftOk && rightOk) return true
+                index = composer.indexOf(draft, index + 1)
+            }
+            return false
         }
 
         fun from(context: Context): DraftsRepository {

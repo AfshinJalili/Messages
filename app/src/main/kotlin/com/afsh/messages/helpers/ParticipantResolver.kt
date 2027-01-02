@@ -38,6 +38,7 @@ data class SimSubscription(
 class ParticipantResolver(
     private val source: Source,
     private val isShortCode: (String) -> Boolean = ::isShortCodeWithLetters,
+    private val matchesNumber: (SimpleContact, String) -> Boolean = SimpleContact::doesHavePhoneNumber,
 ) {
 
     /** What the resolver reads from contacts, settings and the telephony system. Blocking. */
@@ -112,19 +113,16 @@ class ParticipantResolver(
     fun applyPrivateNames(messages: List<Message>): Boolean {
         if (privateContacts.isEmpty()) return false
         val senderNumbersToReplace = HashMap<String, String>()
-        participants.filter { it.doesHavePhoneNumber(it.name) }.forEach { participant ->
-            privateContacts.firstOrNull { it.doesHavePhoneNumber(participant.phoneNumbers.first().normalizedNumber) }
-                ?.apply {
-                    senderNumbersToReplace[participant.phoneNumbers.first().normalizedNumber] = name
-                    participant.name = name
-                    participant.photoUri = photoUri
-                }
+        participants = participants.mapTo(ArrayList(participants.size)) { participant ->
+            val number = participant.phoneNumbers.firstOrNull()?.normalizedNumber ?: return@mapTo participant
+            if (!matchesNumber(participant, participant.name)) return@mapTo participant
+            val match = privateContacts.firstOrNull { matchesNumber(it, number) } ?: return@mapTo participant
+            senderNumbersToReplace[number] = match.name
+            participant.copy(name = match.name, photoUri = match.photoUri)
         }
 
         messages.forEach { message ->
-            if (senderNumbersToReplace.keys.contains(message.senderName)) {
-                message.senderName = senderNumbersToReplace[message.senderName]!!
-            }
+            senderNumbersToReplace[message.senderName]?.let { message.senderName = it }
         }
         return senderNumbersToReplace.isNotEmpty()
     }
@@ -256,8 +254,9 @@ internal fun parseIntentNumbers(numberFromIntent: String?): ArrayList<String> {
     val numbers = ArrayList<String>()
     if (numberFromIntent != null) {
         if (numberFromIntent.startsWith('[') && numberFromIntent.endsWith(']')) {
-            val type = object : TypeToken<List<String>>() {}.type
-            numbers.addAll(Gson().fromJson<List<String>>(numberFromIntent, type))
+            val type = object : TypeToken<List<String?>>() {}.type
+            val parsed = runCatching { Gson().fromJson<List<String?>?>(numberFromIntent, type) }.getOrNull()
+            parsed?.filterNotNull()?.filter { it.isNotBlank() }?.let(numbers::addAll)
         } else {
             numbers.add(numberFromIntent)
         }
@@ -265,27 +264,34 @@ internal fun parseIntentNumbers(numberFromIntent: String?): ArrayList<String> {
     return numbers
 }
 
-/** Gives [participants] the exact spelling of [properNumbers] (the provider drops the "+"). */
+/**
+ * Gives [participants] the exact spelling of [properNumbers] (the provider drops the "+") without
+ * mutating cached instances.
+ */
 internal fun fixParticipantNumbers(
     participants: ArrayList<SimpleContact>,
     properNumbers: List<String>,
 ): ArrayList<SimpleContact> {
+    val copied = participants.mapTo(ArrayList(participants.size)) { participant ->
+        participant.copy(phoneNumbers = ArrayList(participant.phoneNumbers))
+    }
     for (number in properNumbers) {
-        for (participant in participants) {
-            participant.phoneNumbers = participant.phoneNumbers.mapTo(ArrayList()) {
-                val numberWithoutPlus = number.replace("+", "")
+        val numberWithoutPlus = number.replace("+", "")
+        for (index in copied.indices) {
+            val participant = copied[index]
+            var name = participant.name
+            val phoneNumbers = participant.phoneNumbers.mapTo(ArrayList(participant.phoneNumbers.size)) {
                 if (numberWithoutPlus == it.normalizedNumber.trim()) {
-                    if (participant.name == it.normalizedNumber) {
-                        participant.name = number
-                    }
+                    if (name == it.normalizedNumber) name = number
                     PhoneNumber(number, 0, "", number)
                 } else {
                     PhoneNumber(it.normalizedNumber, 0, "", it.normalizedNumber)
                 }
             }
+            copied[index] = participant.copy(name = name, phoneNumbers = phoneNumbers)
         }
     }
-    return participants
+    return copied
 }
 
 private fun newContact(rawId: Int, name: String, number: String) = SimpleContact(

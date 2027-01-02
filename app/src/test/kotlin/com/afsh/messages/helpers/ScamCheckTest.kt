@@ -79,5 +79,9 @@ class ScamCheckTest {
             "mailto:ali@example.com",
         ).forEach { assertFalse(it, ScamCheck.isOddLink(it)) }
         assertEquals("evil.top", ScamCheck.hostOf("https://www.bank.ir@evil.top/login"))
+        assertEquals("evil.com", ScamCheck.hostOf("https://evil.com/?x=a@gov.ir"))
+        assertEquals("evil.com", ScamCheck.hostOf("https://evil.com/a@gov.ir"))
+        assertEquals("evil.com", ScamCheck.hostOf("https://evil.com#a@gov.ir"))
+        assertEquals(ScamSign.APP_FILE, sign("نصب کنید https://evil.com/a.apk?x=a@gov.ir", saved = true))
     }
 }

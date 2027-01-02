@@ -8,6 +8,7 @@ import android.graphics.drawable.LayerDrawable
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
+import android.os.SystemClock
 import android.provider.Settings
 import android.provider.Telephony
 import android.view.HapticFeedbackConstants
@@ -172,6 +173,16 @@ class MainActivity : SimpleActivity(), UndoDeletion.UndoHost {
     private val archiving = mutableSetOf<Long>()
     private var undoJob: Job? = null
     private var undoSettle: (() -> Unit)? = null
+    private val reconcileListener: (ReconcileStatus) -> Unit = { status ->
+        when (status) {
+            ReconcileStatus.FAILED -> refreshFailed = true
+            ReconcileStatus.DONE -> refreshFailed = false
+            ReconcileStatus.RUNNING -> Unit
+        }
+        if (!isDestroyed && !isFinishing) {
+            publish()
+        }
+    }
 
     private var inbox by mutableStateOf(InboxUiState())
     private var darkTheme by mutableStateOf(false)
@@ -221,6 +232,11 @@ class MainActivity : SimpleActivity(), UndoDeletion.UndoHost {
         onboardingSpamFilter = config.ruleFilterEnabled
         onboardingCalendar = config.calendarSystem
         inboxFilter = InboxFilter.entries.getOrNull(savedInstanceState?.getInt(INBOX_FILTER) ?: 0) ?: InboxFilter.ALL
+        inboxFolder = if (savedInstanceState?.containsKey(INBOX_FOLDER) == true) {
+            savedInstanceState.getLong(INBOX_FOLDER)
+        } else {
+            null
+        }
         savedInstanceState?.getLongArray(INBOX_SELECTION)?.let { inbox = inbox.copy(selected = it.toSet()) }
         appLaunched(BuildConfig.APPLICATION_ID)
         topDestination = savedInstanceState?.topDestination()
@@ -279,6 +295,7 @@ class MainActivity : SimpleActivity(), UndoDeletion.UndoHost {
                         onSearchBack = ::closeSearch,
                         onSearchRetry = ::loadSearchResults,
                         onSearchMore = ::loadMoreSearchResults,
+                        onSearchRemoveRecent = ::removeRecentSearch,
                         onRetryRefresh = { InboxRepository.retry(this) },
                         onFolder = ::onFolder,
                     )
@@ -292,6 +309,7 @@ class MainActivity : SimpleActivity(), UndoDeletion.UndoHost {
 
         purgeRecycleBinIfDue()
         runUpkeep()
+        reattachPendingArchives()
         clearAllMessagesIfNeeded {
             loadMessages()
         }
@@ -322,21 +340,30 @@ class MainActivity : SimpleActivity(), UndoDeletion.UndoHost {
         outState.putString(TOP_DESTINATION, topDestination.name)
         settings.onSaveInstanceState(outState)
         outState.putInt(INBOX_FILTER, inboxFilter.ordinal)
+        inboxFolder?.let { outState.putLong(INBOX_FOLDER, it) }
         outState.putLongArray(INBOX_SELECTION, inbox.selected.toLongArray())
         super.onSaveInstanceState(outState)
     }
 
     override fun onStop() {
         super.onStop()
-        // Leaving the inbox is the point of no return: commit rather than silently drop the archive. The
-        // snackbar goes too, so a later Undo tap cannot claim to reverse a write that already ran.
         undoJob?.cancel()
         undoSettle = null
-        pendingArchives.toList().forEach { commitArchive(it) }
+        if (isChangingConfigurations) {
+            retainedPendingArchives.clear()
+            retainedPendingArchives.addAll(pendingArchives)
+        } else {
+            // Leaving the inbox is the point of no return: commit rather than silently drop the archive. The
+            // snackbar goes too, so a later Undo tap cannot claim to reverse a write that already ran.
+            pendingArchives.toList().forEach { commitArchive(it) }
+        }
     }
 
     override fun onDestroy() {
-        InboxRepository.setReconcileListener(null)
+        if (activeReconcileListener === reconcileListener) {
+            activeReconcileListener = null
+            InboxRepository.setReconcileListener(null)
+        }
         searchJob?.cancel()
         super.onDestroy()
     }
@@ -488,16 +515,8 @@ class MainActivity : SimpleActivity(), UndoDeletion.UndoHost {
         messengerStarted = true
         // Contacts permission may have just been granted; the inbox's contact cache needs its observer.
         (application as App).watchContacts()
-        InboxRepository.setReconcileListener { status ->
-            when (status) {
-                ReconcileStatus.FAILED -> refreshFailed = true
-                ReconcileStatus.DONE -> refreshFailed = false
-                ReconcileStatus.RUNNING -> Unit
-            }
-            if (!isDestroyed && !isFinishing) {
-                publish()
-            }
-        }
+        activeReconcileListener = reconcileListener
+        InboxRepository.setReconcileListener(reconcileListener)
         conversationsDB.observeNonArchivedWithLatestSnippet().observe(this) { rows ->
             if (isDestroyed || isFinishing) return@observe
             roomSnapshotReceived = true
@@ -560,7 +579,7 @@ class MainActivity : SimpleActivity(), UndoDeletion.UndoHost {
             importProgress = importProgress,
             // A selection must not act on rows the current filter or an undo window hides. Before the
             // first snapshot arrives, keep a selection restored from saved state.
-            selected = if (inboxConversations.isEmpty()) inbox.selected else inbox.selected intersect visibleIds,
+            selected = if (!roomSnapshotReceived) inbox.selected else inbox.selected intersect visibleIds,
             archiveAvailable = config.isArchiveAvailable,
             recycleBinAvailable = config.useRecycleBin,
             swipeLeft = config.swipeAction(towardsRight = false),
@@ -651,13 +670,19 @@ class MainActivity : SimpleActivity(), UndoDeletion.UndoHost {
         }
     }
 
-    /** Muting is harmless and instantly reversible, so it applies at once and Undo flips it back. */
+    /** Muting is harmless and instantly reversible, so it applies at once and Undo restores the prior state. */
     private fun toggleMute(conversation: Conversation, muted: Boolean) {
+        val previous = snapshotMute(listOf(conversation))
         setMuted(listOf(conversation), muted)
-        showMuteUndo(listOf(conversation), muted)
+        showMuteUndo(listOf(conversation), muted, previous = previous)
     }
 
-    private fun showMuteUndo(conversations: List<Conversation>, muted: Boolean, until: Long? = null) {
+    private fun showMuteUndo(
+        conversations: List<Conversation>,
+        muted: Boolean,
+        until: Long? = null,
+        previous: Map<Long, Pair<Boolean, Long?>> = emptyMap(),
+    ) {
         val count = conversations.size.coerceAtLeast(1)
         val message = if (until != null) {
             mutedText(until)
@@ -668,7 +693,22 @@ class MainActivity : SimpleActivity(), UndoDeletion.UndoHost {
                 count,
             )
         }
-        showUndo(message, onUndo = { setMuted(conversations, !muted) })
+        showUndo(
+            message,
+            onUndo = {
+                if (previous.isNotEmpty()) restoreMute(previous) else setMuted(conversations, !muted)
+            },
+        )
+    }
+
+    private fun snapshotMute(conversations: List<Conversation>): Map<Long, Pair<Boolean, Long?>> =
+        conversations.associate {
+            it.threadId to (config.isConversationMuted(it.threadId) to config.mutedUntil(it.threadId))
+        }
+
+    private fun restoreMute(previous: Map<Long, Pair<Boolean, Long?>>) {
+        previous.forEach { (threadId, state) -> config.setConversationMuted(threadId, state.first, state.second) }
+        publish()
     }
 
     private fun setMuted(conversations: List<Conversation>, muted: Boolean, until: Long? = null) {
@@ -681,15 +721,36 @@ class MainActivity : SimpleActivity(), UndoDeletion.UndoHost {
      * reversed once it has run.
      */
     private fun archiveWithUndo(conversations: List<Conversation>) {
-        val pending = PendingArchive(conversations.map { it.threadId })
+        val duration = undoTimeoutMs()
+        val pending = PendingArchive(conversations.map { it.threadId }, SystemClock.elapsedRealtime() + duration)
         pendingArchives.add(pending)
         clearSelection()
         publish()
         val count = pending.threads.size
-        showUndo(
+        launchUndo(
             resources.getQuantityString(R.plurals.conversations_archived, count, count),
+            duration,
             onUndo = { undoArchive(pending) },
             onTimeout = { commitArchive(pending) },
+        )
+    }
+
+    private fun reattachPendingArchives() {
+        if (retainedPendingArchives.isEmpty()) return
+        val restored = retainedPendingArchives.toList()
+        retainedPendingArchives.clear()
+        val now = SystemClock.elapsedRealtime()
+        pendingArchives.addAll(restored)
+        val (expired, active) = restored.partition { it.deadlineMs <= now }
+        expired.forEach { commitArchive(it) }
+        if (active.isEmpty()) return
+        val remaining = (active.maxOf { it.deadlineMs } - now).coerceAtLeast(1L)
+        val count = active.sumOf { it.threads.size }
+        launchUndo(
+            resources.getQuantityString(R.plurals.conversations_archived, count, count),
+            remaining,
+            onUndo = { active.forEach(::undoArchive) },
+            onTimeout = { active.forEach(::commitArchive) },
         )
     }
 
@@ -766,7 +827,7 @@ class MainActivity : SimpleActivity(), UndoDeletion.UndoHost {
     }
 
     /** Identity-based on purpose, so each archive is committed or undone exactly once. */
-    private class PendingArchive(val threads: List<Long>)
+    private class PendingArchive(val threads: List<Long>, val deadlineMs: Long)
 
     @VisibleForTesting
     internal fun deleteWithUndo(conversations: List<Conversation>) {
@@ -811,15 +872,17 @@ class MainActivity : SimpleActivity(), UndoDeletion.UndoHost {
             InboxAction.MARK_READ -> updateInBackground { selected.filter { !it.read }.forEach { conversationRepository.markThreadRead(it.threadId) } }
             InboxAction.MARK_UNREAD -> updateInBackground { selected.filter { it.read }.forEach { conversationRepository.markThreadUnread(it.threadId) } }
             InboxAction.MUTE -> chooseMute { until ->
+                val previous = snapshotMute(selected)
                 setMuted(selected, muted = true, until)
                 clearSelection()
-                showMuteUndo(selected, muted = true, until)
+                showMuteUndo(selected, muted = true, until, previous = previous)
             }
 
             InboxAction.UNMUTE -> {
+                val previous = snapshotMute(selected)
                 setMuted(selected, muted = false)
                 clearSelection()
-                showMuteUndo(selected, muted = false)
+                showMuteUndo(selected, muted = false, previous = previous)
             }
 
             InboxAction.PIN, InboxAction.UNPIN -> {
@@ -829,11 +892,14 @@ class MainActivity : SimpleActivity(), UndoDeletion.UndoHost {
             }
 
             InboxAction.DIAL -> dialNumber(first.phoneNumber) { clearSelection() }
-            InboxAction.ADD_TO_CONTACT -> Intent().apply {
-                this.action = Intent.ACTION_INSERT_OR_EDIT
-                type = "vnd.android.cursor.item/contact"
-                putExtra(KEY_PHONE, first.phoneNumber)
-                launchActivityIntent(this)
+            InboxAction.ADD_TO_CONTACT -> {
+                Intent().apply {
+                    this.action = Intent.ACTION_INSERT_OR_EDIT
+                    type = "vnd.android.cursor.item/contact"
+                    putExtra(KEY_PHONE, first.phoneNumber)
+                    launchActivityIntent(this)
+                }
+                clearSelection()
             }
 
             InboxAction.COPY_NUMBER -> {
@@ -941,6 +1007,11 @@ class MainActivity : SimpleActivity(), UndoDeletion.UndoHost {
 
     private fun openSearch() {
         search = SearchUiState(open = true, recent = config.recentSearches, importProgress = importProgress)
+    }
+
+    private fun removeRecentSearch(query: String) {
+        config.removeRecentSearch(query)
+        search = search.copy(recent = config.recentSearches)
     }
 
     private fun closeSearch() {
@@ -1099,6 +1170,11 @@ class MainActivity : SimpleActivity(), UndoDeletion.UndoHost {
         private const val SEARCH_QUERY = "search_query"
         private const val SEARCH_FILTER = "search_filter"
         private const val INBOX_SELECTION = "inbox_selection"
+        private const val INBOX_FOLDER = "inbox_folder"
+
+        @Volatile
+        private var activeReconcileListener: ((ReconcileStatus) -> Unit)? = null
+        private val retainedPendingArchives = mutableListOf<PendingArchive>()
 
         /** Brings the existing inbox task forward on [destination] instead of stacking another one. */
         fun topLevelIntent(context: Context, destination: TopDestination): Intent =

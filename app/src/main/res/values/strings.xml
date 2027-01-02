@@ -36,7 +36,6 @@
     </plurals>
     <!-- New conversation -->
     <string name="new_conversation">New conversation</string>
-    <string name="add_contact_or_number">Add Contact or Number…</string>
     <!-- Group conversation -->
     <string name="conversation_name">Conversation name</string>
     <string name="conversation_details">Conversation details</string>
@@ -134,6 +133,7 @@
     <string name="inbox_unknown">Unknown</string>
     <string name="no_filtered_conversations">No conversations here</string>
     <string name="recent_searches">Recent searches</string>
+    <string name="remove_recent_search">Remove %s from recent searches</string>
     <!-- Mute -->
     <string name="mute_conversation">Mute</string>
     <string name="unmute_conversation">Unmute</string>
@@ -152,7 +152,6 @@
     <string name="starred_messages">Starred</string>
     <string name="no_starred_messages">No starred messages</string>
     <string name="search_in_conversation">Search in conversation</string>
-    <string name="no_matching_messages">No matching messages</string>
     <string name="contact">Contact</string>
     <string name="sim_chip">SIM %d</string>
     <string name="items_deleted">Deleted</string>
@@ -331,10 +330,6 @@
     <string name="change">Change</string>
     <string name="clear_spam_title">Delete all spam?</string>
     <string name="filter_rules">Spam and blocking</string>
-    <plurals name="blocked_senders">
-        <item quantity="one">%d sender</item>
-        <item quantity="other">%d senders</item>
-    </plurals>
     <string name="blocked_phrases">Blocked phrases</string>
     <plurals name="blocked_phrase_count">
         <item quantity="one">%d phrase</item>
@@ -346,8 +341,6 @@
     </plurals>
     <string name="filter_obvious_spam">Filter obvious spam</string>
     <string name="spam_feature_summary">Marketing, blocked senders and phrases you choose stay in Spam, out of your inbox.</string>
-    <string name="filter_obvious_spam_off">Off</string>
-    <string name="filter_on_text">Looks for Persian marketing and event words and strong promo emojis (including ✅ and 📍). Two signals, or one signal plus a link, go to Spam. One-time codes, bank and receipt texts, and people in your contacts are not filtered. Lines such as «لغو11» or unsubscribe are ignored.</string>
     <string name="unknown_numbers">Unknown numbers</string>
     <string name="unknown_numbers_summary">Messages from numbers not in your contacts go to Spam.</string>
     <string name="filter_obvious_spam_summary">Ads from unknown senders. Senders and phrases you block work without it.</string>
@@ -659,13 +652,8 @@
     </plurals>
 
     <!-- First run (32, 33; Persian 55, 56) -->
-    <string name="welcome_title">Welcome to Messages</string>
     <string name="welcome_statement">Every message has a person at the other end.</string>
-    <string name="welcome_text">Read, reply, search, and keep control of what reaches you.</string>
     <string name="set_as_default_sms_app">Set as default SMS app</string>
-    <string name="why_default_sms_app">Android needs one default SMS app to send and receive messages.</string>
-    <string name="make_it_work">Make it work</string>
-    <string name="make_it_work_subtitle">Two permissions make the experience complete</string>
     <string name="contacts_permission_text">Show names instead of numbers</string>
     <string name="notifications_permission_text">Tell you when a new message arrives</string>
     <string name="continue_action">Continue</string>
@@ -945,4 +933,13 @@
     <string name="move_folder_later">Move later</string>
     <string name="folder_deleted">Folder deleted</string>
     <string name="option_on">On</string>
+    <string name="app_lock_biometric_unavailable">Biometrics aren\'t available on this device. Confirm with your phone\'s lock to continue.</string>
+    <string name="app_lock_biometric_unavailable_unlocked">Biometrics aren\'t available on this device and no phone lock is set.</string>
+    <string name="app_lock_use_phone_lock">Use phone lock</string>
+    <string name="app_lock_pin_backspace">Backspace</string>
+    <plurals name="app_lock_pin_digits">
+        <item quantity="one">%d digit entered</item>
+        <item quantity="other">%d digits entered</item>
+    </plurals>
+    <string name="app_lock_pattern_description">Pattern lock grid. Draw a pattern connecting at least 4 dots.</string>
 </resources>

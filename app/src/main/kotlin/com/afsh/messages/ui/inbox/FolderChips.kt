@@ -6,6 +6,7 @@ import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
 import androidx.compose.foundation.gestures.scrollBy
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -35,7 +36,9 @@ import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import com.afsh.messages.R
 import com.afsh.messages.helpers.InboxFolder
@@ -47,9 +50,11 @@ import com.afsh.messages.ui.components.ContentText
 import kotlin.math.abs
 import kotlin.math.sign
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 
 private const val LIFTED_SCALE = 1.06f
+private val MaxFolderChipWidth = 180.dp
 /** How near the row's end a dragged chip scrolls it, as a share of the row, and how much of the overlap each frame. */
 private const val SCROLL_EDGE = 0.15f
 private const val SCROLL_PACE = 0.12f
@@ -107,12 +112,15 @@ internal fun FolderChips(
                                 if (crossed) haptics.performHapticFeedback(HapticFeedbackType.SegmentTick)
                             },
                             onDragEnd = {
-                                if (drag.moved) {
-                                    event(FolderEvent.Reorder(drag.order.map { it.id }))
-                                } else {
+                                val nextIds = drag.order.map { it.id }
+                                val changed = nextIds != current.map { it.id }
+                                if (drag.moved && changed) {
+                                    event(FolderEvent.Reorder(nextIds))
+                                } else if (!drag.moved) {
                                     menuFor = folder.id
                                 }
                                 drag.end()
+                                if (!changed) drag.saved()
                             },
                             onDragCancel = { drag.cancel() },
                         )
@@ -171,7 +179,14 @@ private fun FolderChip(
         .semantics { customActions = actions },
 ) { color ->
     Icon(AfshIcon.Folder.painter(), contentDescription = null, tint = color, modifier = Modifier.size(FolderIconSize))
-    ContentText(folder.name, style = MaterialTheme.typography.labelMedium, color = color, maxLines = 1)
+    ContentText(
+        folder.name,
+        style = MaterialTheme.typography.labelMedium,
+        color = color,
+        maxLines = 1,
+        overflow = TextOverflow.Ellipsis,
+        modifier = Modifier.widthIn(max = MaxFolderChipWidth),
+    )
 }
 
 @Composable
@@ -216,6 +231,7 @@ private class FolderDrag(private val scope: CoroutineScope) {
     private val places = mutableStateMapOf<Long, Rect>()
     /** How far a chip still is from its new place. */
     private val slides = mutableStateMapOf<Long, Float>()
+    private val slideJobs = mutableMapOf<Long, Job>()
 
     fun placed(folder: Long, bounds: Rect) {
         places[folder] = bounds
@@ -281,7 +297,8 @@ private class FolderDrag(private val scope: CoroutineScope) {
     }
 
     private fun slide(folder: Long, from: Float) {
+        slideJobs.remove(folder)?.cancel()
         slides[folder] = from
-        scope.launch { animate(from, 0f) { value, _ -> slides[folder] = value } }
+        slideJobs[folder] = scope.launch { animate(from, 0f) { value, _ -> slides[folder] = value } }
     }
 }

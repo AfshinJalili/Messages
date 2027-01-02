@@ -6,6 +6,7 @@ import android.graphics.BitmapFactory
 import android.graphics.Matrix
 import android.media.ExifInterface
 import android.net.Uri
+import androidx.core.graphics.scale
 import com.afsh.commons.extensions.getCompressionFormat
 import com.afsh.commons.extensions.getMyFileUri
 import com.afsh.commons.helpers.ensureBackgroundThread
@@ -15,7 +16,9 @@ import com.afsh.messages.extensions.fileSize
 import com.afsh.messages.extensions.isImageMimeType
 import java.io.File
 import java.io.FileOutputStream
+import java.io.IOException
 import kotlin.math.roundToInt
+import kotlin.math.sqrt
 
 /**
  * Compress image to a given size based on
@@ -29,117 +32,162 @@ class ImageCompressor(private val context: Context) {
         }
     }
 
-    private val minQuality = 30
-    private val minResolution = 56
-    private val scaleStepFactor = 0.6f // increase for more accurate file size at the cost increased computation
+    private companion object {
+        const val MIN_QUALITY = 30
+        const val MIN_RESOLUTION = 56
+        const val MAX_DECODE_DIMENSION = 2048
+        const val STALE_CACHE_MS = 60L * 60L * 1000L
+        const val MIN_SCALE_FACTOR = 0.4
+        const val MAX_SCALE_FACTOR = 0.85
+        const val QUALITY_SCALE = 100
+    }
 
     fun compressImage(uri: Uri, compressSize: Long, lossy: Boolean = compressSize < FILE_SIZE_1_MB, callback: (compressedFileUri: Uri?) -> Unit) {
         ensureBackgroundThread {
+            var sourceFile: File? = null
+            var imageFile: File? = null
+            var workingBitmap: Bitmap? = null
             try {
+                cleanOldCacheFiles()
                 val fileSize = context.contentResolver.fileSize(uri)
-                if (fileSize > compressSize) {
-                    val mimeType = contentResolver.getType(uri)!!
-                    if (mimeType.isImageMimeType()) {
-                        val byteArray = contentResolver.openInputStream(uri)?.readBytes()!!
-                        var imageFile = File(outputDirectory, System.currentTimeMillis().toString().plus(mimeType.getExtensionFromMimeType()))
-                        imageFile.writeBytes(byteArray)
-                        val bitmap = loadBitmap(imageFile)
-                        val format = if (lossy) {
-                            Bitmap.CompressFormat.JPEG
-                        } else {
-                            imageFile.path.getCompressionFormat()
-                        }
-
-                        // This quality approximation mostly works for smaller images but will fail with larger images.
-                        val compressionRatio = compressSize / fileSize.toDouble()
-                        val quality = maxOf((compressionRatio * 100).roundToInt(), minQuality)
-                        imageFile = overWrite(imageFile, bitmap, format = format, quality = quality)
-
-                        // Even the highest quality images start to look ugly if we use 10 as the minimum quality,
-                        // so we better save some image quality and change resolution instead. This is time consuming
-                        // and mostly needed for very large images. Since there's no reliable way to predict the
-                        // required resolution, we'll just iterate and find the best result.
-                        if (imageFile.length() > compressSize) {
-                            var scaledWidth = bitmap.width
-                            var scaledHeight = bitmap.height
-
-                            while (imageFile.length() > compressSize) {
-                                scaledWidth = (scaledWidth * scaleStepFactor).roundToInt()
-                                scaledHeight = (scaledHeight * scaleStepFactor).roundToInt()
-                                if (scaledHeight < minResolution && scaledWidth < minResolution) {
-                                    break
-                                }
-
-                                imageFile = decodeSampledBitmapFromFile(imageFile, scaledWidth, scaledHeight).run {
-                                    determineImageRotation(imageFile, bitmap = this).run {
-                                        overWrite(imageFile, bitmap = this, format = format, quality = quality)
-                                    }
-                                }
-                            }
-                        }
-
-                        callback.invoke(context.getMyFileUri(imageFile))
-                    } else {
-                        callback.invoke(null)
-                    }
-                } else {
-                    // no need to compress since the file is less than the compress size
+                if (fileSize <= compressSize && fileSize != FILE_SIZE_NONE) {
                     callback.invoke(uri)
+                    return@ensureBackgroundThread
                 }
-            } catch (e: Exception) {
+                val temp = copyToTemp(uri) ?: run {
+                    callback.invoke(null)
+                    return@ensureBackgroundThread
+                }
+                sourceFile = temp
+                val tempLength = temp.length()
+                if (tempLength <= compressSize) {
+                    callback.invoke(context.getMyFileUri(temp))
+                    sourceFile = null
+                    return@ensureBackgroundThread
+                }
+
+                val orientation = readExifRotation(temp)
+                val decoded = decodeSampledBitmapFromFile(temp, MAX_DECODE_DIMENSION, MAX_DECODE_DIMENSION)
+                    ?: run {
+                        callback.invoke(null)
+                        return@ensureBackgroundThread
+                    }
+                workingBitmap = decoded
+                val oriented = rotateIfNeeded(decoded, orientation)
+                workingBitmap = oriented
+
+                val format = if (lossy) Bitmap.CompressFormat.JPEG else temp.path.getCompressionFormat()
+                val targetFile = prepareTargetFile(temp, format)
+                if (targetFile !== temp) sourceFile = null
+                imageFile = targetFile
+
+                val effectiveSize = maxOf(fileSize, tempLength).coerceAtLeast(1L)
+                val quality = ((compressSize / effectiveSize.toDouble()) * QUALITY_SCALE)
+                    .roundToInt()
+                    .coerceIn(MIN_QUALITY, QUALITY_SCALE)
+                workingBitmap = compressDownToSize(oriented, targetFile, format, quality, compressSize)
+                callback.invoke(context.getMyFileUri(targetFile))
+                imageFile = null
+            } catch (_: Exception) {
+                sourceFile?.delete()
+                imageFile?.delete()
                 callback.invoke(null)
+            } catch (_: OutOfMemoryError) {
+                sourceFile?.delete()
+                imageFile?.delete()
+                callback.invoke(null)
+            } finally {
+                workingBitmap?.takeUnless { it.isRecycled }?.recycle()
             }
         }
     }
 
-    private fun overWrite(imageFile: File, bitmap: Bitmap, format: Bitmap.CompressFormat = imageFile.path.getCompressionFormat(), quality: Int = 100): File {
-        val result = if (format == imageFile.path.getCompressionFormat()) {
-            imageFile
-        } else {
-            File("${imageFile.absolutePath.substringBeforeLast(".")}.${format.extension()}")
-        }
-        imageFile.delete()
-        saveBitmap(bitmap, result, format, quality)
-        return result
+    private fun copyToTemp(uri: Uri): File? {
+        val mimeType = contentResolver.getType(uri)?.takeIf { it.isImageMimeType() } ?: return null
+        val input = contentResolver.openInputStream(uri) ?: return null
+        val temp = File.createTempFile("img_", mimeType.getExtensionFromMimeType(), outputDirectory)
+        return input.use { src -> FileOutputStream(temp).use { dst -> src.copyTo(dst) } }.let { temp }
     }
 
-    private fun saveBitmap(bitmap: Bitmap, destination: File, format: Bitmap.CompressFormat = destination.path.getCompressionFormat(), quality: Int = 100) {
+    private fun prepareTargetFile(temp: File, format: Bitmap.CompressFormat): File {
+        if (format == temp.path.getCompressionFormat()) return temp
+        return File("${temp.absolutePath.substringBeforeLast(".")}.${format.extension()}").also { temp.delete() }
+    }
+
+    private fun compressDownToSize(
+        initial: Bitmap,
+        targetFile: File,
+        format: Bitmap.CompressFormat,
+        quality: Int,
+        compressSize: Long,
+    ): Bitmap {
+        var current = initial
+        saveBitmap(current, targetFile, format = format, quality = quality)
+        while (targetFile.length() > compressSize) {
+            val scale = sqrt(compressSize.toDouble() / targetFile.length().toDouble())
+                .coerceIn(MIN_SCALE_FACTOR, MAX_SCALE_FACTOR)
+            val scaledWidth = (current.width * scale).roundToInt().coerceAtLeast(1)
+            val scaledHeight = (current.height * scale).roundToInt().coerceAtLeast(1)
+            val tooSmall = scaledHeight < MIN_RESOLUTION && scaledWidth < MIN_RESOLUTION
+            val unchanged = scaledWidth == current.width && scaledHeight == current.height
+            if (tooSmall || unchanged) break
+            val scaled = current.scale(scaledWidth, scaledHeight)
+            if (scaled !== current) {
+                current.recycle()
+                current = scaled
+            }
+            saveBitmap(current, targetFile, format = format, quality = quality)
+        }
+        return current
+    }
+
+    private fun cleanOldCacheFiles() {
+        val cutoff = System.currentTimeMillis() - STALE_CACHE_MS
+        outputDirectory.listFiles()?.forEach { file ->
+            if (file.isFile && file.lastModified() < cutoff) file.delete()
+        }
+    }
+
+    private fun saveBitmap(
+        bitmap: Bitmap,
+        destination: File,
+        format: Bitmap.CompressFormat = destination.path.getCompressionFormat(),
+        quality: Int = 100,
+    ) {
         destination.parentFile?.mkdirs()
-        var fileOutputStream: FileOutputStream? = null
-        try {
-            fileOutputStream = FileOutputStream(destination.absolutePath)
-            bitmap.compress(format, quality, fileOutputStream)
-        } finally {
-            fileOutputStream?.run {
-                flush()
-                close()
+        FileOutputStream(destination.absolutePath).use { out ->
+            if (!bitmap.compress(format, quality, out)) {
+                throw IOException("Bitmap compression failed for ${destination.name}")
             }
+            out.flush()
         }
     }
 
-    private fun loadBitmap(imageFile: File) = BitmapFactory.decodeFile(imageFile.absolutePath).run {
-        determineImageRotation(imageFile, this)
-    }
-
-    private fun determineImageRotation(imageFile: File, bitmap: Bitmap): Bitmap {
-        val exif = ExifInterface(imageFile.absolutePath)
-        val orientation = exif.getAttributeInt(ExifInterface.TAG_ORIENTATION, 0)
-        val matrix = Matrix()
+    private fun readExifRotation(imageFile: File): Float = runCatching {
+        val orientation = ExifInterface(imageFile.absolutePath)
+            .getAttributeInt(ExifInterface.TAG_ORIENTATION, ExifInterface.ORIENTATION_NORMAL)
         when (orientation) {
-            6 -> matrix.postRotate(90f)
-            3 -> matrix.postRotate(180f)
-            8 -> matrix.postRotate(270f)
+            ExifInterface.ORIENTATION_ROTATE_90 -> 90f
+            ExifInterface.ORIENTATION_ROTATE_180 -> 180f
+            ExifInterface.ORIENTATION_ROTATE_270 -> 270f
+            else -> 0f
         }
-        return Bitmap.createBitmap(bitmap, 0, 0, bitmap.width, bitmap.height, matrix, true)
+    }.getOrDefault(0f)
+
+    private fun rotateIfNeeded(bitmap: Bitmap, degrees: Float): Bitmap {
+        if (degrees == 0f) return bitmap
+        val matrix = Matrix().apply { postRotate(degrees) }
+        val rotated = Bitmap.createBitmap(bitmap, 0, 0, bitmap.width, bitmap.height, matrix, true)
+        if (rotated !== bitmap) bitmap.recycle()
+        return rotated
     }
 
-    private fun decodeSampledBitmapFromFile(imageFile: File, reqWidth: Int, reqHeight: Int): Bitmap {
+    private fun decodeSampledBitmapFromFile(imageFile: File, reqWidth: Int, reqHeight: Int): Bitmap? {
         return BitmapFactory.Options().run {
             inJustDecodeBounds = true
             BitmapFactory.decodeFile(imageFile.absolutePath, this)
-
+            if (outWidth <= 0 || outHeight <= 0) return null
             inSampleSize = calculateInSampleSize(this, reqWidth, reqHeight)
-
             inJustDecodeBounds = false
             BitmapFactory.decodeFile(imageFile.absolutePath, this)
         }
@@ -152,7 +200,6 @@ class ImageCompressor(private val context: Context) {
         var inSampleSize = 1
 
         if (height > reqHeight || width > reqWidth) {
-
             val halfHeight: Int = height / 2
             val halfWidth: Int = width / 2
 

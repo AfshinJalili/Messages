@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.ime
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.union
@@ -61,7 +62,7 @@ fun ForwardScreen(state: ForwardUiState, onEvent: (ForwardEvent) -> Unit, modifi
         bottomBar = sendBar.takeIf { state.choosing },
         modifier = modifier,
     ) {
-        Column {
+        Column(if (state.choosing) Modifier else Modifier.imePadding()) {
             SearchField(
                 query = state.query,
                 onQuery = { onEvent(ForwardEvent.Search(it)) },

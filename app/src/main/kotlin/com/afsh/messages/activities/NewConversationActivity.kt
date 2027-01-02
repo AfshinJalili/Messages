@@ -1,6 +1,8 @@
 package com.afsh.messages.activities
 
+import android.content.ClipData
 import android.content.Intent
+import android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION
 import android.net.Uri
 import android.os.Bundle
 import android.view.WindowManager
@@ -66,18 +68,18 @@ class NewConversationActivity : ComposePageActivity() {
     }
 
     private fun loadContacts() {
-        val privateCursor = getMyContactsCursor(false, true)
         ensureBackgroundThread {
+            val privateCursor = getMyContactsCursor(false, true)
             val privateContacts = MyContactsContentProvider.getSimpleContacts(this, privateCursor)
             val suggested =
                 getSuggestedContacts(privateContacts).map { it.toPickerPerson(resources, config::defaultNumber) }
-            runOnUiThread { state = state.copy(suggested = suggested) }
+            runOnUiThread { if (!isDestroyed) state = state.copy(suggested = suggested) }
             SimpleContactsHelper(this).getAvailableContacts(false) { contacts ->
                 val all = (contacts + privateContacts)
                     .sorted()
                     .map { it.toPickerPerson(resources, config::defaultNumber) }
                     .filter { it.phones.isNotEmpty() }
-                runOnUiThread { state = state.copy(contacts = all) }
+                runOnUiThread { if (!isDestroyed) state = state.copy(contacts = all) }
             }
         }
     }
@@ -86,8 +88,17 @@ class NewConversationActivity : ComposePageActivity() {
     private fun openFromSmsLink(): Boolean {
         val (body, recipients) = SmsIntentParser.parse(intent) ?: return false
         if (body.isEmpty() && recipients.isEmpty()) return false
-        launchThread(URLDecoder.decode(recipients.replace("+", "%2b").trim(), Charsets.UTF_8.name()), name = "", body = body)
-        finish()
+        val decoded = runCatching {
+            URLDecoder.decode(recipients.replace("+", "%2b").trim(), Charsets.UTF_8.name())
+        }.getOrElse {
+            return false
+        }
+        if (decoded.isBlank()) {
+            // Keep pre-filled body and let the user pick a recipient instead of opening an empty-number thread.
+            if (body.isNotEmpty()) intent.putExtra(Intent.EXTRA_TEXT, body)
+            return false
+        }
+        launchThread(decoded, name = "", body = body, closeAfter = true)
         return true
     }
 
@@ -99,22 +110,73 @@ class NewConversationActivity : ComposePageActivity() {
         )
     }
 
-    private fun launchThread(phoneNumber: String, name: String, body: String = "") {
+    private fun launchThread(phoneNumber: String, name: String, body: String = "", closeAfter: Boolean = false) {
         hideKeyboard()
-        val numbers = phoneNumber.split(";").toSet()
-        val number = if (numbers.size == 1) phoneNumber else Gson().toJson(numbers)
-        Intent(this, ThreadActivity::class.java).apply {
-            putExtra(THREAD_ID, getThreadId(numbers))
-            putExtra(THREAD_TITLE, name)
-            putExtra(THREAD_TEXT, body.ifEmpty { intent.getStringExtra(Intent.EXTRA_TEXT) })
-            putExtra(THREAD_NUMBER, number)
-            val shared = intent.extras?.containsKey(Intent.EXTRA_STREAM) == true
-            if (intent.action == Intent.ACTION_SEND && shared) {
-                putExtra(THREAD_ATTACHMENT_URI, IntentCompat.getParcelableExtra(intent, Intent.EXTRA_STREAM, Uri::class.java)?.toString())
-            } else if (intent.action == Intent.ACTION_SEND_MULTIPLE && shared) {
-                putExtra(THREAD_ATTACHMENT_URIS, IntentCompat.getParcelableArrayListExtra(intent, Intent.EXTRA_STREAM, Uri::class.java))
+        val numbers = phoneNumber.split(";").map { it.trim() }.filter { it.isNotEmpty() }.toSet()
+        if (numbers.isEmpty()) return
+        val number = if (numbers.size == 1) numbers.first() else Gson().toJson(numbers)
+        val text = body.ifEmpty { intent.getStringExtra(Intent.EXTRA_TEXT) }
+        val action = intent.action
+        val sharedUris = extractSharedUris(action)
+        val app = applicationContext
+        ensureBackgroundThread {
+            val threadId = app.getThreadId(numbers)
+            runOnUiThread {
+                if (isDestroyed || isFinishing) return@runOnUiThread
+                startActivity(buildThreadIntent(threadId, name, text, number, action, sharedUris))
+                if (closeAfter) finish()
             }
-            startActivity(this)
+        }
+    }
+
+    private fun extractSharedUris(action: String?): List<Uri> {
+        if (intent.extras?.containsKey(Intent.EXTRA_STREAM) != true) return emptyList()
+        val raw = when (action) {
+            Intent.ACTION_SEND -> listOfNotNull(
+                IntentCompat.getParcelableExtra(intent, Intent.EXTRA_STREAM, Uri::class.java),
+            )
+            Intent.ACTION_SEND_MULTIPLE -> IntentCompat.getParcelableArrayListExtra(
+                intent,
+                Intent.EXTRA_STREAM,
+                Uri::class.java,
+            ).orEmpty()
+            else -> emptyList()
+        }
+        return raw.filter { isAllowedSharedStreamUri(it.scheme, it.authority, packageName) }
+    }
+
+    private fun buildThreadIntent(
+        threadId: Long,
+        name: String,
+        text: String?,
+        number: String,
+        action: String?,
+        sharedUris: List<Uri>,
+    ): Intent = Intent(this, ThreadActivity::class.java).apply {
+        putExtra(THREAD_ID, threadId)
+        putExtra(THREAD_TITLE, name)
+        putExtra(THREAD_TEXT, text)
+        putExtra(THREAD_NUMBER, number)
+        if (sharedUris.isEmpty()) return@apply
+        when (action) {
+            Intent.ACTION_SEND -> putExtra(THREAD_ATTACHMENT_URI, sharedUris.first().toString())
+            Intent.ACTION_SEND_MULTIPLE ->
+                putParcelableArrayListExtra(THREAD_ATTACHMENT_URIS, ArrayList(sharedUris))
+        }
+        clipData = ClipData.newUri(contentResolver, "shared_attachment", sharedUris.first()).apply {
+            sharedUris.drop(1).forEach { addItem(ClipData.Item(it)) }
+        }
+        addFlags(FLAG_GRANT_READ_URI_PERMISSION)
+    }
+
+    companion object {
+        /** Rejects file:// and own FileProvider/package authorities so share intents cannot exfiltrate app files. */
+        internal fun isAllowedSharedStreamUri(scheme: String?, authority: String?, ownPackageName: String): Boolean {
+            if (!scheme.equals("content", ignoreCase = true)) return false
+            val host = authority?.substringAfterLast('@')?.substringBefore(':')?.lowercase().orEmpty()
+            if (host.isEmpty()) return false
+            val own = ownPackageName.lowercase()
+            return host != own && host != "$own.provider" && !host.startsWith("$own.")
         }
     }
 }

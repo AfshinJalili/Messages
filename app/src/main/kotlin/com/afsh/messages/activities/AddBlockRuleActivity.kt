@@ -16,6 +16,7 @@ import kotlinx.coroutines.withContext
 import com.afsh.messages.R
 import com.afsh.messages.extensions.config
 import com.afsh.messages.extensions.messagesDB
+import com.afsh.messages.helpers.ChatLock
 import com.afsh.messages.ui.spam.AddRuleScreen
 import com.afsh.messages.ui.spam.AddRuleUiState
 import com.afsh.messages.ui.spam.RuleKind
@@ -65,7 +66,10 @@ class AddBlockRuleActivity : ComposePageActivity() {
         exampleJob = lifecycleScope.launch {
             delay(EXAMPLE_DEBOUNCE_MS)
             val example = withContext(Dispatchers.IO) {
-                runCatching { messagesDB.getMessagesWithText(phrase).firstOrNull()?.body }.getOrNull()
+                runCatching {
+                    val locked = ChatLock.from(this@AddBlockRuleActivity).threads
+                    messagesDB.getMessagesWithText(phrase).firstOrNull { it.threadId !in locked }?.body
+                }.getOrNull()
             }
             state = state.copy(example = example)
         }

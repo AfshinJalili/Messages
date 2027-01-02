@@ -13,6 +13,7 @@ import androidx.lifecycle.lifecycleScope
 import com.afsh.commons.extensions.getBlockedNumbers
 import com.afsh.commons.extensions.hideKeyboard
 import com.afsh.commons.extensions.isNumberBlocked
+import com.afsh.commons.extensions.showErrorToast
 import com.afsh.commons.helpers.ensureBackgroundThread
 import com.afsh.messages.R
 import com.afsh.messages.extensions.config
@@ -34,6 +35,7 @@ import com.afsh.messages.helpers.readContactNumbers
 import com.afsh.messages.helpers.sortedForInbox
 import com.afsh.messages.messaging.isShortCodeWithLetters
 import com.afsh.messages.models.Conversation
+import com.afsh.messages.models.Message
 import com.afsh.messages.ui.components.confirm
 import com.afsh.messages.ui.forward.ForwardEvent
 import com.afsh.messages.ui.forward.ForwardScreen
@@ -53,6 +55,7 @@ class ForwardActivity : ComposePageActivity() {
     private var state by mutableStateOf(ForwardUiState())
     private var targets: ForwardTargets? = null
     private var search: Job? = null
+    private var sending = false
     private val messages: List<MessageRef> by lazy { intent.forwarded() }
 
     @Composable
@@ -138,21 +141,49 @@ class ForwardActivity : ComposePageActivity() {
     }
 
     private fun askToSend(chosen: List<InboxRow>) {
-        if (chosen.isEmpty()) return
+        if (chosen.isEmpty() || sending) return
         ensureBackgroundThread {
             val copies = loadForwarded(messages)
             runOnUiThread {
-                if (isFinishing) return@runOnUiThread
+                if (isFinishing || isDestroyed || sending) return@runOnUiThread
                 confirm(
                     title = resources.getQuantityString(R.plurals.forward_to_chats_question, chosen.size, chosen.size),
                     explanation = forwardedPreview(copies),
                     confirmLabel = getString(R.string.send_message),
+                ) { sendToChosen(chosen, copies) }
+            }
+        }
+    }
+
+    private fun sendToChosen(chosen: List<InboxRow>, copies: List<Message>) {
+        if (sending) return
+        sending = true
+        val app = applicationContext
+        ensureBackgroundThread {
+            var sentCount = 0
+            var firstError: Exception? = null
+            chosen.forEach { row ->
+                try {
+                    val threadId = if (row.threadId > 0) {
+                        row.threadId
+                    } else {
+                        app.getThreadId(setOf(row.conversation.phoneNumber))
+                    }
+                    app.forwardTo(threadId, copies)
+                    sentCount++
+                } catch (
+                    @Suppress("TooGenericExceptionCaught")
+                    e: Exception,
                 ) {
-                    val app = applicationContext
-                    ensureBackgroundThread { chosen.forEach { app.forwardTo(threadOf(it), copies) } }
-                    setResult(RESULT_OK, Intent().putExtra(EXTRA_SENT_TO, chosen.size))
-                    finish()
+                    // Isolate one target failure so remaining forwarded chats still go through.
+                    if (firstError == null) firstError = e
                 }
+            }
+            runOnUiThread {
+                sending = false
+                firstError?.let { app.showErrorToast(it) }
+                if (sentCount > 0) setResult(RESULT_OK, Intent().putExtra(EXTRA_SENT_TO, sentCount))
+                if (!isDestroyed && !isFinishing) finish()
             }
         }
     }

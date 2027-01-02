@@ -5,6 +5,7 @@ import android.util.Log
 import androidx.core.net.toUri
 import androidx.documentfile.provider.DocumentFile
 import com.afsh.messages.extensions.config
+import kotlinx.coroutines.CancellationException
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -20,7 +21,8 @@ class WeeklyBackup(private val context: Context, private val clock: () -> Long =
     }
 
     /** Blocking. Whether a backup was written. */
-    fun run(): Boolean {
+    @Suppress("TooGenericExceptionCaught") // Boundary: DocumentFile/SAF providers throw varied RuntimeExceptions.
+    fun run(): Boolean = try {
         val folder = DocumentFile.fromTreeUri(context, config.weeklyBackupFolder.toUri())
         // The day in the name, so the files sort by date in any file manager.
         val name = "$PREFIX${SimpleDateFormat("yyyy-MM-dd-HHmm", Locale.ROOT).format(Date(clock()))}.json"
@@ -28,15 +30,21 @@ class WeeklyBackup(private val context: Context, private val clock: () -> Long =
         val outcome = file?.let { MessagesExporter(context).export(it.uri, sms = true, mms = true) }
         if (outcome != ExportOutcome.EXPORTED) {
             Log.w("WeeklyBackup", "The weekly backup could not be written")
-            return false
+            false
+        } else {
+            config.lastWeeklyBackup = clock()
+            folder.listFiles()
+                .filter { it.name.orEmpty().startsWith(PREFIX) }
+                .sortedByDescending { it.name }
+                .drop(KEPT_FILES)
+                .forEach { it.delete() }
+            true
         }
-        config.lastWeeklyBackup = clock()
-        folder.listFiles()
-            .filter { it.name.orEmpty().startsWith(PREFIX) }
-            .sortedByDescending { it.name }
-            .drop(KEPT_FILES)
-            .forEach { it.delete() }
-        return true
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        Log.w("WeeklyBackup", "The weekly backup failed", e)
+        false
     }
 
     private companion object {

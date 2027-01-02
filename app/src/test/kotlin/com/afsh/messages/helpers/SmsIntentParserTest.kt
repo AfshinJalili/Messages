@@ -33,4 +33,19 @@ class SmsIntentParserTest {
         assertNull(recipients(null, "123"))
         assertNull(recipients("sms", null))
     }
+
+    @Test
+    fun `hierarchical sms uri strips leading slashes and matches scheme case-insensitively`() {
+        assertEquals(listOf("12345"), recipients("SMS", "//12345?body=hi"))
+        assertEquals(listOf("12345", "67890"), recipients("smsto", "//12345;67890"))
+    }
+
+    @Test
+    fun `opaque uri query extracts body and survives malformed escapes`() {
+        assertEquals("hello world", SmsIntentParser.extractBodyFromQuery("12345?body=hello%20world"))
+        assertEquals("hello", SmsIntentParser.extractBodyFromQuery("12345?foo=bar&body=hello&baz=1"))
+        assertNull(SmsIntentParser.extractBodyFromQuery("12345?body=%ZZ"))
+        assertNull(SmsIntentParser.extractBodyFromQuery("12345?body=bad%"))
+        assertNull(SmsIntentParser.extractBodyFromQuery("12345"))
+    }
 }

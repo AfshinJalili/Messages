@@ -55,4 +55,22 @@ class ForwardStateTest {
         assertEquals(listOf(archived, sara), searched.chosen)
         assertFalse(searched.toggled(archived).isChosen(archived))
     }
+
+    @Test
+    fun `contacts with colliding hash codes get distinct negative thread ids`() {
+        // "FB" and "Ea" share Java String hashCode 2236.
+        val targets = ForwardTargets(
+            chats = emptyList(),
+            contacts = listOf(
+                ContactNumber("Alice", "FB", ""),
+                ContactNumber("Bob", "Ea", ""),
+            ),
+        )
+        val found = targets.find(SearchQuery(""), "").contacts
+        assertTrue(found.isEmpty())
+        val first = targets.find(SearchQuery("Alice"), "Alice").contacts.single()
+        val second = targets.find(SearchQuery("Bob"), "Bob").contacts.single()
+        assertTrue(first.threadId < 0 && second.threadId < 0)
+        assertFalse("Colliding hashCodes must not share a threadId", first.threadId == second.threadId)
+    }
 }
