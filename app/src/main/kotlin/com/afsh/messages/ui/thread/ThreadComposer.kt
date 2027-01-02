@@ -122,6 +122,7 @@ private val BadgeOverhang = 9.dp
 private const val MAX_FIELD_LINES = 5
 private const val ATTACH_IME_SETTLE_MS = 260L
 private const val THUMBNAIL_OVERSAMPLE = 1
+private const val LARGE_FONT_SCALE = 1.25f
 
 const val COMPOSER_FIELD_TAG = "composer_field"
 const val COMPOSER_SEND_TAG = "composer_send"
@@ -411,26 +412,40 @@ private fun EntryField(
 }
 
 /**
- * The field's bottom corner: the length over the SIM in use. Stacked in a Column when both are shown so
- * large font scales never overlap them vertically or clip wide counters.
+ * The field's bottom corner: the length over the SIM in use, together no taller than one line of the field at
+ * standard font scales so writing never changes the composer's height. At large font scales, stacks vertically so
+ * the counter and SIM glyph never overlap.
  */
 @Composable
 private fun FieldCorner(sim: SimOption?, length: ComposerLength?, onNextSim: () -> Unit, modifier: Modifier) {
-    Column(
+    if (sim != null && length != null && LocalDensity.current.fontScale > LARGE_FONT_SCALE) {
+        Column(
+            modifier
+                .widthIn(min = TargetSize)
+                .heightIn(min = fieldMinHeight()),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center,
+        ) {
+            LengthLabel(length, Modifier.padding(top = Afsh.spacing.xxs))
+            SimSwitcher(sim.slot, sim.label, onClick = onNextSim)
+        }
+        return
+    }
+    Box(
         modifier
             .widthIn(min = TargetSize)
             .heightIn(min = fieldMinHeight()),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center,
+        contentAlignment = Alignment.Center,
     ) {
+        if (sim != null) {
+            val glyph = if (length == null) Modifier else Modifier.padding(top = Afsh.spacing.lg)
+            SimSwitcher(sim.slot, sim.label, onClick = onNextSim, glyph = glyph)
+        }
         if (length != null) {
             LengthLabel(
                 length,
-                if (sim == null) Modifier else Modifier.padding(top = Afsh.spacing.xxs),
+                if (sim == null) Modifier else Modifier.align(Alignment.TopCenter).padding(top = Afsh.spacing.xs),
             )
-        }
-        if (sim != null) {
-            SimSwitcher(sim.slot, sim.label, onClick = onNextSim)
         }
     }
 }

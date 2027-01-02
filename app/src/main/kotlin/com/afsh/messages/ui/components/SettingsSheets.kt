@@ -90,7 +90,8 @@ fun <T> SettingsBottomSheetPicker(
                             onClick = {
                                 if (!acted) {
                                     acted = true
-                                    sheet.dismissThen { onSelect(option.value) }
+                                    onSelect(option.value)
+                                    sheet.dismissThen {}
                                 }
                             },
                         ),
@@ -203,7 +204,8 @@ fun ConfirmationSheet(
                     onClick = {
                         if (!acted) {
                             acted = true
-                            sheet.dismissThen(onConfirm)
+                            onConfirm()
+                            sheet.dismissThen {}
                         }
                     },
                     kind = if (destructive) ButtonKind.DANGER else ButtonKind.PRIMARY,

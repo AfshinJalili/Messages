@@ -329,14 +329,17 @@ class ConversationRepository(
         val conversation = conversations.getConversationWithThreadId(threadId) ?: return
         val holdsNewest = holdsNewestMessage(conversation)
         val latest = if (holdsNewest) messages.getLatestVisiblePreview(threadId) else null
+        val latestCachedDate = messages.getThreadLatestDate(threadId)
+        val hasUnseenNewer = latestCachedDate != null && conversation.date > latestCachedDate
         val spamCount = messages.getThreadSpamCount(threadId)
         val hiddenCount = spamCount + messages.getThreadRecycledCount(threadId)
+        val noVisible = if (holdsNewest) latest == null else messages.getLatestVisiblePreview(threadId) == null
         conversations.updatePreview(
             threadId = threadId,
             snippet = latest?.body,
             date = if (spamCount > 0) latest?.date else null,
-            allSpam = holdsNewest && conversation.messageCount > 0 &&
-                hiddenCount >= conversation.messageCount && latest == null,
+            allSpam = !hasUnseenNewer && conversation.messageCount > 0 &&
+                hiddenCount >= conversation.messageCount && noVisible,
         )
     }
 
