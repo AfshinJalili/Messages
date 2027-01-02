@@ -24,6 +24,11 @@ class AfshIllustrationTest {
 
     @Test
     fun `the widest drawing fits a narrow page, and the others shrink with it`() {
-        assertEquals(280f, illustrationDpPerPixel(280f) * WIDEST_PIXELS, 0.01f)
+        assertEquals(240f, illustrationDpPerPixel(240f) * WIDEST_PIXELS, 0.01f)
+    }
+
+    @Test
+    fun `the tallest standing drawing fits a short screen, and every pose shrinks with it`() {
+        assertEquals(320f, illustrationDpPerPixel(411f, maxHeightDp = 320f) * TALLEST_PIXELS, 0.01f)
     }
 }

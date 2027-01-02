@@ -428,8 +428,8 @@
     <string name="settings_reading">خواندن</string>
     <string name="text_size">اندازهٔ نوشته</string>
     <string name="text_size_value">%s · همراه با اندازهٔ نوشتهٔ گوشی</string>
-    <string name="text_size_small_desc">فشرده — نمایش پیام‌های بیشتر در صفحه</string>
-    <string name="text_size_medium_desc">اندازهٔ استاندارد و خوانا</string>
+    <string name="text_size_small_desc">پیش‌فرض و فشرده — نمایش پیام‌های بیشتر در صفحه</string>
+    <string name="text_size_medium_desc">اندازهٔ متعادل و خوانا</string>
     <string name="text_size_large_desc">خوانایی راحت‌تر در یک نگاه</string>
     <string name="text_size_extra_large_desc">بیشترین خوانایی</string>
     <string name="undo_send_off_desc">پیام‌ها بلافاصله ارسال می‌شوند</string>

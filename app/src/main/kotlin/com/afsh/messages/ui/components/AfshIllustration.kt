@@ -25,6 +25,7 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.layout
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.IntSize
@@ -38,11 +39,17 @@ private const val ASSET_DIR = "illustrations"
 private const val ALPHA_TRIM_THRESHOLD = 8
 
 /** Every drawing is shown at this size, so the character is equally tall on every screen. */
-private const val DP_PER_PIXEL = 0.9f
+private const val DP_PER_PIXEL = 0.76f
+
+/**
+ * Tall portrait poses never take more than this share of the viewport height, scaling all poses alike on short
+ * screens.
+ */
+private const val MAX_SLOT_HEIGHT_FRACTION = 0.45f
 
 /** The widest and the tallest drawing without its margin, in pixels at the common character size. */
 internal const val WIDEST_PIXELS = 366f
-internal const val TALLEST_PIXELS = 403f
+internal const val TALLEST_PIXELS = 536f
 
 private val FallbackIconSize = 44.dp
 private val FallbackMedallionSize = 96.dp
@@ -64,15 +71,15 @@ enum class AfshIllustration(
     internal val drawnHeight: Int,
     val fallbackIcon: AfshIcon,
 ) {
-    OnboardingWelcome("onboarding_welcome", 1f, 401, AfshIcon.Conversations),
+    OnboardingWelcome("onboarding_welcome", 1f, 536, AfshIcon.Conversations),
     OnboardingPrivacy("onboarding_privacy", 1.20f, 401, AfshIcon.Lock),
     OnboardingSpam("onboarding_spam", 1.20f, 394, AfshIcon.SpamShield),
     OnboardingCalendar("onboarding_calendar", 1.19f, 400, AfshIcon.Calendar),
-    OnboardingPermissions("onboarding_permissions_alt", 1.05f, 403, AfshIcon.Notifications),
+    OnboardingPermissions("onboarding_permissions_alt", 1f, 536, AfshIcon.Notifications),
     EmptyInbox("empty_inbox", 1.21f, 348, AfshIcon.Chat),
-    EmptySearch("empty_search_alt", 1.02f, 403, AfshIcon.Search),
-    EmptyArchive("empty_archive", 1f, 400, AfshIcon.Archive),
-    EmptyStarred("empty_starred", 1f, 402, AfshIcon.Star),
+    EmptySearch("empty_search_alt", 1f, 536, AfshIcon.Search),
+    EmptyArchive("empty_archive", 1.05f, 536, AfshIcon.Archive),
+    EmptyStarred("empty_starred", 1f, 536, AfshIcon.Star),
     EmptyUnread("empty_unread", 1.14f, 401, AfshIcon.CheckAll),
     ;
 
@@ -92,10 +99,12 @@ private val illustrationCache =
     object : LruCache<IllustrationCacheKey, ImageBitmap>(AfshIllustration.entries.size * 2) {}
 
 /**
- * How many dp one pixel of a drawing takes on a page [widthDp] wide. A page too narrow for the widest drawing
- * shrinks all of them alike, so the character still never changes size from one screen to the next.
+ * How many dp one pixel of a drawing takes on a page [widthDp] wide and within [maxHeightDp] tall. A page too
+ * narrow for the widest drawing or too short for the tallest standing drawing shrinks all of them alike, so the
+ * character still never changes size from one screen to the next.
  */
-internal fun illustrationDpPerPixel(widthDp: Float): Float = minOf(DP_PER_PIXEL, widthDp / WIDEST_PIXELS)
+internal fun illustrationDpPerPixel(widthDp: Float, maxHeightDp: Float = Float.POSITIVE_INFINITY): Float =
+    minOf(DP_PER_PIXEL, widthDp / WIDEST_PIXELS, maxHeightDp / TALLEST_PIXELS)
 
 private fun trimTransparentPadding(bitmap: Bitmap): Bitmap {
     val width = bitmap.width
@@ -145,8 +154,9 @@ private fun Modifier.illustrationSlot(
     illustration: AfshIllustration,
     drawing: IntSize?,
     sharedHeight: Boolean,
+    maxHeightDp: Float,
 ) = layout { measurable, constraints ->
-    val dpPerPixel = illustrationDpPerPixel(constraints.maxWidth.toDp().value)
+    val dpPerPixel = illustrationDpPerPixel(constraints.maxWidth.toDp().value, maxHeightDp)
     fun length(pixels: Int) = (pixels * dpPerPixel / illustration.characterScale).dp.roundToPx()
     val height = if (sharedHeight) (TALLEST_PIXELS * dpPerPixel).dp.roundToPx() else length(illustration.drawnHeight)
     val size = drawing?.let { IntSize(length(it.width), length(it.height)) } ?: IntSize(constraints.maxWidth, height)
@@ -180,7 +190,9 @@ fun AfshIllustrationImage(
         }
     }
     val loaded = bitmap
-    val slot = modifier.illustrationSlot(illustration, loaded?.let { IntSize(it.width, it.height) }, sharedHeight)
+    val maxHeightDp = LocalConfiguration.current.screenHeightDp * MAX_SLOT_HEIGHT_FRACTION
+    val drawingSize = loaded?.let { IntSize(it.width, it.height) }
+    val slot = modifier.illustrationSlot(illustration, drawingSize, sharedHeight, maxHeightDp)
     if (loaded != null) {
         Image(
             bitmap = loaded,

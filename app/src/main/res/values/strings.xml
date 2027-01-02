@@ -457,8 +457,8 @@
     <string name="settings_reading">Reading</string>
     <string name="text_size">Text size</string>
     <string name="text_size_value">%s · follows system size</string>
-    <string name="text_size_small_desc">Compact — fits more messages on screen</string>
-    <string name="text_size_medium_desc">Default comfortable reading size</string>
+    <string name="text_size_small_desc">Default compact size — fits more messages on screen</string>
+    <string name="text_size_medium_desc">Comfortable balanced reading size</string>
     <string name="text_size_large_desc">Easier to scan at a glance</string>
     <string name="text_size_extra_large_desc">Maximum readability</string>
     <string name="undo_send_off_desc">Messages send right away</string>
