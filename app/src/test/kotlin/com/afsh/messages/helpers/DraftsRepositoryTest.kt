@@ -99,6 +99,8 @@ class DraftsRepositoryTest {
         assertEquals("meet at 5", DraftsRepository.withDraft(composer = "meet at 5", draft = "meet at 5"))
         assertEquals("meet at 5 ok", DraftsRepository.withDraft(composer = "meet at 5 ok", draft = "meet at 5"))
         assertEquals("hello", DraftsRepository.withDraft(composer = "hello", draft = ""))
+        // A short draft inside another word is still distinct text, not already present.
+        assertEquals("hi\nthis", DraftsRepository.withDraft(composer = "this", draft = "hi"))
     }
 
     @Test

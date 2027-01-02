@@ -12,7 +12,7 @@ import androidx.core.net.toUri
 import com.afsh.commons.extensions.getIntValue
 import com.afsh.commons.extensions.getIntValueOr
 import com.afsh.commons.extensions.getLongValue
-import com.afsh.commons.extensions.getStringValue
+import com.afsh.commons.extensions.getStringValueOrNull
 import com.afsh.commons.extensions.queryCursor
 import com.afsh.commons.helpers.isQPlus
 import com.afsh.commons.models.PhoneNumber
@@ -96,15 +96,7 @@ class TelephonyReader(context: Context) {
     fun searchTexts(refs: List<MessageRef>): List<SearchableMessage> {
         val (mms, sms) = refs.partition { it.isMms }
         val texts = ArrayList<SearchableMessage>(refs.size)
-        if (sms.isNotEmpty()) {
-            val columns = arrayOf(Sms._ID, Sms.BODY)
-            val rows = context.contentResolver.query(Sms.CONTENT_URI, columns, idIn(sms.map { it.id }), null, null)
-            checkNotNull(rows) { "Telephony SMS can't be read" }.use {
-                while (it.moveToNext()) {
-                    texts += SearchableMessage(it.getLong(0), isMms = false, body = it.getString(1).orEmpty())
-                }
-            }
-        }
+        if (sms.isNotEmpty()) readSmsTexts(sms, texts)
         if (mms.isNotEmpty()) {
             context.getMmsAttachments(mms.map { it.id }, showErrors = false).values.forEach {
                 texts += SearchableMessage(it.id, isMms = true, body = it.text, attachments = it.attachments)
@@ -118,13 +110,31 @@ class TelephonyReader(context: Context) {
         val (mms, sms) = refs.partition { it.isMms }
         val messages = ArrayList<Message>(refs.size)
         if (sms.isNotEmpty()) {
-            context.queryCursor(Sms.CONTENT_URI, SMS_PROJECTION, idIn(sms.map { it.id })) { cursor ->
-                val senderNumber = cursor.getStringValue(Sms.ADDRESS) ?: return@queryCursor
-                messages += context.smsMessage(cursor, senderNumber)
+            sms.map { it.id }.chunked(SQL_IN_CHUNK).forEach { ids ->
+                context.queryCursor(Sms.CONTENT_URI, SMS_PROJECTION, idIn(ids)) { cursor ->
+                    val senderNumber = cursor.getStringValueOrNull(Sms.ADDRESS) ?: return@queryCursor
+                    messages += context.smsMessage(cursor, senderNumber)
+                }
             }
         }
-        if (mms.isNotEmpty()) messages += context.queryMms(idIn(mms.map { it.id }), null, null)
+        if (mms.isNotEmpty()) {
+            mms.map { it.id }.chunked(SQL_IN_CHUNK).forEach { ids ->
+                messages += context.queryMms(idIn(ids), null, null)
+            }
+        }
         return messages
+    }
+
+    private fun readSmsTexts(sms: List<MessageRef>, texts: MutableList<SearchableMessage>) {
+        val columns = arrayOf(Sms._ID, Sms.BODY)
+        sms.map { it.id }.chunked(SQL_IN_CHUNK).forEach { ids ->
+            val rows = context.contentResolver.query(Sms.CONTENT_URI, columns, idIn(ids), null, null)
+            checkNotNull(rows) { "Telephony SMS can't be read" }.use {
+                while (it.moveToNext()) {
+                    texts += SearchableMessage(it.getLong(0), isMms = false, body = it.getString(1).orEmpty())
+                }
+            }
+        }
     }
 
     private fun idIn(ids: List<Long>) = "_id IN (${ids.joinToString()})"
@@ -148,7 +158,7 @@ class TelephonyReader(context: Context) {
     fun getSms(messageId: Long): Message? {
         var message: Message? = null
         context.queryCursor(Sms.CONTENT_URI, SMS_PROJECTION, "${Sms._ID} = ?", arrayOf(messageId.toString())) { cursor ->
-            val senderNumber = cursor.getStringValue(Sms.ADDRESS) ?: return@queryCursor
+            val senderNumber = cursor.getStringValueOrNull(Sms.ADDRESS) ?: return@queryCursor
             message = context.smsMessage(cursor, senderNumber)
         }
         return message
@@ -184,7 +194,7 @@ class TelephonyReader(context: Context) {
             val selectionArgs = arrayOf(messageId.toString())
             context.contentResolver.query(Sms.CONTENT_URI, arrayOf(Sms.ADDRESS), "${Sms._ID} = ?", selectionArgs, null)?.use { cursor ->
                 if (cursor.moveToFirst()) {
-                    return cursor.getStringValue(Sms.ADDRESS)
+                    return cursor.getStringValueOrNull(Sms.ADDRESS).orEmpty()
                 }
             }
         } catch (_: Exception) {
@@ -194,6 +204,8 @@ class TelephonyReader(context: Context) {
 }
 
 private const val MILLIS_PER_SECOND = 1000L
+private const val LAST_MS_IN_SECOND = 999L
+private const val SQL_IN_CHUNK = 500
 
 // Load through the oldest unread message, including read messages between unread bubbles.
 private fun Context.getUnreadWindowSize(threadId: Long, oldestLoadedDate: Int?, skipSmsIds: Collection<Long>): Int {
@@ -227,7 +239,11 @@ private fun Context.getMessages(
         if (includeAllUnread) maxOf(limit, getUnreadWindowSize(threadId, oldestLoadedDate, skipUnreadSmsIds)) else limit
     val uri = Sms.CONTENT_URI
 
-    val rangeQuery = if (dateFrom == -1) "" else "AND ${Sms.DATE} < ${dateFrom.toLong() * 1000}"
+    val rangeQuery = if (dateFrom == -1) {
+        ""
+    } else {
+        "AND ${Sms.DATE} <= ${dateFrom.toLong() * MILLIS_PER_SECOND + LAST_MS_IN_SECOND}"
+    }
     val selection = "${Sms.THREAD_ID} = ? $rangeQuery"
     val selectionArgs = arrayOf(threadId.toString())
     val sortOrder = "${Sms.DATE} DESC LIMIT $displayLimit"
@@ -235,7 +251,7 @@ private fun Context.getMessages(
     // A blocked sender's history stays readable: blocking stops new messages, it does not hide old ones.
     var messages = ArrayList<Message>()
     queryCursor(uri, SMS_PROJECTION, selection, selectionArgs, sortOrder, showErrors = true) { cursor ->
-        val senderNumber = cursor.getStringValue(Sms.ADDRESS) ?: return@queryCursor
+        val senderNumber = cursor.getStringValueOrNull(Sms.ADDRESS) ?: return@queryCursor
         messages.add(smsMessage(cursor, senderNumber))
     }
 
@@ -275,7 +291,7 @@ private val SMS_PROJECTION = arrayOf(
 /** One [SMS_PROJECTION] row as a [Message], with sender name and photos from the participant cache. */
 private fun Context.smsMessage(cursor: Cursor, senderNumber: String): Message {
     val id = cursor.getLongValue(Sms._ID)
-    val body = cursor.getStringValue(Sms.BODY)
+    val body = cursor.getStringValueOrNull(Sms.BODY).orEmpty()
     val type = cursor.getIntValue(Sms.TYPE)
     val namePhoto = getNameAndPhotoFromPhoneNumber(senderNumber)
     val senderName = namePhoto.name
@@ -331,17 +347,27 @@ private fun Context.getMMS(
 
     if (threadId == null && dateFrom != -1) {
         // Should not multiply 1000 here, because date in mms's database is different from sms's.
-        selection = "${Sms.DATE} < ${dateFrom.toLong()}"
+        selection = "${Sms.DATE} <= ${dateFrom.toLong()}"
     } else if (threadId != null && dateFrom == -1) {
         selection = "${Sms.THREAD_ID} = ?"
         selectionArgs = arrayOf(threadId.toString())
     } else if (threadId != null) {
-        selection = "${Sms.THREAD_ID} = ? AND ${Sms.DATE} < ${dateFrom.toLong()}"
+        selection = "${Sms.THREAD_ID} = ? AND ${Sms.DATE} <= ${dateFrom.toLong()}"
         selectionArgs = arrayOf(threadId.toString())
     }
 
     return queryMms(selection, selectionArgs, sortOrder)
 }
+
+private class RawMmsRow(
+    val id: Long,
+    val type: Int,
+    val date: Int,
+    val read: Boolean,
+    val threadId: Long,
+    val subscriptionId: Int,
+    val status: Int,
+)
 
 /** Each MMS row matching [selection], with its parts, sender and thread participants. */
 private fun Context.queryMms(selection: String?, selectionArgs: Array<String>?, sortOrder: String?): ArrayList<Message> {
@@ -356,50 +382,56 @@ private fun Context.queryMms(selection: String?, selectionArgs: Array<String>?, 
         Mms.STATUS
     )
 
-    val messages = ArrayList<Message>()
-    val contactsMap = HashMap<Int, SimpleContact>()
+    val rows = ArrayList<RawMmsRow>()
     queryCursor(uri, projection, selection, selectionArgs, sortOrder, showErrors = true) { cursor ->
-        val mmsId = cursor.getLongValue(Mms._ID)
-        val type = cursor.getIntValue(Mms.MESSAGE_BOX)
-        val date = cursor.getLongValue(Mms.DATE).toInt()
-        val read = cursor.getIntValue(Mms.READ) == 1
-        val threadId = cursor.getLongValue(Mms.THREAD_ID)
-        val subscriptionId = cursor.getIntValue(Mms.SUBSCRIPTION_ID)
-        val status = cursor.getIntValue(Mms.STATUS)
-        val participants = getThreadParticipants(threadId, contactsMap)
+        rows += RawMmsRow(
+            id = cursor.getLongValue(Mms._ID),
+            type = cursor.getIntValue(Mms.MESSAGE_BOX),
+            date = cursor.getLongValue(Mms.DATE).toInt(),
+            read = cursor.getIntValue(Mms.READ) == 1,
+            threadId = cursor.getLongValue(Mms.THREAD_ID),
+            subscriptionId = cursor.getIntValue(Mms.SUBSCRIPTION_ID),
+            status = cursor.getIntValue(Mms.STATUS),
+        )
+    }
+    if (rows.isEmpty()) return ArrayList()
 
-        val isMMS = true
-        val attachment = getMmsAttachment(mmsId)
+    val attachmentsById = getMmsAttachments(rows.map { it.id })
+    val messages = ArrayList<Message>(rows.size)
+    val contactsMap = HashMap<Int, SimpleContact>()
+    rows.forEach { row ->
+        val participants = getThreadParticipants(row.threadId, contactsMap)
+        val attachment = attachmentsById[row.id] ?: MessageAttachment(row.id, "", arrayListOf())
         val body = attachment.text
         var senderNumber = ""
         var senderName = ""
         var senderPhotoUri = ""
 
-        if (type != Mms.MESSAGE_BOX_SENT && type != Mms.MESSAGE_BOX_FAILED) {
-            senderNumber = getMMSSender(mmsId)
+        if (row.type != Mms.MESSAGE_BOX_SENT && row.type != Mms.MESSAGE_BOX_FAILED) {
+            senderNumber = getMMSSender(row.id)
             val namePhoto = getNameAndPhotoFromPhoneNumber(senderNumber)
             senderName = namePhoto.name
             senderPhotoUri = namePhoto.photoUri ?: ""
         }
 
-        val message =
+        messages.add(
             Message(
-                id = mmsId,
+                id = row.id,
                 body = body,
-                type = type,
-                status = status,
+                type = row.type,
+                status = row.status,
                 participants = participants,
-                date = date,
-                read = read,
-                threadId = threadId,
-                isMMS = isMMS,
+                date = row.date,
+                read = row.read,
+                threadId = row.threadId,
+                isMMS = true,
                 attachment = attachment,
                 senderPhoneNumber = senderNumber,
                 senderName = senderName,
                 senderPhotoUri = senderPhotoUri,
-                subscriptionId = subscriptionId
+                subscriptionId = row.subscriptionId
             )
-        messages.add(message)
+        )
 
         participants.forEach {
             contactsMap[it.rawId] = it
@@ -422,7 +454,7 @@ private fun Context.getMMSSender(msgId: Long): String {
         val cursor = contentResolver.query(uri, projection, selection, selectionArgs, null)
         cursor?.use {
             if (it.moveToFirst()) {
-                return it.getStringValue(Mms.Addr.ADDRESS)
+                return it.getStringValueOrNull(Mms.Addr.ADDRESS).orEmpty()
             }
         }
     } catch (_: Exception) {
@@ -436,6 +468,7 @@ private fun Context.getMmsAttachment(id: Long): MessageAttachment = getMmsAttach
 // based on https://stackoverflow.com/a/6446831/1967672
 @SuppressLint("NewApi")
 private fun Context.getMmsAttachments(ids: List<Long>, showErrors: Boolean = true): Map<Long, MessageAttachment> {
+    if (ids.isEmpty()) return emptyMap()
     val uri = if (isQPlus()) {
         Mms.Part.CONTENT_URI
     } else {
@@ -451,58 +484,60 @@ private fun Context.getMmsAttachments(ids: List<Long>, showErrors: Boolean = tru
         Mms.Part.NAME,
         Mms.Part.CONTENT_LOCATION,
     )
-    val selection = "${Mms.Part.MSG_ID} IN (${ids.joinToString()})"
     val messageAttachments = ids.associateWith { MessageAttachment(it, "", arrayListOf()) }
 
     val attachmentNames = HashMap<Long, List<String>?>()
     val attachmentCounts = HashMap<Long, Int>()
-    queryCursor(uri, projection, selection, showErrors = showErrors) { cursor ->
-        val id = cursor.getLongValue(Mms.Part.MSG_ID)
-        val messageAttachment = messageAttachments[id] ?: return@queryCursor
-        val attachmentCount = attachmentCounts[id] ?: 0
-        val partId = cursor.getLongValue(Mms._ID)
-        val mimetype = cursor.getStringValue(Mms.Part.CONTENT_TYPE)
-        val filename = cursor.getStringValue(Mms.Part.FILENAME).orEmpty()
-            .ifBlank { cursor.getStringValue(Mms.Part.NAME).orEmpty() }
-            .ifBlank { cursor.getStringValue(Mms.Part.CONTENT_LOCATION).orEmpty() }
-        if (mimetype == "text/plain") {
-            messageAttachment.text = cursor
-                .getStringValue(Mms.Part.TEXT)
-                ?.take(MAX_MESSAGE_LENGTH)
-                .orEmpty()
-        } else if (mimetype.startsWith("image/") || mimetype.startsWith("video/")) {
-            val fileUri = Uri.withAppendedPath(uri, partId.toString())
-            messageAttachment.attachments.add(
-                Attachment(
+    ids.distinct().chunked(SQL_IN_CHUNK).forEach { chunk ->
+        val selection = "${Mms.Part.MSG_ID} IN (${chunk.joinToString()})"
+        queryCursor(uri, projection, selection, showErrors = showErrors) { cursor ->
+            val id = cursor.getLongValue(Mms.Part.MSG_ID)
+            val messageAttachment = messageAttachments[id] ?: return@queryCursor
+            val attachmentCount = attachmentCounts[id] ?: 0
+            val partId = cursor.getLongValue(Mms._ID)
+            val mimetype = cursor.getStringValueOrNull(Mms.Part.CONTENT_TYPE).orEmpty()
+            val filename = cursor.getStringValueOrNull(Mms.Part.FILENAME).orEmpty()
+                .ifBlank { cursor.getStringValueOrNull(Mms.Part.NAME).orEmpty() }
+                .ifBlank { cursor.getStringValueOrNull(Mms.Part.CONTENT_LOCATION).orEmpty() }
+            if (mimetype == "text/plain") {
+                messageAttachment.text = cursor
+                    .getStringValueOrNull(Mms.Part.TEXT)
+                    ?.take(MAX_MESSAGE_LENGTH)
+                    .orEmpty()
+            } else if (mimetype.startsWith("image/") || mimetype.startsWith("video/")) {
+                val fileUri = Uri.withAppendedPath(uri, partId.toString())
+                messageAttachment.attachments.add(
+                    Attachment(
+                        id = partId,
+                        messageId = id,
+                        uriString = fileUri.toString(),
+                        mimetype = mimetype,
+                        width = 0,
+                        height = 0,
+                        filename = filename
+                    )
+                )
+            } else if (mimetype != "application/smil") {
+                val attachmentName = filename.ifBlank { attachmentNames[id]?.getOrNull(attachmentCount).orEmpty() }
+                val attachment = Attachment(
                     id = partId,
                     messageId = id,
-                    uriString = fileUri.toString(),
+                    uriString = Uri.withAppendedPath(uri, partId.toString()).toString(),
                     mimetype = mimetype,
                     width = 0,
                     height = 0,
-                    filename = filename
+                    filename = attachmentName
                 )
-            )
-        } else if (mimetype != "application/smil") {
-            val attachmentName = filename.ifBlank { attachmentNames[id]?.getOrNull(attachmentCount).orEmpty() }
-            val attachment = Attachment(
-                id = partId,
-                messageId = id,
-                uriString = Uri.withAppendedPath(uri, partId.toString()).toString(),
-                mimetype = mimetype,
-                width = 0,
-                height = 0,
-                filename = attachmentName
-            )
-            messageAttachment.attachments.add(attachment)
-            attachmentCounts[id] = attachmentCount + 1
-        } else {
-            val text = cursor.getStringValue(Mms.Part.TEXT)
-            attachmentNames[id] = try {
-                parseAttachmentNames(text)
-            } catch (e: XmlPullParserException) {
-                e.printStackTrace()
-                null
+                messageAttachment.attachments.add(attachment)
+                attachmentCounts[id] = attachmentCount + 1
+            } else {
+                val text = cursor.getStringValueOrNull(Mms.Part.TEXT).orEmpty()
+                attachmentNames[id] = try {
+                    parseAttachmentNames(text)
+                } catch (e: XmlPullParserException) {
+                    e.printStackTrace()
+                    null
+                }
             }
         }
     }
@@ -530,7 +565,7 @@ private fun Context.getThreadSnippet(threadId: Long): String {
         val cursor = contentResolver.query(uri, projection, selection, selectionArgs, "${Sms.DATE} DESC LIMIT 1")
         cursor?.use {
             if (cursor.moveToFirst()) {
-                snippet = cursor.getStringValue(Sms.BODY)
+                snippet = cursor.getStringValueOrNull(Sms.BODY).orEmpty()
             }
         }
     } catch (_: Exception) {

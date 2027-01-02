@@ -26,20 +26,18 @@ class MessagesReader(private val context: Context) {
     fun getMessagesToExport(
         getSms: Boolean, getMms: Boolean, callback: (messages: List<MessagesBackup>) -> Unit
     ) {
-        val conversationIds = TelephonyReader(context).threadIds()
-        var smsMessages = listOf<SmsBackup>()
-        var mmsMessages = listOf<MmsBackup>()
-
-        if (getSms) {
-            smsMessages = getSmsMessages(conversationIds)
-        }
-        if (getMms) {
-            mmsMessages = getMmsMessages(conversationIds)
-        }
-        callback(smsMessages + mmsMessages)
+        val result = ArrayList<MessagesBackup>()
+        forEachMessageToExport(getSms, getMms) { result.add(it) }
+        callback(result)
     }
 
-    private fun getSmsMessages(threadIds: List<Long>): List<SmsBackup> {
+    /** Streams SMS and MMS backup rows one at a time (drafts excluded) so large histories do not OOM. */
+    fun forEachMessageToExport(getSms: Boolean, getMms: Boolean, onMessage: (MessagesBackup) -> Unit) {
+        if (getSms) forEachSmsMessage(onMessage)
+        if (getMms) forEachMmsMessage(onMessage)
+    }
+
+    private fun forEachSmsMessage(onMessage: (SmsBackup) -> Unit) {
         val projection = arrayOf(
             Sms.SUBSCRIPTION_ID,
             Sms.ADDRESS,
@@ -54,51 +52,35 @@ class MessagesReader(private val context: Context) {
             Sms.SERVICE_CENTER
         )
 
-        val selection = "${Sms.THREAD_ID} = ?"
-        val smsList = mutableListOf<SmsBackup>()
-
-        threadIds.map { it.toString() }.forEach { threadId ->
-            context.queryCursor(
-                uri = Sms.CONTENT_URI,
-                projection = projection,
-                selection = selection,
-                selectionArgs = arrayOf(threadId)
-            ) { cursor ->
-                val subscriptionId = cursor.getLongValue(Sms.SUBSCRIPTION_ID)
-                val address = cursor.getStringValue(Sms.ADDRESS)
-                val body = cursor.getStringValueOrNull(Sms.BODY)
-                val date = cursor.getLongValue(Sms.DATE)
-                val dateSent = cursor.getLongValue(Sms.DATE_SENT)
-                val locked = cursor.getIntValue(Sms.LOCKED)
-                val protocol = cursor.getStringValueOrNull(Sms.PROTOCOL)
-                val read = cursor.getIntValue(Sms.READ)
-                val status = cursor.getIntValue(Sms.STATUS)
-                val type = cursor.getIntValue(Sms.TYPE)
-                val serviceCenter = cursor.getStringValueOrNull(Sms.SERVICE_CENTER)
-                smsList.add(
-                    SmsBackup(
-                        subscriptionId = subscriptionId,
-                        address = address,
-                        body = body,
-                        date = date,
-                        dateSent = dateSent,
-                        locked = locked,
-                        protocol = protocol,
-                        read = read,
-                        status = status,
-                        type = type,
-                        serviceCenter = serviceCenter
-                    )
+        val selection = "${Sms.TYPE} != ?"
+        context.queryCursor(
+            uri = Sms.CONTENT_URI,
+            projection = projection,
+            selection = selection,
+            selectionArgs = arrayOf(Sms.MESSAGE_TYPE_DRAFT.toString())
+        ) { cursor ->
+            onMessage(
+                SmsBackup(
+                    subscriptionId = cursor.getLongValue(Sms.SUBSCRIPTION_ID),
+                    address = cursor.getStringValueOrNull(Sms.ADDRESS).orEmpty(),
+                    body = cursor.getStringValueOrNull(Sms.BODY),
+                    date = cursor.getLongValue(Sms.DATE),
+                    dateSent = cursor.getLongValue(Sms.DATE_SENT),
+                    locked = cursor.getIntValue(Sms.LOCKED),
+                    protocol = cursor.getStringValueOrNull(Sms.PROTOCOL),
+                    read = cursor.getIntValue(Sms.READ),
+                    status = cursor.getIntValue(Sms.STATUS),
+                    type = cursor.getIntValue(Sms.TYPE),
+                    serviceCenter = cursor.getStringValueOrNull(Sms.SERVICE_CENTER)
                 )
-            }
+            )
         }
-        return smsList
     }
 
-    private fun getMmsMessages(
-        threadIds: List<Long>,
+    private fun forEachMmsMessage(
+        onMessage: (MmsBackup) -> Unit,
         includeTextOnlyAttachment: Boolean = false
-    ): List<MmsBackup> {
+    ) {
         val projection = arrayOf(
             Mms._ID,
             Mms.CREATOR,
@@ -120,66 +102,44 @@ class MessagesReader(private val context: Context) {
             Mms.TRANSACTION_ID
         )
         val selection = if (includeTextOnlyAttachment) {
-            "${Mms.THREAD_ID} = ? AND ${Mms.TEXT_ONLY} = ?"
+            "${Mms.MESSAGE_BOX} != ? AND ${Mms.TEXT_ONLY} = ?"
         } else {
-            "${Mms.THREAD_ID} = ?"
+            "${Mms.MESSAGE_BOX} != ?"
         }
-        val mmsList = mutableListOf<MmsBackup>()
+        val selectionArgs = if (includeTextOnlyAttachment) {
+            arrayOf(Mms.MESSAGE_BOX_DRAFTS.toString(), "1")
+        } else {
+            arrayOf(Mms.MESSAGE_BOX_DRAFTS.toString())
+        }
 
-        threadIds.map { it.toString() }.forEach { threadId ->
-            val selectionArgs = if (includeTextOnlyAttachment) {
-                arrayOf(threadId, "1")
-            } else {
-                arrayOf(threadId)
-            }
-            context.queryCursor(Mms.CONTENT_URI, projection, selection, selectionArgs) { cursor ->
-                val mmsId = cursor.getLongValue(Mms._ID)
-                val creator = cursor.getStringValueOrNull(Mms.CREATOR)
-                val contentType = cursor.getStringValueOrNull(Mms.CONTENT_TYPE)
-                val deliveryReport = cursor.getIntValue(Mms.DELIVERY_REPORT)
-                val date = cursor.getLongValue(Mms.DATE)
-                val dateSent = cursor.getLongValue(Mms.DATE_SENT)
-                val locked = cursor.getIntValue(Mms.LOCKED)
-                val messageType = cursor.getIntValue(Mms.MESSAGE_TYPE)
-                val messageBox = cursor.getIntValue(Mms.MESSAGE_BOX)
-                val read = cursor.getIntValue(Mms.READ)
-                val readReport = cursor.getIntValue(Mms.READ_REPORT)
-                val seen = cursor.getIntValue(Mms.SEEN)
-                val textOnly = cursor.getIntValue(Mms.TEXT_ONLY)
-                val status = cursor.getStringValueOrNull(Mms.STATUS)
-                val subject = cursor.getStringValueOrNull(Mms.SUBJECT)
-                val subjectCharSet = cursor.getStringValueOrNull(Mms.SUBJECT_CHARSET)
-                val subscriptionId = cursor.getLongValue(Mms.SUBSCRIPTION_ID)
-                val transactionId = cursor.getStringValueOrNull(Mms.TRANSACTION_ID)
-
-                val parts = getParts(mmsId)
-                val addresses = getMmsAddresses(mmsId)
-                mmsList.add(
-                    MmsBackup(
-                        creator = creator,
-                        contentType = contentType,
-                        deliveryReport = deliveryReport,
-                        date = date,
-                        dateSent = dateSent,
-                        locked = locked,
-                        messageType = messageType,
-                        messageBox = messageBox,
-                        read = read,
-                        readReport = readReport,
-                        seen = seen,
-                        textOnly = textOnly,
-                        status = status,
-                        subject = subject,
-                        subjectCharSet = subjectCharSet,
-                        subscriptionId = subscriptionId,
-                        transactionId = transactionId,
-                        addresses = addresses,
-                        parts = parts
-                    )
+        context.queryCursor(Mms.CONTENT_URI, projection, selection, selectionArgs) { cursor ->
+            val mmsId = cursor.getLongValue(Mms._ID)
+            val parts = getParts(mmsId)
+            val addresses = getMmsAddresses(mmsId)
+            onMessage(
+                MmsBackup(
+                    creator = cursor.getStringValueOrNull(Mms.CREATOR),
+                    contentType = cursor.getStringValueOrNull(Mms.CONTENT_TYPE),
+                    deliveryReport = cursor.getIntValue(Mms.DELIVERY_REPORT),
+                    date = cursor.getLongValue(Mms.DATE),
+                    dateSent = cursor.getLongValue(Mms.DATE_SENT),
+                    locked = cursor.getIntValue(Mms.LOCKED),
+                    messageType = cursor.getIntValue(Mms.MESSAGE_TYPE),
+                    messageBox = cursor.getIntValue(Mms.MESSAGE_BOX),
+                    read = cursor.getIntValue(Mms.READ),
+                    readReport = cursor.getIntValue(Mms.READ_REPORT),
+                    seen = cursor.getIntValue(Mms.SEEN),
+                    textOnly = cursor.getIntValue(Mms.TEXT_ONLY),
+                    status = cursor.getStringValueOrNull(Mms.STATUS),
+                    subject = cursor.getStringValueOrNull(Mms.SUBJECT),
+                    subjectCharSet = cursor.getStringValueOrNull(Mms.SUBJECT_CHARSET),
+                    subscriptionId = cursor.getLongValue(Mms.SUBSCRIPTION_ID),
+                    transactionId = cursor.getStringValueOrNull(Mms.TRANSACTION_ID),
+                    addresses = addresses,
+                    parts = parts
                 )
-            }
+            )
         }
-        return mmsList
     }
 
     @SuppressLint("NewApi")
@@ -209,7 +169,7 @@ class MessagesReader(private val context: Context) {
             val charset = cursor.getStringValueOrNull(Mms.Part.CHARSET)
             val contentId = cursor.getStringValueOrNull(Mms.Part.CONTENT_ID)
             val contentLocation = cursor.getStringValueOrNull(Mms.Part.CONTENT_LOCATION)
-            val contentType = cursor.getStringValue(Mms.Part.CONTENT_TYPE)
+            val contentType = cursor.getStringValueOrNull(Mms.Part.CONTENT_TYPE).orEmpty()
             val ctStart = cursor.getStringValueOrNull(Mms.Part.CT_START)
             val ctType = cursor.getStringValueOrNull(Mms.Part.CT_TYPE)
             val filename = cursor.getStringValueOrNull(Mms.Part.FILENAME)
@@ -280,7 +240,7 @@ class MessagesReader(private val context: Context) {
         val selection = "${Mms.Addr.MSG_ID}= ?"
         val selectionArgs = arrayOf(messageId.toString())
         context.queryCursor(uri, projection, selection, selectionArgs) { cursor ->
-            val address = cursor.getStringValue(Mms.Addr.ADDRESS)
+            val address = cursor.getStringValueOrNull(Mms.Addr.ADDRESS).orEmpty()
             val type = cursor.getIntValue(Mms.Addr.TYPE)
             val charset = cursor.getIntValue(Mms.Addr.CHARSET)
             addresses.add(MmsAddress(address, type, charset))

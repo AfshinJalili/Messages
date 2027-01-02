@@ -56,13 +56,25 @@ class AppStateBackup(private val context: Context) {
         // Settings first: folders restored below join the ones there.
         restoreSettings(backup.settings)
         val conversations = ConversationRepository.from(context)
-        backup.chats.filter { it.numbers.isNotEmpty() }.forEach { chat ->
+        var folders = config.folders
+        var foldersChanged = false
+        backup.chats
+            .filter { it.numbers.isNotEmpty() && (it.pinned || it.muted || it.archived || it.folders.isNotEmpty()) }
+            .forEach { chat ->
             val threadId = context.getThreadId(chat.numbers.toSet())
+            if (threadId == 0L) return@forEach
             if (chat.pinned) config.addPinnedConversationByThreadId(threadId)
             if (chat.muted) config.setConversationMuted(threadId, true)
             if (chat.archived) conversations.setArchived(threadId, true)
-            chat.folders.forEach { name -> addToFolder(name, threadId) }
+            chat.folders.forEach { name ->
+                val updated = addToFolder(folders, name, threadId)
+                if (updated !== folders) {
+                    folders = updated
+                    foldersChanged = true
+                }
+            }
         }
+        if (foldersChanged) config.folders = folders
         backup.starred.forEach { star ->
             val where = "${Sms.ADDRESS} = ? AND ${Sms.DATE} = ?"
             context.queryCursor(Sms.CONTENT_URI, arrayOf(Sms._ID), where, arrayOf(star.address, star.date.toString())) {
@@ -71,11 +83,12 @@ class AppStateBackup(private val context: Context) {
         }
     }
 
-    private fun addToFolder(name: String, threadId: Long) {
-        val folders = config.folders
-        val existing = folders.firstOrNull { it.name == name }
-        config.folders = when {
-            existing == null -> folders.withNew(name, setOf(threadId))
+    private fun addToFolder(folders: List<InboxFolder>, name: String, threadId: Long): List<InboxFolder> {
+        val clean = name.trim()
+        if (clean.isEmpty()) return folders
+        val existing = folders.firstOrNull { it.name == clean }
+        return when {
+            existing == null -> folders.withNew(clean, setOf(threadId))
             threadId in existing.threads -> folders
             else -> folders.toggled(existing.id, setOf(threadId))
         }
@@ -100,24 +113,59 @@ class AppStateBackup(private val context: Context) {
         else -> null
     }
 
-    /** Only the settings a backup keeps, each in the type the app reads it as. */
+    /** Only the settings a backup keeps, each in the type and valid domain the app reads it as. */
     private fun restoreSettings(settings: Map<String, JsonElement>) {
         val editor = prefs.edit()
         settings.filterKeys { it in KEPT_SETTINGS }.forEach { (key, value) ->
-            when {
-                value is JsonArray -> editor.putStringSet(key, value.mapTo(HashSet()) { (it as JsonPrimitive).content })
-                value !is JsonPrimitive -> Unit
-                value.isString -> editor.putString(key, value.content)
-                value.booleanOrNull != null -> editor.putBoolean(key, value.content.toBoolean())
-                key == MMS_FILE_SIZE_LIMIT -> value.longOrNull?.let { editor.putLong(key, it) }
-                else -> value.longOrNull?.let { editor.putInt(key, it.toInt()) }
-            }
+            applySetting(editor, key, value)
         }
         editor.apply()
     }
 
+    private fun applySetting(editor: android.content.SharedPreferences.Editor, key: String, value: JsonElement) {
+        when {
+            value is JsonArray -> {
+                val items = value.mapNotNullTo(HashSet()) {
+                    (it as? JsonPrimitive)?.takeIf(JsonPrimitive::isString)?.content
+                }
+                editor.putStringSet(key, items)
+            }
+            value !is JsonPrimitive -> Unit
+            value.isString -> if (isValidStringSetting(key, value.content)) editor.putString(key, value.content)
+            value.booleanOrNull != null -> editor.putBoolean(key, value.booleanOrNull == true)
+            key == MMS_FILE_SIZE_LIMIT ->
+                value.longOrNull?.takeIf { it in VALID_MMS_LIMITS }?.let { editor.putLong(key, it) }
+            else -> value.longOrNull?.let { number ->
+                validatedIntSetting(key, number)?.let { editor.putInt(key, it) }
+            }
+        }
+    }
+
+    private fun isValidStringSetting(key: String, value: String): Boolean = when (key) {
+        CALENDAR_SYSTEM -> CalendarSystem.entries.any { it.name == value }
+        SPAM_PATTERNS -> {
+            if (runCatching { org.json.JSONObject(value) }.isFailure) return false
+            val patterns = SpamPatterns.fromJson(value)
+            SpamPatternGroup.entries.all { group -> patterns[group].all { SpamPatterns.problem(it) == null } }
+        }
+        else -> true
+    }
+
+    private fun validatedIntSetting(key: String, value: Long): Int? = when (key) {
+        LOCK_SCREEN_VISIBILITY -> value.toInt().takeIf { it in VALID_LOCK_VISIBILITIES }
+        SWIPE_LEFT_ACTION, SWIPE_RIGHT_ACTION -> value.toInt().takeIf { id -> SwipeAction.entries.any { it.id == id } }
+        UNDO_SEND_SECONDS -> value.toInt().takeIf { it in 0..MAX_UNDO_SEND_SECONDS }
+        else -> null
+    }
+
     private companion object {
         const val QUERY_LIMIT = 500
+        const val MAX_UNDO_SEND_SECONDS = 60
+        val VALID_LOCK_VISIBILITIES = setOf(LOCK_SCREEN_SENDER_MESSAGE, LOCK_SCREEN_SENDER, LOCK_SCREEN_NOTHING)
+        val VALID_MMS_LIMITS = setOf(
+            FILE_SIZE_NONE, FILE_SIZE_100_KB, FILE_SIZE_200_KB, FILE_SIZE_300_KB,
+            FILE_SIZE_600_KB, FILE_SIZE_1_MB, FILE_SIZE_2_MB,
+        )
 
         val KEPT_SETTINGS = setOf(
             SHOW_CHARACTER_COUNTER, SHOW_INBOX_UNREAD_COUNT, SEND_ON_ENTER, USE_SIMPLE_CHARACTERS,

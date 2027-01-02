@@ -36,4 +36,17 @@ class MigrationCoverageTest {
             tested.map { it.first }.sorted(),
         )
     }
+
+    @Test
+    fun `MIGRATION_2_3 creates the conversations index name required by exported schemas`() {
+        val dbSource = File("src/main/kotlin/com/afsh/messages/databases/MessagesDatabase.kt").readText()
+        assertTrue(
+            "MIGRATION_2_3 must not create legacy index_conversations_id",
+            "index_conversations_id" !in dbSource,
+        )
+        assertTrue(
+            "MIGRATION_2_3 must create index_conversations_thread_id matching schema 10..16",
+            "index_conversations_thread_id" in dbSource,
+        )
+    }
 }

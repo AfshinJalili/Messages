@@ -109,7 +109,10 @@ abstract class MessagesDatabase : RoomDatabase() {
 
                     execSQL("ALTER TABLE conversations_new RENAME TO conversations")
 
-                    execSQL("CREATE UNIQUE INDEX IF NOT EXISTS `index_conversations_id` ON `conversations` (`thread_id`)")
+                    execSQL(
+                        "CREATE UNIQUE INDEX IF NOT EXISTS `index_conversations_thread_id` " +
+                            "ON `conversations` (`thread_id`)"
+                    )
                 }
             }
         }

@@ -40,6 +40,7 @@ object UndoDeletion {
             val timer = Runnable {
                 val batch = batches.remove(taskId)
                 batch?.dismiss?.invoke()
+                batch?.dismiss = null
                 ensureBackgroundThread {
                     // Only an Exception undoes one action; an Error still crashes with its own report.
                     val outcomes = actions.map { action ->
@@ -61,7 +62,9 @@ object UndoDeletion {
                                 appContext.showErrorToast(error)
                             }
                         }
-                        (batch?.activity?.get() as? com.afsh.messages.activities.SimpleActivity)?.refreshAfterDeletion()
+                        val host = batch?.activity?.get()
+                        batch?.activity = null
+                        (host as? com.afsh.messages.activities.SimpleActivity)?.refreshAfterDeletion()
                         MessagingEvents.publish(MessagingEvent.ConversationsChanged(reconcile = true))
                     }
                 }
@@ -77,6 +80,10 @@ object UndoDeletion {
      * delete never outlives its own Undo. Safe to call twice: the second call finds no batch.
      */
     fun commitNow(activity: Activity) {
+        if (Looper.myLooper() != Looper.getMainLooper()) {
+            handler.post { commitNow(activity) }
+            return
+        }
         val batch = batches[activity.taskId] ?: return
         handler.removeCallbacks(batch.timer)
         batch.timer.run()
@@ -95,9 +102,12 @@ object UndoDeletion {
             batches.remove(activity.taskId)?.let { current ->
                 handler.removeCallbacks(current.timer)
                 current.dismiss?.invoke()
+                current.dismiss = null
                 version++
                 current.actions.asReversed().forEach { it.undo() }
-                (current.activity?.get() as? com.afsh.messages.activities.SimpleActivity)?.refreshAfterDeletion()
+                val host = current.activity?.get()
+                current.activity = null
+                (host as? com.afsh.messages.activities.SimpleActivity)?.refreshAfterDeletion()
                 MessagingEvents.publish(MessagingEvent.ConversationsChanged(reconcile = true))
             }
         }

@@ -18,6 +18,14 @@ import kotlinx.serialization.json.Json
 class Config(context: Context) : BaseConfig(context) {
     companion object {
         private val BLOCKED_KEYWORD_LIST = ListSerializer(String.serializer())
+        private val prefsLock = Any()
+
+        @Volatile
+        private var cachedPatterns: Pair<String?, SpamPatterns>? = null
+
+        @Volatile
+        private var cachedBlockedKeywords: Pair<String?, Set<String>>? = null
+
         fun newInstance(context: Context) = Config(context)
     }
 
@@ -154,12 +162,12 @@ class Config(context: Context) : BaseConfig(context) {
         get() = prefs.getStringSet(MANUALLY_UNREAD_MESSAGES, HashSet<String>())!!
         set(value) = prefs.edit().putStringSet(MANUALLY_UNREAD_MESSAGES, value).apply()
 
-    fun setManuallyUnread(threadId: Long, messageId: Long, isMms: Boolean) {
+    fun setManuallyUnread(threadId: Long, messageId: Long, isMms: Boolean) = synchronized(prefsLock) {
         manuallyUnreadMessages = manuallyUnreadMessages.filterNot { it.startsWith("$threadId:") }.toHashSet() +
             manualUnreadKey(threadId, messageId, isMms)
     }
 
-    fun clearManuallyUnread(threadId: Long) {
+    fun clearManuallyUnread(threadId: Long) = synchronized(prefsLock) {
         val current = manuallyUnreadMessages
         if (current.any { it.startsWith("$threadId:") }) {
             manuallyUnreadMessages = current.filterNot { it.startsWith("$threadId:") }.toHashSet()
@@ -196,14 +204,21 @@ class Config(context: Context) : BaseConfig(context) {
             val ordered = prefs.getString(BLOCKED_KEYWORDS_ORDERED, null)
                 ?: return prefs.getStringSet(BLOCKED_KEYWORDS, emptySet())!!
                     .sortedWith(String.CASE_INSENSITIVE_ORDER).toCollection(LinkedHashSet())
-            return runCatching {
+            cachedBlockedKeywords?.let { (raw, parsed) -> if (raw == ordered) return parsed }
+            val parsed = runCatching {
                 Json.decodeFromString(BLOCKED_KEYWORD_LIST, ordered).toCollection(LinkedHashSet())
             }.getOrElse { LinkedHashSet() }
+            cachedBlockedKeywords = ordered to parsed
+            return parsed
         }
-        set(blockedKeywords) = prefs.edit()
-            .putString(BLOCKED_KEYWORDS_ORDERED, Json.encodeToString(BLOCKED_KEYWORD_LIST, blockedKeywords.toList()))
-            .remove(BLOCKED_KEYWORDS)
-            .apply()
+        set(blockedKeywords) {
+            val encoded = Json.encodeToString(BLOCKED_KEYWORD_LIST, blockedKeywords.toList())
+            cachedBlockedKeywords = encoded to LinkedHashSet(blockedKeywords)
+            prefs.edit()
+                .putString(BLOCKED_KEYWORDS_ORDERED, encoded)
+                .remove(BLOCKED_KEYWORDS)
+                .apply()
+        }
 
     /**
      * Adds [keyword] trimmed at the top, the newest place. A blank phrase, or one already blocked
@@ -329,8 +344,16 @@ class Config(context: Context) : BaseConfig(context) {
 
     /** The local rule filter's patterns; see [SpamPatterns]. Unedited groups follow the defaults. */
     var spamPatterns: SpamPatterns
-        get() = SpamPatterns.fromJson(prefs.getString(SPAM_PATTERNS, null))
-        set(spamPatterns) = prefs.edit().putString(SPAM_PATTERNS, spamPatterns.toJson()).apply()
+        get() {
+            val raw = prefs.getString(SPAM_PATTERNS, null)
+            cachedPatterns?.let { (stored, parsed) -> if (stored == raw) return parsed }
+            return SpamPatterns.fromJson(raw).also { cachedPatterns = raw to it }
+        }
+        set(spamPatterns) {
+            val encoded = spamPatterns.toJson()
+            cachedPatterns = encoded to spamPatterns
+            prefs.edit().putString(SPAM_PATTERNS, encoded).apply()
+        }
 
     var allowedNumbers: Set<String>
         get() = prefs.getStringSet(ALLOWED_NUMBERS, HashSet<String>())!!
@@ -338,14 +361,20 @@ class Config(context: Context) : BaseConfig(context) {
 
     // Allowing and blocking replace each other, so the latest decision about a sender wins.
     fun addAllowedNumber(number: String) {
-        val sender = senderKey(number).ifEmpty { return }
-        spamNumbers = spamNumbers.filterNot { setOf(it).containsNumber(sender) }.toSet()
-        allowedNumbers = allowedNumbers.plus(sender)
+        synchronized(prefsLock) {
+            val sender = senderKey(number).ifEmpty { return }
+            val nextSpam = spamNumbers.filterNot { it.isSameNumber(sender) }.toSet()
+            val nextAllowed = allowedNumbers + sender
+            prefs.edit()
+                .putStringSet(SPAM_NUMBERS, nextSpam)
+                .putStringSet(ALLOWED_NUMBERS, nextAllowed)
+                .apply()
+        }
     }
 
     /** Removes every stored form of [number] from the never-spam allowlist. */
-    fun removeAllowedNumber(number: String) {
-        allowedNumbers = allowedNumbers.filterNot { setOf(it).containsNumber(number) }.toSet()
+    fun removeAllowedNumber(number: String) = synchronized(prefsLock) {
+        allowedNumbers = allowedNumbers.filterNot { it.isSameNumber(number) }.toSet()
     }
 
     /** Senders the user blocked in the app. Their SMS are still stored, but go to Spam. */
@@ -354,17 +383,23 @@ class Config(context: Context) : BaseConfig(context) {
         set(spamNumbers) = prefs.edit().putStringSet(SPAM_NUMBERS, spamNumbers).apply()
 
     fun addSpamNumber(number: String) {
-        val sender = senderKey(number).ifEmpty { return }
-        allowedNumbers = allowedNumbers.filterNot { setOf(it).containsNumber(sender) }.toSet()
-        spamNumbers = spamNumbers.plus(sender)
+        synchronized(prefsLock) {
+            val sender = senderKey(number).ifEmpty { return }
+            val nextAllowed = allowedNumbers.filterNot { it.isSameNumber(sender) }.toSet()
+            val nextSpam = spamNumbers + sender
+            prefs.edit()
+                .putStringSet(ALLOWED_NUMBERS, nextAllowed)
+                .putStringSet(SPAM_NUMBERS, nextSpam)
+                .apply()
+        }
     }
 
     /** A typed sender as stored: a number as its [canonicalNumber] digits, a name as typed, trimmed. */
     private fun senderKey(number: String) = number.canonicalNumber() ?: number.trim()
 
     /** Unblocks every stored form of [number], so "+1 555 0183" also clears "5550183". */
-    fun removeSpamNumber(number: String) {
-        spamNumbers = spamNumbers.filterNot { setOf(it).containsNumber(number) }.toSet()
+    fun removeSpamNumber(number: String) = synchronized(prefsLock) {
+        spamNumbers = spamNumbers.filterNot { it.isSameNumber(number) }.toSet()
     }
 
     /** The locked chats' code, as "salt:hash"; see [ChatLock]. */
@@ -420,11 +455,15 @@ class Config(context: Context) : BaseConfig(context) {
         mutedConversations.contains(threadId.toString()) && (mutedUntil(threadId) ?: Long.MAX_VALUE) > now
 
     /** Mutes or unmutes [threadId]; a mute with [until] ends by itself at that time. */
-    fun setConversationMuted(threadId: Long, muted: Boolean, until: Long? = null) {
+    fun setConversationMuted(threadId: Long, muted: Boolean, until: Long? = null) = synchronized(prefsLock) {
         val id = threadId.toString()
-        mutedConversations = if (muted) mutedConversations.plus(id) else mutedConversations.minus(id)
-        mutedUntil = mutedUntil.filterNot { it.startsWith("$id:") }.toSet() +
+        val nextMuted = if (muted) mutedConversations.plus(id) else mutedConversations.minus(id)
+        val nextUntil = mutedUntil.filterNot { it.startsWith("$id:") }.toSet() +
             setOfNotNull(until?.takeIf { muted }?.let { "$id:$it" })
+        prefs.edit()
+            .putStringSet(MUTED_CONVERSATIONS, nextMuted)
+            .putStringSet(MUTED_UNTIL, nextUntil)
+            .apply()
     }
 
     // ponytail: entries are not pruned when a message is deleted. Prune on delete if these ever grow large.
@@ -437,7 +476,7 @@ class Config(context: Context) : BaseConfig(context) {
 
     fun isMessageStarred(messageId: Long, isMMS: Boolean) = starredMessages.contains(messageKey(messageId, isMMS))
 
-    fun setMessageStarred(messageId: Long, isMMS: Boolean, starred: Boolean) {
+    fun setMessageStarred(messageId: Long, isMMS: Boolean, starred: Boolean) = synchronized(prefsLock) {
         val id = messageKey(messageId, isMMS)
         starredMessages = if (starred) starredMessages.plus(id) else starredMessages.minus(id)
     }
@@ -452,7 +491,7 @@ class Config(context: Context) : BaseConfig(context) {
         return messageReactions.firstOrNull { it.startsWith(prefix) }?.removePrefix(prefix)
     }
 
-    fun setMessageReaction(messageId: Long, isMMS: Boolean, emoji: String?) {
+    fun setMessageReaction(messageId: Long, isMMS: Boolean, emoji: String?) = synchronized(prefsLock) {
         val prefix = "${messageKey(messageId, isMMS)}:"
         val others = messageReactions.filterNotTo(HashSet()) { it.startsWith(prefix) }
         messageReactions = if (emoji == null) others else others.plus("$prefix$emoji")
@@ -470,16 +509,26 @@ class Config(context: Context) : BaseConfig(context) {
 
     var recentSearches: List<String>
         get() = prefs.getString(RECENT_SEARCHES, "")!!.split('\n').filter { it.isNotBlank() }
-        set(recentSearches) = prefs.edit().putString(RECENT_SEARCHES, recentSearches.joinToString("\n")).apply()
+        set(recentSearches) = prefs.edit()
+            .putString(
+                RECENT_SEARCHES,
+                recentSearches.map(::sanitizeSearchEntry).filter { it.isNotBlank() }.joinToString("\n"),
+            )
+            .apply()
 
     fun addRecentSearch(query: String) {
-        recentSearches = (listOf(query) + recentSearches.filterNot { it.equals(query, ignoreCase = true) })
-            .take(MAX_RECENT_SEARCHES)
+        synchronized(prefsLock) {
+            val clean = sanitizeSearchEntry(query)
+            if (clean.isBlank()) return
+            recentSearches = (listOf(clean) + recentSearches.filterNot { it.equals(clean, ignoreCase = true) })
+                .take(MAX_RECENT_SEARCHES)
+        }
     }
 
-    fun removeRecentSearch(query: String) {
-        val key = SearchQuery(query).key
-        recentSearches = recentSearches.filterNot { it.equals(query, ignoreCase = true) }
+    fun removeRecentSearch(query: String) = synchronized(prefsLock) {
+        val clean = sanitizeSearchEntry(query)
+        val key = SearchQuery(clean).key
+        recentSearches = recentSearches.filterNot { it.equals(clean, ignoreCase = true) }
         openedSearchResults = openedSearchResults.filterNot { it.substringAfter(' ', "") == key }
     }
 
@@ -489,23 +538,31 @@ class Config(context: Context) : BaseConfig(context) {
         set(value) = prefs.edit().putString(OPENED_SEARCH_RESULTS, value.joinToString("\n")).apply()
 
     fun addOpenedSearchResult(query: String, threadId: Long) {
-        openedSearchResults = (listOf("$threadId ${SearchQuery(query).key}") + openedSearchResults)
-            .take(MAX_OPENED_SEARCH_RESULTS)
+        synchronized(prefsLock) {
+            val key = sanitizeSearchEntry(SearchQuery(query).key)
+            if (key.isBlank()) return
+            openedSearchResults = (listOf("$threadId $key") + openedSearchResults)
+                .take(MAX_OPENED_SEARCH_RESULTS)
+        }
     }
 
     /** How often each thread was opened from [query], however it was spelled. */
     fun openedFromSearch(query: String): Map<Long, Int> {
-        val key = SearchQuery(query).key
-        return openedSearchResults.map { it.split(' ', limit = 2) }
-            .filter { it.last() == key }
-            .groupingBy { it.first().toLong() }
-            .eachCount()
+        val key = sanitizeSearchEntry(SearchQuery(query).key)
+        return openedSearchResults.mapNotNull { entry ->
+            val parts = entry.split(' ', limit = 2)
+            if (parts.size != 2 || parts[1] != key) return@mapNotNull null
+            parts[0].toLongOrNull()
+        }.groupingBy { it }.eachCount()
     }
 
-    fun clearSearchHistory() {
+    fun clearSearchHistory() = synchronized(prefsLock) {
         recentSearches = emptyList()
         openedSearchResults = emptyList()
     }
+
+    private fun sanitizeSearchEntry(value: String): String =
+        value.replace('\r', ' ').replace('\n', ' ').trim()
 }
 
 /**

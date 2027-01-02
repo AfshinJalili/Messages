@@ -128,25 +128,34 @@ fun listDatePattern(sameYear: Boolean, calendar: CalendarSystem, locale: Locale)
 }
 
 /** Thread-safe per-thread ICU formatter for inbox/search list dates; see [listDatePattern]. */
-class CalendarListFormatter(calendar: CalendarSystem, locale: Locale) {
+class CalendarListFormatter(private val calendar: CalendarSystem, private val locale: Locale) {
     private val sameYearPattern = listDatePattern(sameYear = true, calendar, locale)
     private val priorYearPattern = listDatePattern(sameYear = false, calendar, locale)
     private val perThread = object : ThreadLocal<State>() {
-        override fun initialValue() = State(
-            yearCal = yearCalendar(calendar),
-            sameYearFormat = dateFormat(sameYearPattern, calendar, locale),
-            priorYearFormat = dateFormat(priorYearPattern, calendar, locale),
-        )
+        override fun initialValue() = newState(TimeZone.getDefault().id)
     }
 
+    private fun newState(zoneId: String) = State(
+        zoneId = zoneId,
+        yearCal = yearCalendar(calendar),
+        sameYearFormat = dateFormat(sameYearPattern, calendar, locale),
+        priorYearFormat = dateFormat(priorYearPattern, calendar, locale),
+    )
+
     private class State(
+        val zoneId: String,
         val yearCal: Calendar,
         val sameYearFormat: DateFormat,
         val priorYearFormat: DateFormat,
     )
 
     fun format(millis: Long, nowMillis: Long): String {
-        val state = perThread.get()!!
+        val currentZone = TimeZone.getDefault().id
+        var state = perThread.get()
+        if (state == null || state.zoneId != currentZone) {
+            state = newState(currentZone)
+            perThread.set(state)
+        }
         val formatter = if (state.yearCal.sameYear(millis, nowMillis)) state.sameYearFormat else state.priorYearFormat
         return formatter.format(Date(millis))
     }

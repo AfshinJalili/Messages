@@ -1,9 +1,6 @@
 package com.afsh.messages.helpers
 
-import org.joda.time.DateTime
-import org.joda.time.DateTimeZone
-import kotlin.math.abs
-import kotlin.random.Random
+import java.security.SecureRandom
 
 const val THREAD_ID = "thread_id"
 const val THREAD_TITLE = "thread_title"
@@ -147,11 +144,20 @@ const val PICK_SAVE_DIR_INTENT = 50
 const val BLOCKED_KEYWORDS_EXPORT_DELIMITER = ","
 const val BLOCKED_KEYWORDS_EXPORT_EXTENSION = ".txt"
 
+private const val DEFAULT_RANDOM_ID_LENGTH = 9
+private const val MIN_RANDOM_ID_LENGTH = 1
+private const val MAX_RANDOM_ID_LENGTH = 18
+private const val DECIMAL_BASE = 10L
+private val secureRandom = SecureRandom()
+
 /** Not to be used with real messages persisted in the telephony db. This is for internal use only (e.g. scheduled messages, notification ids etc). */
-fun generateRandomId(length: Int = 9): Long {
-    val millis = DateTime.now(DateTimeZone.UTC).millis
-    val random = abs(Random(millis).nextLong())
-    return random.toString().takeLast(length).toLong()
+fun generateRandomId(length: Int = DEFAULT_RANDOM_ID_LENGTH): Long {
+    val digits = length.coerceIn(MIN_RANDOM_ID_LENGTH, MAX_RANDOM_ID_LENGTH)
+    var min = 1L
+    repeat(digits - 1) { min *= DECIMAL_BASE }
+    val span = if (digits == MAX_RANDOM_ID_LENGTH) Long.MAX_VALUE - min else (min * DECIMAL_BASE) - min
+    val offset = (secureRandom.nextLong() and Long.MAX_VALUE) % span
+    return min + offset
 }
 
 fun generateStableId(type: Int, key: Long): Long {

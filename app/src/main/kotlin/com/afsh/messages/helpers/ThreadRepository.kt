@@ -7,6 +7,7 @@ import com.afsh.messages.extensions.config
 import com.afsh.messages.extensions.deleteMessage
 import com.afsh.messages.extensions.deleteScheduledMessage
 import com.afsh.messages.extensions.filterNotInByKey
+import com.afsh.messages.extensions.getMessagesDB
 import com.afsh.messages.extensions.getThreadId
 import com.afsh.messages.extensions.messagesDB
 import com.afsh.messages.extensions.updateScheduledMessagesThreadId
@@ -378,7 +379,7 @@ class ThreadRepository(
      * provider's messages are in, "seen" is only where the list happens to start.
      */
     fun flushReadState(seen: Boolean) {
-        if (isRecycleBin || !messages.providerReady) return
+        if (isRecycleBin || !messages.providerReady || markReadInProgress) return
         if (seen && messages.hasUnread()) {
             val visibleThreadId = threadId
             background { platform.markThreadRead(visibleThreadId) }
@@ -466,14 +467,18 @@ class ThreadRepository(
         }
 
         override fun forgetSpam(ids: List<Long>, threadId: Long) {
-            ids.forEach(room::deleteSpamMarker)
-            conversations.refreshPreview(threadId)
+            app.getMessagesDB().runInTransaction {
+                ids.forEach(room::deleteSpamMarker)
+                conversations.refreshPreview(threadId)
+            }
             InboxRepository.refreshUnreadCounts(app, listOf(threadId))
         }
 
         override fun restoreSpam(reasons: Map<Long, Int>, threadId: Long) {
-            reasons.forEach { (id, reason) -> room.insertSpamMarker(SpamMessage(id, threadId, reason)) }
-            conversations.refreshPreview(threadId)
+            app.getMessagesDB().runInTransaction {
+                reasons.forEach { (id, reason) -> room.insertSpamMarker(SpamMessage(id, threadId, reason)) }
+                conversations.refreshPreview(threadId)
+            }
             InboxRepository.refreshUnreadCounts(app, listOf(threadId))
         }
 

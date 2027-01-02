@@ -53,9 +53,15 @@ object ScamCheck {
     /** Why [body] from [sender] looks like a scam, or null. Someone in contacts is only doubted over an app file. */
     fun sign(body: String, sender: String, savedContact: Boolean): ScamSign? {
         val links = LINK.findAll(body).toList()
-        if (links.any { APP_LINK.containsMatchIn(it.value) && !isTrusted(it.groupValues[1]) }) return ScamSign.APP_FILE
+        if (links.any { match ->
+                val host = hostOf(match.value)
+                APP_LINK.containsMatchIn(match.value) && (host == null || !isTrusted(host))
+            }
+        ) {
+            return ScamSign.APP_FILE
+        }
         if (savedContact) return null
-        val strange = links.filterNot { isTrusted(it.groupValues[1]) }
+        val strange = links.filterNot { match -> hostOf(match.value)?.let(::isTrusted) == true }
         val personal = isPersonalNumber(sender)
         // Shops, insurers and carriers write about fines and parcels all the time, with links of their own: an
         // unknown link alone is nearly always a false alarm.
@@ -83,11 +89,15 @@ object ScamCheck {
     }
 
     /** The site [url] really opens, without www. */
-    fun hostOf(url: String): String? =
-        LINK.find(url.substringAfter("://").substringAfter('@'))?.groupValues?.get(1)?.lowercase()?.removePrefix("www.")
+    fun hostOf(url: String): String? {
+        val afterScheme = url.substringAfter("://")
+        val authority = afterScheme.substringBefore('/').substringBefore('?').substringBefore('#')
+        val hostPart = authority.substringAfterLast('@')
+        return LINK.find(hostPart)?.groupValues?.get(1)?.lowercase(java.util.Locale.ROOT)?.removePrefix("www.")
+    }
 
     private fun isTrusted(host: String) =
-        host.lowercase().let { name -> TRUSTED.any { name == it || name.endsWith(".$it") } }
+        host.lowercase(java.util.Locale.ROOT).let { name -> TRUSTED.any { name == it || name.endsWith(".$it") } }
 
     /** An Iranian mobile, or any full number abroad: no court, bank or ministry texts from one. */
     private fun isPersonalNumber(sender: String): Boolean {

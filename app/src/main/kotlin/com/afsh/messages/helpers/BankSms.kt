@@ -118,33 +118,44 @@ private fun readMove(text: String, hasBalance: Boolean): Pair<BankMove, Long>? =
 
 private fun signedMove(text: String) = SIGNED_LINE.find(text)?.let {
     val (amount, unit) = it.destructured
-    (if ('-' in amount) BankMove.WITHDRAWAL else BankMove.DEPOSIT) to rials(amount, unit)
+    val value = rials(amount, unit) ?: return@let null
+    (if ('-' in amount) BankMove.WITHDRAWAL else BankMove.DEPOSIT) to value
 }
 
 private fun sentenceMove(text: String) = SENTENCE.find(text)?.let {
     val (amount, unit, way) = it.destructured
-    (if (way == "از") BankMove.WITHDRAWAL else BankMove.DEPOSIT) to rials(amount, unit)
+    val value = rials(amount, unit) ?: return@let null
+    (if (way == "از") BankMove.WITHDRAWAL else BankMove.DEPOSIT) to value
 }
 
 private fun labelledMove(text: String): Pair<BankMove, Long>? {
     val word = (PLAIN_MOVE.find(text) ?: ANY_MOVE.find(text))?.value ?: return null
     val (amount, unit) = LABELLED_AMOUNT.find(text)?.destructured ?: return null
-    return moveOf(word) to rials(amount, unit)
+    val value = rials(amount, unit) ?: return null
+    return moveOf(word) to value
 }
 
 /** With no balance to vouch for it, a bare run of digits may be a bill's or a card's number. */
 private fun wordFirstMove(text: String, hasBalance: Boolean) = WORD_THEN_AMOUNT.find(text)?.let {
     val (word, amount, unit) = it.destructured
     val isMoney = hasBalance || unit.isNotEmpty() || !amount.all(Char::isDigit)
-    if (isMoney) moveOf(word) to rials(amount, unit) else null
+    val value = rials(amount, unit) ?: return@let null
+    if (isMoney) moveOf(word) to value else null
 }
 
 private fun amountFirstMove(text: String) = AMOUNT_THEN_WORD.find(text)?.let {
     val (amount, unit, word) = it.destructured
-    moveOf(word) to rials(amount, unit)
+    val value = rials(amount, unit) ?: return@let null
+    moveOf(word) to value
 }
 
 private fun moveOf(word: String) = if (DEPOSIT_WORD.matches(word)) BankMove.DEPOSIT else BankMove.WITHDRAWAL
 
-private fun rials(amount: String, unit: String): Long =
-    amount.filter { it.isDigit() }.toLong() * (if (unit == "تومان") RIALS_PER_TOMAN else 1)
+private fun rials(amount: String, unit: String): Long? {
+    val value = amount.filter { it.isDigit() }.toLongOrNull() ?: return null
+    return if (unit == "تومان") {
+        if (value > Long.MAX_VALUE / RIALS_PER_TOMAN) null else value * RIALS_PER_TOMAN
+    } else {
+        value
+    }
+}

@@ -113,6 +113,7 @@ interface MessagesDao {
         $JOIN_RECYCLE_BIN
         WHERE recycle_bin_messages.id IS NULL
         AND messages.thread_id = :threadId
+        AND messages.is_scheduled = 0
         AND NOT (messages.is_mms = 0 AND messages.id IN (SELECT id FROM spam_messages))
         ORDER BY messages.date DESC LIMIT 1"""
     )
@@ -161,9 +162,26 @@ interface MessagesDao {
     @Query("SELECT messages.* FROM messages $JOIN_RECYCLE_BIN WHERE recycle_bin_messages.id IS NULL AND type = 1 AND messages.is_mms = 0 AND (body LIKE '%مانده%' OR body LIKE '%موجود%' OR body LIKE '%حساب%' OR body LIKE '%سپرده%' OR body LIKE '%کارت%' OR body LIKE '%كارت%') ORDER BY date DESC LIMIT :limit")
     fun getBankTexts(limit: Int): List<Message>
 
-    /** Received SMS from before [before] (seconds) that are not in the recycle bin. */
-    @Query("SELECT messages.* FROM messages $JOIN_RECYCLE_BIN WHERE recycle_bin_messages.id IS NULL AND type = 1 AND messages.is_mms = 0 AND is_scheduled = 0 AND date < :before")
+    /** Received SMS from before [before] (seconds) that are neither recycled nor spam. */
+    @Query(
+        """SELECT messages.* FROM messages $JOIN_RECYCLE_BIN
+        WHERE recycle_bin_messages.id IS NULL AND type = 1 AND messages.is_mms = 0 AND is_scheduled = 0
+        AND date < :before
+        AND NOT (messages.is_mms = 0 AND messages.id IN (SELECT id FROM spam_messages))"""
+    )
     fun getReceivedTextsBefore(before: Int): List<Message>
+
+    /** Keyset-paged received SMS from before [before] (seconds), excluding recycle bin and spam. */
+    @Query(
+        """SELECT messages.* FROM messages $JOIN_RECYCLE_BIN
+        WHERE recycle_bin_messages.id IS NULL AND type = 1 AND messages.is_mms = 0 AND is_scheduled = 0
+        AND date < :before
+        AND NOT (messages.is_mms = 0 AND messages.id IN (SELECT id FROM spam_messages))
+        AND (date < :cursorDate OR (date = :cursorDate AND messages.id < :cursorId))
+        ORDER BY date DESC, messages.id DESC
+        LIMIT :limit"""
+    )
+    fun getReceivedTextsBeforePage(before: Int, cursorDate: Int, cursorId: Long, limit: Int): List<Message>
 
     @Query("SELECT messages.id AS id, messages.is_mms AS isMms, messages.date AS date FROM messages $JOIN_RECYCLE_BIN WHERE recycle_bin_messages.id IS NULL AND thread_id = :threadId")
     fun getThreadRefs(threadId: Long): List<MessageRef>

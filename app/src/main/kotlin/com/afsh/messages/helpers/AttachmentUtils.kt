@@ -24,7 +24,7 @@ object AttachmentUtils {
 
     private fun readSmil(parser: XmlPullParser): List<String> {
         parser.require(XmlPullParser.START_TAG, null, "smil")
-        while (parser.next() != XmlPullParser.END_TAG) {
+        while (parser.next() != XmlPullParser.END_DOCUMENT && parser.eventType != XmlPullParser.END_TAG) {
             if (parser.eventType != XmlPullParser.START_TAG) {
                 continue
             }
@@ -42,20 +42,20 @@ object AttachmentUtils {
     private fun readBody(parser: XmlPullParser): List<String> {
         val names = mutableListOf<String>()
         parser.require(XmlPullParser.START_TAG, null, "body")
-        while (parser.next() != XmlPullParser.END_TAG) {
+        while (parser.next() != XmlPullParser.END_DOCUMENT && parser.eventType != XmlPullParser.END_TAG) {
             if (parser.eventType != XmlPullParser.START_TAG) {
                 continue
             }
 
             if (parser.name == "par") {
                 parser.require(XmlPullParser.START_TAG, null, "par")
-                while (parser.next() != XmlPullParser.END_TAG) {
+                while (parser.next() != XmlPullParser.END_DOCUMENT && parser.eventType != XmlPullParser.END_TAG) {
                     if (parser.eventType != XmlPullParser.START_TAG) {
                         continue
                     }
 
                     if (parser.name in ELEMENT_TAGS) {
-                        names.add(parser.getAttributeValue(null, "src"))
+                        parser.getAttributeValue(null, "src")?.let(names::add)
                         skip(parser)
                     } else {
                         skip(parser)
@@ -69,15 +69,14 @@ object AttachmentUtils {
     }
 
     private fun skip(parser: XmlPullParser) {
-        if (parser.eventType != XmlPullParser.START_TAG) {
-            throw IllegalStateException()
-        }
+        check(parser.eventType == XmlPullParser.START_TAG) { "Expected START_TAG before skip, got ${parser.eventType}" }
 
         var depth = 1
         while (depth != 0) {
             when (parser.next()) {
                 XmlPullParser.END_TAG -> depth--
                 XmlPullParser.START_TAG -> depth++
+                XmlPullParser.END_DOCUMENT -> return
             }
         }
     }

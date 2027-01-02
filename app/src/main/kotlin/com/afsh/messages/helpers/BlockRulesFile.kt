@@ -3,8 +3,10 @@ package com.afsh.messages.helpers
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
+import java.io.ByteArrayOutputStream
 import java.io.InputStream
 import java.io.OutputStream
+import java.util.Locale
 
 /**
  * The filter rules one device moves to another (51): app-level always-spam numbers, never-spam
@@ -25,6 +27,8 @@ data class BlockRules(
 object BlockRulesFile {
     private const val VERSION = 1
     private const val BYTE_ORDER_MARK = "\uFEFF"
+    private const val MAX_BYTES = 1_048_576
+    private const val READ_BUFFER_BYTES = 8_192
 
     private val json = Json {
         ignoreUnknownKeys = true
@@ -48,9 +52,13 @@ object BlockRulesFile {
      *
      * @throws SerializationException when the text is JSON but not a rules object, such as a
      * message backup or a cut-off file, so nothing from it is imported.
+     * @throws IllegalArgumentException when the file exceeds [MAX_BYTES] or looks binary/XML.
      */
     fun read(input: InputStream): BlockRules {
-        val text = input.bufferedReader().use { it.readText() }.removePrefix(BYTE_ORDER_MARK).trim()
+        val bytes = input.use(::readBounded)
+        require(bytes.none { it == 0.toByte() }) { "Binary file is not a block rules file" }
+        val text = bytes.toString(Charsets.UTF_8).removePrefix(BYTE_ORDER_MARK).trim()
+        require(!text.startsWith('<')) { "XML file is not a block rules file" }
         if (!text.startsWith('{') && !text.startsWith('[')) {
             return BlockRules(emptySet(), phrases(text.split(BLOCKED_KEYWORDS_EXPORT_DELIMITER)))
         }
@@ -58,9 +66,24 @@ object BlockRulesFile {
         return BlockRules(entries(parsed.numbers), phrases(parsed.phrases), entries(parsed.allowed))
     }
 
+    private fun readBounded(input: InputStream): ByteArray {
+        val out = ByteArrayOutputStream()
+        val buffer = ByteArray(READ_BUFFER_BYTES)
+        var total = 0
+        var count = input.read(buffer)
+        while (count >= 0) {
+            total += count
+            require(total <= MAX_BYTES) { "Block rules file exceeds $MAX_BYTES bytes" }
+            out.write(buffer, 0, count)
+            count = input.read(buffer)
+        }
+        return out.toByteArray()
+    }
+
     private fun entries(values: List<String>): Set<String> = values.map { it.trim() }.filter { it.isNotEmpty() }.toSet()
 
-    private fun phrases(values: List<String>): Set<String> = entries(values).distinctBy { it.lowercase() }.toSet()
+    private fun phrases(values: List<String>): Set<String> =
+        entries(values).distinctBy { it.lowercase(Locale.ROOT) }.toSet()
 
     @Serializable
     private data class BlockRulesJson(

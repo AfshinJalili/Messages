@@ -234,4 +234,39 @@ class ParticipantResolverTest {
         assertEquals("111, Sara", people.scheduleName(conversationTitle = ""))
         assertEquals("111, Sara", people.scheduleName(conversationTitle = null))
     }
+
+    @Test
+    fun `malformed or null intent number JSON does not crash`() {
+        assertEquals(emptyList<String>(), parseIntentNumbers("[not valid json]"))
+        assertEquals(emptyList<String>(), parseIntentNumbers("[null,\"\"]"))
+        assertEquals(listOf("+111"), parseIntentNumbers("[null,\"+111\"]"))
+    }
+
+    @Test
+    fun `fixing numbers and applying private names do not mutate cached contacts`() {
+        val cached = contact("989121234567", "989121234567")
+        val fixed = fixParticipantNumbers(arrayListOf(cached), listOf("+989121234567"))
+        assertEquals("989121234567", cached.name)
+        assertEquals("989121234567", cached.phoneNumbers.single().normalizedNumber)
+        assertEquals("+989121234567", fixed.single().name)
+
+        val unnamed = SimpleContact(
+            rawId = 1, contactId = 1, name = "111", photoUri = "",
+            phoneNumbers = ArrayList(), birthdays = ArrayList(), anniversaries = ArrayList(),
+        )
+        val original = contact("222", "222")
+        val privateSource = object : ParticipantResolver.Source by source {
+            override fun threadParticipants(threadId: Long) = arrayListOf(unnamed, original)
+            override fun privateContacts() = arrayListOf(contact("Sara", "222"))
+        }
+        val resolver = ParticipantResolver(
+            privateSource,
+            matchesNumber = { contact, text -> contact.phoneNumbers.any { it.normalizedNumber == text } },
+        )
+        resolver.resolve(1, emptyList(), null)
+        resolver.loadPrivateContacts()
+        assertTrue(resolver.applyPrivateNames(emptyList()))
+        assertEquals("Sara", resolver.participants[1].name)
+        assertEquals("222", original.name)
+    }
 }

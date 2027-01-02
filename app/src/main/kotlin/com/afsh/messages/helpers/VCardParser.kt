@@ -8,13 +8,16 @@ import com.afsh.commons.helpers.ensureBackgroundThread
 
 fun parseVCardFromUri(context: Context, uri: Uri, callback: (vCards: List<VCard>) -> Unit) {
     ensureBackgroundThread {
-        val inputStream = try {
-            context.contentResolver.openInputStream(uri)
-        } catch (e: Exception) {
-            callback(emptyList())
-            return@ensureBackgroundThread
+        val vCards = try {
+            val inputStream = context.contentResolver.openInputStream(uri)
+            if (inputStream == null) {
+                emptyList()
+            } else {
+                inputStream.use { Ezvcard.parse(it).all() }
+            }
+        } catch (_: Exception) {
+            emptyList()
         }
-        val vCards = Ezvcard.parse(inputStream).all()
         callback(vCards)
     }
 }

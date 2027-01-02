@@ -46,7 +46,7 @@ class SearchRepository(
         query: String,
         includeMessageResults: Boolean = true,
         mediaOnly: Boolean = false,
-        limit: Int = Int.MAX_VALUE,
+        limit: Int = DEFAULT_SEARCH_LIMIT,
         opened: Map<Long, Int> = emptyMap(),
     ): SearchResults = withContext(Dispatchers.IO) {
         val wanted = SearchQuery(query)
@@ -54,10 +54,17 @@ class SearchRepository(
         // A locked chat is found by its code alone.
         val locked = ChatLock.from(context).threads
         val book = contacts()
+        val searchableConversations =
+            if (browsePhotos) null else conversations.getSearchablePeople().map { it.toConversation() }
+        val labelSource = searchableConversations ?: conversations.getAll()
         val labels = ContactNumbers(book).labelsToTellApart(
-            conversations.getAll().filterNot { it.isGroupConversation }.associate { it.threadId to it.phoneNumber },
+            labelSource.filterNot { it.isGroupConversation }.associate { it.threadId to it.phoneNumber },
         )
-        val ranker = if (browsePhotos) null else Ranker(wanted, opened, book, labels, locked)
+        val ranker = if (browsePhotos) {
+            null
+        } else {
+            Ranker(wanted, opened, book, labels, locked, searchableConversations.orEmpty())
+        }
         val people = ranker?.people().orEmpty()
         ensureActive()
         if (!includeMessageResults) {
@@ -86,11 +93,10 @@ class SearchRepository(
         private val book: List<ContactNumber>,
         private val labels: Map<Long, String>,
         locked: Set<Long>,
+        searchable: List<Conversation>,
     ) {
         private val now = System.currentTimeMillis()
-        private val all = conversations.getSearchablePeople()
-            .map { it.toConversation() }
-            .filterNot { it.threadId in locked }
+        private val all = searchable.filterNot { it.threadId in locked }
         private val byThread = all.associateBy { it.threadId }
         private val sent = conversations.getSentCounts().associate { it.threadId to it.sentCount }
         private val pinnedThreads = pinned()
@@ -180,5 +186,6 @@ class SearchRepository(
 
     private companion object {
         const val MILLIS_PER_SECOND = 1000L
+        const val DEFAULT_SEARCH_LIMIT = 500
     }
 }
