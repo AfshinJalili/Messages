@@ -151,6 +151,7 @@ fun ThreadTimeline(
     var sheetTop by remember { mutableFloatStateOf(Float.NaN) }
     val openSheet = remember {
         { message: Message, groupedBelow: Boolean, coordinates: LayoutCoordinates ->
+            if (!coordinates.isAttached) return@remember
             lifted = LiftedBubble(message, groupedBelow, Rect(coordinates.positionOnScreen(), coordinates.size.toSize()))
             sheetTop = Float.NaN
             sheetLeaving = false
@@ -593,12 +594,17 @@ private fun Message.isUnreadIncoming() = !read && isReceivedMessage() && !isSche
 
 @Composable
 private fun JumpToLatest(state: ThreadUiState, newestFirst: List<ThreadItem>, listState: LazyListState, onEvent: (ThreadEvent) -> Unit, modifier: Modifier = Modifier) {
-    val unread = remember(newestFirst) { newestFirst.count { it is Message && it.isUnreadIncoming() && state.spamReason(it) == null } }
-    val show by remember(newestFirst) {
+    val unread = remember(newestFirst, state.spamReasons) {
+        newestFirst.count { it is Message && it.isUnreadIncoming() && state.spamReason(it) == null }
+    }
+    val show by remember(newestFirst, state.spamReasons) {
         derivedStateOf {
             val bottom = listState.firstVisibleItemIndex
             listState.canScrollBackward && (bottom >= JUMP_BUTTON_ITEM_LIMIT ||
-                (0 until bottom.coerceAtMost(newestFirst.size)).any { (newestFirst[it] as? Message)?.isUnreadIncoming() == true })
+                (0 until bottom.coerceAtMost(newestFirst.size)).any {
+                    val m = newestFirst[it] as? Message
+                    m != null && m.isUnreadIncoming() && state.spamReason(m) == null
+                })
         }
     }
     val description = if (unread > 0) {

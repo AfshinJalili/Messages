@@ -40,7 +40,7 @@ class ScheduledMessageActivity : ComposePageActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         time = savedInstanceState?.getLong(EXTRA_TIME) ?: originalTime
-        repeat = savedInstanceState?.getString(EXTRA_REPEAT)?.let(ScheduleRepeat::valueOf) ?: originalRepeat
+        repeat = parseScheduledRepeat(savedInstanceState?.getString(EXTRA_REPEAT)) ?: originalRepeat
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
@@ -141,6 +141,9 @@ class ScheduledMessageActivity : ComposePageActivity() {
         const val SEND_NOW = 1
         const val CANCEL = 2
 
-        fun Intent.repeat() = getStringExtra(EXTRA_REPEAT)?.let(ScheduleRepeat::valueOf) ?: ScheduleRepeat.NEVER
+        fun Intent.repeat() = parseScheduledRepeat(getStringExtra(EXTRA_REPEAT)) ?: ScheduleRepeat.NEVER
     }
 }
+
+internal fun parseScheduledRepeat(raw: String?): ScheduleRepeat? =
+    raw?.let { name -> ScheduleRepeat.entries.firstOrNull { it.name == name } }

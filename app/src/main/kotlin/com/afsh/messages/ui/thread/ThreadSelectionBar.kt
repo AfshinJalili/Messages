@@ -34,7 +34,9 @@ fun ThreadSelectionBar(state: ThreadUiState, overComposer: Boolean, onEvent: (Th
 
 @Composable
 private fun MessageSelectionBar(state: ThreadUiState, onEvent: (ThreadEvent) -> Unit) {
-    val actions = remember(state.selected, state.items, state.starred) { selectionActions(state).splitForBar() }
+    val actions = remember(state.selected, state.items, state.starred, state.isRecycleBin, state.spamReasons) {
+        selectionActions(state).splitForBar()
+    }
     val (bar, overflow) = keptWhileLeaving(actions, empty = state.selected.isEmpty())
     val selected = state.selectedMessages
     val act = { action: MessageAction -> onEvent(ThreadEvent.Act(action, selected)) }

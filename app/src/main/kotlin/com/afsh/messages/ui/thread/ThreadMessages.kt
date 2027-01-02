@@ -81,8 +81,8 @@ class ThreadMessages(
 
     /** The timeline: messages sorted oldest first, with day headers, statuses and the "New messages" divider. */
     fun items(): ArrayList<ThreadItem> {
-        // Sort a fresh copy so concurrent readers/writers never hit ConcurrentModificationException.
-        val messages = list.sortedBy { it.date }
+        // Sort a fresh copy with a deterministic tie-breaker so concurrent readers never flip same-second messages.
+        val messages = list.sortedWith(compareBy<Message>({ it.date }, { it.id }, { it.isMMS }))
         // Taken from the first provider load, before this visit marks anything read.
         val manual = manuallyUnreadOnOpen ?: messages.filter(isManuallyUnread)
             .mapTo(HashSet()) { it.getStableId() }

@@ -40,6 +40,7 @@ internal class ThreadEvents(private val visit: ThreadVisit) : ThreadStateHolder.
     private val people get() = visit.people
 
     override fun onEvent(event: ThreadEvent) {
+        if (!visit.isCurrent()) return
         when (event) {
             ThreadEvent.Back -> activity.onBackPressedDispatcher.onBackPressed()
             ThreadEvent.OpenDetails -> if (visit.conversation != null && !visit.isRecycleBin) activity.launchConversationDetails(visit.threadId)
@@ -77,19 +78,14 @@ internal class ThreadEvents(private val visit: ThreadVisit) : ThreadStateHolder.
     }
 
     override fun onComposerEvent(event: ComposerEvent) {
+        if (!visit.isCurrent()) return
         val composer = visit.composer
         when (event) {
             ComposerEvent.Send -> composer.send()
             ComposerEvent.Dictate -> composer.launchDictation()
             is ComposerEvent.Attach -> composer.attach(event.option)
             ComposerEvent.Schedule -> composer.launchScheduleSendDialog(holder.scheduledMillis)
-            is ComposerEvent.OpenAttachment -> event.attachment.let {
-                if (it.mimetype.isVCardMimeType()) {
-                    activity.startActivity(Intent(activity, VCardViewerActivity::class.java).putExtra(EXTRA_VCARD_URI, it.uri))
-                } else {
-                    activity.launchViewIntent(it.uri, it.mimetype, it.filename)
-                }
-            }
+            is ComposerEvent.OpenAttachment -> openComposerAttachment(event)
             ComposerEvent.Unblock -> visit.spam.unblock()
             ComposerEvent.SpamAndBlocking -> visit.spam.openSheet()
             ComposerEvent.UndoSend -> composer.undoSend()
@@ -101,7 +97,19 @@ internal class ThreadEvents(private val visit: ThreadVisit) : ThreadStateHolder.
         }
     }
 
+    private fun openComposerAttachment(event: ComposerEvent.OpenAttachment) {
+        val attachment = event.attachment
+        if (attachment.mimetype.isVCardMimeType()) {
+            activity.startActivity(
+                Intent(activity, VCardViewerActivity::class.java).putExtra(EXTRA_VCARD_URI, attachment.uri),
+            )
+        } else {
+            activity.launchViewIntent(attachment.uri, attachment.mimetype, attachment.filename)
+        }
+    }
+
     override fun onPeopleEvent(event: PeopleEvent) {
+        if (!visit.isCurrent()) return
         val managePeople = visit.managePeople
         when (event) {
             is PeopleEvent.Add -> managePeople.add(event.recipient)

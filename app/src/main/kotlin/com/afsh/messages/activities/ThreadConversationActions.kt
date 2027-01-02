@@ -65,7 +65,8 @@ internal class ThreadConversationActions(private val visit: ThreadVisit) {
     }
 
     fun dial() {
-        activity.dialNumber(people.participants.first().phoneNumbers.first().normalizedNumber)
+        val number = people.participants.firstOrNull()?.phoneNumbers?.firstOrNull()?.normalizedNumber ?: return
+        activity.dialNumber(number)
     }
 
     fun copyNumber() {

@@ -74,12 +74,12 @@ internal class ThreadDeletion(private val visit: ThreadVisit) {
                 activity,
                 undo = {
                     UndoDeletion.messages.removeAll(ids)
-                    visit.refreshTimeline()
+                    if (visit.isCurrent()) visit.refreshTimeline()
                 },
                 commit = { delete(messages, toRecycleBin, fromRecycleBin = false) },
                 completed = {
                     UndoDeletion.messages.removeAll(ids)
-                    if (!activity.isDestroyed && !activity.isFinishing) afterDeletion()
+                    if (visit.isCurrent() && !activity.isDestroyed && !activity.isFinishing) afterDeletion()
                 },
             )
         }
@@ -118,8 +118,10 @@ internal class ThreadDeletion(private val visit: ThreadVisit) {
                 activity,
                 undo = {
                     UndoDeletion.threads.remove(deletedThread)
-                    visit.refreshTimeline()
-                    visit.showFacts()
+                    if (visit.isCurrent()) {
+                        visit.refreshTimeline()
+                        visit.showFacts()
+                    }
                 },
                 commit = {
                     if (visit.isRecycleBin) {
@@ -131,7 +133,7 @@ internal class ThreadDeletion(private val visit: ThreadVisit) {
                 completed = {
                     UndoDeletion.threads.remove(deletedThread)
                     MessagingEvents.publish(MessagingEvent.ConversationsChanged(reconcile = true))
-                    if (!activity.isDestroyed) activity.finish()
+                    if (visit.isCurrent() && !activity.isDestroyed) activity.finish()
                 },
             )
             MessagingEvents.publish(MessagingEvent.ConversationsChanged(reconcile = true))

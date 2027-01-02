@@ -69,7 +69,12 @@ class ThreadActivity : SimpleActivity(), UndoDeletion.UndoHost {
     private var unlockedHere = false
     private val askForCode = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
         askingForCode = false
-        if (result.resultCode == RESULT_OK) unlockedHere = true else finish()
+        if (result.resultCode == RESULT_OK) {
+            unlockedHere = true
+            covered = false
+        } else {
+            finish()
+        }
     }
 
     private var darkTheme by mutableStateOf(false)
@@ -141,24 +146,34 @@ class ThreadActivity : SimpleActivity(), UndoDeletion.UndoHost {
         switchVisit(intent, rises = true)
     }
 
+    internal fun isCurrentVisit(candidate: ThreadVisit): Boolean = currentVisit === candidate
+
     /**
      * Opens the same contact's conversation on [number] in place of this one, with [text] and [attachments] to send.
      */
-    internal fun openNumber(threadId: Long, title: String, number: String, text: String, attachments: List<String>) {
+    internal fun openNumber(
+        threadId: Long,
+        title: String,
+        number: String,
+        text: String,
+        attachments: List<String>,
+        clearPrevious: Boolean = false,
+    ) {
         val intent = Intent(this, ThreadActivity::class.java)
             .putExtra(THREAD_ID, threadId)
             .putExtra(THREAD_TITLE, title)
             .putExtra(THREAD_NUMBER, number)
         if (text.isNotEmpty()) intent.putExtra(THREAD_TEXT, text)
         if (attachments.isNotEmpty()) {
-            intent.putExtra(THREAD_ATTACHMENT_URIS, attachments.mapTo(ArrayList()) { it.toUri() })
+            intent.putParcelableArrayListExtra(THREAD_ATTACHMENT_URIS, attachments.mapTo(ArrayList()) { it.toUri() })
         }
-        switchVisit(intent, rises = false)
+        switchVisit(intent, rises = false, clearPrevious = clearPrevious)
     }
 
-    private fun switchVisit(newIntent: Intent, rises: Boolean) {
+    private fun switchVisit(newIntent: Intent, rises: Boolean, clearPrevious: Boolean = false) {
         val previous = visit
         val wasVisible = previous.isVisible
+        if (clearPrevious) previous.holder.clearMessage()
         if (wasVisible) previous.pause()
         previous.destroy()
         setIntent(newIntent)
@@ -199,6 +214,7 @@ class ThreadActivity : SimpleActivity(), UndoDeletion.UndoHost {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         visit.data.newOnOpen = savedInstanceState?.getLongArray(SAVED_NEW_ON_OPEN)?.toSet()
+        askingForCode = savedInstanceState?.getBoolean(SAVED_ASKING_FOR_CODE) ?: false
         // The camera may outlive this process; its result comes back to the recreated screen.
         savedInstanceState?.getString(SAVED_CAPTURED_IMAGE)?.let { visit.composer.capturedImageUri = it.toUri() }
         shownVisit = visit
@@ -316,6 +332,7 @@ class ThreadActivity : SimpleActivity(), UndoDeletion.UndoHost {
         outState.putStringArrayList(SAVED_COMPOSER_ATTACHMENTS, ArrayList(holder.attachments.map { it.id }))
         visit.data.newOnOpen?.let { outState.putLongArray(SAVED_NEW_ON_OPEN, it.toLongArray()) }
         visit.composer.capturedImageUri?.let { outState.putString(SAVED_CAPTURED_IMAGE, it.toString()) }
+        outState.putBoolean(SAVED_ASKING_FOR_CODE, askingForCode)
     }
 
     override fun onActivityResult(requestCode: Int, resultCode: Int, resultData: Intent?) {
@@ -343,5 +360,6 @@ class ThreadActivity : SimpleActivity(), UndoDeletion.UndoHost {
         private const val SAVED_NEW_ON_OPEN = "new_on_open"
         private const val SAVED_COMPOSER_ATTACHMENTS = "composer_attachments"
         private const val SAVED_CAPTURED_IMAGE = "captured_image"
+        private const val SAVED_ASKING_FOR_CODE = "asking_for_code"
     }
 }

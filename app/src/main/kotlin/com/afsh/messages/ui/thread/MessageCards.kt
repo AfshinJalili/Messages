@@ -11,6 +11,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -120,6 +121,7 @@ internal fun PinnedBanner(
 ) {
     val colors = MaterialTheme.colorScheme
     var listing by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(all.size) { if (all.size <= 1) listing = false }
     Surface(
         onClick = { onOpen(shown) },
         modifier = Modifier.fillMaxWidth(),
@@ -135,7 +137,7 @@ internal fun PinnedBanner(
             Column(Modifier.weight(1f).padding(vertical = Afsh.spacing.sm)) {
                 Text(
                     if (all.size > 1) {
-                        stringResource(R.string.pinned_message_of, all.indexOf(shown) + 1, all.size)
+                        stringResource(R.string.pinned_message_of, (all.indexOf(shown) + 1).coerceAtLeast(1), all.size)
                     } else {
                         stringResource(R.string.pinned_message)
                     },

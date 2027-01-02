@@ -59,6 +59,12 @@ internal class ThreadVisit(val activity: ThreadActivity) {
     @Volatile
     var isVisible = false
 
+    /** True once [destroy] ran (closing the activity or replacing the visit in place). */
+    @Volatile
+    var destroyed = false
+
+    fun isCurrent(): Boolean = !destroyed && activity.isCurrentVisit(this)
+
     /** Android blocks the single participant; read off the main thread by [readPerson]. */
     @Volatile
     var blockedOnPhone = false
@@ -94,7 +100,10 @@ internal class ThreadVisit(val activity: ThreadActivity) {
     }
 
     /** Tears down this visit and cancels its in-flight coroutines and listeners. */
-    fun destroy() = loader.destroyed()
+    fun destroy() {
+        destroyed = true
+        loader.destroyed()
+    }
 
     /** Builds the timeline again and shows it. Main thread. */
     fun refreshTimeline() {
@@ -119,7 +128,8 @@ internal class ThreadVisit(val activity: ThreadActivity) {
                 archiveAvailable = config.isArchiveAvailable,
                 hasItems = threadItems.isNotEmpty(),
                 isRecycleBin = isRecycleBin,
-                alwaysSpam = single && config.spamNumbers.containsNumber(participants.getAddresses().first()),
+                alwaysSpam = single &&
+                    participants.getAddresses().firstOrNull()?.let { config.spamNumbers.containsNumber(it) } == true,
                 blockedOnPhone = single && blockedOnPhone,
                 muted = config.isConversationMuted(threadId),
                 locked = ChatLock.from(activity).isLocked(threadId),

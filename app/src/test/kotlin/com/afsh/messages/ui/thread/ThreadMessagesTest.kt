@@ -150,4 +150,14 @@ class ThreadMessagesTest {
         assertTrue(data.contains(1, true))
         assertFalse(data.contains(1, false))
     }
+
+    @Test
+    fun `same-second messages sort deterministically by id and transport`() {
+        val sms2 = message(2, date = 120)
+        val sms1 = message(1, date = 120)
+        val mms1 = message(1, date = 120, isMms = true)
+        load(sms2, mms1, sms1)
+        val ordered = data.items().filterIsInstance<Message>().map { it.id to it.isMMS }
+        assertEquals(listOf(1L to false, 1L to true, 2L to false), ordered)
+    }
 }

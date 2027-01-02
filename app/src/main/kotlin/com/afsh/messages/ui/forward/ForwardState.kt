@@ -43,6 +43,9 @@ sealed interface ForwardEvent {
 class ForwardTargets(private val chats: List<InboxRow>, private val contacts: List<ContactNumber>) {
     class Found(val chats: List<InboxRow>, val contacts: List<InboxRow>)
 
+    private val assignedIds = mutableMapOf<String, Long>()
+    private var nextNegativeId = -1L
+
     /**
      * Without a search, the inbox's conversations. With one, every conversation it finds, archived ones too, then the
      * contacts without a conversation, or the number itself when [typed] is one nobody has.
@@ -58,10 +61,10 @@ class ForwardTargets(private val chats: List<InboxRow>, private val contacts: Li
         return Found(foundChats, if (unknown) listOf(newChat(number, number, "", emptyList())) else foundContacts)
     }
 
-    /** A row for someone with no conversation yet. Its id is negative, so it is never taken for a thread's. */
+    /** A row for someone with no conversation yet; its id is negative and unique, never matching a thread's. */
     private fun newChat(number: String, name: String, photoUri: String, details: List<String>) = InboxRow(
         Conversation(
-            threadId = -(number.hashCode().toLong() and Int.MAX_VALUE.toLong()) - 1,
+            threadId = synchronized(assignedIds) { assignedIds.getOrPut(number) { nextNegativeId-- } },
             snippet = details.joinToString(" · "),
             date = 0,
             read = true,

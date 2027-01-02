@@ -335,8 +335,8 @@ private fun InboxList(
     modifier: Modifier = Modifier,
 ) {
     val sections = remember(state.rows) {
-        val now = Calendar.getInstance()
-        state.rows.groupBy { it.section(now) }
+        val (todayStartMs, yesterdayStartMs) = sectionDayStarts(Calendar.getInstance())
+        state.rows.groupBy { it.section(todayStartMs, yesterdayStartMs) }
     }
     val archiveLabel = stringResource(R.string.archive)
     val deleteLabel = stringResource(com.afsh.commons.R.string.delete)

@@ -4,6 +4,7 @@ import android.content.Intent
 import com.afsh.commons.extensions.hasPermission
 import com.afsh.commons.helpers.PERMISSION_READ_CONTACTS
 import com.afsh.commons.helpers.SimpleContactsHelper
+import com.afsh.commons.helpers.ensureBackgroundThread
 import com.afsh.messages.extensions.config
 import com.afsh.messages.extensions.getThreadId
 import com.afsh.messages.extensions.toPickerPerson
@@ -62,12 +63,20 @@ internal class ThreadPeopleActions(private val visit: ThreadVisit) {
 
     fun apply() {
         holder.closePeople()
-        val newThreadId = activity.getThreadId(people.addresses.toHashSet())
-        if (visit.threadId != newThreadId) {
-            Intent(activity, ThreadActivity::class.java).apply {
-                putExtra(THREAD_ID, newThreadId)
-                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
-                activity.startActivity(this)
+        val addresses = people.addresses.toHashSet()
+        if (addresses.isEmpty()) return
+        val app = activity.applicationContext
+        ensureBackgroundThread {
+            val newThreadId = app.getThreadId(addresses)
+            activity.runOnUiThread {
+                if (!visit.isCurrent() || activity.isDestroyed || activity.isFinishing) return@runOnUiThread
+                if (visit.threadId != newThreadId) {
+                    Intent(activity, ThreadActivity::class.java).apply {
+                        putExtra(THREAD_ID, newThreadId)
+                        addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP)
+                        activity.startActivity(this)
+                    }
+                }
             }
         }
     }

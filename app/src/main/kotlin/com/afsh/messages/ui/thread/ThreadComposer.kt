@@ -116,12 +116,12 @@ private val TileSize = 72.dp
 // The tray and the schedule chip line up with the field, past the 48 dp attach button and its gap.
 private val FieldInset = 56.dp
 // With the field's own end padding, the room the SIM and the length take at the end of each line.
-private val CornerInset = 24.dp
+private val CornerInset = 32.dp
 // How far the 48 dp remove target reaches past a tile's end and top edges, keeping the dot 4 dp inside the corner.
 private val BadgeOverhang = 9.dp
 private const val MAX_FIELD_LINES = 5
 private const val ATTACH_IME_SETTLE_MS = 260L
-private const val THUMBNAIL_OVERSAMPLE = 3
+private const val THUMBNAIL_OVERSAMPLE = 1
 
 const val COMPOSER_FIELD_TAG = "composer_field"
 const val COMPOSER_SEND_TAG = "composer_send"
@@ -411,21 +411,26 @@ private fun EntryField(
 }
 
 /**
- * The field's bottom corner: the length over the SIM in use, together no taller than one line of the field. The SIM
- * stays there while writing, a tap away from the other one.
+ * The field's bottom corner: the length over the SIM in use. Stacked in a Column when both are shown so
+ * large font scales never overlap them vertically or clip wide counters.
  */
 @Composable
 private fun FieldCorner(sim: SimOption?, length: ComposerLength?, onNextSim: () -> Unit, modifier: Modifier) {
-    Box(modifier.width(TargetSize).heightIn(min = fieldMinHeight()), contentAlignment = Alignment.Center) {
-        if (sim != null) {
-            val glyph = if (length == null) Modifier else Modifier.padding(top = Afsh.spacing.lg)
-            SimSwitcher(sim.slot, sim.label, onClick = onNextSim, glyph = glyph)
-        }
+    Column(
+        modifier
+            .widthIn(min = TargetSize)
+            .heightIn(min = fieldMinHeight()),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center,
+    ) {
         if (length != null) {
             LengthLabel(
                 length,
-                if (sim == null) Modifier else Modifier.align(Alignment.TopCenter).padding(top = Afsh.spacing.sm),
+                if (sim == null) Modifier else Modifier.padding(top = Afsh.spacing.xxs),
             )
+        }
+        if (sim != null) {
+            SimSwitcher(sim.slot, sim.label, onClick = onNextSim)
         }
     }
 }
@@ -453,7 +458,7 @@ private fun ComposerSendButton(composer: ComposerState, text: String, onEvent: (
     val canSend = composer.hasContent(text)
     // Mic while the field is empty and nothing is ready to send; dictation inserts, it never sends. A picked send time keeps
     // the schedule-send icon, disabled until there is content.
-    val dictate = text.isEmpty() && !canSend && composer.scheduledAt == null
+    val dictate = text.isEmpty() && composer.attachments.isEmpty() && !canSend && composer.scheduledAt == null
     val sendIcon = if (composer.scheduledAt != null) AfshIcon.ScheduleSend else AfshIcon.SendArrow
     SendButton(
         icon = if (dictate) AfshIcon.Microphone else sendIcon,

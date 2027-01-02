@@ -168,7 +168,7 @@ fun SearchContent(
                     item(key = "refresh-error") { SearchError(onRetry) }
                 }
                 item(key = "count") {
-                    SearchHeading(stringResource(state.countLabel, matches.size, conversationCount(matches)))
+                    SearchHeading(searchCountHeading(state, matches))
                 }
                 searchResults(state, matches, unfolded, { unfolded = unfolded + it }, onOpen, onMore)
             }
@@ -267,7 +267,8 @@ internal fun SearchResultRow(result: SearchResult, query: String, onOpen: (Searc
                 overflow = TextOverflow.Ellipsis,
             )
         }
-        HighlightedText(searchExcerpt(result.snippet, query), query, Modifier.fillMaxWidth())
+        val excerpt = remember(result.snippet, query) { searchExcerpt(result.snippet, query) }
+        HighlightedText(excerpt, query, Modifier.fillMaxWidth())
         HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
     }
 }
@@ -337,7 +338,7 @@ private fun RecentSearchRow(
         IconButton(onClick = { onRemove(query) }) {
             Icon(
                 AfshIcon.Close.painter(),
-                contentDescription = stringResource(R.string.remove_recent_search, query),
+                contentDescription = stringResource(R.string.remove_recent_search, isolate(query)),
                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }

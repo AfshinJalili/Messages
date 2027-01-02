@@ -152,7 +152,7 @@ private fun DeliveryLine(time: String, mark: DeliveryMark, incoming: Boolean) {
 fun SelectTextScreen(sender: String, body: String, onBack: () -> Unit, onCopy: (String) -> Unit, modifier: Modifier = Modifier) {
     val colors = MaterialTheme.colorScheme
     var value by rememberSaveable(stateSaver = TextFieldValue.Saver) { mutableStateOf(TextFieldValue(body)) }
-    val selection = value.selection
+    val selection = value.selection.coerceIn(body.length)
     val selected = if (selection.collapsed) "" else body.substring(selection.min, selection.max)
     PageScaffold(
         title = stringResource(com.afsh.commons.R.string.select_text),

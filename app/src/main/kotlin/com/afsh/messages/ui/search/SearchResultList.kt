@@ -7,6 +7,7 @@ import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -40,5 +41,16 @@ internal fun LazyListScope.searchResults(
         }
         // Here and not at the end of the list: people may come after the messages, and are all shown already.
         if (!people) loadMoreAtEnd(state, rows.size, onMore)
+    }
+}
+
+@Composable
+internal fun searchCountHeading(state: SearchUiState, matches: List<SearchMatch>): String {
+    val onlyContacts = state.filter == SearchFilter.PEOPLE ||
+        (matches.isNotEmpty() && matches.all { it.person && it.result.contactNumber != null })
+    return if (onlyContacts) {
+        pluralStringResource(R.plurals.people_count, matches.size, matches.size)
+    } else {
+        stringResource(state.countLabel, matches.size, conversationCount(matches))
     }
 }

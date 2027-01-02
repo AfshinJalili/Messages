@@ -61,9 +61,8 @@ internal class ThreadNumbers(private val visit: ThreadVisit) {
         val holder = visit.holder
         val text = holder.text
         val attachments = holder.attachments.map { it.id }
-        // The text moves; left behind as well, it would be a draft in both.
-        holder.clearMessage()
-        open(number, text, attachments)
+        // Clear the old composer only once the target thread id resolves and the switch commits.
+        open(number, text, attachments, clearPrevious = true)
     }
 
     /**
@@ -102,11 +101,15 @@ internal class ThreadNumbers(private val visit: ThreadVisit) {
         text: String,
         attachments: List<String>,
         title: String = visit.holder.ui.header.title,
+        clearPrevious: Boolean = false,
     ) {
+        val app = activity.applicationContext
         ensureBackgroundThread {
-            val threadId = activity.getThreadId(setOf(number))
+            val threadId = app.getThreadId(setOf(number))
             activity.runOnUiThread {
-                if (!activity.isDestroyed) activity.openNumber(threadId, title, number, text, attachments)
+                if (!visit.isCurrent() || activity.isDestroyed || activity.isFinishing) return@runOnUiThread
+                if (clearPrevious && threadId == visit.threadId) return@runOnUiThread
+                activity.openNumber(threadId, title, number, text, attachments, clearPrevious = clearPrevious)
             }
         }
     }

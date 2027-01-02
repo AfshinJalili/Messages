@@ -322,12 +322,14 @@ internal fun Bubble(
     val fullWidth = attachments.isNotEmpty() || failed
     val coordinates = remember { arrayOfNulls<LayoutCoordinates>(1) }
     val hasBody = message.body.isNotEmpty()
-    val accessibleActions = remember(message.id, message.isMMS, hasBody, starred, isRecycleBin, strings, onEvent) {
+    val accessibleActions = remember(message, starred, isRecycleBin, strings, onEvent) {
         buildList {
             if (hasBody) {
                 add(CustomAccessibilityAction(strings.copyLabel) { onEvent(ThreadEvent.Act(MessageAction.COPY, listOf(message))); true })
             }
-            add(CustomAccessibilityAction(strings.forwardLabel) { onEvent(ThreadEvent.Act(MessageAction.FORWARD, listOf(message))); true })
+            if (!message.isScheduled) {
+                add(CustomAccessibilityAction(strings.forwardLabel) { onEvent(ThreadEvent.Act(MessageAction.FORWARD, listOf(message))); true })
+            }
             if (!isRecycleBin) {
                 val starText = if (starred) strings.unstarLabel else strings.starLabel
                 val starAction = if (starred) MessageAction.UNSTAR else MessageAction.STAR
