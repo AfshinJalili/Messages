@@ -127,11 +127,16 @@ private fun rememberAfshSheetState(skipPartiallyExpanded: Boolean): SheetState {
         saver = Saver(
             save = { it.currentValue },
             restore = { savedValue ->
+                val initial = if (skipPartiallyExpanded && savedValue == SheetValue.PartiallyExpanded) {
+                    SheetValue.Expanded
+                } else {
+                    savedValue
+                }
                 SheetState(
                     skipPartiallyExpanded = skipPartiallyExpanded,
                     positionalThreshold = positionalThreshold,
                     velocityThreshold = velocityThreshold,
-                    initialValue = savedValue,
+                    initialValue = initial,
                 )
             },
         ),
@@ -195,8 +200,9 @@ fun AfshSheet(
         }
     }
     val scope = rememberCoroutineScope()
-    val dismissController = remember(state, scope, onDismiss) {
-        SheetDismissController(state, scope, onDismiss)
+    val currentOnDismiss by rememberUpdatedState(onDismiss)
+    val dismissController = remember(state, scope) {
+        SheetDismissController(state, scope) { currentOnDismiss() }
     }
     ModalBottomSheet(
         onDismissRequest = onDismiss,
@@ -310,13 +316,14 @@ fun AfshSheetItem(
     supporting: String? = null,
     danger: Boolean = false,
     tile: Boolean = false,
+    contentLabel: Boolean = false,
     trailing: (@Composable () -> Unit)? = null,
 ) {
     val colors = MaterialTheme.colorScheme
     val spacing = Afsh.spacing
     val iconTint = if (danger) colors.error else colors.primary
     AfshListRow(
-        headline = { Text(label) },
+        headline = { if (contentLabel) ContentText(label) else Text(label) },
         supporting = supporting?.let { { Text(it) } },
         leading = {
             if (tile) {

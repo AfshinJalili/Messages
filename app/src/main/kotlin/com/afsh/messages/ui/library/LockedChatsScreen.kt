@@ -12,6 +12,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.SnackbarHostState
@@ -119,7 +120,7 @@ fun LockedChatsScreen(
     ) {
         when {
             !state.open -> CodeEntry(state.wrongCode, onEvent)
-            state.loading -> Unit
+            state.loading -> LinearProgressIndicator(Modifier.fillMaxWidth().padding(PageContentPadding))
             state.rows.isEmpty() -> EmptyState(
                 icon = AfshIcon.Lock,
                 title = stringResource(R.string.locked_chats_empty),

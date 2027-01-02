@@ -19,6 +19,7 @@ import com.afsh.messages.helpers.sameYear
 import com.afsh.messages.helpers.withCalendarDate
 import java.util.Calendar
 import java.util.Locale
+import java.util.TimeZone
 
 enum class RelativeDay { TODAY, YESTERDAY, EARLIER }
 
@@ -61,11 +62,40 @@ fun shortDate(context: Context, millis: Long, now: Calendar = Calendar.getInstan
     return formatDate(if (sameYear(millis, now.timeInMillis, calendar)) "d MMM" else "d MMM yyyy", millis, calendar, appLocale(context))
 }
 
-private data class ListTimestampFormatKey(
+internal data class ListTimestampFormatKey(
     val localeTag: String,
     val yesterdayLabel: String,
     val calendar: CalendarSystem,
+    val timeZoneId: String,
 )
+
+/**
+ * Classifies [millis] relative to [refMillis] without mutating the reference timestamp, so Jan 1
+ * rollovers keep the original year for prior-year date formatting.
+ */
+internal fun formatNonTodayTimestamp(
+    millis: Long,
+    refMillis: Long,
+    yesterdayLabel: String,
+    dayCal: Calendar,
+    tempCal: Calendar,
+    formatDate: (millis: Long, refMillis: Long) -> String,
+): String {
+    tempCal.timeInMillis = refMillis
+    val refYear = tempCal.get(Calendar.YEAR)
+    val refDayOfYear = tempCal.get(Calendar.DAY_OF_YEAR)
+    dayCal.timeInMillis = millis
+    val dayYear = dayCal.get(Calendar.YEAR)
+    val dayOfYear = dayCal.get(Calendar.DAY_OF_YEAR)
+    val prevDay = if (refDayOfYear > 1) {
+        dayYear == refYear && dayOfYear == refDayOfYear - 1
+    } else {
+        tempCal.add(Calendar.DAY_OF_YEAR, -1)
+        dayYear == tempCal.get(Calendar.YEAR) && dayOfYear == tempCal.get(Calendar.DAY_OF_YEAR)
+    }
+    if (prevDay) return yesterdayLabel
+    return formatDate(millis, refMillis)
+}
 
 /**
  * Inbox, Archive and Search row timestamps: clock time today, Yesterday, then a compact date via
@@ -87,26 +117,22 @@ private class CachedListTimestampFormatter(val key: ListTimestampFormatKey, loca
 
     fun format(context: Context, millis: Long, now: Calendar?): String {
         val state = perThread.get()!!
-        val ref = now ?: state.yesterdayCal.apply { timeInMillis = System.currentTimeMillis() }
-        val refYear = ref.get(Calendar.YEAR)
-        val refDayOfYear = ref.get(Calendar.DAY_OF_YEAR)
-        val day = state.dayCal.apply { timeInMillis = millis }
-        val dayYear = day.get(Calendar.YEAR)
-        val dayOfYear = day.get(Calendar.DAY_OF_YEAR)
-        if (dayYear == refYear && dayOfYear == refDayOfYear) {
+        val refMillis = now?.timeInMillis ?: System.currentTimeMillis()
+        state.yesterdayCal.timeInMillis = refMillis
+        val refYear = state.yesterdayCal.get(Calendar.YEAR)
+        val refDayOfYear = state.yesterdayCal.get(Calendar.DAY_OF_YEAR)
+        state.dayCal.timeInMillis = millis
+        if (state.dayCal.get(Calendar.YEAR) == refYear && state.dayCal.get(Calendar.DAY_OF_YEAR) == refDayOfYear) {
             return DateFormat.format(context.getTimeFormat(), millis).toString()
         }
-        // Compute yesterday without cloning `now` on every row.
-        val prevDay = if (refDayOfYear > 1) {
-            dayYear == refYear && dayOfYear == refDayOfYear - 1
-        } else {
-            val yest = state.yesterdayCal
-            yest.timeInMillis = ref.timeInMillis
-            yest.add(Calendar.DAY_OF_YEAR, -1)
-            dayYear == yest.get(Calendar.YEAR) && dayOfYear == yest.get(Calendar.DAY_OF_YEAR)
-        }
-        if (prevDay) return key.yesterdayLabel
-        return dates.format(millis, ref.timeInMillis)
+        return formatNonTodayTimestamp(
+            millis = millis,
+            refMillis = refMillis,
+            yesterdayLabel = key.yesterdayLabel,
+            dayCal = state.dayCal,
+            tempCal = state.yesterdayCal,
+            formatDate = dates::format,
+        )
     }
 }
 
@@ -120,7 +146,12 @@ fun conversationListTimestamp(
     now: Calendar? = null,
 ): String {
     val locale = appLocale(context)
-    val key = ListTimestampFormatKey(locale.toLanguageTag(), context.getString(R.string.inbox_section_yesterday), appCalendar(context))
+    val key = ListTimestampFormatKey(
+        locale.toLanguageTag(),
+        context.getString(R.string.inbox_section_yesterday),
+        appCalendar(context),
+        TimeZone.getDefault().id,
+    )
     var formatter = cachedListTimestampFormatter
     if (formatter == null || formatter.key != key) {
         formatter = CachedListTimestampFormatter(key, locale)

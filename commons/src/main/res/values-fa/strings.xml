@@ -163,4 +163,7 @@
     <string name="more_info">اطلاعات بیشتر</string>
     <string name="more_options">گزینه‌های بیشتر</string>
     <string name="unblock">رفع مسدودی</string>
+    <string name="biometrics">زیست‌سنجی</string>
+    <string name="pin_must_be_4_digits_long">پین باید دست‌کم ۴ رقم باشد</string>
+    <string name="too_many_incorrect_attempts">تعداد تلاش‌های ناموفق بیش از حد است.\n%d ثانیهٔ دیگر دوباره تلاش کنید.</string>
 </resources>

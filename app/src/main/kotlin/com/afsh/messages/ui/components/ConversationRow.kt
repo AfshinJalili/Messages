@@ -45,6 +45,7 @@ import com.afsh.messages.R
 import com.afsh.messages.ui.Afsh
 import com.afsh.messages.ui.Avatar
 import com.afsh.messages.ui.inbox.InboxRow
+import com.afsh.messages.ui.isolate
 import com.afsh.messages.ui.ltr
 import com.afsh.messages.ui.tabular
 import com.afsh.messages.ui.withLabelDirection
@@ -178,7 +179,7 @@ internal fun SnippetText(row: InboxRow, unread: Boolean) {
                 buildAnnotatedString {
                     withStyle(SpanStyle(color = colors.error, fontWeight = FontWeight.Bold)) { append(label) }
                     append(' ')
-                    append(draft)
+                    append(isolate(draft))
                 }
             }
             ContentText(
@@ -192,7 +193,7 @@ internal fun SnippetText(row: InboxRow, unread: Boolean) {
                 softWrap = false,
                 overflow = TextOverflow.Ellipsis,
                 direction = ContentDirection.Text,
-                leadingSource = draft,
+                leadingSource = draftText,
             )
         }
 

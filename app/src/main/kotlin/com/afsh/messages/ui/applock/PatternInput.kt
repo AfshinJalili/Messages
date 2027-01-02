@@ -21,7 +21,11 @@ import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import com.afsh.messages.R
 import com.afsh.messages.ui.Afsh
 import java.math.BigInteger
 import java.security.MessageDigest
@@ -54,8 +58,15 @@ fun PatternInput(
     }
     val dotColor = onSurface
     val dotRadius = with(LocalDensity.current) { 12.dp.toPx() }
+    val patternDescription = stringResource(R.string.app_lock_pattern_description)
 
-    Box(modifier.fillMaxWidth().aspectRatio(1f).padding(Afsh.spacing.xl).pointerInput(enabled) {
+    Box(
+        modifier
+            .fillMaxWidth()
+            .aspectRatio(1f)
+            .padding(Afsh.spacing.xl)
+            .semantics { contentDescription = patternDescription }
+            .pointerInput(enabled) {
         if (!enabled) return@pointerInput
         detectDragGestures(
             onDragStart = { offset ->

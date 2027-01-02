@@ -65,7 +65,7 @@ private const val MENU_REVEAL_MS = 400
 private const val PIN_DOT_COUNT = 4
 private const val PIN_DOT_FILLED = 3
 
-private val BrandTabMinHeight = 40.dp
+private val BrandTabMinHeight = 48.dp
 private val DiagramMinHeight = 144.dp
 private val StepPageMinHeight = 316.dp
 private val AppBadgeSize = 40.dp
@@ -83,7 +83,7 @@ private val RadioInnerSize = 11.dp
 private val DotActiveWidth = 24.dp
 private val DotInactiveSize = 8.dp
 private val DotTouchHeight = 48.dp
-private val DotTouchMinWidth = 28.dp
+private val DotTouchMinWidth = 48.dp
 private val BorderThin = 1.dp
 private val RingWidth = 2.dp
 

@@ -83,7 +83,9 @@ class BlockedMessagesActivity : ComposePageActivity() {
     private fun markSeen(ids: Set<Long>) {
         state = state.copy(messages = state.messages.map { if (it.id in ids) it.copy(read = true) else it })
         // Telephony is what the Spam badge counts, so this is what clears it.
-        ensureBackgroundThread { ids.forEach { conversationRepository.markMessageRead(it, isMms = false) } }
+        ensureBackgroundThread {
+            ids.forEach { runCatching { conversationRepository.markMessageRead(it, isMms = false) } }
+        }
     }
 
     private fun onEvent(event: SpamEvent) {

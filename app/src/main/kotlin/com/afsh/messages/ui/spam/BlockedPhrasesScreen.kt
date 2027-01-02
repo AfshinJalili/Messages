@@ -106,7 +106,13 @@ fun BlockedPhrasesScreen(
     val suggestions = remember(phrases) { availablePhraseSuggestions(phrases) }
     val featured = remember(suggestions) { featuredPhraseSuggestions(suggestions) }
     val shown = remember(phrases, query) {
-        if (query.isBlank()) phrases else phrases.filter { containsBlockedPhrase(listOf(query), it) }
+        val unique = phrases.distinct()
+        val trimmed = query.trim()
+        if (trimmed.isEmpty()) {
+            unique
+        } else {
+            unique.filter { it.contains(trimmed, ignoreCase = true) || containsBlockedPhrase(listOf(trimmed), it) }
+        }
     }
     val submit = {
         val phrase = draft.trim()

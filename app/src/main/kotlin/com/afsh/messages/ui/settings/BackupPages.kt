@@ -35,13 +35,13 @@ internal fun BackupPage(state: SettingsUiState, onEvent: (SettingsEvent) -> Unit
             icon = AfshIcon.Download,
             label = stringResource(R.string.export_messages),
             description = stringResource(R.string.export_messages_detail),
-            onClick = { onEvent(SettingsEvent.Open(SettingsPage.EXPORT)) },
+            onClick = { if (!state.busy) onEvent(SettingsEvent.Open(SettingsPage.EXPORT)) },
         )
         DestinationCard(
             icon = AfshIcon.Upload,
             label = stringResource(R.string.import_messages),
             description = stringResource(R.string.import_messages_detail),
-            onClick = { onEvent(SettingsEvent.ChooseBackup) },
+            onClick = { if (!state.busy) onEvent(SettingsEvent.ChooseBackup) },
         )
         ListGroup {
             SwitchSetting(
@@ -85,7 +85,7 @@ internal fun ExportPage(state: SettingsUiState, onEvent: (SettingsEvent) -> Unit
     SectionHeading(stringResource(R.string.file_name))
     TextFieldSlab(
         value = state.exportName,
-        onValueChange = { onEvent(SettingsEvent.SetExportName(it)) },
+        onValueChange = { if (!state.busy) onEvent(SettingsEvent.SetExportName(it)) },
         accessibilityLabel = stringResource(R.string.file_name),
     )
     Text(

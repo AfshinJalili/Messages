@@ -40,6 +40,7 @@ fun QuickRepliesSheet(
             label = reply,
             icon = AfshIcon.QuickReply,
             onClick = onUse?.let { use -> { dismissThen { use(reply) } } },
+            contentLabel = true,
             trailing = {
                 IconButton(onClick = { onChange(replies - reply) }) {
                     Icon(

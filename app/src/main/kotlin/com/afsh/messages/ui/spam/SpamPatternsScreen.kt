@@ -22,6 +22,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -137,8 +138,8 @@ fun SpamPatternsScreen(
     onEvent: (SpamPatternsEvent) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    var confirmReset by remember { mutableStateOf(false) }
-    var confirmRecheck by remember { mutableStateOf(false) }
+    var confirmReset by rememberSaveable { mutableStateOf(false) }
+    var confirmRecheck by rememberSaveable { mutableStateOf(false) }
     PageScaffold(
         title = stringResource(R.string.spam_patterns),
         modifier = modifier,
@@ -253,8 +254,11 @@ fun SpamPatternGroupScreen(
     onEvent: (SpamPatternsEvent) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    var editing by remember { mutableStateOf<Editing?>(null) }
-    var confirmReset by remember { mutableStateOf(false) }
+    var editingOpen by rememberSaveable { mutableStateOf(false) }
+    var editingIndex by rememberSaveable { mutableIntStateOf(-1) }
+    var editingCurrent by rememberSaveable { mutableStateOf("") }
+    val editing = if (editingOpen) Editing(editingIndex.takeIf { it >= 0 }, editingCurrent) else null
+    var confirmReset by rememberSaveable { mutableStateOf(false) }
     PageScaffold(
         title = stringResource(group.title()),
         modifier = modifier,
@@ -271,11 +275,21 @@ fun SpamPatternGroupScreen(
             itemsIndexed(patterns, key = { index, _ -> "p:$index" }) { index, pattern ->
                 PatternRow(
                     pattern,
-                    onEdit = { editing = Editing(index, pattern) },
+                    onEdit = {
+                        editingIndex = index
+                        editingCurrent = pattern
+                        editingOpen = true
+                    },
                     onRemove = { onEvent(SpamPatternsEvent.Remove(group, index)) },
                 )
             }
-            item(key = "add") { AddPattern { editing = Editing(null, "") } }
+            item(key = "add") {
+                AddPattern {
+                    editingIndex = -1
+                    editingCurrent = ""
+                    editingOpen = true
+                }
+            }
             item(key = "reset") {
                 AfshButton(
                     stringResource(R.string.spam_patterns_reset_group),
@@ -305,10 +319,10 @@ fun SpamPatternGroupScreen(
                 }
             },
             onSave = {
-                editing = null
+                editingOpen = false
                 onEvent(SpamPatternsEvent.Save(group, current.index, it))
             },
-            onDismiss = { editing = null },
+            onDismiss = { editingOpen = false },
         )
     }
     if (confirmReset) {
@@ -368,7 +382,9 @@ private fun TryMessage(patterns: SpamPatterns) {
                         remember(body, result, highlight) {
                             buildAnnotatedString {
                                 append(body)
-                                result.matches.forEach { addStyle(highlight, it.range.first, it.range.last + 1) }
+                                result.matches
+                                    .filter { it.range.first >= 0 && it.range.last < body.length && it.range.first <= it.range.last }
+                                    .forEach { addStyle(highlight, it.range.first, it.range.last + 1) }
                             }
                         },
                         style = MaterialTheme.typography.bodyLarge,
